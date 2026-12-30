@@ -1,0 +1,6 @@
+build/
+docs/reference/
+local.json
+__pycache__/
+*.obj
+*.pyc
