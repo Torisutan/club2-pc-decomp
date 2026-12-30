@@ -1,4 +1,4 @@
-// Not exact yet, kept out of src/. Differences: see docs/handoff.md, "Known gaps".
+// Not exact yet, kept out of src/.
 #include "vector/matrix44.h"
 #include "vector/vector3.h"
 

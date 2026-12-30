@@ -1,5 +1,5 @@
 // Formulas follow OpenMM2 (GPL-3.0), code/midtown2/vector7/matrix34.cpp.
-// Not exact yet, kept out of src/. Differences: see docs/handoff.md, "Known gaps".
+// Not exact yet, kept out of src/.
 #include "vector/matrix34.h"
 #include "vector/quaternion.h"
 
