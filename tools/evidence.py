@@ -4,10 +4,11 @@
 
 functions.tsv  function starts of the match target
 names.tsv      address, name, source. `crt`: identical code in VC7.0's libc.lib. `exe`: the function returns this class name.
+               `message`: only this function uses messages that start with this name (an inlined callee can still mislead).
                The others are guesses by people:
                `fireboyd78` (pastebin.com/uRHhBxjH, saved as docs/reference/web/mc2_symbols.idc) and `mc2hook`
 """
-import json, pathlib, re, struct, sys, urllib.parse, urllib.request
+import bisect, collections, json, pathlib, re, struct, sys, urllib.parse, urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 CFG = json.loads((ROOT / "local.json").read_text())
@@ -116,6 +117,21 @@ def class_names(image, funcs):
                 yield va, text.decode() + "::GetClassName"
 
 
+def message_names(image, funcs):
+    """Functions named by their own messages ("sndVoice::Play - ..."): the only user of that name, and it uses no other."""
+    users, uses = collections.defaultdict(set), collections.defaultdict(set)
+    for at in image.relocs:
+        if TEXT <= at < TEXT_END and TEXT_END <= image.dword(at) < BASE + len(image.mem):
+            text = bytes(image.mem[image.dword(at) - BASE:][:96]).split(b"\0")[0]
+            if m := re.match(rb"\W*([a-z]+[A-Z]\w+(?:::\w+)*::~?\w+)", text):
+                va, name = funcs[bisect.bisect_right(funcs, at) - 1], m[1].decode()
+                users[name].add(va)
+                uses[va].add(name)
+    for name, places in users.items():
+        if len(places) == 1 and len(uses[min(places)]) == 1:
+            yield min(places), name
+
+
 def crt(image):
     text = bytes(image.mem[TEXT - BASE:TEXT_END - BASE])
     lib = (pathlib.Path(CFG["vc7"]) / "lib/libc.lib").read_bytes()
@@ -162,6 +178,7 @@ def main():
     funcs, crt_names, convert = starts(image, ghidra_starts(target.name)), crt(image), to_target(image, old)
     names, lost, known = {(va, name): "crt" for va, name in crt_names.items()}, 0, set(funcs)
     names |= {(va, name): "exe" for va, name in class_names(image, funcs)}
+    names |= {(va, name): "message" for va, name in message_names(image, funcs)}
     for va, name, source in community():
         at = convert(va)
         if at is None or at < TEXT_END and at not in known:

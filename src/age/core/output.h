@@ -8,6 +8,8 @@ void Warningf(const char *format, ...);
 void Errorf(const char *format, ...);
 void Quitf(const char *format, ...);
 
+char *formatf(char *buffer, int size, const char *format, ...);
+
 class datOutput {
 public:
 	static bool OutputSent;

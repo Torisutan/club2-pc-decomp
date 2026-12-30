@@ -13,7 +13,7 @@ import bisect, collections, concurrent.futures, hashlib, json, os, pathlib, re, 
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 CFG = json.loads((ROOT / "local.json").read_text())
-FLAGS = ["/nologo", "/c", "/O2", "/Ob1", "/Gy"]
+FLAGS = ["/nologo", "/c", "/TP", "/O2", "/Ob1", "/Gy"]
 EXE_MD5 = "3b1816ce5e468abc138dcfbd88a32fae"
 TAG = re.compile(r"^// 0x([0-9A-Fa-f]{8})\s*\n[^\n(]*?([\w:~]+)\s*\(", re.M)
 
@@ -41,8 +41,8 @@ def compile_file(src):
     obj.parent.mkdir(parents=True, exist_ok=True)
     vc = pathlib.Path(CFG["vc7"])
     env = dict(os.environ, INCLUDE=str(vc / "include"), PATH=f"{vc / 'bin'};{os.environ['PATH']}")
-    run = subprocess.run([str(vc / "bin/cl.exe"), *FLAGS, f"/I{ROOT / 'src'}", f"/I{ROOT / 'src/age'}", f"/Fo{obj}", str(src)],
-                         env=env, capture_output=True, text=True, errors="replace", timeout=60)
+    run = subprocess.run([str(vc / "bin/cl.exe"), *FLAGS, f"/I{ROOT / 'src'}", f"/I{ROOT / 'src/age'}", f"/Fo{obj}", src.name],
+                         cwd=src.resolve().parent, env=env, capture_output=True, text=True, errors="replace", timeout=60)
     return (obj, "") if run.returncode == 0 else (None, run.stdout + run.stderr)
 
 
@@ -117,16 +117,22 @@ class Operands:
 
 
 def find(funcs, name):
-    """The symbol of the function called `name` in the source."""
+    """The symbols of the functions called `name` in the source, in the order of the object (its overloads as defined)."""
     parts = name.split("::")
     if len(parts) > 1 and parts[-1].lstrip("~") == parts[-2]:
         parts[-1] = "?1" if parts[-1][0] == "~" else "?0"
         pattern = re.compile(rf"\?{re.escape(parts[-1])}{'@'.join(map(re.escape, reversed(parts[:-1])))}@@.*")
-        hits = [sym for sym in funcs if pattern.fullmatch(sym)]
-        return hits[0] if len(hits) == 1 else None
-    pattern = re.compile(rf"_{re.escape(name)}(@\d+)?|\?{'@'.join(map(re.escape, reversed(parts)))}@@.*")
-    hits = [sym for sym in funcs if pattern.fullmatch(sym)]
-    return hits[0] if len(hits) == 1 else None
+    else:
+        pattern = re.compile(rf"_{re.escape(name)}(@\d+)?|\?{'@'.join(map(re.escape, reversed(parts)))}@@.*")
+    return sorted((sym for sym in funcs if pattern.fullmatch(sym)), key=funcs.get)
+
+
+def tagged(obj, text):
+    """(address, name, symbol) of each tagged function. Overloads pair up in order; symbol is None unless all are tagged."""
+    tags = TAG.findall(text)
+    for i, (va, name) in enumerate(tags):
+        symbols, same = find(obj.functions, name), [k for k, tag in enumerate(tags) if tag[1] == name]
+        yield int(va, 16), name, symbols[same.index(i)] if len(symbols) == len(same) else None
 
 
 def main():
@@ -146,11 +152,10 @@ def main():
             failed = True
             continue
         obj = Object(path)
-        for va, name in TAG.findall(src.read_text()):
-            symbol = find(obj.functions, name)
-            todo.append((int(va, 16), name, obj, symbol))
+        for va, name, symbol in tagged(obj, src.read_text()):
+            todo.append((va, name, obj, symbol))
             if symbol:
-                operands.placed[symbol] = {int(va, 16)}
+                operands.placed[symbol] = {va}
     for va, name, obj, symbol in todo:
         if symbol is None:
             print(f"0x{va:08X} {name}: no single symbol in the object")

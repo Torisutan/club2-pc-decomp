@@ -11,6 +11,7 @@ public:
 	static void Update();
 	static void SetTempOverSampling(bool on, int samples);
 	static void SetRealTimeMode(float sampleRate);
+	static float GetSeconds() { return Seconds; }
 
 private:
 	static float Seconds;

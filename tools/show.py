@@ -21,7 +21,7 @@ def lines(code, relocs=()):
     out = []
     for i in DISASSEMBLER.disasm(bytes(code).rstrip(b"\x90\xCC"), 0):
         text = "function" if i.mnemonic == "call" and i.op_str[0] == "0" else re.sub(r"0x[4-8][0-9a-f]{5}\b", "address", i.op_str)
-        out.append(f"{i.mnemonic:7} {'label' if i.mnemonic[0] == 'j' and text[0] == '0' else text}".rstrip())
+        out.append(f"{i.mnemonic:7} {'label' if i.mnemonic[0] == 'j' and i.op_str[0] == '0' else text}".rstrip())
     return out
 
 
@@ -31,8 +31,7 @@ def diff(path, wanted):
     if obj is None:
         sys.exit(errors)
     obj, starts = match.Object(obj), [int(line, 16) for line in (match.ROOT / "docs/evidence/functions.tsv").read_text().split()[1:]]
-    for va, name in match.TAG.findall(src.read_text()):
-        va, symbol = int(va, 16), match.find(obj.functions, name)
+    for va, name, symbol in match.tagged(obj, src.read_text()):
         if symbol is None or wanted and va not in wanted:
             continue
         code, relocs = obj.section(*obj.functions[symbol])
@@ -54,7 +53,7 @@ def main():
 
     def label(m):
         va = int(m[0], 16)
-        if va in names:
+        if names.get(va):
             return f"{m[0]} <{names[va][0]}>"
         if 0x62D000 <= va < 0x662000:
             text = read(va, 48).split(b"\0")[0]

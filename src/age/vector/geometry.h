@@ -1,0 +1,33 @@
+#ifndef VECTOR_GEOMETRY_H
+#define VECTOR_GEOMETRY_H
+
+#include "vector/vector3.h"
+
+bool IsPointBehindPlane(const Vector3 &point, const Vector3 &planePoint, const Vector3 &normal, float tolerance);
+int FindClosestPointSegToOrigin(const Vector3 &start, const Vector3 &dir, Vector3 *closest, float *t);
+float DistanceParallelLineToLine(const Vector3 &a, const Vector3 &b, const Vector3 &dir, Vector3 *normal);
+float DistanceLineToPoint(const Vector3 &start, const Vector3 &dir, const Vector3 &point);
+float FindTValueSegToOrigin(const Vector3 &start, const Vector3 &dir);
+float FUN_0060e460(const Vector3 &start, const Vector3 &dir);
+int FUN_0060e4c0(const Vector3 &start, const Vector3 &dir, const Vector3 &end, const Vector3 &normal,
+	const Vector3 &v0, const Vector3 &v1, const Vector3 &v2, float *startDist, float *endDist, float *t);
+int SegmentToSphereIntersections(const Vector3 &start, const Vector3 &dir, float radius2, float *t1, float *t2);
+int FUN_0060f100(const Vector3 &center, float radius, const Vector3 &boxMin, const Vector3 &boxMax,
+	const Matrix34 &box, float *dist2);
+int AddIntersection(float t, float *t1, float *t2, int side, int *side1, int *side2, int count);
+void FUN_0060f2b0(const Matrix34 &m, const Matrix34 &from, const Matrix34 &to, const Vector3 &offset, Vector3 &out);
+bool FUN_0060f380(const Vector3 &v0, const Vector3 &v1, const Vector3 &v2, const Vector3 *v3, const Vector3 &normal,
+	const Vector3 &center, const Matrix34 &box, const Vector3 &halfSize);
+bool FUN_0060f620(const Vector3 &start, const Vector3 &end, const Vector3 &halfSize);
+int FUN_0060fab0(float a, float b);
+int FUN_0060fad0(float a, float b, float c);
+int FUN_0060fb20(float a, float b, float c, float d);
+int FUN_0060fba0(float a, float b);
+int FUN_0060fbc0(float a, float b, float c);
+int FUN_0060fc10(float a, float b, float c, float d);
+bool FUN_0060fc90(const Vector3 &point, const Vector3 &a, const Vector3 &b, const Vector3 &c);
+bool FUN_0060fd60(const Vector3 &start, const Vector3 &end, const Vector3 &halfSize);
+bool FUN_00610040(float ax, float ay, float bx, float by, float *t,
+	float cx, float cy, float dx, float dy, float *s, bool oneSided);
+
+#endif
