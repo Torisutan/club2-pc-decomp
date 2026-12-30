@@ -1,16 +1,18 @@
-"""Write docs/evidence/ from the two exes and the function lists of the open Ghidra project.
+"""Write docs/evidence/ from the exes, the function list of the open Ghidra project and the reference names.
 
     python -I tools/evidence.py
 
 functions.tsv  function starts of the match target
-pairs.tsv      functions that are identical (operands masked) and unique in both builds: target address, mc2.exe address
-crt.tsv        functions of VC7.0's libc.lib found in the target: address, symbol
+names.tsv      address, name, source. `crt`: identical code in VC7.0's libc.lib. `exe`: the function returns this class name.
+               The others are guesses by people:
+               `fireboyd78` (pastebin.com/uRHhBxjH, saved as docs/reference/web/mc2_symbols.idc) and `mc2hook`
 """
-import collections, concurrent.futures, json, pathlib, re, struct, urllib.parse, urllib.request
+import json, pathlib, re, struct, sys, urllib.parse, urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 CFG = json.loads((ROOT / "local.json").read_text())
-BASE, TEXT, TEXT_END = 0x400000, 0x401000, 0x62D000
+BASE, TEXT, TEXT_END, DATA = 0x400000, 0x401000, 0x62D000, 0x662000
+CHANGED, CHANGED_END, SHIFT = 0x404A90, 0x404BB0, 0x30  # EnterState in mc2.exe, and how much longer it is in the target
 
 
 class Image:
@@ -34,32 +36,84 @@ class Image:
                     self.relocs.add(BASE + page + (word & 0xFFF))
             at += length
 
+    def dword(self, va):
+        return struct.unpack_from("<I", self.mem, va - BASE)[0]
 
-def starts(program):
+
+def ghidra_starts(program):
     query = urllib.parse.urlencode({"program": "/" + program, "limit": 20000})
     with urllib.request.urlopen(f"http://127.0.0.1:8089/find_functions?{query}", timeout=50) as reply:
         found = {int(f["address"], 16) for f in json.load(reply)["functions"] if not f["is_external"]}
-    return sorted(a for a in found if TEXT <= a < TEXT_END)
+    return {a for a in found if TEXT <= a < TEXT_END}
 
 
-def masked(image, funcs):
-    """masked code -> addresses"""
-    out = collections.defaultdict(list)
-    for start, end in zip(funcs, funcs[1:] + [TEXT_END]):
-        code, i = bytearray(image.mem[start - BASE:end - BASE]), 0
-        while i < len(code):
-            step = 1
-            if start + i in image.relocs:
-                step = 4
-                code[i:i + 4] = bytes(len(code[i:i + 4]))
-            elif code[i] in (0xE8, 0xE9) and i + 5 <= len(code):
-                target = start + i + 5 + struct.unpack_from("<i", code, i + 1)[0]
-                if TEXT <= target < TEXT_END:
-                    step = 5
-                    code[i + 1:i + 5] = bytes(4)
-            i += step
-        out[bytes(code).rstrip(b"\x90\xCC")].append(start)
-    return out
+def starts(image, known):
+    """Ghidra misses functions that are only reached through a pointer (virtual functions, callbacks).
+
+    Add every aligned address after padding or a return that a pointer or a call leads to.
+    Pointers next to each other in the code are jump tables, not functions.
+    """
+    def begins(va):
+        before = image.mem[va - 3 - BASE:va - BASE]
+        return TEXT < va < TEXT_END and va % 16 == 0 and (before[2] in (0x90, 0xCC, 0xC3) or before[0] == 0xC2)
+
+    pointers = {image.dword(at) for at in image.relocs
+                if not TEXT <= at < TEXT_END or not {at - 4, at + 4} & image.relocs}
+    calls = {at + 5 + struct.unpack_from("<i", image.mem, at + 1 - BASE)[0]
+             for at in range(TEXT, TEXT_END - 5) if image.mem[at - BASE] == 0xE8}
+    return sorted(known | {va for va in pointers | calls if begins(va)})
+
+
+def to_target(new, old):
+    """Address in mc2.exe -> address in the target.
+
+    The code is the same except mcGameState::EnterState (0x404A90), 0x30 bytes longer in the target.
+    .data did not move. .rdata did, so its addresses come from the operands that point there.
+    """
+    moved = lambda va: va + SHIFT if va > CHANGED else va
+    rdata = {}
+    for at in old.relocs:
+        if TEXT <= at < TEXT_END and not CHANGED <= at < CHANGED_END:
+            if moved(at) not in new.relocs:
+                sys.exit(f"0x{at:08X}: the builds do not line up")
+            rdata[old.dword(at)] = new.dword(moved(at))
+
+    def convert(va):
+        if va >= DATA:
+            return va
+        return moved(va) if va < TEXT_END else rdata.get(va)
+    return convert
+
+
+def community():
+    """(address in mc2.exe, name, source)"""
+    ref = ROOT / "docs/reference"
+    for va, name in re.findall(r'MakeName\(0x([0-9A-Fa-f]+), "([^"]+)"\)', (ref / "web/mc2_symbols.idc").read_text()):
+        yield int(va, 16), name, "fireboyd78"
+    for path in sorted((ref / "mc2hook/mc2hook/mc2hook").rglob("*")):
+        if path.suffix not in (".h", ".cpp") or not {"age", "mcgame"} & set(path.parts):
+            continue
+        owner = func = ""
+        for line in path.read_text(errors="replace").splitlines():
+            for pattern in (r"declfield\(([\w:]+)\)\s*(?:=\s*|\()0x(\w+)", r"_(?:Type|Func)<.*>\s*\$?(\w+)\(0x(\w+)\)",
+                            r"hook::Type<.*>\s*(\w+)\s*=\s*0x(\w+)"):
+                for name, va in re.findall(pattern, line):
+                    yield int(va, 16), name, "mc2hook"
+            if m := re.match(r"\s*(?:class|struct)\s+(\w+)[^;]*$", line):
+                owner = m[1]
+            if (m := re.match(r"[^=;.]*?(~?\w+)\s*\([^;]*$|[^=;.]*?(~?\w+)\s*\([^;]*\)[^;]*\{", line)) and "hook::" not in line.split("(")[0]:
+                func = m[1] or m[2]
+            if m := re.search(r"hook::(Static)?Thunk<0x(\w+)>", line):
+                yield int(m[2], 16), f"{owner}::{func}" if owner else func, "mc2hook"
+
+
+def class_names(image, funcs):
+    """Functions that only return a class name: the engine's virtual `char *GetClassName()`."""
+    for va in funcs:
+        if image.mem[va - BASE] == 0xB8 and image.mem[va + 5 - BASE] == 0xC3 and va + 1 in image.relocs:
+            text = bytes(image.mem[image.dword(va + 1) - BASE:][:64]).split(b"\0")[0]
+            if re.fullmatch(rb"[a-z]+[A-Z]\w+", text):
+                yield va, text.decode() + "::GetClassName"
 
 
 def crt(image):
@@ -104,19 +158,21 @@ def crt(image):
 
 def main():
     target = pathlib.Path(CFG["exe"])
-    old = target.with_name("mc2.exe")
-    with concurrent.futures.ThreadPoolExecutor() as pool:
-        funcs, old_funcs = pool.map(starts, (target.name, old.name))
-    image = Image(target)
-    ours, theirs = masked(image, funcs), masked(Image(old), old_funcs)
-    pairs = sorted((a[0], theirs[c][0]) for c, a in ours.items() if len(a) == 1 and len(theirs.get(c, ())) == 1)
-    names = crt(image)
+    image, old = Image(target), Image(target.with_name("mc2.exe"))
+    funcs, crt_names, convert = starts(image, ghidra_starts(target.name)), crt(image), to_target(image, old)
+    names, lost, known = {(va, name): "crt" for va, name in crt_names.items()}, 0, set(funcs)
+    names |= {(va, name): "exe" for va, name in class_names(image, funcs)}
+    for va, name, source in community():
+        at = convert(va)
+        if at is None or at < TEXT_END and at not in known:
+            lost += 1
+        elif at not in crt_names:
+            names.setdefault((at, name), source)
     out = ROOT / "docs/evidence"
     out.mkdir(parents=True, exist_ok=True)
     (out / "functions.tsv").write_text("addr\n" + "".join(f"{a:08x}\n" for a in funcs))
-    (out / "pairs.tsv").write_text("addr\tmc2_exe\n" + "".join(f"{a:08x}\t{b:08x}\n" for a, b in pairs))
-    (out / "crt.tsv").write_text("addr\tname\n" + "".join(f"{a:08x}\t{n}\n" for a, n in sorted(names.items())))
-    print(f"{len(funcs)} functions, {len(pairs)} unique pairs, {len(names)} CRT functions")
+    (out / "names.tsv").write_text("addr\tname\tsource\n" + "".join(f"{a:08x}\t{n}\t{s}\n" for (a, n), s in sorted(names.items())))
+    print(f"{len(funcs)} functions, {len(crt_names)} CRT functions, {len(names) - len(crt_names)} other names, {lost} not placed")
 
 
 if __name__ == "__main__":

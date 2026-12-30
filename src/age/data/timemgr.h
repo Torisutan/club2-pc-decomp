@@ -1,0 +1,40 @@
+#ifndef DATA_TIMEMGR_H
+#define DATA_TIMEMGR_H
+
+#include "data/timer.h"
+
+class datTimeManager {
+public:
+	enum EnumTimeMode { RealTime, FixedFrame };
+
+	static void Reset();
+	static void Update();
+	static void SetTempOverSampling(bool on, int samples);
+	static void SetRealTimeMode(float sampleRate);
+
+private:
+	static float Seconds;
+	static float ActualSeconds;
+	static float InvSeconds;
+	static float FPS;
+	static float SampleStep;
+	static float ClampMax;
+	static float ClampMin;
+	static unsigned int OverSamples;
+	static bool FirstFrame;
+	static float TimeWarp;
+	static float UnwarpedSeconds;
+	static float PrevUnwarpedSeconds;
+	static float PrevElapsedTime;
+	static float SavedSeconds;
+	static float ElapsedTime;
+	static int TempOverSamples;
+	static unsigned int FrameCount;
+	static bool PrintFrameCount;
+	static bool FrameStep;
+	static EnumTimeMode Mode;
+	static bool TempOverSampling;
+	static Timer Time;
+};
+
+#endif
