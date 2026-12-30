@@ -29,5 +29,18 @@ bool FUN_0060fc90(const Vector3 &point, const Vector3 &a, const Vector3 &b, cons
 bool FUN_0060fd60(const Vector3 &start, const Vector3 &end, const Vector3 &halfSize);
 bool FUN_00610040(float ax, float ay, float bx, float by, float *t,
 	float cx, float cy, float dx, float dy, float *s, bool oneSided);
+int FindClosestPointSegToPoint(const Vector3 &start, const Vector3 &dir, const Vector3 &point, Vector3 *closest, float *t);
+float DistanceLineToLine(const Vector3 &a, const Vector3 &aDir, const Vector3 &b, const Vector3 &bDir, Vector3 *normal, float tolerance);
+float FUN_00610790(const Vector3 &start, const Vector3 &dir, const Vector3 &point);
+float FindTValueSegToPoint(const Vector3 &start, const Vector3 &dir, const Vector3 &point);
+float FUN_00610830(const Vector3 &start, const Vector3 &dir, const Vector3 &point);
+bool FUN_00610870(const Vector3 &a, const Vector3 &aDir, const Vector3 &b, const Vector3 &bDir, float *t1, float *t2);
+bool FUN_00610f40(const Vector3 &start, const Vector3 &dir, const Vector3 &normal, const Vector3 &halfSize,
+	float *t1, float *t2, int *side1, int *side2);
+bool FUN_00611360(const Vector3 &start, const Vector3 &end, float radius, const Vector3 &boxMin, const Vector3 &boxMax);
+float FUN_00611450(const Vector3 &start, const Vector3 &dir, const Vector3 &point);
+bool FUN_006114c0(const Vector3 &a, const Vector3 &aDir, const Vector3 &b, const Vector3 &bDir, float *t1, float *t2);
+int FindImpactEdgeToShaft(const Vector3 &start, const Vector3 &end, const Vector3 &edge0, const Vector3 &edge1, float radius,
+	int *type, Vector3 *normal, float *depth, Vector3 *point, float *t);
 
 #endif

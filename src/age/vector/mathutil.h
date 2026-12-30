@@ -20,6 +20,11 @@ inline float Max(float a, float b, float c)
 	return c > b ? c : b;
 }
 
+inline float Clamp(float a, float low, float high)
+{
+	return a < low ? low : a > high ? high : a;
+}
+
 inline float Sign(float a)
 {
 	return a > 0.0f ? 1.0f : a < 0.0f ? -1.0f : 0.0f;

@@ -2,6 +2,7 @@
 #include "geometry.h"
 #include "mathutil.h"
 #include "matrix34.h"
+#include "vector2.h"
 #include <float.h>
 
 // 0x0060E110
@@ -464,4 +465,313 @@ bool FUN_00610040(float ax, float ay, float bx, float by, float *t,
 		}
 	}
 	return false;
+}
+
+// The name is ours. The order of the sum is the one that matches.
+inline float Dist2(const Vector3 &a, const Vector3 &b)
+{
+	Vector3 d;
+	d.Subtract(a, b);
+	return d.x * d.x + d.z * d.z + d.y * d.y;
+}
+
+// Returns what FindClosestPointSegToOrigin returns.
+// 0x00610570
+int FindClosestPointSegToPoint(const Vector3 &start, const Vector3 &dir, const Vector3 &point, Vector3 *closest, float *t)
+{
+	Vector3 d;
+	d.Subtract(start, point);
+	int result = FindClosestPointSegToOrigin(d, dir, closest, t);
+	closest->Add(point);
+	*t = *t - dir.Dot(point);
+	return result;
+}
+
+// normal gets the direction between the lines. The lines count as parallel if the squared sine of their angle is below tolerance.
+// 0x00610600
+float DistanceLineToLine(const Vector3 &a, const Vector3 &aDir, const Vector3 &b, const Vector3 &bDir, Vector3 *normal, float tolerance)
+{
+	normal->Cross(bDir, aDir);
+	float mag2 = normal->Mag2();
+	float aMag2 = aDir.Mag2();
+	if (mag2 < aMag2 * bDir.Mag2() * tolerance)
+		return DistanceParallelLineToLine(a, b, bDir, normal);
+	if (mag2 > 0.0f) {
+		normal->Scale(1.0f / sqrtf(mag2));
+		Vector3 d;
+		d.Subtract(a, b);
+		float dist = d.Dot(*normal);
+		if (dist < 0.0f) {
+			dist = -dist;
+			normal->Negate();
+		}
+		return dist;
+	}
+	if (aMag2 <= 0.0f)
+		return DistanceLineToPoint(b, bDir, a);
+	return DistanceLineToPoint(a, aDir, b);
+}
+
+// The squared distance of a segment to a point.
+// 0x00610790
+float FUN_00610790(const Vector3 &start, const Vector3 &dir, const Vector3 &point)
+{
+	Vector3 closest;
+	float t;
+	FindClosestPointSegToPoint(start, dir, point, &closest, &t);
+	return Dist2(closest, point);
+}
+
+// 0x006107F0
+float FindTValueSegToPoint(const Vector3 &start, const Vector3 &dir, const Vector3 &point)
+{
+	Vector3 d;
+	d.Subtract(start, point);
+	return FindTValueSegToOrigin(d, dir);
+}
+
+// FUN_0060e460 for a point.
+// 0x00610830
+float FUN_00610830(const Vector3 &start, const Vector3 &dir, const Vector3 &point)
+{
+	Vector3 d;
+	d.Subtract(start, point);
+	return FUN_0060e460(d, dir);
+}
+
+// Segment to one face of a box around the origin, seen along normal. Returns whether part of the segment is over it.
+// 0x00610F40
+bool FUN_00610f40(const Vector3 &start, const Vector3 &dir, const Vector3 &normal, const Vector3 &halfSize,
+	float *t1, float *t2, int *side1, int *side2)
+{
+	int count = 0;
+	Vector2 start2, dir2, half2;
+	if (normal.x > 0.0f) {
+		start2.Set(start.y, start.z);
+		dir2.Set(dir.y, dir.z);
+		half2.Set(halfSize.y, halfSize.z);
+	} else if (normal.x < 0.0f) {
+		start2.Set(start.z, start.y);
+		dir2.Set(dir.z, dir.y);
+		half2.Set(halfSize.z, halfSize.y);
+	} else if (normal.y > 0.0f) {
+		start2.Set(start.z, start.x);
+		dir2.Set(dir.z, dir.x);
+		half2.Set(halfSize.z, halfSize.x);
+	} else if (normal.y < 0.0f) {
+		start2.Set(start.x, start.z);
+		dir2.Set(dir.x, dir.z);
+		half2.Set(halfSize.x, halfSize.z);
+	} else if (normal.z > 0.0f) {
+		start2.Set(start.x, start.y);
+		dir2.Set(dir.x, dir.y);
+		half2.Set(halfSize.x, halfSize.y);
+	} else if (normal.z < 0.0f) {
+		start2.Set(start.y, start.x);
+		dir2.Set(dir.y, dir.x);
+		half2.Set(halfSize.y, halfSize.x);
+	} else {
+		dir2.Set(0.0f, 0.0f);
+	}
+
+	float inv, t;
+	if (dir2.x != 0.0f) {
+		inv = 1.0f / dir2.x;
+		t = (half2.x - start2.x) * inv;
+		if (fabsf(t * dir2.y + start2.y) <= half2.y)
+			count = AddIntersection(t, t1, t2, 0, side1, side2, count);
+		t = (-half2.x - start2.x) * inv;
+		if (fabsf(t * dir2.y + start2.y) <= half2.y)
+			count = AddIntersection(t, t1, t2, 2, side1, side2, count);
+	}
+	if (dir2.y != 0.0f && count < 2) {
+		inv = 1.0f / dir2.y;
+		t = (half2.y - start2.y) * inv;
+		if (fabsf(t * dir2.x + start2.x) <= half2.x)
+			count = AddIntersection(t, t1, t2, 1, side1, side2, count);
+		if (count < 2) {
+			t = (-half2.y - start2.y) * inv;
+			if (fabsf(t * dir2.x + start2.x) <= half2.x)
+				count = AddIntersection(t, t1, t2, 3, side1, side2, count);
+		}
+	}
+	if (count == 0) {
+		*t1 = 0.5f;
+		*t2 = 0.5f;
+		return false;
+	}
+	if (*t1 <= 0.0f && *t2 <= 0.0f)
+		return false;
+	if (*t1 >= 1.0f && *t2 >= 1.0f)
+		return false;
+	return true;
+}
+
+// Segment to box, with the box grown by radius.
+// 0x00611360
+bool FUN_00611360(const Vector3 &start, const Vector3 &end, float radius, const Vector3 &boxMin, const Vector3 &boxMax)
+{
+	Vector3 center, negMin, halfSize, e, s;
+	center.Average(boxMin, boxMax);
+	negMin.Negate(boxMin);
+	halfSize.Average(negMin, boxMax);
+	halfSize.x += radius;
+	halfSize.y += radius;
+	halfSize.z += radius;
+	e.Subtract(end, center);
+	s.Subtract(start, center);
+	return FUN_0060f620(s, e, halfSize);
+}
+
+// The squared distance of a line to a point.
+// 0x00611450
+float FUN_00611450(const Vector3 &start, const Vector3 &dir, const Vector3 &point)
+{
+	float t = FUN_00610830(start, dir, point);
+	Vector3 closest;
+	closest.AddScaled(start, dir, t);
+	return Dist2(closest, point);
+}
+
+// The t values where two segments are closest. Returns false if one of them is at an end.
+// 0x006114C0
+bool FUN_006114c0(const Vector3 &a, const Vector3 &aDir, const Vector3 &b, const Vector3 &bDir, float *t1, float *t2)
+{
+	if (FUN_00610870(a, aDir, b, bDir, t1, t2))
+		return true;
+
+	Vector3 aEnd, bEnd;
+	aEnd.Add(a, aDir);
+	bEnd.Add(b, bDir);
+	float s0 = FindTValueSegToPoint(b, bDir, a);
+	float s1 = FindTValueSegToPoint(b, bDir, aEnd);
+	if (s0 == 0.0f) {
+		if (s1 == 0.0f) {
+			*t1 = FindTValueSegToPoint(a, aDir, b);
+			*t2 = 0.0f;
+		} else if (s1 == 1.0f) {
+			if (DistanceLineToPoint(a, aDir, b) < DistanceLineToPoint(a, aDir, bEnd)) {
+				*t1 = FindTValueSegToPoint(a, aDir, b);
+				*t2 = 0.0f;
+			} else {
+				*t1 = FindTValueSegToPoint(a, aDir, bEnd);
+				*t2 = 1.0f;
+			}
+		} else {
+			if (DistanceLineToPoint(a, aDir, b) < DistanceLineToPoint(b, bDir, aEnd)) {
+				*t1 = FindTValueSegToPoint(a, aDir, b);
+				*t2 = 0.0f;
+			} else {
+				*t1 = 1.0f;
+				*t2 = s1;
+			}
+		}
+	} else if (s0 == 1.0f) {
+		if (s1 == 0.0f) {
+			if (DistanceLineToPoint(a, aDir, b) < DistanceLineToPoint(a, aDir, bEnd)) {
+				*t1 = FindTValueSegToPoint(a, aDir, b);
+				*t2 = 0.0f;
+			} else {
+				*t1 = FindTValueSegToPoint(a, aDir, bEnd);
+				*t2 = 1.0f;
+			}
+		} else if (s1 == 1.0f) {
+			*t1 = FindTValueSegToPoint(a, aDir, bEnd);
+			*t2 = 1.0f;
+		} else {
+			if (DistanceLineToPoint(a, aDir, bEnd) < DistanceLineToPoint(b, bDir, aEnd)) {
+				*t1 = FindTValueSegToPoint(a, aDir, bEnd);
+				*t2 = 1.0f;
+			} else {
+				*t1 = 1.0f;
+				*t2 = s1;
+			}
+		}
+	} else {
+		if (s1 == 0.0f) {
+			if (DistanceLineToPoint(a, aDir, b) < DistanceLineToPoint(b, bDir, a)) {
+				*t1 = FindTValueSegToPoint(a, aDir, b);
+				*t2 = 0.0f;
+			} else {
+				*t1 = 0.0f;
+				*t2 = s0;
+			}
+		} else if (s1 == 1.0f) {
+			if (DistanceLineToPoint(a, aDir, bEnd) < DistanceLineToPoint(b, bDir, a)) {
+				*t1 = FindTValueSegToPoint(a, aDir, bEnd);
+				*t2 = 1.0f;
+			} else {
+				*t1 = 0.0f;
+				*t2 = s0;
+			}
+		} else {
+			if (DistanceLineToPoint(b, bDir, a) < DistanceLineToPoint(b, bDir, aEnd)) {
+				*t1 = 0.0f;
+				*t2 = s0;
+			} else {
+				*t1 = 1.0f;
+				*t2 = s1;
+			}
+		}
+	}
+	return false;
+}
+
+// A sphere moving from start to end against an edge. The return values are 0 (hits an end of the edge), 1 (hits the edge),
+// 3 (misses) and 4 (closest at start or end).
+// 0x00611860
+int FindImpactEdgeToShaft(const Vector3 &start, const Vector3 &end, const Vector3 &edge0, const Vector3 &edge1, float radius,
+	int *type, Vector3 *normal, float *depth, Vector3 *point, float *t)
+{
+	Vector3 edge, dir, n;
+	edge.Subtract(edge1, edge0);
+	dir.Subtract(end, start);
+	float dist = DistanceLineToLine(edge0, edge, start, dir, &n, 0.0012217f);
+	if (dist > radius)
+		return 3;
+
+	float s;
+	if (FUN_006114c0(edge0, edge, start, dir, &s, t)) {
+		*type = 0;
+		normal->Negate(n);
+		*depth = radius - dist;
+		point->AddScaled(start, dir, *t);
+		return 1;
+	}
+
+	if (*t > 0.0f && *t < 1.0f) {
+		if (s < 0.5f) {
+			*type = 1;
+			normal->Set(edge0);
+		} else {
+			*type = 2;
+			normal->Set(edge1);
+		}
+		point->AddScaled(start, dir, *t);
+		normal->Subtract(*point);
+		float mag2 = normal->Mag2();
+		if (radius * radius < mag2)
+			return 3;
+		if (mag2 > 0.0f) {
+			float mag = sqrtf(mag2);
+			*depth = radius - mag;
+			normal->InvScale(-mag);
+		} else {
+			*depth = radius;
+			normal->Subtract(edge0, edge1);
+			if (*type == 2)
+				normal->Negate();
+			normal->Normalize();
+		}
+		return 0;
+	}
+
+	if (*t < 0.5f) {
+		*t = 0.0f;
+		point->Set(start);
+	} else {
+		*t = 1.0f;
+		point->Set(end);
+	}
+	return 4;
 }

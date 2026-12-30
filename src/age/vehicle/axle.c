@@ -75,7 +75,7 @@ void vehAxle::Update()
 	if (ScaledTorqueCoef != 0.0f && LeftWheel->OnGround && RightWheel->OnGround) {
 		float leftRate = LeftWheel->SuspensionRate;
 		float rightRate = RightWheel->SuspensionRate;
-		LeftWheel->Inertia->AddNormalLoad(-(difference * ScaledTorqueCoef + (leftRate - rightRate) * ScaledDampCoef));
+		LeftWheel->InertialCS->AddRollAcceleration(-(difference * ScaledTorqueCoef + (leftRate - rightRate) * ScaledDampCoef));
 	}
 
 	if (AxlePivot) {

@@ -121,7 +121,7 @@ void vehDrivetrain::Update()
 		inertia = 10.0f;
 
 	for (i = 0; i < WheelCount; i++)
-		Wheels[i]->FUN_0056ede0(torque, &slopes[i], &limits[i], &slipSlopes[i]);
+		Wheels[i]->ComputeDwtdw(torque, &slopes[i], &limits[i], &slipSlopes[i]);
 
 	float sum = -torque;
 	float invRatio = 1.0f / DiffRatio;
@@ -223,7 +223,7 @@ void vehDrivetrain::Update()
 			AngVelocity = -(speed / Transmission->GetRatio());
 		}
 
-		Approach(Engine->Speed, speed, Engine->SpeedRate, datTimeManager::GetSeconds());
+		Approach(Engine->Speed, speed, Engine->OptSpeed, datTimeManager::GetSeconds());
 	}
 
 	for (i = 0; i < WheelCount - 1; i += 2) {

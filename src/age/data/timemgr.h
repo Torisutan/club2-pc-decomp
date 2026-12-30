@@ -5,13 +5,15 @@
 
 class datTimeManager {
 public:
-	enum EnumTimeMode { RealTime, FixedFrame };
+	enum EnumTimeMode { MODE_REALTIME, MODE_FIXEDFRAME };
 
 	static void Reset();
 	static void Update();
 	static void SetTempOverSampling(bool on, int samples);
-	static void SetRealTimeMode(float sampleRate);
+	static void RealTime(float sampleRate);
+	static void FixedFrame(float rate, unsigned int samples);
 	static float GetSeconds() { return Seconds; }
+	static float GetInvSeconds() { return InvSeconds; }
 
 private:
 	static float Seconds;

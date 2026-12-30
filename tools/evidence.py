@@ -51,7 +51,7 @@ def ghidra_starts(program):
 def starts(image, known):
     """Ghidra misses functions that are only reached through a pointer (virtual functions, callbacks).
 
-    Add every aligned address after padding or a return that a pointer or a call leads to.
+    Add every aligned address after padding or a return that a pointer, a call or a jump (a call at the end of a function) leads to.
     Pointers next to each other in the code are jump tables, not functions.
     """
     def begins(va):
@@ -61,7 +61,7 @@ def starts(image, known):
     pointers = {image.dword(at) for at in image.relocs
                 if not TEXT <= at < TEXT_END or not {at - 4, at + 4} & image.relocs}
     calls = {at + 5 + struct.unpack_from("<i", image.mem, at + 1 - BASE)[0]
-             for at in range(TEXT, TEXT_END - 5) if image.mem[at - BASE] == 0xE8}
+             for at in range(TEXT, TEXT_END - 5) if image.mem[at - BASE] in (0xE8, 0xE9)}
     return sorted(known | {va for va in pointers | calls if begins(va)})
 
 

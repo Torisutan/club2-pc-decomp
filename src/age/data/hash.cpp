@@ -1,9 +1,8 @@
 #include "data/hash.h"
 #include "core/new.h"
 #include "core/output.h"
+#include "data/string.h"
 #include <string.h>
-
-char *StringDuplicate(const char *string, const char *file, int line);
 
 extern bool HashAutoRecompute;
 extern int CurrentHeap;

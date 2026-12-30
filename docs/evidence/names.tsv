@@ -415,7 +415,7 @@ addr	name	source
 0057c630	?FileIO@camBaseCS@@UAEXAAVdatParser@@@Z	fireboyd78
 0057c6c0	?AfterLoad@camBaseCS@@UAEXXZ	fireboyd78
 0057d4a0	?FileIO@camAppCS@@UAEXAAVdatParser@@@Z	fireboyd78
-0057dd20	crRagdollMgr::AddType	message
+0057dd50	crRagdollMgr::AddType	message
 0057feb0	phArchetypeMgr::Shutdown	fireboyd78
 00580040	??1phArchetypeMgr@@UAE@XZ	fireboyd78
 00580520	phArchetypeMgr::GetArchetype	fireboyd78

@@ -40,7 +40,9 @@ public:
 	void Abs(const Vector3 &v) { x = fabsf(v.x); y = fabsf(v.y); z = fabsf(v.z); }
 	void Scale(float s) { x *= s; y *= s; z *= s; }
 	void Scale(const Vector3 &v, float s) { x = v.x * s; y = v.y * s; z = v.z * s; }
+	void InvScale(float s) { Scale(1.0f / s); }
 	void AddScaled(const Vector3 &v, float s) { x += v.x * s; y += v.y * s; z += v.z * s; }
+	void AddScaled(const Vector3 &a, const Vector3 &b, float s) { x = a.x + b.x * s; y = a.y + b.y * s; z = a.z + b.z * s; }
 	void SubtractScaled(const Vector3 &v, float s) { x -= v.x * s; y -= v.y * s; z -= v.z * s; }
 	void Cross(const Vector3 &a, const Vector3 &b)
 	{

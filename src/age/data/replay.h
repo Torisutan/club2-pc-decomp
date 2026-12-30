@@ -1,13 +1,27 @@
 #ifndef DATA_REPLAY_H
 #define DATA_REPLAY_H
 
+class datMemStream;
+
+// The input of a race, stored so that the race can be played again.
 class datReplay {
 public:
+	static void Reset();
+	static int GetByte();
+	static int GetShort();
 	static int GetInt();
+	static void RecordByte(unsigned char value);
+	static void RecordShort(int value);
 	static void RecordInt(int value);
+	static void Close();
+	static void BeginFrame();
+	static bool EndFrame();
+	static bool BeginRecord(datMemStream *file);
+	static bool BeginPlayback(datMemStream *file);
 
-	static void *File;
+	static datMemStream *File;
 	static bool Playback;
+	static int FramesRecorded;
 };
 
 #endif

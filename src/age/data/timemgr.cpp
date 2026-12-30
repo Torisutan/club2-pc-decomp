@@ -23,16 +23,16 @@ void datTimeManager::Update()
 	Time.Reset();
 
 	if (datReplay::File && datReplay::Playback) {
-		if (Mode == RealTime)
+		if (Mode == MODE_REALTIME)
 			*(int *)&seconds = datReplay::GetInt();
-	} else if (Mode == RealTime) {
+	} else if (Mode == MODE_REALTIME) {
 		float value = seconds;
 		datReplay::RecordInt(*(int *)&value);
 	}
 
 	if (!FirstFrame) {
 		PrevElapsedTime = ElapsedTime;
-		if (!FrameStep && Mode == RealTime) {
+		if (!FrameStep && Mode == MODE_REALTIME) {
 			ActualSeconds = seconds;
 			ElapsedTime += seconds;
 			if (SampleStep != 0.0f) {
@@ -53,7 +53,7 @@ void datTimeManager::Update()
 	} else {
 		ActualSeconds = seconds;
 		ElapsedTime += seconds;
-		if (Mode == RealTime) {
+		if (Mode == MODE_REALTIME) {
 			if (SampleStep != 0.0f)
 				Seconds = SampleStep;
 			else
@@ -96,9 +96,20 @@ void datTimeManager::SetTempOverSampling(bool on, int samples)
 }
 
 // 0x006142E0
-void datTimeManager::SetRealTimeMode(float sampleRate)
+void datTimeManager::RealTime(float sampleRate)
 {
 	FPS = 60.0f;
-	Mode = RealTime;
+	Mode = MODE_REALTIME;
 	SampleStep = sampleRate != 0.0f ? 1.0f / sampleRate : 0.0f;
+}
+
+// 0x00614330
+void datTimeManager::FixedFrame(float rate, unsigned int samples)
+{
+	FPS = rate;
+	OverSamples = samples;
+	Mode = MODE_FIXEDFRAME;
+	SampleStep = 1.0f / (samples * rate);
+	Seconds = SampleStep;
+	InvSeconds = 1.0f / Seconds;
 }

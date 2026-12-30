@@ -62,7 +62,7 @@ void vehSuspension::Update()
 	if (mode == MODE_NONE)
 		return;
 
-	float disp = Wheel->SuspensionDisp + Wheel->SuspensionExtent - Wheel->GetVisualDispVert();
+	float disp = Wheel->SuspensionDisp + Wheel->HeightOffset - Wheel->GetVisualDispVert();
 	switch (mode) {
 	case MODE_ARM:
 	case MODE_FORK:
