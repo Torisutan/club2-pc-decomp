@@ -11,7 +11,7 @@ The project is at an early stage. The source does not link to a playable game.
 
 ## Progress
 
-Byte-identical: **39.3 %** of the code bytes, **47.8 %** of the functions (2026-12-31)
+Byte-identical: **40.3 %** of the code bytes, **50.1 %** of the functions, third-party libraries not counted (2026-12-31)
 
 | Folder | Functions | Bytes |
 |---|---:|---:|
@@ -44,12 +44,12 @@ Byte-identical: **39.3 %** of the code bytes, **47.8 %** of the functions (2026-
 | `src/mchud` | 327 | 61,760 |
 | `src/mcraceed` | 98 | 26,720 |
 | `src/mcui` | 385 | 74,032 |
-| `src/zlib` | 18 | 10,000 |
-| **Total** | **4,994** | **862,096** |
+| **Total** | **4,976** | **852,096** |
 
-Measured against all code before the C runtime: 10,452 functions, 2,195,824 bytes with padding. That still includes third-party code
-(GameSpy, DirectX), which is not separated yet. `src/age` is the engine (AGE, the Angel Game Engine), `src/mc*` the game, `src/zlib` the
-zlib 1.1.3 sources the game was built with. Functions that LINK merged count once.
+Measured against the engine and game code: 9,940 functions, 2,116,544 bytes with padding. Third-party code linked into the exe does not
+count: the C runtime, GameSpy (494 functions, 69,280 bytes) and zlib 1.1.3 (18 functions, 10,000 bytes; all byte-identical, in `src/zlib`).
+DirectX, Miles and Bink are DLLs, so they were never part of it. `src/age` is the engine (AGE, the Angel Game Engine), `src/mc*` the game.
+Functions that LINK merged count once.
 
 ## Layout
 

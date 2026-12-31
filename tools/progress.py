@@ -1,4 +1,4 @@
-"""How much is exact, and what is open.
+"""How much is exact, and what is open. Third-party libraries (LIBRARIES) and the C runtime do not count.
 
   python -I tools/progress.py          runs match.py, prints the table for README.md
   python -I tools/progress.py --open   lists the source files named in the exe: where each starts, functions, bytes, how many functions have a tag in src/
@@ -16,11 +16,17 @@ import match
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 CRT = 0x619170
+# Linked third-party code: start, end. DirectX, Miles and Bink are DLLs. zcalloc and zcfree, between the zlib parts, are the engine's.
+LIBRARIES = {"GameSpy": [(0x546EE0, 0x557D80)], "zlib": [(0x5FDE30, 0x5FF1D0), (0x5FF220, 0x600590)]}
 STARTS = [int(line.split("\t")[0], 16) for line in (ROOT / "docs/evidence/functions.tsv").read_text().splitlines()[1:]]
 
 
 def size(va):
     return STARTS[bisect.bisect_right(STARTS, va)] - va
+
+
+def library(va):
+    return next((name for name, parts in LIBRARIES.items() if any(start <= va < end for start, end in parts)), None)
 
 
 def tags(path):
@@ -33,14 +39,20 @@ def table():
     folders, seen = collections.defaultdict(list), set()
     for path in match.sources():
         parts = path.relative_to(ROOT).parts
-        new = {va for va in tags(path) & exact if va < CRT} - seen
+        new = {va for va in tags(path) & exact if va < CRT and not library(va)} - seen
         seen |= new
-        folders["/".join(parts[:3] if parts[1] == "age" else parts[:2])] += new
+        if new:
+            folders["/".join(parts[:3] if parts[1] == "age" else parts[:2])] += new
     print("| Folder | Functions | Bytes |\n|---|---:|---:|")
     for folder, found in sorted(folders.items()):
         print(f"| `{folder}` | {len(found)} | {sum(map(size, found)):,} |")
-    done, functions, total = sum(map(size, seen)), bisect.bisect_left(STARTS, CRT), CRT - STARTS[0]
+    code = STARTS[:bisect.bisect_left(STARTS, CRT)]
+    own = [va for va in code if not library(va)]
+    done, functions, total = sum(map(size, seen)), len(own), sum(map(size, own))
     print(f"| **Total** | **{len(seen):,}** | **{done:,}** |\n\n{100 * done / total:.1f} % of {total:,} bytes, {100 * len(seen) / functions:.1f} % of {functions:,} functions")
+    for name in LIBRARIES:
+        found = [va for va in code if library(va) == name]
+        print(f"Not counted: {name}, {len(found)} functions, {sum(map(size, found)):,} bytes, {len(exact.intersection(found))} exact")
     print(run.stdout.splitlines()[-1])
     return run.returncode
 
@@ -62,6 +74,8 @@ def open_files():
     tagged = set().union(*map(tags, match.sources()))
     rows = []
     for va in STARTS[:bisect.bisect_left(STARTS, CRT)]:
+        if library(va):
+            continue
         if not rows or names.get(va, rows[-1][0]) != rows[-1][0]:
             rows.append([names.get(va, "?"), va, 0, 0, 0])
         rows[-1][2] += 1
