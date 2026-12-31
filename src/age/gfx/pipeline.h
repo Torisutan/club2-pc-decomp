@@ -82,6 +82,12 @@ extern float gfxPixelAspect;
 // EndFrame calls gfxFrameCallbacks. Our name.
 extern bool gfxCallFrameCallbacks;
 
+// The modes of a graphics card for the full screen. Our names.
+int gfxGetModeCount(int adapter);                       // 0x005F02E0
+int gfxGetMode();                                       // 0x005F0300, the one that is used
+void gfxGetModeSize(int adapter, int mode, int &width, int &height, int &depth);	// 0x005F0310
+bool gfxSetMode(int mode);                              // 0x005F12A0, false if it does not work. The last one is used again then
+
 void RequestScreenShot(const char *name);               // 0x005F2390, writes the next frame to a file
 
 #endif

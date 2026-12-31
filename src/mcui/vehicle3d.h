@@ -78,7 +78,7 @@ public:
 
 	bool IsCurrentLoaded();
 	int GetColorCount();                 // of the current car
-	void SetColor(int color);
+	int SetColor(int color);
 	void SetAmbientLight(const Vector4 &color, int displayType);
 	void SetLightColor(int light, const Vector4 &color, int displayType);
 	void SetSmokeColor(const Vector4 &color, int displayType);

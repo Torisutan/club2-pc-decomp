@@ -62,7 +62,9 @@ struct mcNetPlayer {
 	int GetNumComplaints();                              // 0x00539C20
 	void AddComplaint(int player) { Complaints |= 1 << player; }
 
-	int Unknown00[12];
+	int Unknown00[3];
+	int Ping;                                            // +0x0C, goes to the list of games
+	int Unknown10[8];
 	const mcNetSettings *Settings;                       // +0x30
 	unsigned int Complaints;                             // +0x34, a bit for each player who has complained
 };
@@ -93,7 +95,7 @@ public:
 	virtual void SetPeerName(int peer, const wchar_t *name);
 
 	virtual void VirtualCC();
-	virtual void VirtualD0();
+	virtual void SearchHosts();                          // +0xD0, asks for the games in the local network. Our name.
 	virtual void VirtualD4();
 	virtual void VirtualD8();
 	virtual void DisplayMessage(const char *text, int player, const char *name) {}	// +0xDC
@@ -121,15 +123,15 @@ public:
 	virtual void Virtual134();
 	virtual void SendChat(int length, int player, const char *text);	// +0x138, player -1 for all
 	virtual void SendEditorRace(const mcEditorRace *race);	// +0x13C
-	virtual void Virtual140();
-	virtual void Virtual144();
+	virtual void SendStartCountdown();                   // +0x140
+	virtual void SendStopCountdown();                    // +0x144
 	virtual void SendPause();                            // +0x148
 	virtual void SendResume();                           // +0x14C
 	virtual void Virtual150();
 	virtual void Virtual154();
 	virtual void SendRaceState(int state);               // +0x158, from the host to everyone
 
-	virtual void Virtual15C();
+	virtual void SendTeamRequest();                      // +0x15C, this player wants to change his team
 	virtual void SendPlayerConfig(int car, int paint, int what);	// +0x160, of this machine; what is one of mcPlayerConfigPacket. Our name.
 	virtual void Virtual164();
 	virtual void Virtual168();
@@ -171,6 +173,12 @@ public:
 	virtual void UpdateSendInterval() {}                 // +0x1F0
 
 	void WaitForSync(int phase);
+
+	// Our names.
+	enum { CONNECTION_NONE = 1, CONNECTION_OK, CONNECTION_PENDING, CONNECTION_ERROR };
+	bool IsNatDone();                                    // 0x00534DF0, every player can be reached
+	const netAddress &GetPeerAddress(int peer);          // 0x005360D0
+	int GetConnection(int peer);                         // 0x00536100
 
 	static int TeamRequest;                              // 0x006C2C4C, the number of the last MCNET_TEAM_REQUEST from here
 

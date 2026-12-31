@@ -28,6 +28,8 @@ public:
 
 	// Returns the index of the style, for SetColor. scale is a guess.
 	int AddStyle(const char *name, int scale);           // 0x00465E70
+	// picture is the number that the options have, -1 for those without a picture of their own.
+	void AddPicture(int pictures, const char *name, int style, int picture);	// 0x00465ED0
 
 private:
 	int Unknown7C[0x821];

@@ -3,9 +3,11 @@
 #ifndef MCGAME_LOBBY_H
 #define MCGAME_LOBBY_H
 
+#include "gamespy/qr2.h"
 #include "gamespy/sb_serverbrowsing.h"
 
 class netAddress;
+struct sockaddr_in;
 
 // A list with one pointer to the next in each entry.
 template <class T> class mcLobbyList {
@@ -57,13 +59,25 @@ struct mcLobbyMatch {
 // The connection to the servers of GameSpy: chat rooms, the list of games, and the report of our own game.
 class mcLobby {
 public:
-	virtual ~mcLobby();
+	// The message of HandleListingGames when the list is complete, from the peer SDK.
+	enum { PEER_COMPLETE = 4 };
+	// The results of HandleNatCompleted, from the NAT negotiation SDK.
+	enum { NatSuccess, NatDeadbeatPartner, NatInitTimeout, NatPingTimeout, NatUnknownError };
+	// What the list of games says about a game, beside the keys of the SDK: the members of mcLobbyMatch.
+	enum {
+		KEY_CITY = NUM_RESERVED_KEYS, KEY_TYPE, KEY_HOOK, KEY_RACE, KEY_TEAM, KEY_TIME_OF_DAY, KEY_WEATHER, KEY_POWERUPS, KEY_CARS,
+		KEY_HAS_PASSWORD, KEY_UNMANGLED_NAME = 62, KEY_VERSION
+	};
+
+	mcLobby();                                           // 0x005386B0
+	virtual ~mcLobby();                                  // 0x00537BD0
 	virtual void Unknown04();
 	virtual void Unknown08();
-	virtual void HandleListingGames();                   // +0x0C, these names are in the messages or the community list
+	// These names are in the messages or the community list. The arguments are those of the callbacks of the peer SDK.
+	virtual void HandleListingGames(void *peer, int success, const char *name, SBServer server, int staging, int message, int progress);	// +0x0C
 	virtual void HandleListGroupRooms();
 	virtual void HandleJoinRoom();
-	virtual void HandleCreateStagingRoom();
+	virtual void HandleCreateStagingRoom(void *peer, int success, int result, void *room);	// +0x18
 	virtual void Unknown1C();
 	virtual void Unknown20();
 	virtual void Unknown24();
@@ -85,21 +99,25 @@ public:
 	virtual void Unknown64();
 	virtual void Unknown68();
 	virtual void Unknown6C();
-	virtual void Unknown70();
-	virtual void HandleQRPlayerKey();                    // +0x74
-	virtual void Unknown78();
-	virtual void Unknown7C();
-	virtual void Unknown80();
+	// The server of GameSpy asks for the settings of our game.
+	virtual void HandleQRServerKey(void *peer, int key, qr2_buffer_t buffer);	// +0x70, our name
+	virtual void HandleQRPlayerKey(void *peer, int key, int index, qr2_buffer_t buffer);	// +0x74
+	virtual void HandleQRTeamKey(void *peer, int key, int index, qr2_buffer_t buffer);	// +0x78, our name
+	virtual void HandleQRKeyList(void *peer, int type, qr2_keybuffer_t keys);	// +0x7C, our name
+	virtual int HandleQRCount(void *peer, int type);     // +0x80
 	virtual void Unknown84();
 	virtual void Unknown88();
 	virtual void Unknown8C();
-	virtual void Unknown90();
+	virtual void HandleNatCompleted(int result, int socket, const sockaddr_in *from);	// +0x90, our name
 	virtual void Unknown94();
 	virtual void Unknown98();
 	// A packet for GameSpy that came to the port of the game. Our names.
 	virtual void ReceiveGameSpyPacket(const char *data, int size, const netAddress &from);	// +0x9C
 	virtual void ReceiveNatPacket(const char *data, int size, const netAddress &from);	// +0xA0
 
+	static void Destroy();                               // 0x00537BB0
+	static const char *GetKeyName(int key);              // 0x00538650
+	static const char *GetKeyTypeName(int type);         // 0x00538660
 	unsigned int GetPublicIP();                          // 0x005384E0
 	void SendNatCookie(const netAddress &to, int cookie);	// 0x00538510, by way of the server
 	void BeginNat(int cookie, int index, void *user);    // 0x00538590, opens a way to a computer behind a router

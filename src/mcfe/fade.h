@@ -20,6 +20,7 @@ struct mcFeFade {
 	bool IsMoving();                                     // 0x00446290
 	bool IsSwitchReady();                                // 0x004462B0, true once, when it is dark between two texts
 	void Show();                                         // 0x00446300
+	void Show(bool full);                                // 0x004462C0, a guess: takes the whole time even if some is shown already
 	void Hide(bool full);                                // 0x00446320, a guess: takes the whole time even if not all is shown
 	void Switch();                                       // 0x00446390, hides and shows again
 	void Update();                                       // 0x004463C0

@@ -2,6 +2,7 @@
 #ifndef MCFE_HELPPOPUP_H
 #define MCFE_HELPPOPUP_H
 
+#include "mcfe/hub.h"
 #include "mcui/group.h"
 
 #include <wchar.h>
@@ -33,6 +34,8 @@ protected:
 	virtual void DeleteWidgets();
 
 private:
+	// How far an animation is that takes length seconds and is over at the time end.
+	float GetProgress(float end, float length);
 	void UpdatePerimeter();
 
 	datRef<mcFeHelpPopupWidgets> Items;  // +0x60
@@ -42,5 +45,7 @@ private:
 	bool Shown;                          // +0x70
 	const wchar_t *Text;                    // +0x74
 };
+
+inline uiRef<mcFeHelpPopup> mcFEHub::GetHelpPopup() const { return Widgets->HelpPopup; }
 
 #endif

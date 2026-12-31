@@ -125,6 +125,8 @@ extern int GameMode;
 // The settings as a part of what fits on a road; -1 for the one that leaves it to the race. Our names.
 float GetAmbientDensity(int density);                    // 0x0053D4A0
 float GetPedestrianDensity(int density);                 // 0x0053D580
+int GetAmbientSetting(int city, float density);          // 0x0053D4F0, the setting for a part
+int GetPedestrianSetting(int city, float density);       // 0x0053D5D0
 float PercentToFraction(float percent);                  // 0x0053D460, 1 for 100 and more
 bool IsDropRace(int type);                               // 0x0053D730, TYPE_CTF or TYPE_DETONATE
 
@@ -149,6 +151,7 @@ unsigned int GetFreeMemory();
 const char *GetResolutionName();                         // 0x0053BAB0
 
 extern const char *CityNames[];
+extern const char *LogoNames[];                          // 0x006631B0, our name: makers of cars and of parts
 extern const char *CarNames[];
 extern const char *TimeOfDayNames[];
 extern const char *WeatherNames[];

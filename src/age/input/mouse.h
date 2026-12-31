@@ -25,7 +25,10 @@ public:
 	static unsigned int GetButtons() { return m_Buttons; }
 	static int GetPixelX() { return m_X; }
 	static int GetPixelY() { return m_Y; }
+	static unsigned int GetChangedButtons() { return m_Buttons ^ m_LastButtons; }
 	static unsigned int GetPressedButtons() { return (m_LastButtons ^ m_Buttons) & m_Buttons; }
+	static int GetDeltaX() { return m_dX; }
+	static int GetDeltaY() { return m_dY; }
 	static int GetWheel() { return m_dZ; }
 	static bool HasWheel() { return m_HasWheel; }
 

@@ -15,6 +15,11 @@
 
 // #line gives an allocation its original line number, which the exe holds.
 
+// 0x00662790
+const char *mcUiPerimeter::ButtonNames[ButtonCount] = {
+	"ok_button", "back_button", "car_color", "help_button", "savegame", "chat_keybrd", "team_select", "cheat_1", "cheat_2"
+};
+
 // 0x0045AB80
 void mcUiPerimeter::SetColor(const Vector4 &color)
 {

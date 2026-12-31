@@ -41,7 +41,7 @@ void mcMemCard::Destroy()
 }
 
 // 0x00405820
-void mcMemCard::SetCallback(mcMemCardUser *user, Callback callback)
+void mcMemCard::SetCallback(datBase *user, Callback callback)
 {
 	User = user;
 	UserCallback = callback;

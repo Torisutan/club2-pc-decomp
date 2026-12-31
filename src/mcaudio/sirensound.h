@@ -31,6 +31,9 @@ public:
 	void SetDoppler(bool on);
 	void FileIO(datParser &parser);
 
+	bool IsOn() const { return On; }
+	void SetOn(bool on) { On = on; }
+
 private:
 	enum { Long, Rapid, HiLow };
 	enum { MaxCities = 14 };

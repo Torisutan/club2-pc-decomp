@@ -240,13 +240,13 @@ float ioValue::GetAxis(float deadZone) const
 }
 
 // 0x00467570
-int IsAxisAction(int action)
+bool IsAxisAction(int action)
 {
 	return action == ACTION_ANALOG_GAS_BRAKE || action == ACTION_ANALOG_STEER || action == ACTION_ANALOG_STEER_UP_DN;
 }
 
 // 0x00467590
-int IsPedalAction(int action)
+bool IsPedalAction(int action)
 {
 	return action == ACTION_ANALOG_GAS || action == ACTION_ANALOG_BRAKE;
 }

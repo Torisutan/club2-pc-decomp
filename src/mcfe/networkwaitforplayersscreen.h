@@ -5,12 +5,14 @@
 #define MCFE_NETWORKWAITFORPLAYERSSCREEN_H
 
 #include "mcfe/fade.h"
+#include "mcfe/hostselectscreen.h"
 #include "mcfe/hub.h"
 #include "mcfe/listmenu.h"
 #include "mcgame/mcdata.h"
 #include "mcui/group.h"
 
 class mcFeNetworkWaitForPlayersWidgets;
+class sndControl;
 
 // The players with their connection and their car. The player of this machine can change his car in the list. The exe has only the class
 // name of the base.
@@ -29,6 +31,15 @@ public:
 	void AddPlayer(__int64 key, const wchar_t *name, int car, bool local, bool valid, int connection, int unused);
 	void Reset();
 	void SendCar(bool now);
+
+	// The cars that the player can change to.
+	void ClearCars() { CarCount = 0; }
+	void AddCar(int car) { Cars[CarCount] = car; CarCount++; }
+	void SetCanChangeCar(bool on) { CanChangeCar = on; }
+
+	bool IsPlayerValid(int row) const { return (ValidMask & (1 << row)) != 0; }
+	int GetLocalRow() const { return LocalRow; }
+	float GetCarChangeTime() const { return CarChangeTime; }
 
 	enum { MaxCars = 32 };
 	enum { ColumnConnection, ColumnName, ColumnLeft, ColumnCar, ColumnRight, NumColumns };
@@ -78,9 +89,20 @@ private:
 class mcFeNetworkWaitForPlayersScreen : public mcUiGroup {
 public:
 	mcFeNetworkWaitForPlayersScreen(const char *name, int priority);
+	~mcFeNetworkWaitForPlayersScreen();
 
+	virtual void HandleEvent(const uiRef<uiWidget> &sender, unsigned int event, const datRef<uiEventData> &data);
+	virtual void Update();
 	virtual void Draw();
 	virtual void FileIO(datParser &parser);
+	virtual const char *GetClassName() { return "mcFeNetworkWaitForPlayersScreen"; }
+	virtual bool IsClass(const char *name)
+	{
+		if (!strcmp("mcFeNetworkWaitForPlayersScreen", name)) return true;
+		return mcUiGroup::IsClass(name);
+	}
+
+	virtual void Show();                                 // 0x00426180
 	virtual void Hide();                                 // 0x00422F50
 	virtual bool IsMoving();                             // 0x00422FF0
 	virtual bool AcceptsInput();
@@ -100,9 +122,43 @@ public:
 	void RemoveExtraTeamMembers(bool onlyPresent);
 	void AutoAssignColorsForNeutralTeamMembers();
 
-	enum { StateSearching = 2, StateJoining = 3, StateWaiting = 4, StateLeft = 15, State16 = 16 };
+	// The names of StateHostLost, StateExitingAfterHostLost and StateQuitting follow the messages of NetworkingPostQuit.
+	enum {
+		StateCreateFailed = 1,                           // the message about it is on the screen
+		StateSearching = 2,                              // for a host in the local network
+		StateJoining = 3,
+		StateWaiting = 4,                                // for the other players
+		State5 = 5,                                      // a message; the player leaves after it
+		State6 = 6,
+		StateHostLost = 7,                               // the message about it is on the screen
+		StateMismatchedUnlocks = 8,                      // the message follows in the next update
+		StateExitingAfterHostLost = 9,
+		StateExitingAfterCreateFailed = 10,
+		StateStartingRace = 11,
+		StateConfirmingExitHostLost = 12,                // the host has gone while the question is on the screen
+		StateShowHostLost = 13,                          // the message follows in the next update
+		StateConfirmingExit = 14,
+		StateQuitting = 15,
+		StateChatKeyboard = 16,
+		StateClosingChatKeyboard = 17
+	};
 
-	mcFeNetworkWaitForPlayersWidgets *Widgets;           // +0x60
+protected:
+	virtual void CreateWidgets();
+	virtual void DeleteWidgets();
+
+private:
+	void AddAllowedCar(int car);
+	void UpdateAllowedCars();
+	void UpdateRaceInfo();
+	void ShowQuitMessage(int reason);                    // reason is one of the QUIT_ values of netPeerManager
+	void UpdateText(mcFeFade &fade, const uiRef<uiWidget> &text, Vector4 color, const Vector4 &multiplier, float scale);
+	void StartRace();
+	void UpdatePerimeter();
+	void Unknown5C3560();                                // empty, one of many at 0x005C3560
+
+public:
+	datRef<mcFeNetworkWaitForPlayersWidgets> Items;      // +0x60
 	Vector4 DescriptionTextColor;                        // +0x64
 	Vector4 WaitingForDataTextColor;                     // +0x74
 	Vector4 RaceStartingTextColor;                       // +0x84
@@ -115,19 +171,30 @@ public:
 	mcFeFadeTiming DescriptionTextAnim;                  // +0xC8
 	mcFeFadeTiming WaitingForDataTextAnim;               // +0xD0
 	mcFeFadeTiming RaceStartingAnimConfig;               // +0xD8
-	mcFeFade Fades[9];                                   // +0xE0
+	mcFeFade DescriptionTextFade;                        // +0xE0
+	mcFeFade WaitingForDataTextFade;                     // +0xF8
+	mcFeFade ClientRaceStartingFade;                     // +0x110, instead of the next two if this machine is not the host
+	mcFeFade RaceStartingFade;                           // +0x128
+	mcFeFade RaceStarting3Fade;                          // +0x140, the countdown
+	mcFeFade RaceStarting2Fade;                          // +0x158
+	mcFeFade RaceStarting1Fade;                          // +0x170
+	mcFeFade RaceStartingGoFade;                         // +0x188
+	mcFeFade RaceStartingNumPlayersFade;                 // +0x1A0
 	bool HasRaceConfig;                                  // +0x1B8
-	bool Unknown1B9;                                     // +0x1B9
-	bool Unknown1BA;                                     // +0x1BA
-	bool Unknown1BB;                                     // +0x1BB
-	int Unknown1BC;                                      // +0x1BC
+	bool HidePlayers;                                    // +0x1B9, the list goes as soon as it does not move
+	bool CreateFailureShown;                             // +0x1BA
+	bool ConfirmingBoot;                                 // +0x1BB, asks whether a player shall be thrown out
+	unsigned int BootIP;                                 // +0x1BC, the address of that player
 	int State;                                           // +0x1C0
 	bool Leaving;                                        // +0x1C4, this machine has left the game, a guess
-	bool Unknown1C5;                                     // +0x1C5
+	bool HostLost;                                       // +0x1C5
 	unsigned int CountdownStart;                         // +0x1C8, or 0 without a countdown
-	int Unknown1CC[3];                                   // +0x1CC
+	unsigned int LastCountdownTime;                      // +0x1CC, how long the countdown was running in the last update
+	sndControl *SelectSound;                             // +0x1D0
+	int QuitReason;                                      // +0x1D4, for the message if the game is gone when the screen opens
 };
 
+inline uiRef<mcFeHostSelectScreen> mcFEHub::GetHostSelect() const { return Widgets->HostSelect; }
 inline uiRef<mcFeNetworkWaitForPlayersScreen> mcFEHub::GetWaitForPlayers() const { return Widgets->WaitForPlayers; }
 
 #endif

@@ -146,6 +146,7 @@ public:
 	bool GetTarget(int direction, int count, datRef<SelectionGroup> &group, int &depth, int &selected);
 	void Move(int direction, int count);
 	void UpdateVariables(bool updatePath);
+	void SkipDisabledAfter(const datRef<SelectionGroup> &group);
 
 	Path *CurrentPath;                                       // +0x08
 	Path *LastPath;                                          // +0x0C, before the last move
@@ -154,7 +155,6 @@ public:
 	int Depth;                                               // +0x18
 
 private:
-	void SkipDisabledAfter(const datRef<SelectionGroup> &group);
 	void UpdatePath(Path *path);
 };
 

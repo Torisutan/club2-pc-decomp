@@ -71,9 +71,11 @@ public:
 	bool IsFading();
 	void SetText(const char *text);
 	const char *GetText() const { return Text; }
+	bool IsInSavedTexts() const { return InSavedTexts; }
 	void ShowDuplicateName();                            // tells that another one has this name
 	void ResetCursor();                                  // goes back to the first key
 	void SetCursorToCurrentKey();
+	void SetCursorToAcceptKey() { CurrentKey = AcceptKey; SetCursorToCurrentKey(); }
 
 	enum { COLOR_KEY, COLOR_CHAR, COLOR_SELECT };
 	void SetColor(int which, const Vector4 &color);

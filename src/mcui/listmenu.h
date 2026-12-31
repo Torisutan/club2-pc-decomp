@@ -84,6 +84,7 @@ public:
 	int Find(__int64 key, int list);
 
 	bool HasCursor() const { return Cursors[CurrentList].Valid == true && Counts[CurrentList]; }
+	bool IsAtLastRow() const { return Cursors[CurrentList].Row == Counts[CurrentList] - 1; }
 	int GetCursorRow() const { return Cursors[CurrentList].Row; }
 	__int64 GetCursorKey() const { return Cursors[CurrentList].Key; }
 	bool IsIdle();

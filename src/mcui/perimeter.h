@@ -50,6 +50,7 @@ public:
 		void SetText(const wchar_t *text, bool fade, uiRef<uiWidget> receiver, unsigned int event, uiEventMethod method);
 		void SetText(const char *text, bool fade, uiRef<uiWidget> receiver, unsigned int event, uiEventMethod method);
 		void SetTranslatedText(const char *identifier, bool fade, uiRef<uiWidget> receiver, unsigned int event, uiEventMethod method);
+		void UseNewText();
 		void Update();
 		bool IsAt(int x, int y);
 
@@ -58,7 +59,6 @@ public:
 		enum { Still, Showing, Hiding, FadingIn, FadingOut };
 
 		bool IsShowingOrHiding();
-		void UseNewText();
 
 	public:
 		uiRef<uiDynamicText> Widget;         // +0x08
@@ -110,6 +110,8 @@ public:
 	void ShowButtons();
 	void HideButtons();
 	void ClearButtons();
+
+	static const char *ButtonNames[ButtonCount];         // 0x00662790, in the tuning files
 
 protected:
 	virtual void CreateWidgets();

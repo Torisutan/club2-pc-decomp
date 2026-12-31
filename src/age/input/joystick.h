@@ -36,6 +36,12 @@ public:
 	bool HasDevice() const { return m_Device != 0; }     // our name
 	static ioJoystick &GetStick(int index) { return STICKS[index]; }                // our name
 
+	// Our names. The axes go from -1 to 1.
+	float GetAxis(int axis) const { return (Axes[axis] - 0x8000) * (1 / 32768.0f); }
+	bool IsButtonPressed(int button) const { return ButtonStates[button] && !LastButtonStates[button]; }
+	DWORD GetPovCount() const { return PovCount; }
+	int GetPov(int pov) const { return Povs[pov]; }
+
 private:
 	friend class ioPad;
 	friend class ioMapper;

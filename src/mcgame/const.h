@@ -7,7 +7,9 @@ struct mcRaceInfo {
 	enum { ANY_CAR = 33 };
 
 	int Type;                                            // +0x00
-	char Unknown04[9];
+	float AmbientDensity;                                // +0x04, a part of what fits on a road
+	float PedestrianDensity;                             // +0x08
+	char Unknown0C;
 	signed char Weather;                                 // +0x0D
 	signed char TimeOfDay;                               // +0x0E
 	int Unknown10[3];

@@ -220,9 +220,16 @@ public:
 	bool IsOpen(int screen);
 	void RemoveScreen(int screen);
 
+	bool IsChanging() const { return Changing; }         // a screen comes or goes
 	uiRef<mcFeColors> GetColors() const { return Widgets->Colors; }
 	uiRef<mcFePerimeter> GetPerimeter() const { return Widgets->Perimeter; }
+	uiRef<mcFeHelpPopup> GetHelpPopup() const;           // in helppopup.h
+	uiRef<mcFeCheatCodes> GetCheatCodes() const;         // in cheatcodes.h
+	uiRef<mcFeMemCard> GetMemCard() const;               // in memcard.h, one copy is at 0x0042A9F0
+	uiRef<mcFeRaceOptions> GetRaceOptions() const;       // in raceoptions.h, one copy is at 0x0042A9B0
+	uiRef<mcFeFlare> GetFlare() const;                   // in flare.h
 	uiRef<mcFeMainMenu> GetMainMenu() const;             // in mainmenu.h
+	uiRef<mcFeHostSelectScreen> GetHostSelect() const;   // in networkwaitforplayersscreen.h, one copy is at 0x004255D0
 	uiRef<mcFeNetworkWaitForPlayersScreen> GetWaitForPlayers() const;	// in networkwaitforplayersscreen.h
 
 	// The choices in the menus for a network game, which are kept while the front end is left. -1 for any.

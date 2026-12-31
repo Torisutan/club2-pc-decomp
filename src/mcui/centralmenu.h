@@ -40,6 +40,7 @@ public:
 	void SetTextColors(const Vector4 &text, const Vector4 &shadow);	// 0x00450420
 	void SetCursorColors(const Vector4 &cursor, const Vector4 &nextToCursor, const Vector4 &secondNextToCursor);	// 0x00450470
 	void SetArrowColors(const Vector4 &arrow, const Vector4 &highlighted);	// 0x004504E0
+	void SetPlaysChangeSounds(bool on) { PlaysChangeSounds = on; }
 
 protected:
 	virtual void CreateWidgets() {}
@@ -230,7 +231,7 @@ private:
 	sndControl *DownSound;               // +0x214
 	sndControl *LeftSound;               // +0x218
 	sndControl *RightSound;              // +0x21C
-	bool PlaysChangeSounds;              // +0x220, never false
+	bool PlaysChangeSounds;              // +0x220, false for a group with sounds of its own
 	float RegularArrowPulseSpeed;        // +0x224
 	float FastArrowPulseSpeed;           // +0x228
 	float MinOriginalArrowPulseColor;    // +0x22C

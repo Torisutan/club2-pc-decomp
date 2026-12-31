@@ -17,6 +17,7 @@ public:
 	bool IsGyroUnlocked(bool);                           // 0x0053FE40
 	bool IsRaceOpen(int city, int race);                 // 0x0053E9B0, false for the race of a hookman who is not beaten yet
 	bool IsCityOpen(int city, bool);                     // 0x0053E960
+	bool IsRaceCustomizable(int city, int race);         // 0x0053EA00, our name: false for a career race that is not beaten yet
 	bool IsCarUnlocked(int car);                         // 0x0053FCE0
 
 	int GetLastUnlockedCar(bool, bool career);           // 0x0053FE90, career: only those of the career
@@ -55,6 +56,7 @@ public:
 	bool FUN_0053c1d0(unsigned char &hookman);           // false if there is none to race against
 	bool FUN_0053bd20(int city, int index, bool);
 	bool IsRaceBeaten(int city, int index);              // 0x0053BBD0
+	int FUN_0053c270();                                  // +0x28 as a number, a byte. Not 0 after the career
 
 	mcProgressData &GetData(bool);                       // 0x0053BB00
 	void FUN_0053bb10();                                 // forgets the last race

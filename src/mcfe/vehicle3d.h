@@ -12,9 +12,12 @@ public:
 	virtual void Update();                               // 0x00426700
 	virtual float TurnBy(float angle);                   // 0x004266D0
 
+private:
+	float GetTurn();
+
 	float TurnSpeed;                     // +0x75C, in radians per second
 	int Unknown760;
-	bool Unknown764;                     // +0x764
+	bool StickUsed;                      // +0x764, the player has turned the car with a stick
 };
 
 #endif

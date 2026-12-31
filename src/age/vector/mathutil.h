@@ -60,6 +60,25 @@ inline float Sign(float a)
 	return a > 0.0f ? 1.0f : a < 0.0f ? -1.0f : 0.0f;
 }
 
+inline float Mag(float x, float y)
+{
+	return sqrtf(x * x + y * y);
+}
+
+// Brings value back between low and high, like an angle. The exe has a copy that is not inlined at 0x004263E0.
+inline float Wrap(float value, float low, float high)
+{
+	if (high < low)
+		return value;
+	if (high == low)
+		return low;
+	if (value < low)
+		return high - fmodf(low - value, high - low);
+	if (value > high)
+		return fmodf(value - high, high - low) + low;
+	return value;
+}
+
 // Moves value towards goal. Returns whether it got there. The exe has a copy that is not inlined at 0x0046A310.
 inline bool Approach(float &value, float goal, float rate, float seconds)
 {

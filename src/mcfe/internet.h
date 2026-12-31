@@ -20,11 +20,13 @@ public:
 		MATCH_FAILED = -130,
 		MATCH_NONE = -132,
 		SEARCH_NONE = -140,
-		SEARCH_BUSY = -141
+		SEARCH_BUSY = -141,
+		SEARCH_DONE = -142,
+		SEARCH_FAILED = -143
 	};
 	// The cars that the players of a game may have.
 	enum { CARS_ALL, CARS_LA, CARS_PARIS, CARS_TOKYO, CARS_LA_PARIS, CARS_PARIS_TOKYO, CARS_LA_PARIS_TOKYO, CARS_BIKES, CARS_COPS };
-	enum { NAT_NONE, NAT_STOPPED, NAT_BUSY, NAT_CONNECTED, NAT_ERROR };	// from NAT_ERROR on they are errors
+	enum { NAT_NONE, NAT_STOPPED, NAT_BUSY, NAT_CONNECTED, NAT_ERROR, NAT_ERROR_PORT, NAT_ERROR_UNKNOWN, NAT_ERROR_PARTNER };	// from NAT_ERROR on they are errors
 	enum { PING_NONE, PING_UNKNOWN, PING_PENDING, PING_ERROR, PING_50 = 5, PING_100, PING_150, PING_200, PING_MORE };	// less than so many milliseconds
 
 	static void Update();
@@ -96,6 +98,7 @@ public:
 	static int LoginState;                               // 0x00695708
 	static mcLobby *Lobby;                               // 0x00695710
 	static int NatState;                                 // 0x0069571C
+	static unsigned int PublicIP;                        // 0x006622D4, all bits set if it is not known yet
 	static netAddress NatAddress;                        // 0x006622D8
 };
 

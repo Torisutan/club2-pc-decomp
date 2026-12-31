@@ -28,11 +28,14 @@ public:
 	enum Set { Career, CareerHard, Arcade, Network, RaceEditor, Options, SetCount };
 
 	mcFeColors(const char *name, int priority);
+	~mcFeColors();
 
+	virtual void Update();
 	virtual void FileIO(datParser &parser);
 	virtual const char *GetClassName() { return "mcFeColors"; }
 	virtual bool IsClass(const char *name) { if (!strcmp("mcFeColors", name)) return true; return uiWidget::IsClass(name); }
 
+	void SetColors(int set, bool animate);
 	void SetMessageMode(bool on, bool animate);          // counts how often it was turned on
 	bool IsMessageModeChanging();
 	Vector4 GetColor(int color, bool ignoreMessageMode);

@@ -24,6 +24,11 @@ public:
 	void Hide(bool atOnce);
 	bool IsMoving();
 
+	void SetText(const wchar_t *text)
+	{
+		Text = text;
+		Identifier = 0;
+	}
 	void SetTextColor(const Vector4 &color);
 	void SetShadowColor(const Vector4 &color);
 

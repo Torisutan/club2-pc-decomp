@@ -15,6 +15,8 @@ public:
 	virtual void Init();
 
 	void SetIgnoresMessageMode(bool on) { IgnoresMessageMode = on; }
+	void SetCursorColor(float red, float green, float blue, float alpha) { CursorColor.Set(red, green, blue, alpha); }
+	void SetHasCursorColor(bool on) { HasCursorColor = on; }
 
 protected:
 	bool IgnoresMessageMode;             // +0x1E8
@@ -34,6 +36,9 @@ public:
 
 	virtual const char *GetClassName() { return "mcFeHostListMenu"; }
 	virtual bool IsClass(const char *name) { if (!strcmp("mcFeHostListMenu", name)) return true; return mcUiListMenu::IsClass(name); }
+
+	void AddMatch(__int64 key, bool hasPassword, const wchar_t *name, int city, int type, int hookman, int race, int numPlayers, int maxPlayers,
+		int ping, int cars);                             // 0x004467A0
 
 private:
 	gfxTexture *Textures[TextureCount];  // +0x200

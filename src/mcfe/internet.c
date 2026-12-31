@@ -31,7 +31,7 @@ int mcFeInternet::NatState;
 static wchar_t MatchName[256];                           // 0x00695720, the size is a guess
 
 static int SameVersionOnly = 1;                          // 0x006622D0
-static unsigned int PublicIP = 0xffffffff;               // 0x006622D4, all bits set if it is not known yet
+unsigned int mcFeInternet::PublicIP = 0xffffffff;
 netAddress mcFeInternet::NatAddress;
 
 // 0x00418000

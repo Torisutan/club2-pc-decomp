@@ -14,9 +14,20 @@ namespace mcFeNames {
 	extern const char *GameCredits;      // 0x00662364
 	extern const char *CheatCodes;       // 0x00662368
 	extern const char *SavegameSelect;   // 0x0066236C
+	extern const char *SavegameSelectList; // 0x00662370
 	extern const char *LanguageSelect;   // 0x00662374
 	extern const char *MainMenu;         // 0x00662380
+	extern const char *CentralNavigator; // 0x00662388
+	extern const char *CentralMenu;      // 0x0066238C
+	extern const char *CentralIconMenu;  // 0x00662390
+	extern const char *CentralBigIcons;  // 0x00662394
+	extern const char *CentralVehicles;  // 0x00662398
+	extern const char *CentralCarStats;  // 0x0066239C
 	extern const char *CentralLogoScroller; // 0x006623A0
+	extern const char *NetworkSettingsMenu; // 0x006623B4
+	extern const char *NetworkSettingsIconMenu; // 0x006623B8
+	extern const char *NetworkSettingsBigIcons; // 0x006623BC
+	extern const char *NetworkSettingsNavigator; // 0x006623C0
 	extern const char *MemcardUI;        // 0x006623C4
 	extern const char *HelpPopup;        // 0x006623C8
 	extern const char *NetErrorMessage;  // 0x006623CC
@@ -28,6 +39,11 @@ namespace mcFeNames {
 	extern const char *NetworkSettings;  // 0x006623EC
 	extern const char *ControllerConfigScreen; // 0x006623F0
 	extern const char *RaceOptions;      // 0x006623F4
+	extern const char *RaceOptionsNavigator; // 0x006623FC
+	extern const char *RaceOptionsMenu;  // 0x00662400
+	extern const char *RaceOptionsIconMenu; // 0x00662404
+	extern const char *RaceOptionsBigIcons; // 0x00662408
+	extern const char *RaceOptionsVehicles; // 0x0066240C
 	extern const char *MainSelectionVar; // 0x00662410, this and the next ones are of type uiVariable
 	extern const char *NumberOfPlayersVar; // 0x00662418
 	extern const char *NetworkNumberOfPlayersVar; // 0x0066241C

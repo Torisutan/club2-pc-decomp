@@ -101,12 +101,15 @@ private:
 	ioValue *Values;                // +0x08, one for each action
 };
 
-int IsAxisAction(int action);
-int IsPedalAction(int action);
+bool IsAxisAction(int action);
+bool IsPedalAction(int action);
 bool IsPopupAxisAction(int action);
 bool IsPopupAction(int action);
 
 void ClearBindings(int set);
+void SetJoystickBindings();
+void SetMouseBindings();
+void SetKeyboardBindings();
 const char *GetInputName(int source, int parameter);
 bool HasInputName(int source, int parameter);
 // Has the key for this action been pressed in this frame?

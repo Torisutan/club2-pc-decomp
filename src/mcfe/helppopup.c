@@ -26,6 +26,16 @@ void mcFeHelpPopup::Open(const wchar_t *text)
 	HUB->Open(mcFEHub::ScreenHelpPopup);
 }
 
+// The same code as in mcFeMemCard.
+// 0x00439320
+float mcFeHelpPopup::GetProgress(float end, float length)
+{
+	float start = end - length;
+	if (end - start != 0.0f)
+		return Max(0.0f, Min(1.0f, (datTimeManager::GetElapsedTime() - start) / (end - start)));
+	return 1.0f;
+}
+
 // 0x0043F950
 void mcFeHelpPopup::FileIO(datParser &parser)
 {

@@ -5,6 +5,8 @@
 // the file name are ours.
 class datRandom {
 public:
+	datRandom(int seed = 1) : Seed(seed) {}
+
 	void SetSeed(int seed) { Seed = seed; }
 
 	// 0 to 32767
@@ -19,6 +21,8 @@ public:
 	float frand() { return irand() * (1.0f / 32768.0f); }
 	// The compiler's own copy is at 0x0043B580.
 	float frand(float min, float max) { return irand() * (max - min) * (1.0f / 32768.0f) + min; }
+	// Half of range to both sides of 0. The compiler's own copy is at 0x0043B540.
+	float frand(float range) { return (frand() - 0.5f) * range; }
 
 private:
 	int Seed;

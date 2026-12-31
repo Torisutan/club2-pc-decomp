@@ -12,6 +12,7 @@ enum { MaxPeers = 8 };
 enum {
 	QUIT_HOST_LEFT = 1,
 	QUIT_LEFT = 2,
+	QUIT_JOIN_FAILED = 3,
 	QUIT_PASSWORD_MISSING = 4,
 	QUIT_PASSWORD_WRONG = 5,
 	QUIT_GAME_CLOSED = 7,
@@ -102,6 +103,7 @@ public:
 	int GetPhase() const { return Phase; }
 	int GetStartingPhase() const { return StartingPhase; }
 	bool GetUnknown68() const { return Unknown68; }
+	bool GetNetworkAvailable() const { return NetworkAvailable; }	// our name
 
 protected:
 	bool HostPhaseGo(int phase);

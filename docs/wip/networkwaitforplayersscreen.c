@@ -47,3 +47,66 @@ void mcFeNetworkWaitForPlayersScreen::RemoveExtraTeamMembers(bool onlyPresent)
 		}
 	}
 }
+
+// One comparison differs: the exe loads the cursor row into ebp and tests it, here it is compared in memory with my index (0). 10 variants tried.
+// 0x004243E0
+void mcFeNetworkWaitForPlayersScreen::UpdatePerimeter()
+{
+	mcFeNetworkWaitForPlayersWidgets *items = Items;
+	mcUiPerimeter *perimeter = static_cast<mcUiPerimeter *>((uiWidget *)uiBase::Get()->Find(mcFeNames::Perimeter, "mcUiPerimeter"));
+	const char *cancelText = "";
+	const char *bootText = "";
+	const char *teamText = "";
+	const char *acceptText = "";
+	const char *chatText = "";
+	const char *statusText = "";
+	if (HUB->GetCurrentScreen() != mcFEHub::ScreenWaitForPlayers || HUB->Changing || !(AcceptsInput() || State == StateClosingChatKeyboard))
+		return;
+	switch (State) {
+		case StateWaiting:
+			if (CountdownStart == 0) {
+				int teams = NextRace.Teams;
+				if (NETMGR->GetMyIndex() == 0) {
+					if (!NETMGR->GetNetworkAvailable())
+						statusText = "net_cable_disconnected";
+					else if (NETMGR->IsNatDone())
+						statusText = "BT_NAT_Ready";
+					else
+						statusText = "BT_NAT_Waiting";
+				}
+				if (NETMGR->GetMyIndex() == 0) {
+					acceptText = "BT_ok_to_start_the_game";
+					if (items->Players->GetCursorRow() > 0)
+						bootText = "BT_boot_player";
+				}
+				if (!HostLost)
+					chatText = "BT_to_show_chat_keyboard";
+				if ((NextRace.RaceType == mcRaceConfig::TYPE_CTF || NextRace.RaceType == mcRaceConfig::TYPE_DETONATE) && (teams == 3 || teams == 2)) {
+					if (items->Players->GetCursorRow() == NETMGR->GetMyIndex())
+						teamText = "BT_change_team_membership";
+				}
+			}
+			// fall through
+		case StateSearching:
+		case StateJoining:
+			cancelText = "BT_back_to_previous_screen";
+			break;
+		case StateChatKeyboard:
+			cancelText = "BT_back_to_cancel_input";
+			acceptText = "BT_ok_to_press_key";
+			teamText = "BT_for_hot_keys";
+			chatText = items->ChatKeyboard->IsInSavedTexts() ? "BT_to_toggle_hotkey_pages" : "BT_to_shift";
+			break;
+	}
+	if (!NETMGR->GetNetworkAvailable())
+		teamText = "net_cable_disconnected";
+	perimeter->SetButton(mcUiPerimeter::ButtonAccept, acceptText, true, this, uiInputAccept, &uiWidget::ReceiveEvent);
+	perimeter->SetButton(mcUiPerimeter::ButtonCancel, cancelText, true, this, uiInputCancel, &uiWidget::ReceiveEvent);
+	perimeter->SetButton(mcUiPerimeter::Button2, teamText, true, this, uiInputExtra1, &uiWidget::ReceiveEvent);
+	if (State == StateChatKeyboard)
+		perimeter->SetButton(mcUiPerimeter::Button5, chatText, true, this, uiInputSelect, &uiWidget::ReceiveEvent);
+	else
+		perimeter->SetButton(mcUiPerimeter::Button5, chatText, true, this, uiInputSelect, &uiWidget::ReceiveEvent);
+	perimeter->SetButton(mcUiPerimeter::Button6, bootText, true, this, uiInputExtra3, &uiWidget::ReceiveEvent);
+	perimeter->SetButton(mcUiPerimeter::Button3, statusText, true, 0, 0, &uiWidget::ReceiveEvent);
+}

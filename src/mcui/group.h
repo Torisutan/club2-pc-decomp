@@ -9,6 +9,7 @@
 #include "vector/mathutil.h"
 
 class sndControl;
+class uiVariable;
 
 // A page with an input of its own, that plays sounds for the accept and the cancel key.
 class mcUiGroup : public uiGroup {
@@ -30,18 +31,11 @@ public:
 	virtual bool HasAcceptSound() { return true; }
 	virtual bool HasCancelSound() { return true; }
 
+	uiRef<uiVariable> FindVariable(const char *name);    // 0x004633F0
+
 protected:
 	virtual void CreateWidgets();
 	virtual void DeleteWidgets();
-
-	// How far an animation is that takes length seconds and is over at the time end.
-	float GetProgress(float end, float length)
-	{
-		float start = end - length;
-		if (end - start == 0.0f)
-			return 1.0f;
-		return Clamp((datTimeManager::GetElapsedTime() - start) / (end - start), 0.0f, 1.0f);
-	}
 
 	uiRef<uiInput> Input;                // +0x50
 	sndControl *AcceptSound;             // +0x54

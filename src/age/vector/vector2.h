@@ -23,6 +23,7 @@ public:
 	}
 	float Dist(const Vector2 &v) const { return sqrtf(Dist2(v)); }
 	void Scale(float s) { x *= s; y *= s; }
+	void Scale(const Vector2 &v, float s) { x = v.x * s; y = v.y * s; }
 	void Add(const Vector2 &v) { x += v.x; y += v.y; }
 	void Add(const Vector2 &a, const Vector2 &b) { x = a.x + b.x; y = a.y + b.y; }
 	void AddScaled(const Vector2 &v, float s) { x += v.x * s; y += v.y * s; }

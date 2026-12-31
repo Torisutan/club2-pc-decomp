@@ -12,10 +12,6 @@
 
 class Stream;
 
-// Anyone who waits for the card.
-class mcMemCardUser {
-};
-
 // Loads and saves the games of the player. On the consoles they are on memory cards.
 class mcMemCard : public datBase {
 public:
@@ -28,7 +24,7 @@ public:
 		ERROR_EXISTS = -15
 	};
 
-	typedef void (mcMemCardUser::*Callback)(int result);
+	typedef void (datBase::*Callback)(int result);
 
 	struct Date {
 		unsigned char Second;
@@ -57,7 +53,7 @@ public:
 	static mcMemCard *Create();
 	static void Destroy();
 
-	void SetCallback(mcMemCardUser *user, Callback callback);
+	void SetCallback(datBase *user, Callback callback);
 	bool GetResult(int &result);
 
 	bool ProbeCard(int slot);
@@ -66,6 +62,7 @@ public:
 	bool ListSaves(int, int);
 	int GetTheMostRecentlyPlayedSavegame();
 	void SetName(const char *name);
+	const char *GetName() const { return Name; }
 	bool HasName() const { return Name[0] != 0; }
 	bool NeedsSave();
 
@@ -75,6 +72,10 @@ public:
 	bool LoadRaces(int);
 
 	bool Load(int);
+
+	// For the cards of the consoles. Here both do nothing: false, merged with others at 0x004BD000.
+	bool Format();
+	bool Unknown4BD000();
 
 	void Update();
 
@@ -121,7 +122,7 @@ private:
 	int Unknown1ABC;
 	SaveData Current;                                    // +0x1AC0
 	char Name[MaxName];                                  // +0x1CF8
-	mcMemCardUser *User;                                 // +0x1D1C
+	datBase *User;                                 // +0x1D1C
 	Callback UserCallback;                               // +0x1D20
 	Entry *Entries;                                      // +0x1D24
 	int Unknown1D28;
