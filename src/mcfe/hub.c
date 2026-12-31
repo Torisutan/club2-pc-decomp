@@ -1,10 +1,28 @@
 // The file name and mcFeHUB::QuitFeToGame are in the exe. The other names are ours, see the header.
 #include "mcfe/hub.h"
+#include "mcfe/background.h"
+#include "mcfe/cheatcodes.h"
 #include "mcfe/controllerconfig.h"
+#include "mcfe/credits.h"
+#include "mcfe/flare.h"
+#include "mcfe/helppopup.h"
+#include "mcfe/hostselectscreen.h"
 #include "mcfe/internet.h"
+#include "mcfe/languageselect.h"
+#include "mcfe/logoscroll.h"
 #include "mcfe/mainmenu.h"
+#include "mcfe/memcard.h"
+#include "mcfe/names.h"
 #include "mcfe/netcustomsettings.h"
+#include "mcfe/neterrormessage.h"
+#include "mcfe/networkloginscreen.h"
+#include "mcfe/networkwaitforplayersscreen.h"
+#include "mcfe/quickmatchscreen.h"
 #include "mcfe/raceoptions.h"
+#include "mcfe/savegameselect.h"
+#include "mcfe/smoke.h"
+#include "mcfe/titlescreen.h"
+#include "mcfe/usernames.h"
 #include "core/output.h"
 #include "data/args.h"
 #include "data/unicode.h"
@@ -13,12 +31,31 @@
 #include "gfx/pipeline.h"
 #include "gfx/rstate.h"
 #include "gfx/texture.h"
+#include "gfx/viewport.h"
+#include "input/keyboard.h"
 #include "input/mouse.h"
 #include "input/pad.h"
+#include "mcaudio/mcaudiomgr.h"
+#include "mcaudio/mcvolumegroup.h"
+#include "mcgame/layermgr.h"
 #include "mcgame/mcdata.h"
 #include "mcgame/netmgr.h"
+#include "mcgame/options.h"
+#include "mcgame/pcoptions.h"
+#include "mcgame/playercamera.h"
+#include "mcgame/progressmanager.h"
+#include "mcraceed/raceeditor.h"
+#include "mcui/asyncio.h"
+#include "mcui/mouse.h"
+#include "snd_control/bank.h"
+#include "ui/base.h"
 #include "ui/variable.h"
 #include "ui/windowedrendering.h"
+
+#include <algorithm>
+
+extern bool FromConfigurator;                            // set by -fromconfigurator
+int FUN_004af3a0();                                      // always 0; probably the language of a console
 
 int mcFEHub::FilterRaceIndex;
 int mcFEHub::FilterTimeOfDay;
@@ -37,6 +74,15 @@ int mcFEHub::InternetRole;
 bool mcFEHub::Unknown6957AC;
 bool KeepConditions;
 gfxTexture *mcFEHub::MouseTexture;
+
+static bool FirstStart = true;                           // 0x00662343, the front end comes up for the first time
+static bool LanguageAsked;                               // 0x006957B4
+
+// 0x00419E70
+bool mcFEHub::IsNetworkOpen()
+{
+	return netIO::State == netIO::STATE_OPEN;
+}
 
 // 0x00419E80
 void mcFEHub::SetUnknown6957AC(bool value)
@@ -288,7 +334,7 @@ void mcFEHub::Draw()
 	gfxPipeline::Clear(3, 0xff000000, 1.0f, 0);
 	gfxRenderState::SetZCompare(gfxCompareAlways);
 	gfxRenderState::SetZWriteEnable(false);
-	Unknown08->DrawIfUpdated();
+	Base->DrawIfUpdated();
 	if (MouseTexture) {
 		gfxRenderState::SetZWriteEnable(false);
 		gfxRenderState::SetZCompare(gfxCompareAlways);
@@ -305,4 +351,1275 @@ void mcFEHub::Draw()
 		gfxDrawRect(x, y, x + MouseTexture->Width, y + MouseTexture->Height, 0, MouseTexture->Height, MouseTexture->Width, 0,
 			PackColor(color.x, color.y, color.z, 1.0f), 0, 0, 0);
 	}
+}
+
+// 0x0041AAD0
+void mcFEHub::CreateVariables()
+{
+	mcFEHubWidgets *widgets = Widgets;
+#line 1351
+	widgets->MainSelection = NEW uiVariable(mcFeNames::MainSelectionVar, 1, 0);
+	widgets->NumberOfPlayers = NEW uiVariable(mcFeNames::NumberOfPlayersVar, 1, 0);
+	widgets->NetworkNumberOfPlayers = NEW uiVariable(mcFeNames::NetworkNumberOfPlayersVar, 1, 0);
+	widgets->VehiclePlayer1 = NEW uiVariable(mcFeNames::Player1Car, 1, 0);
+	widgets->VehiclePlayer2 = NEW uiVariable(mcFeNames::VehiclePlayer2Var, 1, 0);
+	widgets->VehicleColorPlayer1 = NEW uiVariable(mcFeNames::Player1Paint, 1, 0);
+	widgets->VehicleColorPlayer2 = NEW uiVariable(mcFeNames::VehicleColorPlayer2Var, 1, 0);
+#line 1364
+	widgets->City = NEW uiVariable(mcFeNames::CityVar, 1, 0);
+	widgets->Race = NEW uiVariable(mcFeNames::RaceVar, 1, 0);
+	widgets->RaceHookmen = NEW uiVariable(mcFeNames::RaceHookmenVar, 1, 0);
+	widgets->ArcadeRaceType = NEW uiVariable(mcFeNames::ArcadeRaceTypeVar, 1, 0);
+	widgets->RaceEditorRace = NEW uiVariable(mcFeNames::RaceEditorRaceVar, 1, 0);
+	widgets->BattleMode = NEW uiVariable(mcFeNames::BattleModeVar, 1, 0);
+	widgets->AllowedCars = NEW uiVariable(mcFeNames::AllowedCarsVar, 1, 0);
+	widgets->IsRaceCustomized = NEW uiVariable(mcFeNames::IsRaceCustomizedVar, 1, 0);
+#line 1378
+	widgets->NetworkType = NEW uiVariable(mcFeNames::NetworkTypeVar, 1, 0);
+	widgets->LANRole = NEW uiVariable(mcFeNames::LANRoleVar, 1, 0);
+	widgets->InternetRole = NEW uiVariable(mcFeNames::InternetRoleVar, 1, 0);
+	widgets->NetworkLogin = NEW uiVariable(mcFeNames::NetworkLoginVar, 1, 0);
+	widgets->NetworkConfig = NEW uiVariable(mcFeNames::NetworkConfigVar, 1, 0);
+#line 1385
+	widgets->FilterCity = NEW uiVariable(mcFeNames::FilterCityVar, 1, 0);
+	widgets->FilterRaceType = NEW uiVariable(mcFeNames::FilterRaceTypeVar, 1, 0);
+	widgets->FilterTimeOfDay = NEW uiVariable(mcFeNames::FilterTimeOfDayVar, 1, 0);
+	widgets->FilterWeather = NEW uiVariable(mcFeNames::FilterWeatherVar, 1, 0);
+	widgets->FilterTeamMode = NEW uiVariable(mcFeNames::FilterTeamModeVar, 1, 0);
+	widgets->FilterPowerUpsMode = NEW uiVariable(mcFeNames::FilterPowerUpsModeVar, 1, 0);
+	widgets->FilterAllowedCars = NEW uiVariable(mcFeNames::FilterAllowedCarsVar, 1, 0);
+	widgets->FilterRaceHookmen = NEW uiVariable(mcFeNames::FilterRaceHookmenVar, 1, 0);
+	widgets->FilterRaceIndex = NEW uiVariable(mcFeNames::FilterRaceIndexVar, 1, 0);
+	widgets->FilterHostName = NEW uiVariable(mcFeNames::FilterHostNameVar, sizeof(FilterHostName), 0);
+#line 1409
+	widgets->VoiceVolume = NEW uiVariable(mcFeNames::VoiceVolumeVar, 1, 0);
+	widgets->MusicVolume = NEW uiVariable(mcFeNames::MusicVolumeVar, 1, 0);
+	widgets->SfxVolume = NEW uiVariable(mcFeNames::SfxVolumeVar, 1, 0);
+	widgets->PlayerVehicleVolume = NEW uiVariable(mcFeNames::PlayerVehicleVolumeVar, 1, 0);
+	widgets->StereoMono = NEW uiVariable(mcFeNames::StereoMonoVar, 1, 0);
+#line 1415
+	widgets->EntryType = NEW uiVariable(mcFeNames::EntryTypeVar, 1, 0);
+#line 1419
+	widgets->TimeOfDay = NEW uiVariable(mcFeNames::TimeOfDayVar, 1, 0);
+	widgets->Weather = NEW uiVariable(mcFeNames::WeatherVar, 1, 0);
+	widgets->Traffic = NEW uiVariable(mcFeNames::TrafficVar, 1, 0);
+	widgets->Pedestrians = NEW uiVariable(mcFeNames::PedestriansVar, 1, 0);
+	widgets->Cops = NEW uiVariable(mcFeNames::CopsVar, 1, 0);
+#line 1425
+	widgets->PowerUpsMode = NEW uiVariable(mcFeNames::PowerUpsModeVar, 1, 0);
+#line 1427
+	widgets->AIOpponentsOnOff = NEW uiVariable(mcFeNames::AIOpponentsOnOffVar, 1, 0);
+	widgets->AIVehicle1 = NEW uiVariable(mcFeNames::AIVehicle1Var, 1, 0);
+	widgets->AIVehicle2 = NEW uiVariable(mcFeNames::AIVehicle2Var, 1, 0);
+	widgets->NumPlayersPerTeam = NEW uiVariable(mcFeNames::NumPlayersPerTeamVar, 1, 0);
+	widgets->NumAIPlayers = NEW uiVariable(mcFeNames::NumAIPlayersVar, 1, 0);
+	widgets->TeamMode = NEW uiVariable(mcFeNames::TeamModeVar, 1, 0);
+	widgets->TimeLimit = NEW uiVariable(mcFeNames::TimeLimitVar, 1, 0);
+	widgets->CaptureLimit = NEW uiVariable(mcFeNames::CaptureLimitVar, 1, 0);
+	widgets->HeavyFlag = NEW uiVariable(mcFeNames::HeavyFlagVar, 1, 0);
+#line 1438
+	widgets->DevPeds = NEW uiVariable(mcFeNames::DevPedsVar, 1, 0);
+	widgets->DevProps = NEW uiVariable(mcFeNames::DevPropsVar, 1, 0);
+	widgets->DevTraffic = NEW uiVariable(mcFeNames::DevTrafficVar, 1, 0);
+	widgets->DevAI = NEW uiVariable(mcFeNames::DevAIVar, 1, 0);
+	widgets->DevCPVs = NEW uiVariable(mcFeNames::DevCPVsVar, 1, 0);
+	widgets->DevResources = NEW uiVariable(mcFeNames::DevResourcesVar, 1, 0);
+	widgets->DevMenus = NEW uiVariable(mcFeNames::DevMenusVar, 1, 0);
+}
+// 0x0041C630
+void mcFEHub::SetNetworkViews()
+{
+	for (int i = 0; i < NextRace.NumPlayers; i++) {
+		if (i == NETMGR->GetMyIndex()) {
+			NextRace.Players[i].View = 0;
+			NextRace.Players[i].Unknown20 = 0;
+		} else {
+			NextRace.Players[i].View = -1;
+			NextRace.Players[i].Unknown20 = -1;
+		}
+	}
+	NextRace.NumViews = 1;
+	NextRace.Layout = 0;
+	NextRace.Unknown163 = false;
+	if (IsHost())
+		SetGameMode();
+	PROGRESSMGR->FUN_0053bb50();
+	GAMESTATE->Post(mcGameStateBase::REQUEST_RESTART);
+}
+
+// 0x0041C6C0
+void mcFEHub::SetConditions()
+{
+	mcFEHubWidgets *widgets = Widgets;
+	bool network = widgets->MainSelection->GetInteger() == SELECTION_NETWORK;
+	if (widgets->IsRaceCustomized->GetInteger() == 1 && (!network || IsHost())) {
+		NextRace.TimeOfDay = widgets->TimeOfDay->GetInteger();
+		NextRace.Weather = widgets->Weather->GetInteger();
+		NextRace.AmbientDensity = widgets->Traffic->GetInteger();
+		NextRace.PedestrianDensity = widgets->Pedestrians->GetInteger();
+		if (widgets->Traffic->GetInteger() == 0)
+			NextRace.Unknown162 = false;
+		if (widgets->Pedestrians->GetInteger() == 0)
+			NextRace.Unknown164 = false;
+		NextRace.Unknown014 = widgets->Cops->GetInteger();
+		NextRace.Difficulty = widgets->PowerUpsMode->GetInteger();
+		NextRace.TimeLimit = widgets->TimeLimit->GetInteger();
+		NextRace.AllowedCars = widgets->AllowedCars->GetInteger();
+		if (widgets->ArcadeRaceType->GetInteger() != ARCADE_BATTLE) {
+			if (widgets->AIOpponentsOnOff->GetInteger() != 0) {
+				NextRace.Unknown163 = true;
+				NextRace.MaxOpponents = 100;
+			} else {
+				NextRace.Unknown163 = false;
+				NextRace.MaxOpponents = 0;
+			}
+		}
+		if (network) {
+			NextRace.Unknown163 = false;
+			NextRace.MaxOpponents = 0;
+		}
+		KeepConditions = true;
+	} else {
+		KeepConditions = false;
+	}
+}
+
+// 0x0041C820
+void mcFEHub::SetupRace()
+{
+	mcFEHubWidgets *widgets = Widgets;
+	int selection = widgets->MainSelection->GetInteger();
+	NextRace.NumPlayers = 1;
+	NextRace.NumViews = 1;
+	NextRace.Layout = 0;
+	NextRace.Players[0].SetCar(widgets->VehiclePlayer1->GetInteger());
+	NextRace.Players[0].Paint = widgets->VehicleColorPlayer1->GetInteger();
+	NextRace.Players[0].Unknown20 = 0;
+	NextRace.Players[1].SetCar(widgets->VehiclePlayer2->GetInteger());
+	NextRace.Players[1].Paint = widgets->VehicleColorPlayer2->GetInteger();
+	NextRace.Players[1].Unknown20 = 1;
+	CameraChoices[0].Set(Options.Camera);
+	NextRace.Unknown159 = false;
+	NextRace.Unknown15C = -1;
+	NextRace.Unknown039 = false;
+	if ((selection == SELECTION_ARCADE || selection == SELECTION_NETWORK) && widgets->ArcadeRaceType->GetInteger() == ARCADE_BATTLE)
+		NextRace.Difficulty = 1;
+	else
+		NextRace.Difficulty = 0;
+	NextRace.Teams = 0;
+	NextRace.NumDrops = 3;
+	NextRace.Unknown02C = true;
+	NextRace.TimeLimit = 10;
+	int i;
+	for (i = 0; i < mcRaceConfig::MaxPlayers; i++)
+		NextRace.Players[i].Team = 0;
+	NextRace.Unknown014 = 1;
+	NextRace.AllowedCars = 0;
+	NextRace.AmbientDensity = 4;
+	NextRace.PedestrianDensity = 4;
+	NextRace.Unknown162 = true;
+	NextRace.Unknown164 = true;
+	NextRace.MaxOpponents = 100;
+	NextRace.Unknown163 = true;
+	for (i = 0; i < 11; i++)
+		NextRace.FUN_0053ac90(i, 33);
+	if ((selection == SELECTION_ARCADE || selection == SELECTION_NETWORK) && widgets->ArcadeRaceType->GetInteger() == ARCADE_ROAM)
+		NextRace.Unknown158 = false;
+	else
+		NextRace.Unknown158 = true;
+	NextRace.SetLoadingScreen("");
+	SetDevOptions();
+}
+
+// 0x0041C9C0
+void mcFEHub::HostInternetGame()
+{
+	USES_UNICODE;
+	int maxPlayers = Widgets->NetworkNumberOfPlayers->GetInteger();
+	const wchar_t *name = PlayerName;
+	if (!wcslen(name))
+		name = UNICODE_COPY("Internet Host");
+	wchar_t hostName[200];
+	wcscpy(hostName, name);
+	NETMGR->SetPublicIP(mcFeInternet::GetPublicIP());
+	NETMGR->SetRanked(true);
+	NETMGR->Host(name, maxPlayers, 0, 0, 0);
+	NETMGR->Unknown2A1 = false;
+	NETMGR->SetPhase(1);
+	CreateMatch();
+}
+
+// 0x0041CCF0
+void mcFEHub::UpdateWindow()
+{
+	mcFEHubWidgets *widgets = Widgets;
+	SetWindow(widgets->WindowMaster);
+	widgets->Background->SetWindow(widgets->WindowMaster->GetX(), widgets->WindowMaster->GetY(), widgets->WindowMaster->GetWidth(),
+		widgets->WindowMaster->GetHeight());
+	ioMouse::SetScreenSize(gfxPipeline::m_iWidth, gfxPipeline::m_iHeight);
+	gfxPipeline::OrthoVP->SetWindow(0, 0, gfxPipeline::m_iWidth, gfxPipeline::m_iHeight, 0.0f, 1.0f);
+	gfxPipeline::VP->SetWindow(0, 0, gfxPipeline::m_iWidth, gfxPipeline::m_iHeight, 0.0f, 1.0f);
+	gfxPipeline::VP->SetScreenOrtho();
+}
+
+// 0x0041CF50
+void mcFEHub::Shutdown()
+{
+	if (MouseTexture) {
+		gfxReleaseTexture(MouseTexture);
+		MouseTexture = 0;
+	}
+	Widgets = 0;
+	Base = 0;
+	BANKMGR->Unload("ui");
+}
+
+// 0x0041CFB0
+uiRef<uiWidget> mcFEHub::GetScreen(int screen)
+{
+	mcFEHubWidgets *widgets = Widgets;
+	uiRef<uiWidget> widget;
+	switch (screen) {
+		case ScreenTitle:
+			widget = widgets->TitleScreen;
+			break;
+		case ScreenGameCredits:
+			widget = widgets->GameCredits;
+			break;
+		case ScreenCheatCodes:
+			widget = widgets->CheatCodes;
+			break;
+		case ScreenLanguageSelect:
+			widget = widgets->LanguageSelect;
+			break;
+		case ScreenSavegameSelect:
+			widget = widgets->SavegameSelect;
+			break;
+		case ScreenMainMenu:
+			widget = widgets->MainMenu;
+			break;
+		case ScreenRaceOptions:
+			widget = widgets->RaceOptions;
+			break;
+		case ScreenWaitForPlayers:
+			widget = widgets->WaitForPlayers;
+			break;
+		case ScreenHostSelect:
+			widget = widgets->HostSelect;
+			break;
+		case ScreenControllerConfig:
+			widget = widgets->ControllerConfig;
+			break;
+		case ScreenQuickMatch:
+			widget = widgets->QuickMatch;
+			break;
+		case ScreenNetworkLogin:
+			widget = widgets->NetworkLoginScreen;
+			break;
+		case ScreenNetCustomSettings:
+			widget = widgets->NetCustomSettings;
+			break;
+		case ScreenUserNames:
+			widget = widgets->UserNames;
+			break;
+		case ScreenNetErrorMessage:
+			widget = widgets->NetErrorMessage;
+			break;
+		case ScreenHelpPopup:
+			widget = widgets->HelpPopup;
+			break;
+		case ScreenMemCard:
+			widget = widgets->MemCard;
+			break;
+	}
+	return widget;
+}
+
+// 0x0041D160
+void mcFEHub::StartRaceEditor()
+{
+	int city = Widgets->City->GetInteger();
+	NextRace.City = city;
+	SelectEditorRace(Widgets->RaceEditorRace->GetInteger() + city * mcEditorRaces::RacesPerCity);
+	NextRace.SetRaceName("");
+	SetupRace();
+	NextRace.Unknown039 = true;
+	GameMode = MODE_RACE_EDITOR;
+	KeepConditions = false;
+	GAMESTATE->Post(mcGameStateBase::REQUEST_RACE_EDITOR);
+}
+
+// 0x0041D1E0
+void mcFEHub::SetupCareerRace()
+{
+	SetupRace();
+	NextRace.NumPlayers = 1;
+	NextRace.NumViews = 1;
+	NextRace.Layout = 0;
+	NextRace.Players[0].View = 0;
+	NextRace.Players[0].Controller = 0;
+	NextRace.Players[0].Unknown18 = 0;
+	NextRace.Unknown158 = false;
+	GameMode = MODE_CAREER;
+}
+
+// 0x0041D220
+void mcFEHub::ResetBattleOptions()
+{
+	mcFEHubWidgets *widgets = Widgets;
+	int car = widgets->VehiclePlayer1->GetInteger();
+	widgets->NumAIPlayers->SetInteger(4);
+	widgets->NumPlayersPerTeam->SetInteger(3);
+	widgets->TeamMode->SetInteger(0);
+	widgets->TimeLimit->SetInteger(10);
+	widgets->CaptureLimit->SetInteger(3);
+	widgets->HeavyFlag->SetInteger(1);
+	widgets->AIVehicle1->SetInteger(car);
+	bool network = FindVariable(mcFeNames::MainSelectionVar)->GetInteger() == SELECTION_NETWORK;
+	bool twoPlayers = !network && FindVariable(mcFeNames::NumberOfPlayersVar)->GetInteger() == 2;
+	if (twoPlayers) {
+		int car2 = widgets->VehiclePlayer2->GetInteger();
+		widgets->AIVehicle2->SetInteger(car2);
+	} else {
+		widgets->AIVehicle2->SetInteger(car);
+	}
+}
+
+// 0x0041D320
+void mcFEHub::HostGame()
+{
+	Unknown52 = true;
+	if (Widgets->NetworkType->GetInteger() == NETWORK_LAN) {
+		if (Widgets->LANRole->GetInteger() == 0)
+			HostLanGame();
+	} else if (Widgets->NetworkType->GetInteger() == NETWORK_INTERNET && Widgets->InternetRole->GetInteger() == 2) {
+		HostInternetGame();
+	}
+	Widgets->WaitForPlayers->ResetCountdown();
+}
+
+// 0x0041D3A0
+void mcFEHub::InitOptions()
+{
+	mcFEHubWidgets *widgets = Widgets;
+	mcProgress &progress = PROGRESSMGR->Progress;
+	int car = progress.GetLastUnlockedCar(true, true);
+	ResetOptions();
+	WriteSettings();
+	widgets->City->SetInteger(mcRaceConfig::CITY_LA);
+	widgets->MainSelection->SetInteger(SELECTION_CAREER);
+	widgets->NetworkNumberOfPlayers->SetInteger(2);
+	widgets->VehiclePlayer1->SetInteger(car);
+	widgets->VehiclePlayer2->SetInteger(car);
+	widgets->VehicleColorPlayer1->SetInteger(0);
+	widgets->VehicleColorPlayer2->SetInteger(0);
+	widgets->Race->SetInteger(0);
+	widgets->ArcadeRaceType->SetInteger(ARCADE_ROAM);
+	widgets->BattleMode->SetInteger(mcRaceConfig::TYPE_CTF);
+	widgets->NetworkType->SetInteger(NETWORK_INTERNET);
+	widgets->LANRole->SetInteger(1);
+	widgets->InternetRole->SetInteger(0);
+	SelectHookman(widgets->City->GetInteger(), widgets->Race->GetInteger());
+}
+
+// 0x0041D490
+void mcFEHub::RestoreOptions()
+{
+	mcFEHubWidgets *widgets = Widgets;
+	widgets->NetworkType->SetInteger(NETWORK_LAN);
+	widgets->LANRole->SetInteger(0);
+	widgets->InternetRole->SetInteger(3);
+	widgets->ArcadeRaceType->SetInteger(ARCADE_ROAM);
+	WriteSettings();
+	if (NextRace.Unknown039) {
+		widgets->RaceEditorRace->SetInteger(EditorRaceIndex % mcEditorRaces::RacesPerCity);
+		widgets->Race->SetInteger(0);
+	} else if (NextRace.RaceName[0]) {
+		int race;
+		mcConfig::LookupRace(NextRace.City, NextRace.RaceName, race);
+		widgets->Race->SetInteger(race);
+	} else {
+		widgets->Race->SetInteger(0);
+	}
+	switch (GameMode) {
+		case MODE_CAREER:
+			widgets->MainSelection->SetInteger(SELECTION_CAREER);
+			break;
+		case 0:
+			if (NextRace.Unknown159)
+				widgets->MainSelection->SetInteger(SELECTION_NETWORK);
+			else
+				widgets->MainSelection->SetInteger(SELECTION_ARCADE);
+			widgets->ArcadeRaceType->SetInteger(ARCADE_ROAM);
+			break;
+		case MODE_1: {
+			int type = NextRace.RaceType;
+			if (NextRace.Unknown159)
+				widgets->MainSelection->SetInteger(SELECTION_NETWORK);
+			else
+				widgets->MainSelection->SetInteger(SELECTION_ARCADE);
+			if (type == mcRaceConfig::TYPE_CTF || type == mcRaceConfig::TYPE_DETONATE) {
+				widgets->ArcadeRaceType->SetInteger(ARCADE_BATTLE);
+				widgets->BattleMode->SetInteger(type);
+			} else if (NextRace.Unknown039) {
+				widgets->ArcadeRaceType->SetInteger(ARCADE_EDITOR_RACE);
+			} else if (type == mcRaceConfig::TYPE_ROAM) {
+				widgets->ArcadeRaceType->SetInteger(ARCADE_ROAM);
+			} else {
+				int city = NextRace.City;
+				int hookman;
+				if (mcConfig::FindHookman(city, widgets->Race->GetInteger(), hookman))
+					widgets->ArcadeRaceType->SetInteger(ARCADE_HOOKMEN);
+				else
+					widgets->ArcadeRaceType->SetInteger(ARCADE_CIRCUIT);
+			}
+			break;
+		}
+		case MODE_RACE_EDITOR:
+			widgets->MainSelection->SetInteger(SELECTION_RACE_EDITOR);
+			break;
+		default:
+			widgets->MainSelection->SetInteger(SELECTION_ARCADE);
+			break;
+	}
+	if (NextRace.Unknown159) {
+		mcRaceConfig::Player *player = &NextRace.Players[NextRace.Unknown15C];
+		widgets->VehiclePlayer1->SetInteger(player->PaintedCar);
+		widgets->VehiclePlayer2->SetInteger(player->PaintedCar);
+		widgets->VehicleColorPlayer1->SetInteger(player->Paint);
+		widgets->VehicleColorPlayer2->SetInteger(player->Paint);
+	} else {
+		widgets->VehiclePlayer1->SetInteger(NextRace.Players[0].PaintedCar);
+		widgets->VehiclePlayer2->SetInteger(NextRace.Players[1].PaintedCar);
+		widgets->VehicleColorPlayer1->SetInteger(NextRace.Players[0].Paint);
+		widgets->VehicleColorPlayer2->SetInteger(NextRace.Players[1].Paint);
+	}
+}
+
+// 0x0041D6E0
+void mcFEHub::Open(int screen)
+{
+	uiRef<mcUiGroup> current;
+	Requests.Push(screen);
+	current = static_cast<mcUiGroup *>((uiWidget *)GetScreen(Screens.back()));
+	if (current)
+		current->SetInputActive(false);
+}
+
+// 0x0041D760
+void mcFEHub::Back()
+{
+	Open(ScreenBack);
+}
+
+// 0x0041D770
+int mcFEHub::GetCurrentScreen()
+{
+	return Screens.back();
+}
+
+// 0x0041D780
+bool mcFEHub::IsOpen(int screen)
+{
+	if (screen == Screens.back())
+		return true;
+	if (Changing)
+		return screen == Screens.end()[-2];
+	return false;
+}
+
+// 0x0041DB10
+void mcFEHub::ActivateInput(int screen, int last, bool opening)
+{
+	uiRef<mcUiGroup> widget;
+	widget = static_cast<mcUiGroup *>((uiWidget *)GetScreen(screen));
+	if (widget)
+		widget->SetInputActive(true);
+}
+
+// 0x0041DB60
+void mcFEHub::HideScreen(int screen, int next, bool opening)
+{
+	mcFEHubWidgets *widgets = Widgets;
+	uiRef<mcUiGroup> widget;
+	bool stays = false;
+	if (opening == true && ((next & ScreenPopup) || next == ScreenGame))
+		stays = true;
+	widget = static_cast<mcUiGroup *>((uiWidget *)GetScreen(screen));
+	if (widget) {
+		if (!widget->IsActive())
+			return;
+		widget->SetInputActive(false);
+	}
+	switch (screen) {
+		case ScreenTitle:
+			if (!stays)
+				widgets->TitleScreen->Hide();
+			break;
+		case ScreenGameCredits:
+			widgets->GameCredits->Hide();
+			break;
+		case ScreenCheatCodes:
+			widgets->CheatCodes->Hide();
+			break;
+		case ScreenLanguageSelect:
+			widgets->LanguageSelect->Hide();
+			break;
+		case ScreenSavegameSelect:
+			if (!stays)
+				widgets->SavegameSelect->Hide(next != ScreenTitle);
+			break;
+		case ScreenMainMenu:
+			if (!stays)
+				widgets->MainMenu->Hide();
+			break;
+		case ScreenRaceOptions:
+			if (!stays)
+				widgets->RaceOptions->Hide();
+			break;
+		case ScreenWaitForPlayers:
+			if (!opening)
+				ClearUnknown52();
+			if (!stays)
+				widgets->WaitForPlayers->Hide();
+			break;
+		case ScreenHostSelect:
+			if (!stays)
+				widgets->HostSelect->Hide();
+			break;
+		case ScreenControllerConfig:
+			if (!stays)
+				widgets->ControllerConfig->Hide();
+			break;
+		case ScreenNetworkLogin:
+			if (!stays)
+				widgets->NetworkLoginScreen->Hide();
+			break;
+		case ScreenNetCustomSettings:
+			if (!stays)
+				widgets->NetCustomSettings->Hide();
+			break;
+		case ScreenQuickMatch:
+			if (!stays)
+				widgets->QuickMatch->Hide();
+			break;
+		case ScreenUserNames:
+			if (!stays)
+				widgets->UserNames->Hide();
+			break;
+		case ScreenNetErrorMessage:
+			NetError = -1;
+			widgets->NetErrorMessage->Hide();
+			break;
+		case ScreenHelpPopup:
+			widgets->HelpPopup->Hide();
+			break;
+		case ScreenMemCard:
+			widgets->Colors->SetMessageMode(false, true);
+			break;
+	}
+}
+
+// 0x0041DE90
+void mcFEHub::SetRace()
+{
+	mcFEHubWidgets *widgets = Widgets;
+	int city = widgets->City->GetInteger();
+	if (widgets->ArcadeRaceType->GetInteger() == ARCADE_ROAM)
+		widgets->Race->SetInteger(widgets->MainMenu->RoamRaces[city]);
+	int race;
+	if (widgets->ArcadeRaceType->GetInteger() == ARCADE_EDITOR_RACE)
+		race = widgets->RaceEditorRace->GetInteger() + city * mcEditorRaces::RacesPerCity;
+	else
+		race = -1;
+	NextRace.Unknown038 = race;
+	NextRace.Unknown039 = NextRace.Unknown038 != 255;
+	if (NextRace.Unknown039) {
+		race = widgets->RaceEditorRace->GetInteger() + city * mcEditorRaces::RacesPerCity;
+		SelectEditorRace(race);
+		NextRace.SetRaceName(EditorRaces.Races[race].Name);
+		NextRace.City = city;
+		NextRace.TimeOfDay = EditorRace.TimeOfDay;
+		NextRace.Weather = EditorRace.Weather;
+		NextRace.AmbientDensity = EditorRace.AmbientDensity;
+		NextRace.PedestrianDensity = EditorRace.PedestrianDensity;
+		if (EditorRace.NumCheckpoints > 1)
+			NextRace.RaceType = EditorRace.RaceType;
+		else
+			NextRace.RaceType = mcRaceConfig::TYPE_ROAM;
+	} else {
+		NextRace.SetRace(city, widgets->Race->GetInteger());
+		if (widgets->ArcadeRaceType->GetInteger() == ARCADE_BATTLE) {
+			if (widgets->IsRaceCustomized->GetInteger() == 0 || (widgets->MainSelection->GetInteger() == SELECTION_NETWORK && !IsHost()))
+				ResetBattleOptions();
+			SetOpponents();
+		}
+	}
+}
+
+// 0x0041E000
+void mcFEHub::AddChatMessage(const char *text, int player, const wchar_t *name)
+{
+	if (IsOpen(ScreenWaitForPlayers))
+		Widgets->WaitForPlayers->AddChatMessage(text, player, name);
+}
+
+// 0x0041E030
+void mcFEHub::NetworkingPostQuit(int peer, int reason, bool wasHost)
+{
+	Displayf("mcFeHUB::NetworkingPostQuit: index: %d  reason: %s", peer, 0);
+	switch (GetCurrentScreen()) {
+		case ScreenWaitForPlayers:
+			Widgets->WaitForPlayers->NetworkingPostQuit(peer, reason, wasHost);
+			break;
+		case ScreenHostSelect:
+			Widgets->HostSelect->NetworkingPostQuit(peer, reason, wasHost);
+			break;
+		default:
+			Errorf("mcFeHUB::NetworkingPostQuit() - Got PostQuit in state %d", GetCurrentScreen());
+			break;
+	}
+}
+
+// 0x0041E0B0
+void mcFEHub::HandleHostInfo(netPacket *packet, const netAddress &from)
+{
+	if (GetCurrentScreen() != ScreenWaitForPlayers) {
+		Warningf("Got HOST_INFO but we're not in eWaitingForPlayersToJoin state");
+		return;
+	}
+	if (Widgets->NetworkType->GetInteger() != NETWORK_LAN) {
+		Warningf("Got HOST_INFO but we haven't selected eNetworkTypeLAN");
+		return;
+	}
+	if (Widgets->LANRole->GetInteger() != 1) {
+		Warningf("Got HOST_INFO but we haven't selected eLANRoleJoin");
+		return;
+	}
+	Widgets->WaitForPlayers->HandleHostInfo(packet, from);
+}
+
+// 0x0041E130
+void mcFEHub::ResetProgress()
+{
+	mcFEHubWidgets *widgets = Widgets;
+	mcProgress &progress = PROGRESSMGR->Progress;
+	int car = progress.GetLastUnlockedCar(true, true);
+	InitOptions();
+	widgets->City->SetInteger(progress.GetLastCity(0));
+	widgets->NumberOfPlayers->SetInteger(1);
+	widgets->RaceEditorRace->SetInteger(0);
+	widgets->IsRaceCustomized->SetInteger(KeepConditions ? 1 : 0);
+	widgets->VehiclePlayer1->SetInteger(car);
+	widgets->VehiclePlayer2->SetInteger(car);
+}
+
+// 0x0041E770
+void mcFEHub::QuitFeToGame()
+{
+	mcFEHubWidgets *widgets = Widgets;
+	mcRaceConfig &race = NextRace;
+	int players = widgets->NumberOfPlayers->GetInteger();
+	SetupRace();
+	race.NumPlayers = players;
+	race.NumViews = players;
+	SetRace();
+	SetGameMode();
+	switch (players) {
+		case 1:
+			race.Layout = 0;
+			break;
+		default:
+			Quitf("mcFeHUB::QuitFeToGame() unsupported number of players: %d", widgets->NumberOfPlayers->GetInteger());
+			break;
+	}
+	SetConditions();
+	if (players > 1)
+		race.MaxOpponents = Min(race.MaxOpponents, 4);
+	race.Players[0].View = 0;
+	race.Players[1].View = 1;
+	race.Players[0].Controller = 0;
+	race.Players[1].Controller = 1;
+	race.Players[0].Unknown18 = 0;
+	race.Players[1].Unknown18 = 1;
+	if (race.Unknown039) {
+		PROGRESSMGR->FUN_0053bb50();
+	} else {
+		int city = race.City;
+		mcProgressManager *progress = PROGRESSMGR;
+		progress->SetRace(city, widgets->Race->GetInteger());
+	}
+	GAMESTATE->Post(mcGameStateBase::REQUEST_RESTART);
+}
+
+// 0x0041E870
+void mcFEHub::SetupNetworkRace()
+{
+	mcFEHubWidgets *widgets = Widgets;
+	mcRaceConfig &race = NextRace;
+	NetworkType = widgets->NetworkType->GetInteger();
+	if (IsHost()) {
+		int players = widgets->NetworkNumberOfPlayers->GetInteger();
+		SetupRace();
+		for (int i = 0; i < players; i++) {
+			if (i == 0) {
+				race.Players[i].View = 0;
+				race.Players[i].Unknown18 = 0;
+			} else {
+				race.Players[i].View = -1;
+				race.Players[i].Unknown18 = -1;
+			}
+			race.Players[i].Controller = i;
+		}
+		race.NumPlayers = players;
+		SetRace();
+		SetConditions();
+		if (Widgets->NetworkType->GetInteger() == NETWORK_INTERNET) {
+			if (players > 0)
+				race.Unknown162 = false;
+			if (players > 4)
+				race.Unknown164 = false;
+		} else {
+			if (players > 4)
+				race.Unknown162 = false;
+			if (players > 2)
+				race.Unknown164 = false;
+		}
+		race.Unknown15C = 0;
+	}
+	race.Unknown163 = false;
+	race.Layout = 0;
+	race.NumViews = 1;
+	race.Unknown159 = true;
+}
+
+// 0x0041EAC0
+mcFEHub::~mcFEHub()
+{
+	Shutdown();
+	HUB = 0;
+}
+
+// 0x0041EB20
+void mcFEHub::ShowScreen(int screen, int last, bool opening)
+{
+	mcFEHubWidgets *widgets = Widgets;
+	bool stayed = false;
+	uiRef<uiWidget> widget = GetScreen(screen);
+	if (!opening && (last & ScreenPopup))
+		stayed = true;
+	if (widget)
+		widget->SetActive(true);
+	switch (screen) {
+		case ScreenTitle:
+			if (!stayed) {
+				widgets->TitleScreen->Show(last == ScreenNone);
+				int transition = -1;
+				switch (last) {
+					case ScreenMainMenu:
+						transition = mcFePerimeter::FromMainMenu;
+						break;
+					case ScreenSavegameSelect:
+						transition = mcFePerimeter::SavegameSelectToTitle;
+						break;
+				}
+				if (transition != -1)
+					widgets->Perimeter->SetLayout(mcFePerimeter::LayoutTitle, transition, true);
+				else
+					widgets->Perimeter->SetLayout(mcFePerimeter::LayoutTitle, mcFePerimeter::SavegameSelectToTitle, false);
+			}
+			break;
+		case ScreenGameCredits:
+			if (!stayed) {
+				widgets->GameCredits->Show();
+				widgets->Perimeter->SetLayout(mcFePerimeter::LayoutGameCredits, mcFePerimeter::ToGameCredits, true);
+			}
+			break;
+		case ScreenCheatCodes:
+			if (!stayed) {
+				widgets->Perimeter->SetLayout(mcFePerimeter::LayoutCheatCodes, mcFePerimeter::ToCheatCodes, true);
+				widgets->CheatCodes->Show();
+			}
+			break;
+		case ScreenLanguageSelect:
+			if (!stayed) {
+				widgets->Perimeter->SetLayout(mcFePerimeter::LayoutLanguageSelect, mcFePerimeter::ToLanguageSelect, true);
+				widgets->LanguageSelect->Show();
+			}
+			break;
+		case ScreenSavegameSelect:
+			if (!stayed) {
+				int transition = mcFePerimeter::ToSavegameSelect;
+				widgets->SavegameSelect->Show(last == ScreenTitle);
+				switch (last) {
+					case ScreenMainMenu:
+						transition = mcFePerimeter::FromMainMenu;
+						break;
+					case ScreenTitle:
+						transition = mcFePerimeter::TitleToSavegameSelect;
+						break;
+				}
+				widgets->Perimeter->SetLayout(mcFePerimeter::LayoutSavegameSelect, transition, true);
+			}
+			break;
+		case ScreenMainMenu:
+			if (!stayed) {
+				int transition = -1;
+				widgets->MainMenu->Show();
+				switch (last) {
+					case ScreenControllerConfig:
+						transition = mcFePerimeter::FromControllerConfig;
+						break;
+					case ScreenWaitForPlayers:
+						transition = mcFePerimeter::FromWaitForPlayers;
+						break;
+					case ScreenHostSelect:
+					case ScreenQuickMatch:
+						transition = mcFePerimeter::FromHostSelect;
+						break;
+					case ScreenNetworkLogin:
+					case ScreenUserNames:
+						transition = mcFePerimeter::FromNetworkLogin;
+						break;
+					case ScreenGameCredits:
+						transition = mcFePerimeter::FromGameCredits;
+						break;
+					case ScreenCheatCodes:
+						transition = mcFePerimeter::FromCheatCodes;
+						break;
+					case ScreenLanguageSelect:
+						transition = mcFePerimeter::FromLanguageSelect;
+						break;
+					case ScreenTitle:
+					case ScreenSavegameSelect:
+						transition = mcFePerimeter::ToMainMenu;
+						break;
+				}
+				if (transition != -1)
+					widgets->Perimeter->SetLayout(mcFePerimeter::LayoutMainMenu, transition, true);
+			}
+			break;
+		case ScreenRaceOptions:
+			if (!stayed) {
+				widgets->RaceOptions->Show();
+				if (last == ScreenWaitForPlayers)
+					widgets->Perimeter->SetLayout(mcFePerimeter::LayoutMainMenu, mcFePerimeter::FromWaitForPlayers, true);
+			}
+			break;
+		case ScreenWaitForPlayers:
+			if (!stayed) {
+				int transition = mcFePerimeter::ToWaitForPlayers;
+				if (opening) {
+					SetupNetworkRace();
+					HostGame();
+				}
+				switch (last) {
+					case ScreenMainMenu:
+					case ScreenRaceOptions:
+						transition = mcFePerimeter::ToWaitForPlayers;
+						break;
+					case ScreenHostSelect:
+					case ScreenQuickMatch:
+						transition = mcFePerimeter::HostSelectToWaitForPlayers;
+						break;
+				}
+				widgets->WaitForPlayers->Show();
+				widgets->Perimeter->SetLayout(mcFePerimeter::LayoutWaitForPlayers, transition, true);
+			}
+			break;
+		case ScreenHostSelect:
+			if (!stayed) {
+				int transition = mcFePerimeter::ToHostSelect;
+				widgets->HostSelect->Show();
+				switch (last) {
+					case ScreenWaitForPlayers:
+						transition = mcFePerimeter::WaitForPlayersToHostSelect;
+						break;
+					case ScreenMainMenu:
+					case ScreenQuickMatch:
+					case ScreenNetCustomSettings:
+						transition = mcFePerimeter::ToHostSelect;
+						break;
+				}
+				widgets->Perimeter->SetLayout(mcFePerimeter::LayoutHostSelect, transition, true);
+			}
+			break;
+		case ScreenControllerConfig:
+			widgets->ControllerConfig->Show();
+			widgets->Perimeter->SetLayout(mcFePerimeter::LayoutControllerConfig, mcFePerimeter::ToControllerConfig, true);
+			break;
+		case ScreenQuickMatch:
+			widgets->QuickMatch->Show();
+			widgets->Perimeter->SetLayout(mcFePerimeter::LayoutHostSelect, mcFePerimeter::ToHostSelect, true);
+			mcFeInternet::Activate();
+			break;
+		case ScreenNetworkLogin:
+			widgets->NetworkLoginScreen->Show();
+			widgets->Perimeter->SetLayout(mcFePerimeter::LayoutNetworkLogin, mcFePerimeter::ToNetworkLogin, true);
+			break;
+		case ScreenNetCustomSettings:
+			if (!stayed) {
+				widgets->NetCustomSettings->Show();
+				if (last == ScreenHostSelect || last == ScreenQuickMatch)
+					widgets->Perimeter->SetLayout(mcFePerimeter::LayoutMainMenu, mcFePerimeter::FromHostSelect, true);
+			}
+			break;
+		case ScreenUserNames:
+			if (!stayed) {
+				widgets->UserNames->Show();
+				widgets->Perimeter->SetLayout(mcFePerimeter::LayoutNetworkLogin, mcFePerimeter::ToNetworkLogin, true);
+				mcFeInternet::Activate();
+			}
+			break;
+		case ScreenNetErrorMessage:
+			widgets->NetErrorMessage->Show();
+			break;
+		case ScreenHelpPopup:
+			widgets->HelpPopup->Show();
+			break;
+		case ScreenMemCard:
+			widgets->Colors->SetMessageMode(true, true);
+			break;
+	}
+}
+
+// 0x0041F1B0
+void mcFEHub::StartGame()
+{
+	mcFEHubWidgets *widgets = Widgets;
+	switch (widgets->MainSelection->GetInteger()) {
+		case SELECTION_ARCADE:
+			QuitFeToGame();
+			break;
+		case SELECTION_CAREER:
+			NextRace.Players[0].SetCar(widgets->VehiclePlayer1->GetInteger());
+			SetupCareerRace();
+			SetDevOptions();
+			PROGRESSMGR->SetupNextCareerRace();
+			PROGRESSMGR->FUN_0053bde0();
+			break;
+		case SELECTION_NETWORK:
+			SetNetworkViews();
+			break;
+		case SELECTION_RACE_EDITOR:
+			StartRaceEditor();
+			break;
+	}
+	ReadOptions();
+}
+
+// 0x0041F250
+void mcFEHub::RemoveScreen(int screen)
+{
+	std::vector<int>::iterator i = std::find(Screens.begin(), Screens.end(), screen);
+	if (i != Screens.end())
+		Screens.erase(i);
+}
+
+// 0x0041F2A0
+void mcFEHub::SetupQuickMatch()
+{
+	uiBase *base = uiBase::Get();
+	uiRef<uiVariable> customized = static_cast<uiVariable *>((uiWidget *)base->Find(mcFeNames::IsRaceCustomizedVar, "uiVariable"));
+	Widgets->NetworkNumberOfPlayers->SetInteger(4);
+	Widgets->NetworkType->SetInteger(NETWORK_INTERNET);
+	Widgets->InternetRole->SetInteger(2);
+	Widgets->ArcadeRaceType->SetInteger(ARCADE_CIRCUIT);
+	if (customized->GetInteger() == 1) {
+		uiRef<uiVariable> filterCity = static_cast<uiVariable *>((uiWidget *)base->Find(mcFeNames::FilterCityVar, "uiVariable"));
+		uiRef<uiVariable> filterRaceType = static_cast<uiVariable *>((uiWidget *)base->Find(mcFeNames::FilterRaceTypeVar, "uiVariable"));
+		uiRef<uiVariable> filterHookman = static_cast<uiVariable *>((uiWidget *)base->Find(mcFeNames::FilterRaceHookmenVar, "uiVariable"));
+		uiRef<uiVariable> filterRace = static_cast<uiVariable *>((uiWidget *)base->Find(mcFeNames::FilterRaceIndexVar, "uiVariable"));
+		uiRef<uiVariable> filterTimeOfDay = static_cast<uiVariable *>((uiWidget *)base->Find(mcFeNames::FilterTimeOfDayVar, "uiVariable"));
+		uiRef<uiVariable> filterWeather = static_cast<uiVariable *>((uiWidget *)base->Find(mcFeNames::FilterWeatherVar, "uiVariable"));
+		uiRef<uiVariable> filterPowerUps = static_cast<uiVariable *>((uiWidget *)base->Find(mcFeNames::FilterPowerUpsModeVar, "uiVariable"));
+		uiRef<uiVariable> filterCars = static_cast<uiVariable *>((uiWidget *)base->Find(mcFeNames::FilterAllowedCarsVar, "uiVariable"));
+		int city = filterCity->GetInteger();
+		int type = filterRaceType->GetInteger();
+		int hookman = filterHookman->GetInteger();
+		int race = filterRace->GetInteger();
+		int timeOfDay = filterTimeOfDay->GetInteger();
+		int weather = filterWeather->GetInteger();
+		int powerUps = filterPowerUps->GetInteger();
+		int cars = filterCars->GetInteger();
+		if (city != -1)
+			Widgets->City->SetInteger(city);
+		if (type != -1)
+			Widgets->ArcadeRaceType->SetInteger(type);
+		if (hookman != -1)
+			Widgets->RaceHookmen->SetInteger(hookman);
+		if (race != -1)
+			Widgets->Race->SetInteger(race);
+		if (timeOfDay != -1)
+			Widgets->TimeOfDay->SetInteger(timeOfDay);
+		if (weather != -1)
+			Widgets->Weather->SetInteger(weather);
+		if (powerUps != -1)
+			Widgets->PowerUpsMode->SetInteger(powerUps);
+		if (cars != -1)
+			Widgets->AllowedCars->SetInteger(cars);
+	}
+	RemoveScreen(ScreenNetCustomSettings);
+	GetMainMenu()->SelectFromVariables();
+}
+
+// 0x0041FB70
+mcFEHub::mcFEHub()
+{
+	Changing = false;
+	Opening = false;
+	Unknown52 = false;
+	Unknown53 = false;
+	NetError = -1;
+	HUB = this;
+	Screens.reserve(10);
+	Screens.push_back(ScreenNone);
+}
+
+// 0x0041FBE0
+void mcFEHub::Init()
+{
+#line 125
+	Widgets = NEW mcFEHubWidgets;
+	mcFEHubWidgets *widgets = Widgets;
+	BANKMGR->Load("ui", 0, false, false);
+	gfxRenderState::Default();
+	PROGRESSMGR->FUN_0053bb50();
+#line 136
+	Base = NEW uiBase(mcFeNames::Base);
+	Base->SetLanguage("", LanguageID, 0, true);
+	uiInput::SetDefaultDevices(0x77771);
+	uiInput::SetDefaultScanCode(uiInput::Cancel, KEY_ESCAPE);
+	CreateVariables();
+	if (FirstStart) {
+		InitOptions();
+	} else {
+		RestoreOptions();
+		if (IsNetworkOpen() && NETMGR->IsActive())
+			NETMGR->Quit(0);
+	}
+
+#line 156
+	widgets->Colors = NEW mcFeColors(mcFeNames::Colors, 10000);
+#line 160
+	widgets->Background = NEW mcFeBackground(mcFeNames::Background, 10);
+#line 162
+	widgets->WindowMaster = NEW uiWindowedRendering(mcFeNames::WindowMaster, 0, 0);
+	widgets->WindowMaster->Push();
+	SetWindow(widgets->WindowMaster);
+	widgets->Background->SetWindow(widgets->WindowMaster->GetX(), widgets->WindowMaster->GetY(), widgets->WindowMaster->GetWidth(),
+		widgets->WindowMaster->GetHeight());
+	char directory[100];
+	formatf(directory, sizeof(directory), "tune/ui/%dx%d", widgets->WindowMaster->GetTextureWidth(), widgets->WindowMaster->GetTextureHeight());
+	Base->SetDirectory(directory);
+
+#line 192
+	widgets->Mouse = NEW mcUiMouse;
+	widgets->AsyncIo = NEW mcUiAsyncIo;
+	widgets->Perimeter = NEW mcFePerimeter(mcFeNames::Perimeter, 20);
+	widgets->Smoke = NEW mcFeSmoke(mcFeNames::Smoke, 40);
+	widgets->Flare = NEW mcFeFlare(mcFeNames::Flare, 30);
+#line 199
+	widgets->TitleScreen = NEW mcFeTitleScreen(mcFeNames::TitleScreen, 0);
+	widgets->GameCredits = NEW mcFeGameCredits(mcFeNames::GameCredits, 0);
+	widgets->CheatCodes = NEW mcFeCheatCodes(mcFeNames::CheatCodes, 0);
+	widgets->LanguageSelect = NEW mcFeLanguageSelect(mcFeNames::LanguageSelect, 0);
+	widgets->SavegameSelect = NEW mcFeSavegameSelect(mcFeNames::SavegameSelect, 0);
+	widgets->MainMenu = NEW mcFeMainMenu(mcFeNames::MainMenu, 0);
+	widgets->MemCard = NEW mcFeMemCard(mcFeNames::MemcardUI, -10);
+	widgets->HelpPopup = NEW mcFeHelpPopup(mcFeNames::HelpPopup, -10);
+	widgets->NetErrorMessage = NEW mcFeNetErrorMessage(mcFeNames::NetErrorMessage, -10);
+	widgets->RaceOptions = NEW mcFeRaceOptions(mcFeNames::RaceOptions, 0);
+#line 210
+	widgets->ControllerConfig = NEW mcFeControllerConfig(mcFeNames::ControllerConfigScreen, 0);
+#line 212
+	widgets->WaitForPlayers = NEW mcFeNetworkWaitForPlayersScreen(mcFeNames::WaitForPlayers, 0);
+	widgets->HostSelect = NEW mcFeHostSelectScreen(mcFeNames::HostSelect, 0);
+#line 215
+	widgets->QuickMatch = NEW mcFeQuickMatchScreen(mcFeNames::QuickMatch, 0);
+#line 220
+	widgets->NetworkLoginScreen = NEW mcFeNetworkLoginScreen(mcFeNames::NetworkLogin, 0);
+	widgets->NetCustomSettings = NEW mcFeNetCustomSettings(mcFeNames::NetworkSettings, 0);
+	widgets->UserNames = NEW mcFeUserNames(mcFeNames::NetworkUserNames, 0);
+#line 233
+	widgets->LogoScroll = NEW mcFeLogoScroll(mcFeNames::CentralLogoScroller, 25);
+	widgets->WindowMaster->Pop();
+	Base->Init();
+	Base->Load();
+	mcUiAsyncIo::Instance->InitTextures();
+	widgets->MainMenu->SelectFromVariables();
+	datTimeManager::Update();
+	widgets->NetworkLogin->SetInteger(-1);
+
+	if (FirstStart) {
+		Widgets->MemCard->NewGame();
+		FirstStart = false;
+		if (datArgParser::Get("nethost") && netIO::State == netIO::STATE_OPEN) {
+			widgets->NetworkNumberOfPlayers->SetInteger(4);
+			Open(ScreenWaitForPlayers);
+			HostLanGame();
+		} else if (datArgParser::Get("netjoin") && netIO::State == netIO::STATE_OPEN) {
+			Open(ScreenWaitForPlayers);
+		} else if (FUN_004af3a0() == -1 && !LanguageAsked) {
+			LanguageID = 0;
+			widgets->LanguageSelect->FirstStart = true;
+			LanguageAsked = true;
+			Open(ScreenLanguageSelect);
+			FirstStart = true;
+		} else if (datArgParser::Get("picklanguage") && !LanguageAsked) {
+			LanguageID = 0;
+			widgets->LanguageSelect->FirstStart = true;
+			LanguageAsked = true;
+			Open(ScreenLanguageSelect);
+			FirstStart = true;
+		} else if (datArgParser::Get("skipintro") || FromConfigurator) {
+			widgets->Perimeter->SetLayout(mcFePerimeter::LayoutSavegameSelect, mcFePerimeter::TitleToSavegameSelect, false);
+			Screens.push_back(ScreenTitle);
+			Open(ScreenSavegameSelect);
+		} else {
+			Open(ScreenTitle);
+		}
+	} else {
+		bool attract = AttractMode;
+		mcLayerMgr::Get()->GetLayer(mcLayerMgr::LAYER_FRONTEND);
+		if (attract) {
+			mcLayerMgr::Get()->GetLayer(mcLayerMgr::LAYER_FRONTEND);
+			AttractMode = false;
+			Open(ScreenTitle);
+		} else if (datArgParser::Get("autoprogressfe")) {
+			GAMESTATE->Post(mcGameStateBase::REQUEST_QUIT);
+		} else {
+			Screens.push_back(ScreenTitle);
+			Screens.push_back(ScreenSavegameSelect);
+			Open(ScreenMainMenu);
+		}
+	}
+	GameMode = MODE_FRONTEND;
+	if (PROGRESSMGR->Unknown04[0] == 1)
+		PROGRESSMGR->Reset();
+	MouseTexture = gfxGetTexture("ui_pc_cursor", true, false);
+}
+
+// 0x004207F0
+void mcFEHub::StartChange()
+{
+	if (!Requests.IsEmpty() && !Changing) {
+		int screen = Requests.Pop();
+		int last, next;
+		if (screen != ScreenGame)
+			Changing = true;
+		if (screen == ScreenBack) {
+			Opening = false;
+			last = Screens.back();
+			next = Screens.end()[-2];
+		} else {
+			Opening = true;
+			last = Screens.back();
+			next = screen;
+			Screens.push_back(screen);
+		}
+		HideScreen(last, next, Opening);
+		ShowScreen(next, last, Opening);
+	}
+}
+
+// 0x00420890
+void mcFEHub::LeaveNetworkMenus(bool onlyInternet)
+{
+	mcFEHubWidgets *widgets = Widgets;
+	int last = Screens.back();
+	if (std::find(Screens.begin(), Screens.end(), (int)ScreenMainMenu) != Screens.end() &&
+		widgets->MainSelection->GetInteger() == SELECTION_NETWORK) {
+		int type = widgets->NetworkType->GetInteger();
+		if ((type == NETWORK_LAN || type == NETWORK_INTERNET) &&
+			(!onlyInternet || (type == NETWORK_INTERNET && widgets->InternetRole->GetInteger() != 0))) {
+			widgets->MainSelection->SetInteger(SELECTION_ARCADE);
+			ShowOptions();
+			widgets->MainMenu->UpdateLocks();
+			while (Screens.back() != ScreenMainMenu)
+				Screens.pop_back();
+			if (last != ScreenMainMenu) {
+				Screens.push_back(last);
+				Back();
+			} else {
+				widgets->MainMenu->Show();
+			}
+		}
+	}
+}
+
+// 0x00420990
+void mcFEHub::DeactivateScreen(int screen, int next, bool opening)
+{
+	uiRef<uiWidget> widget;
+	if (screen == ScreenNetErrorMessage) {
+		LeaveNetworkMenus(false);
+		SetUnknown6957AC(false);
+	}
+	widget = GetScreen(screen);
+	if (widget && !(opening && (next & ScreenPopup)))
+		widget->SetActive(false);
+}
+
+// 0x00420A10
+void mcFEHub::EndChange()
+{
+	int current = Screens.back();
+	int last = Screens.end()[-2];
+	if (!Opening) {
+		Screens.pop_back();
+		ActivateInput(last, current, Opening);
+		DeactivateScreen(current, last, Opening);
+	} else {
+		ActivateInput(current, last, Opening);
+		DeactivateScreen(last, current, Opening);
+	}
+	Changing = false;
+}
+
+// 0x00420A90
+void mcFEHub::UpdateChange(uiRef<mcUiGroup> current, uiRef<mcUiGroup> last)
+{
+	if ((!current || !current->IsMoving()) && (!last || !last->IsMoving()))
+		EndChange();
+}
+
+// 0x00420AF0
+void mcFEHub::UpdateChange(int current, int last)
+{
+	uiRef<mcUiGroup> currentWidget;
+	uiRef<mcUiGroup> lastWidget;
+	currentWidget = static_cast<mcUiGroup *>((uiWidget *)GetScreen(current));
+	lastWidget = static_cast<mcUiGroup *>((uiWidget *)GetScreen(last));
+	UpdateChange(currentWidget, lastWidget);
+}
+
+// 0x00420BA0
+void mcFEHub::Update()
+{
+	mcFEHubWidgets *widgets = Widgets;
+	StartChange();
+	widgets->AsyncIo->Update();
+	mcFeInternet::Update();
+	Base->Update();
+	int current = Screens.back();
+	if (current != ScreenGame) {
+		if (Changing) {
+			int last = Screens.end()[-2];
+			if (current == ScreenMemCard || last == ScreenMemCard) {
+				if (!widgets->Colors->IsMessageModeChanging())
+					EndChange();
+			} else {
+				UpdateChange(current, last);
+			}
+		}
+	} else {
+		StartGame();
+	}
+}
+
+// 0x004633F0
+uiRef<uiVariable> mcFEHub::FindVariable(const char *name)
+{
+	return static_cast<uiVariable *>((uiWidget *)uiBase::Get()->Find(name, "uiVariable"));
 }

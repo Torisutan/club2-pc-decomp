@@ -6,6 +6,7 @@
 #include "vector/matrix34.h"
 
 class phCollider;
+class phImpact;
 class phLevel;
 
 // An object in the level. The class name is from the exe, the member names are ours.
@@ -19,8 +20,8 @@ public:
 	virtual const Matrix34 &GetMatrix() const { return Matrix; }
 	virtual void GetLocalVelocity(const Vector3 &position, Vector3 &velocity) const;
 	virtual bool IsBreakable() const { return false; }
-	virtual bool Virtual14(int, int) { return false; }
-	virtual bool Virtual18(int, int) { return false; }
+	virtual bool Virtual14(phImpact *impact, phInst *other) { return false; }	// before the impulses are computed, a guess
+	virtual bool Virtual18(phImpact *impact, phInst *other) { return false; }	// after that
 	virtual void Activated(phLevel *) {}	// called once it is an active object
 
 	const Vector3 &GetPosition() const { return Matrix.d; }
@@ -31,8 +32,18 @@ public:
 	phArchetype *Archetype;              // +0x04
 	unsigned short LevelIndex;           // +0x08
 	unsigned short Flags;                // +0x0A
-	char Unknown0C[4];
+	unsigned short Unknown0C;            // +0x0C, free for the class of the instance
+	unsigned char Unknown0E;             // +0x0E
+	unsigned char Unknown0F;             // +0x0F
 	Matrix34 Matrix;                     // +0x10
+};
+
+// What an instance breaks into. Our name, as are those of the members.
+struct phBreakResult {
+	enum { ANIMATED = 0, SELF = 1, PARTS = 3, COLLIDER = 4, GONE = 6 };
+
+	int Type;                            // +0x00
+	int Count;                           // +0x04, of the parts
 };
 
 // An instance that stands still until something breaks it loose. Our name.
@@ -41,15 +52,15 @@ public:
 	phInstBreakable();
 	virtual int GetType() const { return 1; }
 	virtual bool IsBreakable() const { return true; }
-	virtual float Virtual20() const { return 1.0f; }
-	virtual bool Virtual24(int, int, int &count);
+	virtual float Virtual20() const { return 1.0f; }	// the impulse that breaks it, a guess
+	virtual bool Break(phImpact *impact, int, phBreakResult &result);
 	virtual void PutBack(phLevel *level);
 
 	unsigned short StartLevelIndex;      // +0x40
 	unsigned short Unknown42;            // +0x42
-	int Unknown44;                       // +0x44
-	int Unknown48;                       // +0x48
-	int Unknown4C;                       // +0x4C
+	float Unknown44;                     // +0x44
+	float Unknown48;                     // +0x48
+	unsigned int Unknown4C;              // +0x4C
 };
 
 #endif

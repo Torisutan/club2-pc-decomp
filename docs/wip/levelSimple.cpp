@@ -61,3 +61,135 @@ void phLevelSimple::Init()
 	IsInitialized = true;
 }
 
+
+// 0x00479C40
+// Only two needless fxch before the sum of the two radii differ.
+void mcSimulator::FUN_00479c40()
+{
+	phCollider *colliders[mcRacerList::MaxRacers];
+	bool isBike[mcRacerList::MaxRacers];
+	int count = 0;
+	for (int i = 0; i < PLAYERMGR->GetNumPlayers(); i++) {
+		if (PLAYERMGR->IsValid(i)) {
+			mcCar *car = PLAYERMGR->GetPlayer(i)->GetCar();
+			if (car->GetModel() && !car->GetModel()->UnknownA161) {
+				colliders[count] = car->GetSim()->Collider;
+				isBike[count] = car->GetSim()->IsBike();
+				count++;
+			}
+		}
+	}
+	for (int i = 0; i < OPPONENTMGR->GetNumOpponents(); i++) {
+		mcCar *car = OPPONENTMGR->GetOpponent(i)->GetCar();
+		if (car->GetModel() && !car->GetModel()->UnknownA161) {
+			colliders[count] = car->GetSim()->Collider;
+			isBike[count] = car->GetSim()->IsBike();
+			count++;
+		}
+	}
+
+	// Each car is an ellipsoid.
+	for (int i = 0; i < count; i++) {
+		phInertialCS *a = colliders[i]->InertialCS;
+		Vector3 radiiA;
+		if (isBike[i])
+			radiiA.Set(0.3f, 0.5f, 0.9f);
+		else
+			radiiA.Set(0.85f, 0.6f, 1.65f);
+		for (int j = i + 1; j < count; j++) {
+			phInertialCS *b = colliders[j]->InertialCS;
+			Vector3 radiiB;
+			if (isBike[j])
+				radiiB.Set(0.3f, 0.5f, 0.9f);
+			else
+				radiiB.Set(0.85f, 0.6f, 1.65f);
+
+			Vector3 direction;
+			direction.Subtract(b->GetMatrix().d, a->GetMatrix().d);
+			float distance = direction.Mag();
+			direction.InvScale(distance);
+			if (distance < 3.2f) {
+				Vector3 directionA;
+				directionA.Dot3x3Transpose(direction, a->GetMatrix());
+				directionA.Abs(directionA);
+				Vector3 directionB;
+				directionB.Dot3x3Transpose(direction, b->GetMatrix());
+				directionB.Abs(directionB);
+				Vector3 pointA;
+				Vector3 pointB;
+				GetEllipsoidPoint(pointA, radiiA, directionA);
+				GetEllipsoidPoint(pointB, radiiB, directionB);
+				float minDistance = pointB.Mag() + pointA.Mag();
+				if (distance < minDistance) {
+					Vector3 push;
+					push.Subtract(b->GetMatrix().d, a->GetMatrix().d);
+					push.Normalize();
+					float half = (minDistance - distance) * 0.5f;
+					push.Scale(half);
+					b->Push(push, Vector3(0.0f, 0.0f, 0.0f), -1);
+					push.Negate();
+					a->Push(push, Vector3(0.0f, 0.0f, 0.0f), -1);
+				}
+			}
+		}
+	}
+}
+
+// 0x0047A110
+// Another load of the player's index (retail reads the byte once and extends it twice) and another place of push edi; the rest follows from these.
+void mcSimulator::Virtual04(phImpact *impact)
+{
+	if (IsDeepWater(impact)) {
+		if (impact->ColliderB) {
+			mcCar *car = (mcCar *)impact->ColliderB->Inst;
+			if (car->Flags & 4) {
+				vehSplash *splash = car->GetSim()->Fluid;
+				if (splash && !splash->IsActive()) {
+					if (!car->IsOpponent) {
+						mcRaceBase *race = RACEMGR->Race;
+						if (CurrentRace.NumViews < 2 && !IsDropRace(race->Type) && !NETMGR->IsActive() && !race->Players[car->Player].Finished) {
+							hudSplashMgr *message = GetPlayer(car->Player)->GetHud()->GetSplash();
+							message->SetText(hudSplashMgr::LOSE, STRINGTABLE.Get("hud_you_lose")->GetText());
+							message->Start(hudSplashMgr::LOSE);
+						}
+					}
+					Vector3 position;
+					impact->FUN_0059ff70(position);
+					splash->WaterLevel = position.y;
+					splash->Activate();
+					if (splash->IsActive()) {
+						car->GetSim()->ProbeFlags &= ~1;
+						Vector3 impulse(0.0f, 1e8f, 0.0f);
+						mcCarDamage *damage = car->GetDamage();
+						damage->DamageScale = 1.0f;
+						damage->Unknown4C = 1.0f;
+						car->GetDamage()->AddDamage(1e7f);
+						car->GetDamage()->FUN_004cfe20(position, impulse, impact->ColliderB, true, true);
+						if (car->GetFeedback() && !GAMESTATE->PausedLocally)
+							car->GetFeedback()->Play(3);
+					}
+				}
+			}
+		}
+		impact->NumContacts = 0;
+		return;
+	}
+
+	phInst *inst = 0;
+	if (impact->ColliderA) {
+		if (impact->ColliderB) {
+			if (ImpulseScale != 1.0f && impact->ColliderA->Inst->Flags & 4 && impact->ColliderB->Inst->Flags & 4) {
+				for (int i = impact->NumContacts - 1; i >= 0; i--)
+					impact->Contacts[i].Impulse.Scale(ImpulseScale);
+			}
+		} else
+			inst = impact->ColliderA->Inst;
+	} else if (impact->ColliderB)
+		inst = impact->ColliderB->Inst;
+		if (inst && inst->Archetype->TypeFlags & 0x200 && inst->Flags & 0x18) {
+			mcBanger *banger = inst->Flags & 8 ? (mcBanger *)inst : ((mcBangerPart *)inst)->Parent;
+			if (banger)
+				banger->PlayImpactSound(impact, inst);
+		}
+	phSimulator::Virtual04(impact);
+}

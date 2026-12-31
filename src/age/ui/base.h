@@ -65,6 +65,7 @@ public:
 	int Remove(const uiRef<uiWidget> &widget);
 	int NameToId(const char *name, bool *known);
 	const uiRef<uiWidget> &Find(const char *name, const char *className);	// the class is not checked
+	const uiRef<uiWidget> &Find(int id, const char *className);	// 0x0055C810
 	bool Find(const char *name, uiRef<uiWidget> &widget, const char *className);
 	bool Find(int id, uiRef<uiWidget> &widget, const char *className);
 

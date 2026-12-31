@@ -1165,7 +1165,7 @@ void mcRaceEditor::CreateMenu()
 	menu->CarNavigator->SetInput(menu->CarInput);
 
 #line 815
-	menu->CarVehicles = NEW mcUiVehicle3d("reCarVehicles", 20);
+	menu->CarVehicles = NEW mcFeVehicle3d("reCarVehicles", 20);
 	menu->CarVehicles->SetFlowControl(menu->CarFlowControl);
 	menu->CarVehicles->SmokeName = "reSMOKE";
 	menu->CarNavigator->SetVehicles(menu->CarVehicles);

@@ -102,7 +102,7 @@ void mcLayerAmbients::Unload()
 	delete PEDMGR;
 	PEDMGR = 0;
 	mcBangerManager::Get()->Unload();
-	mcForceFieldMgr::Get()->Unload();
+	mcForceFieldManager::Get()->Reset();
 	GLASSMGR->Destroy();
 	aiAmbientTraffic::Destroy();
 	mcTrainManager::Destroy();

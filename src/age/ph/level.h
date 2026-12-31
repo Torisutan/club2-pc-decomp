@@ -137,7 +137,7 @@ public:
 	virtual void EndUpdate() = 0;
 	virtual void Virtual7C() = 0;
 	virtual void Virtual80() = 0;
-	virtual void ResetCullRoom() = 0;
+	virtual phInst *GetFirstCulled() = 0;
 	virtual phInst *GetNextCulled() = 0;
 	virtual phCollider *Activate(int levelIndex) = 0;
 	virtual phCollider *ActivateStatic(int index) = 0;
@@ -158,6 +158,15 @@ public:
 	virtual void VirtualC4() = 0;
 
 	void FUN_00589330();
+
+	// Our name. The states are bits here.
+	void SetCullSphere(const Vector3 &center, float radius, int types)
+	{
+		CullCenter = center;
+		CullTypes = types;
+		Unknown58 = 1;
+		CullRadius = radius;
+	}
 
 	bool IsNotStatic(int index) const;
 	phCollider *GetActiveCollider(int index) const;

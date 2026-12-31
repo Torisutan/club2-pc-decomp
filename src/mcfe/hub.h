@@ -14,30 +14,36 @@ class mcFeControllerConfig;
 class mcFeFlare;
 class mcFeGameCredits;
 class mcFeHelpPopup;
+class mcFeHostSelectScreen;
 class mcFeLanguageSelect;
+class mcFeLogoScroll;
 class mcFeMainMenu;
 class mcFeMemCard;
 class mcFeNetCustomSettings;
 class mcFeNetErrorMessage;
+class mcFeNetworkLoginScreen;
 class mcFeNetworkWaitForPlayersScreen;
+class mcFeQuickMatchScreen;
 class mcFeRaceOptions;
 class mcFeSavegameSelect;
 class mcFeSmoke;
 class mcFeTitleScreen;
 class mcFeUserNames;
+class mcUiGroup;
 class mcUiAsyncIo;
 class gfxTexture;
 class netAddress;
 struct netPacket;
 class mcUiBackground;
-class mcUiFlowControl;
+class mcUiMouse;
+class uiBase;
 class uiVariable;
 class uiWindowedRendering;
 
 // Everything that the hub makes.
 class mcFEHubWidgets : public datRefCount {
 public:
-	datRef<mcUiFlowControl> FlowControl;                 // +0x08
+	datRef<mcUiMouse> Mouse;                             // +0x08
 	datRef<mcUiAsyncIo> AsyncIo;                         // +0x0C
 	uiRef<uiWindowedRendering> WindowMaster;             // +0x10
 	uiRef<mcUiBackground> Background;                    // +0x14
@@ -45,7 +51,7 @@ public:
 	uiRef<mcFePerimeter> Perimeter;                      // +0x1C
 	uiRef<mcFeSmoke> Smoke;                              // +0x20
 	uiRef<mcFeFlare> Flare;                              // +0x24
-	uiRef<uiWidget> Unknown28;                           // +0x28
+	uiRef<mcFeLogoScroll> LogoScroll;                    // +0x28
 	uiRef<mcFeTitleScreen> TitleScreen;                  // +0x2C
 	uiRef<mcFeGameCredits> GameCredits;                  // +0x30
 	uiRef<mcFeLanguageSelect> LanguageSelect;            // +0x34
@@ -57,10 +63,10 @@ public:
 	uiRef<mcFeRaceOptions> RaceOptions;                  // +0x4C
 	uiRef<mcFeControllerConfig> ControllerConfig;        // +0x50
 	uiRef<mcFeNetworkWaitForPlayersScreen> WaitForPlayers; // +0x54
-	uiRef<uiWidget> Unknown58;                           // +0x58
-	uiRef<uiWidget> Unknown5C;                           // +0x5C
+	uiRef<mcFeHostSelectScreen> HostSelect;              // +0x58
+	uiRef<mcFeQuickMatchScreen> QuickMatch;              // +0x5C
 	uiRef<mcFeNetErrorMessage> NetErrorMessage;          // +0x60
-	uiRef<uiWidget> Unknown64;                           // +0x64
+	uiRef<mcFeNetworkLoginScreen> NetworkLoginScreen;    // +0x64
 	uiRef<mcFeNetCustomSettings> NetCustomSettings;      // +0x68
 	uiRef<mcFeUserNames> UserNames;                      // +0x6C
 	// What is chosen in the menus. The names in the exe are these with "Var" at the end.
@@ -129,6 +135,7 @@ class mcFEHub : public datBase {
 public:
 	enum {
 		ScreenBack = -1,                 // closes the one on top
+		ScreenNone = 19999,              // below all of them
 		ScreenTitle = 10,
 		ScreenSavegameSelect = 20,
 		ScreenMainMenu = 30,
@@ -137,14 +144,21 @@ public:
 		ScreenCheatCodes = 37,
 		ScreenRaceOptions = 40,
 		ScreenWaitForPlayers = 50,
+		ScreenHostSelect = 60,
 		ScreenControllerConfig = 65,
+		ScreenQuickMatch = 70,
+		ScreenNetworkLogin = 100,
+		ScreenNetCustomSettings = 125,
+		ScreenUserNames = 130,
 		ScreenGame = 1000,
 		ScreenPopup = 0x40000000,        // leaves the one below it on the screen
+		ScreenMemCard = ScreenPopup | 200,
 		ScreenHelpPopup = ScreenPopup | 250,
 		ScreenNetErrorMessage = ScreenPopup | 300
 	};
 	// Values of the variables of the menus.
-	enum { SELECTION_NETWORK = 2 };
+	enum { SELECTION_ARCADE, SELECTION_CAREER, SELECTION_NETWORK, SELECTION_RACE_EDITOR };
+	enum { ARCADE_CIRCUIT, ARCADE_HOOKMEN, ARCADE_EDITOR_RACE, ARCADE_BATTLE, ARCADE_ROAM };	// the first two are guesses
 	enum { NETWORK_LAN, NETWORK_INTERNET };
 
 	mcFEHub();
@@ -161,9 +175,10 @@ public:
 	void HandleHostInfo(netPacket *packet, const netAddress &from);	// 0x0041E0B0
 
 	// Our names, up to HasNetworkRole.
+	bool IsNetworkOpen();
 	static void SetUnknown6957AC(bool value);
 	void ClearUnknown52();
-	static void ResetOptions();
+	void ResetOptions();
 	int FindFreePad(int count);                          // -1 if all of them are connected
 	void SetGameMode();
 	void SetOpponents();
@@ -179,9 +194,31 @@ public:
 	bool IsHost();
 	void SetWindow(uiRef<uiWindowedRendering> window);
 
+	void SetNetworkViews();
+	void SetConditions();
+	void SetupRace();                                    // the cars and what is the same for every race
+	void HostInternetGame();
+	void WriteSettings();                                // of the game to the variables
+	void UpdateWindow();                                 // after a change of the resolution
+	void StartRaceEditor();
+	void SetupCareerRace();
+	void ResetBattleOptions();
+	void HostGame();
+	void InitOptions();
+	void RestoreOptions();                               // those of the last race
+	void SetRace();                                      // the city and the race that are chosen
+	void ResetProgress();                                // after the career has been changed
+	void QuitFeToGame();                                 // 0x0041E770
+	void SetupNetworkRace();
+	void StartGame();
+	void SetupQuickMatch();                              // our own game with the settings of the search
+	uiRef<uiVariable> FindVariable(const char *name);    // 0x004633F0
+
 	void Open(int screen);
 	void Back();
 	int GetCurrentScreen();
+	bool IsOpen(int screen);
+	void RemoveScreen(int screen);
 
 	uiRef<mcFeColors> GetColors() const { return Widgets->Colors; }
 	uiRef<mcFePerimeter> GetPerimeter() const { return Widgets->Perimeter; }
@@ -207,7 +244,7 @@ public:
 	static gfxTexture *MouseTexture;                     // 0x006957B0
 
 	datRef<mcFEHubWidgets> Widgets;      // +0x04
-	uiRef<uiWidget> Unknown08;           // +0x08, updated each frame
+	uiRef<uiBase> Base;                  // +0x08
 	std::vector<int> Screens;            // +0x0C
 	atQueue<int, 10> Requests;           // +0x1C, screens to open
 	bool Changing;                       // +0x50, a screen comes or goes
@@ -215,6 +252,20 @@ public:
 	bool Unknown52;                      // +0x52
 	bool Unknown53;                      // +0x53
 	int NetError;                        // +0x54
+
+private:
+	void CreateVariables();
+	// A change from one screen to another. opening: the new one is put on top of the last one, which stays open.
+	uiRef<uiWidget> GetScreen(int screen);
+	void HideScreen(int screen, int next, bool opening);
+	void ShowScreen(int screen, int last, bool opening);
+	void ActivateInput(int screen, int last, bool opening);
+	void DeactivateScreen(int screen, int next, bool opening);
+	void StartChange();
+	void UpdateChange(int current, int last);
+	void UpdateChange(uiRef<mcUiGroup> current, uiRef<mcUiGroup> last);
+	void EndChange();
+	void LeaveNetworkMenus(bool onlyInternet);           // back to the main menu
 };
 
 extern mcFEHub *HUB;

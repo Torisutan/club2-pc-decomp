@@ -6,12 +6,26 @@
 #include "data/base.h"
 #include "mclevel/skyhat.h"
 #include "vector/vector3.h"
+#include "vector/vector4.h"
 
 // A part of the city.
 struct mcHood {
 	const char *Name;                                    // +0x00
 	int NumParts;                                        // +0x04, a guess
 	int Unknown08[3];
+};
+
+struct mcLightType {
+	char Unknown00[0x1C];
+	Vector4 Color;                                       // +0x1C
+	float Intensity;                                     // +0x2C, a guess
+};
+
+// A light that stands in the city.
+struct mcLight {
+	Vector3 Position;                                    // +0x00
+	char Unknown0C[0x10];
+	mcLightType *Type;                                   // +0x1C
 };
 
 class mcEnvMap;
@@ -27,6 +41,8 @@ public:
 	void Update();
 	void SetFrameRate(int rate);
 	void DrawView(const Matrix34 &camera);               // 0x00517C60
+	bool FUN_00518000();
+	void FindLights(const Vector3 &position, mcLight **lights, int count);	// 0x00519040
 
 	void LoadCpvs();
 	void FreeCpvs();
@@ -34,11 +50,17 @@ public:
 	void FreeConditions();
 
 	const char *Name;                                    // +0x004, of the city
-	char Unknown008[0x200];
+	char Unknown008[0x100];
+	char PropFolder[0x100];                              // +0x108, a guess
 	int NumHoods;                                        // +0x208
 	mcHood *Hoods;                                       // +0x20C
 	mcPVS *Pvs;                                          // +0x210
-	char Unknown214[0xC8];
+	char Unknown214[0x54];
+	float LightIntensity;                                // +0x268, a guess
+	float LightRadius;                                   // +0x26C, a guess
+	char Unknown270[0x38];
+	Vector4 Ambient;                                     // +0x2A8, a guess
+	char Unknown2B8[0x24];
 	mcSkyhat Skyhat;                                     // +0x2DC
 	char Unknown3BC[0x18];
 	int View;                                            // +0x3D4, the one that is drawn now

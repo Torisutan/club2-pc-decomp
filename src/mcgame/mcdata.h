@@ -119,7 +119,7 @@ public:
 extern mcRaceConfig NextRace;
 extern mcRaceConfig CurrentRace;
 
-enum { MODE_1 = 1, MODE_CAREER = 2, MODE_FRONTEND = 3 };
+enum { MODE_1 = 1, MODE_CAREER = 2, MODE_FRONTEND = 3, MODE_RACE_EDITOR = 4 };
 extern int GameMode;
 
 // The settings as a part of what fits on a road; -1 for the one that leaves it to the race. Our names.

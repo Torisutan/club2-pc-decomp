@@ -3,6 +3,7 @@
 #define GFX_VGL_H
 
 #include "gfx/color.h"
+#include "vector/vector2.h"
 
 class gfxTexture;
 struct IDirect3DVertexBuffer9;
@@ -67,6 +68,7 @@ inline void vgl_VERTEX_VCT1(float x, float y, float z)
 }
 
 inline void vglTexCoord2f(float s, float t) { vglCurrentS = s; vglCurrentT = t; }
+inline void vglTexCoord2f(const Vector2 &coord) { vglCurrentS = coord.x; vglCurrentT = coord.y; }	// our name
 inline void vglVertex2i(int x, int y) { vgl_VERTEX_VCT1((float)x, (float)y, 0.0f); }
 inline void vglVertex3f(float x, float y, float z) { vglVertex(x, y, z); }
 

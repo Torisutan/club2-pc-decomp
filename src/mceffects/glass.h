@@ -2,12 +2,16 @@
 #ifndef MCEFFECTS_GLASS_H
 #define MCEFFECTS_GLASS_H
 
+class mcBanger;
+
 // The panes of glass that can break.
 class mcGlassMgr {
 public:
 	mcGlassMgr();
 
 	void Destroy();
+	void Add(mcBanger *banger);                          // 0x00511A00
+	void InitLights();                                   // 0x00511A40, a guess
 	void Draw();                                         // 0x00511A60
 
 	void *First;                                         // +0x00

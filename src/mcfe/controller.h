@@ -1,5 +1,4 @@
-// The file name (controller.c) and mcFeController are in the exe. The other names are ours. Only what is matched so far and the layout is
-// declared.
+// The file name (controller.c) and mcFeController are in the exe. The other names are ours.
 #ifndef MCFE_CONTROLLER_H
 #define MCFE_CONTROLLER_H
 
@@ -12,7 +11,12 @@ class mcFeControllerWidgets;
 // Shows what each button of the controller does. When the configuration changes, only the texts that become different fade.
 class mcFeController : public uiGroup {
 public:
-	enum { ConfigCount = 6, ButtonCount = 18 };          // the buttons of the PlayStation 2
+	enum { ConfigCount = 6 };
+	enum {                                               // of the PlayStation 2
+		BUTTON_R1, BUTTON_R2, BUTTON_R3, BUTTON_L1, BUTTON_L2, BUTTON_L3, BUTTON_UP, BUTTON_DOWN, BUTTON_LEFT, BUTTON_RIGHT,
+		BUTTON_LEFT_STICK, BUTTON_RIGHT_STICK, BUTTON_CROSS, BUTTON_TRIANGLE, BUTTON_SQUARE, BUTTON_CIRCLE, BUTTON_SELECT, BUTTON_START,
+		ButtonCount
+	};
 
 	mcFeController(const char *name, int priority);      // 0x0044AD10
 	~mcFeController();                                   // 0x0044AE10
@@ -33,6 +37,8 @@ protected:
 	virtual void DeleteWidgets();
 
 private:
+	void InitActionNames();                              // 0x0044A700
+
 	datRef<mcFeControllerWidgets> Items;                 // +0x50
 	const char *ActionNames[ConfigCount][ButtonCount];   // +0x54, texts of the string table
 	mcFeFade Fades[ButtonCount];                         // +0x204

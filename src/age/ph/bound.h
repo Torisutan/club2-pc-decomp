@@ -28,7 +28,7 @@ public:
 	virtual void SetCentroid(const Vector3 &centroid);
 	virtual int GetNumMaterials() const;
 	virtual phMaterial *GetMaterialByIndex(int index) const;	// our name
-	virtual void Virtual1C();
+	virtual void SetMaterial(phMaterial *material);	// our name
 	virtual phMaterial *GetMaterial(int index, int part) const;
 	virtual void Virtual24();
 	virtual phMaterial *GetPartMaterial(int part) const;

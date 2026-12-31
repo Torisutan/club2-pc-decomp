@@ -1,0 +1,29 @@
+// The file and class names are ours, after the members that the banger types give it (translationDOF, rotationLim). Only what
+// other files use is declared.
+#ifndef PH_CONSTRAINEDICS_H
+#define PH_CONSTRAINEDICS_H
+
+#include "ph/collider.h"
+#include "vector/quaternion.h"
+
+// Moves an object that is held by a hinge or a rail.
+class phConstrainedICS : public phInertialCS {
+public:
+	phConstrainedICS();                                  // 0x00596AD0
+
+	// 0 for none, 1 only along or around the direction, 2 all but that, 3 for all.
+	void SetTranslationDOF(int dof, const Vector3 &dir);	// 0x00596B50
+	void SetRotationDOF(int dof, const Vector3 &dir);	// 0x00596B80
+	void SetRotationLimit(float limit, const Matrix34 *start);	// 0x00596BB0, from its matrix now without a start
+
+	Vector3 TranslationDir;              // +0x1AC
+	Vector3 RotationDir;                 // +0x1B8
+	int TranslationDOF;                  // +0x1C4
+	int RotationDOF;                     // +0x1C8
+	Quaternion Start;                    // +0x1CC
+	float RotationLimit;                 // +0x1DC
+	float Unknown1E0;                    // +0x1E0
+	bool HasRotationLimit;               // +0x1E4
+};
+
+#endif

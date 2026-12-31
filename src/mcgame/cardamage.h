@@ -5,6 +5,7 @@
 #include "vehicle/damage.h"
 
 class mcCar;
+class phCollider;
 
 // The damage of a car as it goes over the network.
 struct mcDamageState {
@@ -24,6 +25,7 @@ public:
 	virtual void AddDamage(float damage);                // 0x004CFD10
 
 	void Init(mcCar *car, const char *name);             // 0x004CFC40
+	void FUN_004cfe20(const Vector3 &position, const Vector3 &impulse, phCollider *other, bool, bool);	// a blow
 	void Explode();                                      // 0x004CF740, sparks and a sound
 	void SetState(const mcDamageState &state, const Vector3 &position);	// 0x004CF7A0
 

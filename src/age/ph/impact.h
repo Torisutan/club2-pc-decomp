@@ -53,6 +53,9 @@ public:
 	void GetInvMassMatrix(int index, Matrix34 &matrix, int pushIndex) const;
 	void GetTurn(Vector3 &turn, const phCollider *collider) const;
 	void GetImpulse(int index, const phInst *inst, Vector3 &impulse) const;
+	void FUN_0059ff70(Vector3 &position) const;	// the average position of the contacts
+	Vector3 GetTotalImpulse(const phInst *inst) const;	// 0x005A0550, our name
+	phCollider *GetCollider(const phInst *inst) const;	// 0x0059FAC0, our name
 	phInst *GetInstA(int index) const;
 	phMaterial *GetMaterialA(int index) const;
 	phMaterial *GetMaterialB(int index) const;

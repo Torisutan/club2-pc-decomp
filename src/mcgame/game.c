@@ -96,7 +96,7 @@ mcGame::~mcGame()
 	mcCarManager::Destroy();
 	DestroyResourceLoader();
 	mcBangerManager::Destroy();
-	mcForceFieldMgr::Destroy();
+	mcForceFieldManager::Destroy();
 	mcAudioMgr::Destroy();
 	mcProgressManager::Destroy();
 	mcNetManager::Destroy();
@@ -127,7 +127,7 @@ void mcGame::Init()
 	PausePending = false;
 	CreateResourceLoader();
 	mcBangerManager::Create();
-	mcForceFieldMgr::Create();
+	mcForceFieldManager::Create();
 	mcRaceStateDerived::Create();
 	FUN_0040e270();
 	txtFontTex::MissingMode = 0;
@@ -252,7 +252,7 @@ void mcGame::Update()
 	if (!GAMESTATE->SimulationPaused && RACEMGR && (!NETMGR->IsActive() || NETMGR->GetPhase() == mcNetManager::PHASE_READY)) {
 		PHSIM->Update();
 		mcBangerManager::Get()->Update();
-		mcForceFieldMgr::Get()->Update();
+		mcForceFieldManager::Get()->Update();
 		PLAYERMGR->Update();
 		CHUNKMGR->Update();
 		UpdateExplosions();
@@ -326,7 +326,7 @@ void mcGame::Reset(bool replay)
 	ResetSparks();
 	ResetExplosions();
 	CHUNKMGR->Reset();
-	mcForceFieldMgr::Get()->Reset();
+	mcForceFieldManager::Get()->Reset();
 	if (level) {
 		level->Virtual08();
 		level->FUN_00589330();

@@ -32,6 +32,8 @@ public:
 	static void BlitText(const Vector4 &position, const short *places, const unsigned char *texels, int count, unsigned int color, bool smooth);
 	// 0 for the screen. The last parameter is not used.
 	static bool SetRenderTarget(const gfxTexture *target, const gfxTexture *depth, int);
+	static const gfxTexture *GetRenderTarget() { return m_RenderTarget; }	// our name
+	static const gfxTexture *GetDepthTarget() { return m_DepthTarget; }		// our name
 	static gfxViewport *CreateViewport();
 	static void SetViewport(gfxViewport *viewport);
 

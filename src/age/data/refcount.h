@@ -38,6 +38,8 @@ public:
 	}
 	datRef &operator=(const datRef &ref) { return *this = ref.Object; }
 
+	void Release() { if (Object) { Object->DecRef(); Object = 0; } }
+
 	T *operator->() const { return Object; }
 	T &operator*() const { return *Object; }
 	operator T *() const { return Object; }

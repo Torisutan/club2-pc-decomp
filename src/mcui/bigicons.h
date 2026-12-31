@@ -3,8 +3,7 @@
 #ifndef MCUI_BIGICONS_H
 #define MCUI_BIGICONS_H
 
-#include "mcui/vehicle3d.h"
-#include "vector/vector4.h"
+#include "mcui/iconbase.h"
 
 // Shows a large picture of the selected option.
 class mcUiBigIcons : public mcUiIconBase {
@@ -21,11 +20,10 @@ public:
 	virtual void Show();
 	virtual void Hide();
 	virtual void PrepareForUsage();
-	virtual bool Unknown38();
-	virtual void Unknown39();
-	virtual bool Unknown40(int icon, int);
-	virtual void RenderIcon();
-	virtual void PlaySound();
+	virtual void Select(datRef<mcUiFlowControl::SelectionGroup> group, datRef<mcUiFlowControl::SelectionOption> option, bool start);
+	virtual bool IsLoaded(int icon, bool current);
+	virtual void RenderIcon(int icon, float alpha, bool current);
+	virtual void PlayIconSound();
 	virtual void SetColor(const Vector4 &color, int style);
 
 	// Returns the index of the style, for SetColor. scale is a guess.

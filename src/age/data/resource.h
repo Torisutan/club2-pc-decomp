@@ -57,6 +57,7 @@ class datResourceHeader {
 public:
 	enum { Slots = 4, NumberMask = 0x3FFF };
 
+	bool IsLoaded() const { return Magic == MAKE_MAGIC('r', 's', 'c', 0); }
 	void FUN_00614b00(int slot);
 	void *Translate(int number, int magic);
 	void *FUN_00614c50(int offset, int magic, char *base);

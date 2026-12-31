@@ -11,7 +11,9 @@ public:
 
 	int ControllerConfig[MaxProfiles];                   // +0x00
 	int CinematicCamera[MaxProfiles];                    // +0x08, not 0 if it is on
-	int Unknown10[7];
+	int Camera;                                          // +0x10, for mcCameraChoice
+	int Unknown14[5];
+	bool Subtitles;                                      // +0x28
 	float VolumeSettings[4];                             // +0x2C, as in mcaudio/mcoptions.h
 	int Speakers;                                        // +0x3C
 	char PlayerName[9];                                  // +0x40

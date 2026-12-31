@@ -49,10 +49,10 @@ void mcFeIconMenu::Update()
 		uiRef<uiWidget> colors;
 		float alpha = 1.0f;
 		if (Perimeter) {
-			float y = Perimeter->IconBarY;
+			float y = Perimeter->BottomBarOffsetY;
 			y += OffsetToIconBarY;
-			SetPosition(X, y + Perimeter->IconBarOffset);
-			alpha = Perimeter->IconBarAlpha;
+			SetPosition(X, y + Perimeter->BottomPosY);
+			alpha = Perimeter->BottomBarOpacity;
 		}
 		if (uiBase::Get()->Find(mcFeNames::Colors, colors, "mcFeColors")) {
 			Vector4 color;

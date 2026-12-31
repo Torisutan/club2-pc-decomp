@@ -49,6 +49,10 @@ public:
 	void ComputeRotation();
 
 	static swPtxBirthRule *Get(const char *name, bool unused);
+	Vector4 GetColorBirth() const { return ColorBirth; }
+	Vector4 GetColorDeath() const { return ColorDeath; }
+	void SetColorBirth(const Vector4 &color) { ColorBirth = color; }
+	void SetColorDeath(const Vector4 &color) { ColorDeath = color; }
 	static HashTable &GetTable() { return Table; }
 
 	swPtxKey Keys[KeyCount];                             // +0x0C

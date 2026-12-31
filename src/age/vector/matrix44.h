@@ -23,6 +23,13 @@ public:
 		c.Set(0.0f, 0.0f, z, 0.0f);
 		d.Set(0.0f, 0.0f, 0.0f, 1.0f);
 	}
+	void MakeTranslate(float x, float y, float z)	// our name
+	{
+		a.Set(1.0f, 0.0f, 0.0f, 0.0f);
+		b.Set(0.0f, 1.0f, 0.0f, 0.0f);
+		c.Set(0.0f, 0.0f, 1.0f, 0.0f);
+		d.Set(x, y, z, 1.0f);
+	}
 	void Set(const Matrix44 &m);
 	void Transpose();
 	void FromMatrix34(const Matrix34 &m);

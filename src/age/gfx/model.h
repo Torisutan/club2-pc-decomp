@@ -1,6 +1,8 @@
 #ifndef GFX_MODEL_H
 #define GFX_MODEL_H
 
+#include "vector/vector3.h"
+
 class gfxShader;
 
 // The class name is from fireboyd78, the other names are ours. Only what other files use is declared.
@@ -8,6 +10,9 @@ class gfxModel {
 public:
 	// Draws each part with its shader. Without shaders, with what is set already.
 	void Draw(gfxShader **shaders, int pass);            // 0x005F25F0
+
+	int GetVertexCount() const;                          // 0x005F29A0
+	Vector3 &GetVertex(Vector3 &position, int vertex) const;	// 0x005F2A20
 
 	unsigned char ShaderCount;                           // +0x00
 	unsigned short RefCount;                             // +0x02

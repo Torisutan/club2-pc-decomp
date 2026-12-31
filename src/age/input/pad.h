@@ -47,6 +47,7 @@ public:
 	// 0x0046A220 is the copy that is not inlined.
 	float GetRightY() const { return Clamp((RightY - 127.5f) * (1.0f / 127.5f), -1.0f, 1.0f); }
 	unsigned int GetPressed() const { return (LastButtons ^ Buttons) & Buttons; }	// the buttons that were not down in the frame before
+	unsigned int GetChanged() const { return LastButtons ^ Buttons; }
 	bool AreSticksOn() const { return HasSticks; }
 	bool IsUnknown08() const { return Unknown08; }
 

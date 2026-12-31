@@ -8,6 +8,8 @@ public:
 	void Reset() { StartTime = Ticks(); }
 	float Time() const { return (Ticks() - StartTime) * TicksToSeconds; }
 
+	float GetMilliseconds() const { return (Ticks() - StartTime) * QuickTicksToMilliseconds; }
+
 	static unsigned int QuickTicks();
 	static unsigned int Ticks();
 	static void Sleep(int milliseconds);

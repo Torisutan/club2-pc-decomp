@@ -46,6 +46,8 @@ public:
 	void Birth(const Vector3 &position, int count, swPtxBirthRule *rule);
 	void Birth(const Vector3 &position, int count, const Matrix34 &matrix, swPtxBirthRule *rule);
 
+	void SetTexture(gfxTexture *texture, int columns) { Texture = texture; Columns = columns; }	// our name
+
 	swPtxPoolParticle *Particles;                        // +0x04
 	swPtxPoolParticle **Visible;                         // +0x08, those in front of the camera
 	swPtxPoolParticle **VisibleBlend2;                   // +0x0C, the same with blend set 2

@@ -58,6 +58,14 @@ public:
 		txtDrawBuffer *buffer);
 	void Measure(int &width, int &height, const wchar_t *text, float scaleX, float scaleY, const txtFormat *format);
 
+	// These are our names.
+	const txtGlyph &GetGlyph(int glyph) const { return Glyphs[glyph]; }
+	int GetNumGlyphs() const { return NumGlyphs; }
+	unsigned short GetAsciiGlyph(int code) const { return AsciiGlyphs[code]; }
+	unsigned short GetLastAscii() const { return LastAscii; }
+	int GetSpacing() const { return Spacing; }
+	int GetSpaceWidth() const { return SpaceWidth; }
+
 private:
 	friend txtFontTex *txtGetFontTex(const char *name, bool verbose);
 	friend void txtFreeFontTex(txtFontTex *font);
@@ -88,7 +96,7 @@ private:
 	txtGlyph *Glyphs;                                    // +0x224, sorted by code
 	int NumGlyphs;                                       // +0x228
 	unsigned char AsciiGlyphs[256];                      // +0x22C, the glyph of each code below 256
-	short LastAscii;                                     // +0x32C, the last glyph with such a code
+	unsigned short LastAscii;                            // +0x32C, the last glyph with such a code
 	const char *Name;                                    // +0x330
 	txtFontTex *Next;                                    // +0x334
 	int RefCount;                                        // +0x338

@@ -19,6 +19,8 @@ public:
 	bool IsCityOpen(int city, bool);                     // 0x0053E960
 	bool IsCarUnlocked(int car);                         // 0x0053FCE0
 
+	int GetLastUnlockedCar(bool, bool career);           // 0x0053FE90, career: only those of the career
+
 	// Whether there is at least one unlocked car of the kind. Our names.
 	bool HasLACar();                                     // 0x0053FF10
 	bool HasParisCar();                                  // 0x0053FF40
@@ -57,6 +59,7 @@ public:
 	mcProgressData &GetData(bool);                       // 0x0053BB00
 	void FUN_0053bb10();                                 // forgets the last race
 	void FUN_0053bb50();                                 // clears +0x04 and +0x10
+	void Reset();                                        // 0x0053C340
 
 	int Unknown04[5];
 	mcProgressData Data;                                 // +0x18

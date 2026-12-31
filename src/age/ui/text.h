@@ -65,6 +65,7 @@ public:
 	virtual void SetShadowColor(const datRef<uiEventData> &data, int item);
 
 	void SetScale(float x, float y);
+	int GetAlignment() const { return Alignment; }
 
 protected:
 	void Start(int priority);

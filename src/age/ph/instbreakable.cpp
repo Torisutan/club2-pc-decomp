@@ -5,16 +5,16 @@
 phInstBreakable::phInstBreakable()
 {
 	Unknown42 = 0;
-	Unknown44 = 0;
-	Unknown48 = 0;
+	Unknown44 = 0.0f;
+	Unknown48 = 0.0f;
 	Unknown4C = 0;
 	StartLevelIndex = NoLevelIndex;
 }
 
 // 0x00591410
-bool phInstBreakable::Virtual24(int, int, int &count)
+bool phInstBreakable::Break(phImpact *impact, int, phBreakResult &result)
 {
-	count = 1;
+	result.Type = phBreakResult::SELF;
 	return true;
 }
 

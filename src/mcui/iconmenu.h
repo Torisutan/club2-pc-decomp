@@ -23,6 +23,9 @@ public:
 
 	virtual void Unknown38();
 
+	bool IsIdle();                                       // 0x00463580, ends a movement whose time is over; whether there is none
+	int GetInput();                                      // 0x00463890, of the mouse. Returns how many steps
+	void Move(int direction, const mcUiFlowControl::Path *from, const mcUiFlowControl::Path *to);	// 0x004652E0
 	void SetFlowControl(const datRef<mcUiFlowControl> &flowControl);	// 0x00464620
 	void SetRegularColor(const Vector4 &color);          // 0x00463620
 	void SetCursorColor(const Vector4 &color);           // 0x00463640

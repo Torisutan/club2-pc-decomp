@@ -16,6 +16,7 @@ struct phLevelRoom {
 	phLevelCollider *GetFirstAsleep(phLevelCollider *array) const { return First[ASLEEP_LIST] != EMPTY ? &array[First[ASLEEP_LIST]] : 0; }
 	phLevelInst *GetFirstInactive(phLevelInst *array) const { return First[INACTIVE_LIST] != EMPTY ? &array[First[INACTIVE_LIST]] : 0; }
 	phLevelInst *GetFirstStatic(phLevelInst *array) const { return First[STATIC_LIST] != EMPTY ? &array[First[STATIC_LIST]] : 0; }
+	phLevelInst *GetFirstFixed(phLevelInst *array) const { return First[FIXED_LIST] != EMPTY ? &array[First[FIXED_LIST]] : 0; }
 
 	phLevelCollider *TakeActive(phLevelCollider *array)
 	{
@@ -146,7 +147,8 @@ public:
 	virtual int GetNextActive();
 	virtual void StartUpdate();
 	virtual void EndUpdate();
-	virtual void ResetCullRoom();
+	virtual phInst *GetFirstCulled();                    // 0x00588220
+	void ResetCullRoom();
 	virtual phInst *GetNextCulled();
 	virtual phCollider *Activate(int levelIndex);
 	virtual phCollider *ActivateStatic(int index);
@@ -225,6 +227,7 @@ private:
 	void UpdateStatic(phLevelInst *inst);
 	void UpdateFixed(phLevelInst *inst);
 
+protected:
 	int Unknown70;                       // +0x70
 	int Unknown74;                       // +0x74
 	char Unknown78[0xC];

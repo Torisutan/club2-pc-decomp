@@ -21,6 +21,8 @@ public:
 	bool IsTransparent() const;
 	bool IsActive() const { return Active; }
 	bool IsVisible() const;
+	void SetPhase(float phase) { Phase = phase; }
+	void SetSpeed(float speed) { Speed = speed; }
 	void Blend(crAnimFrame &frame);
 
 private:

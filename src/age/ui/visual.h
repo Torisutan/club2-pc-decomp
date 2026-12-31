@@ -54,6 +54,9 @@ public:
 	virtual void SetVisible(bool visible);
 	virtual bool IsVisible();
 
+	int GetX() const { return X; }
+	int GetY() const { return Y; }
+
 protected:
 	void CreateData();
 

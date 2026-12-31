@@ -6,7 +6,12 @@
 
 class mcFeControllerConfig : public mcUiGroup {
 public:
+	mcFeControllerConfig(const char *name, int priority);	// 0x0042F240
+
 	void SelectFromVariables();                          // empty, one of many at 0x005C3560
+
+private:
+	int Unknown60[17];
 };
 
 #endif

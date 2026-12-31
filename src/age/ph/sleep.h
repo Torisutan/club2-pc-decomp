@@ -17,6 +17,10 @@ public:
 	void Restart();
 	void PutToSleep();
 	void Update();
+	bool IsReady() const { return State == READY; }
+	bool IsAwake() const { return State == AWAKE; }
+	bool IsAsleep() const { return State == ASLEEP; }
+	void SetUnknown10(bool on) { Unknown10 = on; }
 
 private:
 	bool IsStill();

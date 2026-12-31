@@ -11,7 +11,7 @@ The project is at an early stage. The source does not link to a playable game.
 
 ## Progress
 
-Byte-identical: **25.9 %** of the code bytes, **35.4 %** of the functions (2026-12-31)
+Byte-identical: **33.4 %** of the code bytes, **43.5 %** of the functions (2026-12-31)
 
 | Folder | Functions | Bytes |
 |---|---:|---:|
@@ -31,20 +31,21 @@ Byte-identical: **25.9 %** of the code bytes, **35.4 %** of the functions (2026-
 | `src/age/ph` | 286 | 31,440 |
 | `src/age/snd_control` | 158 | 12,976 |
 | `src/age/swptx` | 37 | 10,416 |
-| `src/age/text` | 48 | 8,848 |
-| `src/age/ui` | 215 | 23,520 |
+| `src/age/text` | 49 | 8,864 |
+| `src/age/ui` | 225 | 24,592 |
 | `src/age/vector` | 130 | 23,648 |
 | `src/age/vehicle` | 207 | 34,032 |
 | `src/age/zipfile` | 39 | 5,824 |
 | `src/mcai` | 55 | 4,432 |
 | `src/mcaudio` | 280 | 32,416 |
-| `src/mcfe` | 37 | 4,128 |
-| `src/mcgame` | 634 | 122,080 |
+| `src/mcbanger` | 114 | 14,960 |
+| `src/mcfe` | 183 | 40,896 |
+| `src/mcgame` | 909 | 172,224 |
 | `src/mchud` | 327 | 61,760 |
-| `src/mcraceed` | 88 | 21,376 |
-| `src/mcui` | 41 | 7,120 |
+| `src/mcraceed` | 98 | 26,720 |
+| `src/mcui` | 330 | 63,328 |
 | `src/zlib` | 18 | 10,000 |
-| **Total** | **3,702** | **568,128** |
+| **Total** | **4,547** | **732,640** |
 
 Measured against all code before the C runtime: 10,452 functions, 2,195,824 bytes with padding. That still includes third-party code
 (GameSpy, DirectX), which is not separated yet. `src/age` is the engine (AGE, the Angel Game Engine), `src/mc*` the game, `src/zlib` the

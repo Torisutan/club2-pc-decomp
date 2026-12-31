@@ -19,6 +19,8 @@ public:
 	bool Load(const char *dir, const char *name);
 	bool Load(Stream *stream, const char *name);
 
+	void Release() { if (--RefCount == 0) delete this; }	// our name
+
 	// number is appended to the name if it is not 0, and side can be 'l' or 'r'.
 	crBoneData *FindBone(const char *name, int number, char side) const;
 

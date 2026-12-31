@@ -6,7 +6,12 @@
 
 class mcFeNetCustomSettings : public mcUiGroup {
 public:
+	mcFeNetCustomSettings(const char *name, int priority);	// 0x00430290
+
 	void SelectFromVariables();                          // 0x004305F0, every list shows what its uiVariable holds
+
+private:
+	int Unknown60;
 };
 
 #endif

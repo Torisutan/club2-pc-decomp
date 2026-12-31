@@ -25,7 +25,7 @@ public:
 	// The cars that the players of a game may have.
 	enum { CARS_ALL, CARS_LA, CARS_PARIS, CARS_TOKYO, CARS_LA_PARIS, CARS_PARIS_TOKYO, CARS_LA_PARIS_TOKYO, CARS_BIKES, CARS_COPS };
 	enum { NAT_NONE, NAT_STOPPED, NAT_BUSY, NAT_CONNECTED, NAT_ERROR };	// from NAT_ERROR on they are errors
-	enum { PING_UNKNOWN = 1, PING_50 = 5, PING_100, PING_150, PING_200, PING_MORE };	// less than so many milliseconds
+	enum { PING_NONE, PING_UNKNOWN, PING_PENDING, PING_ERROR, PING_50 = 5, PING_100, PING_150, PING_200, PING_MORE };	// less than so many milliseconds
 
 	static void Update();
 	static void Draw();

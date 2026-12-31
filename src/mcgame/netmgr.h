@@ -130,7 +130,7 @@ public:
 	virtual void SendRaceState(int state);               // +0x158, from the host to everyone
 
 	virtual void Virtual15C();
-	virtual void Virtual160();
+	virtual void SendPlayerConfig(int car, int paint, int what);	// +0x160, of this machine; what is one of mcPlayerConfigPacket. Our name.
 	virtual void Virtual164();
 	virtual void Virtual168();
 	virtual void Virtual16C();

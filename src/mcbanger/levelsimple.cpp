@@ -1,0 +1,268 @@
+#include "mcbanger/levelsimple.h"
+#include "core/new.h"
+#include "core/output.h"
+#include "mcai/manager.h"
+#include "mcbanger/banger.h"
+#include "mcbanger/bangermgr.h"
+#include "mcgame/car.h"
+#include "mcgame/cardamage.h"
+#include "mcgame/carmodel.h"
+#include "mcgame/gamestate.h"
+#include "mcgame/netmgr.h"
+#include "mcgame/playermgr.h"
+#include "mcgame/racemgr.h"
+#include "mchud/hud.h"
+#include "mchud/splash.h"
+#include "ph/boundotgrid.h"
+#include "ph/impact.h"
+#include "ph/surface.h"
+#include "text/stringdata.h"
+#include "text/stringtable.h"
+#include "vector/mathutil.h"
+
+// 0x006973B0
+lvlMaterial *SavedMaterials[500];
+// 0x00697B80
+int NumSavedMaterials;
+
+// 0x004791A0
+mcLevelSimple::mcLevelSimple()
+{
+}
+
+// 0x004791E0
+mcLevelSimple::~mcLevelSimple()
+{
+}
+
+// 0x004791F0
+void mcLevelSimple::MakeWet(lvlMaterial *material)
+{
+	if (material->SndFx == 0) {
+		if (material->GetFriction() > 0.7f) {
+			material->SetFriction(0.7f);
+			material->Drag = 0.005f;
+		}
+		if (material->PtxIndex[0] != 6) {
+			material->PtxIndex[0] = -1;
+			material->PtxIndex[1] = -1;
+		}
+	}
+}
+
+// 0x00479280
+void mcLevelSimple::FUN_00479280()
+{
+	MakeWet(lvlMaterialMgr::Default);
+	for (int room = EVERYWHERE_ROOM; room < NumRooms; room++) {
+		for (phLevelInst *inst = Rooms[room].GetFirstFixed(Fixed); inst; inst = inst->GetNext(Fixed)) {
+			if (inst->Inst && inst->Inst->Archetype && inst->Inst->Archetype->Bound) {
+				phBound *bound = inst->Inst->Archetype->Bound;
+				if (bound->GetType() == phBoundOTGrid::GRID) {
+					phBoundOTGrid *grid = (phBoundOTGrid *)bound;
+					for (int x = grid->MinX; x <= grid->MaxX; x++) {
+						for (int z = grid->MinZ; z <= grid->MaxZ; z++) {
+							phBound *cell = grid->GetBound(x, z);
+							int count = cell->GetNumMaterials();
+							for (int i = 0; i < count; i++)
+								MakeWet((lvlMaterial *)cell->GetMaterialByIndex(i));
+						}
+					}
+				} else if (!(inst->Inst->Archetype->TypeFlags & 0x1000)) {
+					for (int i = 0; i < bound->GetNumMaterials(); i++)
+						MakeWet((lvlMaterial *)bound->GetMaterialByIndex(i));
+				}
+			}
+		}
+	}
+}
+
+// 0x00479420
+void mcLevelSimple::FUN_00479420()
+{
+	int saved = 0;
+#line 112
+	SavedMaterials[saved] = NEW lvlMaterial;
+	SavedMaterials[saved]->Copy(*lvlMaterialMgr::Default);
+	saved++;
+	for (int room = EVERYWHERE_ROOM; room < NumRooms; room++) {
+		for (phLevelInst *inst = Rooms[room].GetFirstFixed(Fixed); inst; inst = inst->GetNext(Fixed)) {
+			if (inst->Inst && inst->Inst->Archetype && inst->Inst->Archetype->Bound) {
+				phBound *bound = inst->Inst->Archetype->Bound;
+				if (bound->GetType() == phBoundOTGrid::GRID) {
+					phBoundOTGrid *grid = (phBoundOTGrid *)bound;
+					for (int x = grid->MinX; x <= grid->MaxX; x++) {
+						for (int z = grid->MinZ; z <= grid->MaxZ; z++) {
+							phBound *cell = grid->GetBound(x, z);
+							int count = cell->GetNumMaterials();
+							for (int i = 0; i < count; i++) {
+#line 140
+								SavedMaterials[saved] = NEW lvlMaterial;
+								SavedMaterials[saved]->Copy(*cell->GetMaterialByIndex(i));
+								saved++;
+							}
+						}
+					}
+				} else if (!(inst->Inst->Archetype->TypeFlags & 0x1000)) {
+					for (int i = 0; i < bound->GetNumMaterials(); i++) {
+#line 156
+						SavedMaterials[saved] = NEW lvlMaterial;
+						SavedMaterials[saved]->Copy(*bound->GetMaterialByIndex(i));
+						saved++;
+					}
+				}
+			}
+		}
+	}
+	NumSavedMaterials = saved;
+}
+
+// 0x00479680
+void mcLevelSimple::FUN_00479680()
+{
+	int saved = 0;
+	lvlMaterialMgr::Default->Copy(*SavedMaterials[saved]);
+	delete SavedMaterials[saved++];
+	for (int room = EVERYWHERE_ROOM; room < NumRooms; room++) {
+		for (phLevelInst *inst = Rooms[room].GetFirstFixed(Fixed); inst; inst = inst->GetNext(Fixed)) {
+			if (inst->Inst && inst->Inst->Archetype && inst->Inst->Archetype->Bound) {
+				phBound *bound = inst->Inst->Archetype->Bound;
+				if (bound->GetType() == phBoundOTGrid::GRID) {
+					phBoundOTGrid *grid = (phBoundOTGrid *)bound;
+					for (int x = grid->MinX; x <= grid->MaxX; x++) {
+						for (int z = grid->MinZ; z <= grid->MaxZ; z++) {
+							phBound *cell = grid->GetBound(x, z);
+							int count = cell->GetNumMaterials();
+							for (int i = 0; i < count; i++) {
+								cell->GetMaterialByIndex(i)->Copy(*SavedMaterials[saved]);
+								delete SavedMaterials[saved++];
+							}
+						}
+					}
+				} else if (!(inst->Inst->Archetype->TypeFlags & 0x1000)) {
+					for (int i = 0; i < bound->GetNumMaterials(); i++) {
+						bound->GetMaterialByIndex(i)->Copy(*SavedMaterials[saved]);
+						delete SavedMaterials[saved++];
+					}
+				}
+			}
+		}
+	}
+}
+
+// 0x0066280C
+float ImpulseScale = 1.0f;
+
+// 0x00479870
+void mcSimulator::Virtual08()
+{
+	mcBangerManager::Get()->FUN_00478270();
+	phSimulator::Virtual08();
+}
+
+// 0x00479890
+void mcSimulator::Virtual14(phImpact *impact)
+{
+	impact->SetMaterials();
+	if (!impact->Unknown09) {
+		for (int i = 0; i < impact->NumContacts; i++)
+			impact->Contacts[i].IsForce = false;
+
+		bool push = true;
+		if ((impact->ColliderA && impact->ColliderA->Inst->Flags & 4) || (impact->ColliderB && impact->ColliderB->Inst->Flags & 4)) {
+			if (impact->ColliderA && impact->ColliderB) {
+				// Two cars that are not both upright push each other less up and more to the side.
+				float slope = 1.0f - fabsf(impact->MatrixB->b.y * impact->MatrixA->b.y);
+				if (slope < 1.0f) {
+					for (int i = impact->NumContacts - 1; i >= 0; i--) {
+						Vector3 &normal = impact->Contacts[i].Normal;
+						float flat2 = 1.0f - normal.y * normal.y;
+						if (flat2 > 0.0f) {
+							float y = normal.y * slope;
+							normal.y = y;
+							float scale = sqrtf((1.0f - y * y) / flat2);
+							normal.x *= scale;
+							normal.z *= scale;
+						}
+					}
+				}
+			} else {
+				push = false;
+			}
+		}
+		Virtual18(impact);
+		FUN_00586300(impact, push);
+	}
+	if (impact->NumContacts > 0) {
+		Virtual04(impact);
+		impact->ApplyImpulses();
+	}
+}
+
+// 0x004799D0
+bool mcSimulator::IsDeepWater(phImpact *impact)
+{
+	phMaterial *material = impact->GetMaterialA(0);
+	if (material && material->Type == lvlMaterial::TYPE && ((lvlMaterial *)material)->GetDepth() >= 1.0f)
+		return true;
+	return false;
+}
+
+// 0x00479A00
+void mcSimulator::LimitCarVelocities()
+{
+	for (int i = 0; i < PHLEVEL->NumActive; i++) {
+		for (int index = PHLEVEL->GetFirstActive(); index != phInst::NoLevelIndex; index = PHLEVEL->GetNextActive()) {
+			phCollider *collider = PHLEVEL->GetActiveCollider(index);
+			phInertialCS *ics = collider->InertialCS;
+			if (collider->Inst->GetType() == 7) {
+				float x = ics->Velocity.x;
+				float z = ics->Velocity.z;
+				float h = sqrtf(x * x + z * z);
+				float cap = (h - 20.0f) * 0.75f + 20.0f;
+				if (20.0f > cap)
+					cap = 20.0f;
+				if (ics->Velocity.y > cap) {
+					Displayf("cap car velocity: h %f, v %f, cap %f", h, ics->Velocity.y, cap);
+					ics->Velocity.Scale(cap / ics->Velocity.y);
+				}
+			}
+		}
+	}
+}
+
+// 0x0047A0F0
+void mcSimulator::Virtual10()
+{
+	phSimulator::Virtual10();
+	LimitCarVelocities();
+	FUN_00479c40();
+}
+
+// 0x00479B40
+void GetEllipsoidPoint(Vector3 &point, const Vector3 &radii, const Vector3 &direction)
+{
+	if (fabsf(direction.x) > 1e-6f) {
+		float invX = 1.0f / direction.x;
+		float y = direction.y * invX;
+		float z = direction.z * invX;
+		float a = 1.0f / radii.x;
+		float b = y / radii.y;
+		float c = z / radii.z;
+		point.x = sqrtf(1.0f / (a * a + b * b + c * c));
+		point.y = y * point.x;
+		point.z = z * point.x;
+	} else if (fabsf(direction.y) > 1e-6f) {
+		float z = direction.z / direction.y;
+		point.x = 0.0f;
+		float a = 1.0f / radii.y;
+		float b = z / radii.z;
+		float y = sqrtf(1.0f / (a * a + b * b));
+		point.y = y;
+		point.z = z * y;
+	} else {
+		point.x = 0.0f;
+		point.y = 0.0f;
+		point.z = radii.z;
+	}
+}

@@ -22,6 +22,7 @@ public:
 
 	void Show();                                         // 0x005178D0
 	void Hide();                                         // 0x005178E0
+	void SetVisible(bool visible);                       // 0x00517A70
 
 	bool Unknown04;                                      // +0x04
 	bool Unknown05;                                      // +0x05

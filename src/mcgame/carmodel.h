@@ -51,7 +51,10 @@ public:
 	Matrix34 Unknown95F0;                                // +0x95F0, which side of it is up matters to the rain
 	int Unknown9620[15];
 	bool Unknown965C;                                    // +0x965C, the maps show the car only if it is set
-	int Unknown9660[0x2C1];
+	int Unknown9660[0x2C0];
+	bool UnknownA160;
+	bool UnknownA161;                                    // +0xA161, the car does not touch the others, a guess
+	char UnknownA162[2];
 	bool UnknownA164;                                    // +0xA164, the lights of a cop's icon can be on
 	int UnknownA168[4];
 	short VisibleInOwnView;                              // +0xA178, from a message of the exe: "IsVisibileInOwnView"
