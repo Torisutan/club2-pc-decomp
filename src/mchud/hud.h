@@ -59,6 +59,7 @@ public:
 	void SetElementsVisible(bool visible);               // all but the splash messages and the global map
 	void SetChatActive(bool active);
 	bool IsChatActive();
+	hudChat *GetChat() const { return Chat; }
 	void GetAnchor(int anchor, int &x, int &y);
 	hudLapCounter *GetLapCounter() const { return LapCounter; }
 	hudSplashMgr *GetSplash() const { return Splash; }

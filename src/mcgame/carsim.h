@@ -64,7 +64,9 @@ public:
 	short MaxCharges;                                    // +0x0A
 	short Unknown0C;
 	short Charges;                                       // +0x0E
-	int Unknown10[12];
+	int Unknown10[7];
+	float FOV;                                           // +0x2C, as in carSSTurbo
+	int Unknown30[4];
 	bool Active;                                         // +0x40
 };
 

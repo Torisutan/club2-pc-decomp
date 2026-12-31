@@ -8,8 +8,8 @@
 #include "gfx/texmovie.h"
 #include "gfx/texture.h"
 #include "mcaudio/mcaudiomgr.h"
-#include "mcfe/gamespy.h"
 #include "mcfe/hub.h"
+#include "mcfe/internet.h"
 #include "mcgame/game.h"
 #include "mcgame/mcdata.h"
 #include "mcgame/mcresource.h"
@@ -50,7 +50,7 @@ void mcLayerFrontEnd::Load()
 
 	DefaultFontName = "navigator_largest";
 	STRINGTABLE.Load("mcstrings", LanguageID, 1, false);
-	FUN_00418e70();
+	mcFeInternet::Create();
 	AUDIOMGR->StartFrontEnd();
 #line 181
 	Hub = NEW mcFEHub;
@@ -65,7 +65,7 @@ void mcLayerFrontEnd::Load()
 // 0x00409C00
 void mcLayerFrontEnd::Unload()
 {
-	FUN_00418fe0();
+	mcFeInternet::Destroy();
 	if (Hub) {
 		Hub->Shutdown();
 		delete Hub;

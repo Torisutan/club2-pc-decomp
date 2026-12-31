@@ -6,6 +6,17 @@
 
 class mcCar;
 
+// The damage of a car as it goes over the network.
+struct mcDamageState {
+	float Damage;                                        // +0x00
+	bool OutOfControl;                                   // +0x04, a guess
+	bool DamagedOut;                                     // +0x05
+	bool Explodes;                                       // +0x06
+	signed char Player;                                  // +0x07, who did it, or -1. This and the next two are for the results.
+	int Unknown08;                                       // +0x08
+	signed char Unknown0C;                               // +0x0C
+};
+
 class mcCarDamage : public vehDamage {
 public:
 	mcCarDamage();
@@ -14,6 +25,7 @@ public:
 
 	void Init(mcCar *car, const char *name);             // 0x004CFC40
 	void Explode();                                      // 0x004CF740, sparks and a sound
+	void SetState(const mcDamageState &state, const Vector3 &position);	// 0x004CF7A0
 
 	float GetDamage() const { return Damage; }
 	float GetMaxDamage() const { return MaxDamage; }

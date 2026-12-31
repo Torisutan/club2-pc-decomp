@@ -41,6 +41,13 @@ public:
 	// fov is in degrees. aspect 0 is that of the window.
 	void Perspective(float fov, float aspect, float nearClip, float farClip);
 
+	// The same view with another distance. Our names. The exe has a copy of SetFarClip that is not inlined at 0x0046C910.
+	void SetNearClip(float nearClip) { if (!(Kind & FlagOrtho)) Perspective(Fov, Aspect, nearClip, FarClip); }
+	void SetFarClip(float farClip) { if (!(Kind & FlagOrtho)) Perspective(Fov, Aspect, NearClip, farClip); }
+
+	float GetNearClip() const { return NearClip; }
+	float GetFarClip() const { return FarClip; }
+
 	// From the world to the screen. w becomes the reciprocal of the distance.
 	void Project(Vector4 &out, const Vector4 &in);
 

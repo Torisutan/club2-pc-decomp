@@ -1217,7 +1217,7 @@ void mcRaceEditor::CreateMenu()
 			option = menu->OpponentCars[i]->AddOption(text, 0, -1, 0, -1, 0).Option;
 			option->SetValue(j);
 			option->Disabled = !progress.IsCarUnlocked(j);
-			option->FUN_004b28c0(j);
+			option->SetPicture(j);
 		}
 		menu->OpponentCars[i]->Select(OpponentCars[i]);
 		if (i == 1)
@@ -1295,7 +1295,7 @@ void mcRaceEditor::CreateMenu()
 		option = menu->TestCar->AddOption(name, 0, -1, 0, -1, true).Option;
 		option->SetValue(car);
 		option->Disabled = !progress.IsCarUnlocked(car);
-		option->FUN_004b28c0(car);
+		option->SetPicture(car);
 		menu->CarVehicles->AddVehicle(0, carName, 0, car);
 	}
 	menu->TestCar->SelectValue(CurrentRace.Players[0].Car);
@@ -1327,10 +1327,10 @@ void mcRaceEditor::CreateMenu()
 
 	Base->Init();
 	Base->Load();
-	menu->TextMenu->FUN_00453660();
-	menu->CarMenu->FUN_00453660();
+	menu->TextMenu->Hide();
+	menu->CarMenu->Hide();
 	menu->CarHeading->Hide(false);
-	menu->RaceMenu->FUN_00453660();
+	menu->RaceMenu->Hide();
 	menu->CarVehicles->PrepareForUsage();
 	Font = txtGetFontTex("navigator_large", false);
 	SmallFont = txtGetFontTex("arial12", false);

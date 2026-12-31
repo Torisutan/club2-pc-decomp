@@ -516,7 +516,7 @@ void mcPauseMenu::RestartWithNewConfig()
 	FUN_00539f20();
 	if (NETMGR->IsActive()) {
 		Close();
-		NETMGR->Virtual104(5, -2);
+		NETMGR->SendRaceConfig(mcNetManager::CONFIG_START, -2);
 		NETMGR->StartPhase(mcNetManager::PHASE_LOADING_GAME, 5000, 5000);
 		NETMGR->LoadingScreenAnimates = false;
 	} else {
@@ -539,7 +539,7 @@ void mcPauseMenu::DoResetRace()
 	FUN_00539f20();
 	if (NETMGR->IsActive()) {
 		Close();
-		NETMGR->Virtual104(5, -2);
+		NETMGR->SendRaceConfig(mcNetManager::CONFIG_START, -2);
 		if (NETMGR->GetStartingPhase() == mcNetManager::PHASE_LOADING_GAME) {
 			Warningf("mcPauseMenu::DoResetRace - already starting PHASE_LOADING_GAME");
 			return;
@@ -626,7 +626,7 @@ void mcPauseMenu::StartNextRace()
 	if (NETMGR->IsActive()) {
 		if (CurrentRace.Unknown039)
 			NETMGR->SendEditorRace(&EditorRaces.Races[editorRace]);
-		NETMGR->Virtual104(5, -2);
+		NETMGR->SendRaceConfig(mcNetManager::CONFIG_START, -2);
 		NETMGR->StartPhase(mcNetManager::PHASE_LOADING_GAME, 5000, 5000);
 	} else
 		GAMESTATE->Post(mcGameStateBase::REQUEST_RESTART);

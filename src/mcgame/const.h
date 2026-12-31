@@ -47,7 +47,11 @@ extern mcCityData CityData[];
 // Reads the lists of races, cars and opponents of every city.
 void LoadAllCityData();
 
-// What kind of car a number stands for.
-bool IsBike(int car);
+// What kind of car a number stands for, by the table of the names (CarNames). Each city has its cars.
+bool IsCopCar(int car);                                  // 0x0053D630, 29 to 31
+bool IsBike(int car);                                    // 0x0053D650
+bool IsLACar(int car);                                   // 0x0053D670, 0 to 9
+bool IsParisCar(int car);                                // 0x0053D690, 10 to 18
+bool IsTokyoCar(int car);                                // 0x0053D6B0, 19 to 28
 
 #endif

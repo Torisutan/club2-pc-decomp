@@ -12,6 +12,9 @@ public:
 
 	virtual void FileIO(datParser &parser);
 
+	float GetMaxDist() const { return MaxDist; }         // our names
+	float GetMinDist() const { return MinDist; }
+
 	Vector3 TrackTo;                                     // +0x88
 	int ApproachOn;                                      // +0x94
 	int AppAppOn;                                        // +0x98

@@ -368,7 +368,7 @@ int netPeerManager::HandleRequestJoin(netRequestJoinPacket *packet, const netAdd
 	welcome.Port = SwapBytes(from.GetPort());
 	CopyName(welcome.Name, packet->Name);
 	CopyName(welcome.HostName, Peers[0].Name);
-	welcome.UnknownA8 = Virtual18();
+	welcome.UnknownA8 = GetJoinFlags();
 	Peers[index].SharedKey = PowerModulo(packet->Key, Secret, KeyModulus);
 	welcome.Key = PowerModulo(KeyBase, Secret, KeyModulus);
 	SendRel(&welcome, 1 << index);

@@ -53,7 +53,9 @@ public:
 	bool Unknown965C;                                    // +0x965C, the maps show the car only if it is set
 	int Unknown9660[0x2C1];
 	bool UnknownA164;                                    // +0xA164, the lights of a cop's icon can be on
-	int UnknownA168[12];
+	int UnknownA168[4];
+	short VisibleInOwnView;                              // +0xA178, from a message of the exe: "IsVisibileInOwnView"
+	int UnknownA17C[7];
 };
 
 void LoadCarModelIcons();

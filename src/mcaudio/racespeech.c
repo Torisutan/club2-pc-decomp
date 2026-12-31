@@ -637,7 +637,7 @@ void mcRaceSpeech::OpponentDamagedOut(int opponent)
 		mcRaceBase *race = RACEMGR->Race;
 		if (opponent == Opponent)
 			Say(&Lines[opponent][LINE_HOOK_DAMAGE_OUT], 1.0f);
-		else if (race && IsBike(race->OpponentInfo[opponent].Car))
+		else if (race && IsCopCar(race->OpponentInfo[opponent].Car))
 			Play(PoliceLines[0][POLICE_DAMAGE_OUT], 1.0f, false, -1);
 	}
 }

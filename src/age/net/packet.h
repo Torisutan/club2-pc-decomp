@@ -69,7 +69,7 @@ struct netHostInfoPacket : public netPacket {
 };
 
 struct netRequestJoinPacket : public netPacket {
-	netRequestJoinPacket()
+	netRequestJoinPacket(int command = 0) : netPacket(command, sizeof(*this))
 	{
 		Version = 0;
 		Unknown20 = 0;

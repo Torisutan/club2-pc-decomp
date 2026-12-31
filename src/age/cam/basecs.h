@@ -25,6 +25,7 @@ public:
 	int IsViewCSInTransition() const;
 
 	// Our names.
+	float GetBlendTime() const { return BlendTime; }
 	float GetBlendGoal() const { return BlendGoal; }
 	float GetFOV() const { return CameraFOV; }
 	float GetNear() const { return CameraNear; }

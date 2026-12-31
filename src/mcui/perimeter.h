@@ -24,8 +24,14 @@ protected:
 	virtual void CreateWidgets();
 	virtual void DeleteWidgets();
 
-private:
-	char Unknown50[0xA8];
+public:
+	float Unknown50[4];
+	float IconBarOffset;                 // +0x60, a guess: added to IconBarY while the frame flies in or out
+	float Unknown64[0xD];
+	float IconBarAlpha;                  // +0x98, a guess
+	int Unknown9C;
+	int IconBarY;                        // +0xA0, a guess: what mcFeIconMenu follows
+	int UnknownA4[0x15];
 };
 
 #endif

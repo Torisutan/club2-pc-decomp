@@ -6,6 +6,7 @@
 
 class datBaseTokenizer;
 struct mcCheckpoint;
+class mcRacer;
 
 // Something that lies on the street. The names of the kinds are in the exe.
 struct mcPickUp {
@@ -36,6 +37,7 @@ public:
 
 	int GetCount() const { return Count; }
 	mcPickUp *GetPickUp(int index);                      // 0x005282B0
+	void PickUp(mcRacer *racer, int index, bool, int powerup);	// 0x005282F0
 
 	mcPickUp *PickUps;                                   // +0x04
 	unsigned short Count;                                // +0x08

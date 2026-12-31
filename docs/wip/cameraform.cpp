@@ -1,0 +1,69 @@
+// Parts of src/mcgame/cameraform.cpp that are not exact yet. They were tested at their places in that file.
+
+// FormRoadEllipsoidCamera: one addition loads its operands in the other order; retail has "fld center.y", "fadd CameraHeight".
+// 10 variants were tried.
+// 0x00473250
+bool mcMovieDirector::FormRoadEllipsoidCamera(int road, mcCameraEllipsoid &ellipsoid)
+{
+	aiRoad *r = RAILNETWORK->GetRoad(road);
+	int longest = r->FindLongestRail();
+	if (longest == 0xffff)
+		return false;
+	aiRail *rail = RAILNETWORK->GetRail(longest);
+	float height = (RAILNETWORK->Nodes[rail->EndNode].Position.y + RAILNETWORK->Nodes[rail->StartNode].Position.y) * 0.5f;
+	Vector3 center(r->Center.x, height, r->Center.y);
+	aiRouter *router = RAILNETWORK->Router;
+	unsigned short closest = router->FindRail(center, FLT_MAX);
+	if (closest == 0xffff) {
+		Warningf("FormRoadEllipsoidCamera :: cnClosestRail could not be found");
+		return false;
+	}
+	float radius = Min(RAILNETWORK->GetRail(closest)->Length * 0.1f, EllipsoidRadius);
+	Vector3 position = center;
+	position.y += CameraHeight;
+	Vector3 goal = position;
+	goal.y += ellipsoid.Height;
+	Vector3 probed;
+	ProbeLargeCamera(Car, probed, position, goal);
+	if (probed.y < position.y)
+		return false;
+	ellipsoid.Radius = radius;
+	ellipsoid.Height = probed.y - position.y;
+	ellipsoid.Center = position;
+	return true;
+}
+
+// FormIntersectionDolly: retail expands Dist here and loads LargeCameraRadius before it; ours calls it. With offset.Mag() it is expanded,
+// but the constant comes last and the frame is 4 bytes larger. All before it is exact. 10 variants were tried.
+// 0x00473570
+bool mcMovieDirector::FormIntersectionDolly(int road, mcCameraDolly &dolly)
+{
+	short index = RAILNETWORK->Unknown50[(unsigned short)road];
+	if (index != 0xff) {
+		aiUnknown4C *group = RAILNETWORK->FUN_004f9ea0(index);
+		short count = group->Count;
+		if (count > 1) {
+			int i = LocalRandom.irand() % count;
+			short firstIndex = group->Indices[i];
+			short secondIndex = group->Indices[(i + 1) % count];
+			aiUnknown44 *first = RAILNETWORK->FUN_004f9e90(firstIndex);
+			aiUnknown44 *second = RAILNETWORK->FUN_004f9e90(secondIndex);
+			if (!(first->Flags & 0x10) && !(second->Flags & 0x10)) {
+				Matrix34 from;
+				first->FUN_004fd4d0(from, FirstPart);
+				Matrix34 to;
+				second->FUN_004fd4d0(to, FirstPart);
+				Vector3 offset;
+				offset.Subtract(to.d, from.d);
+				float margin = LargeCameraRadius / to.d.Dist(from.d);
+				Vector3 start;
+				start.AddScaled(from.d, offset, margin);
+				Vector3 end;
+				end.AddScaled(from.d, offset, 1.0f - margin);
+				dolly.Set(start, end);
+				return true;
+			}
+		}
+	}
+	return FormRoadDolly(road, dolly);
+}

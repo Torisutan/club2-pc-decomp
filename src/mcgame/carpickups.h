@@ -26,6 +26,9 @@ public:
 	bool TakePowerup(int powerup, const Vector3 *position, bool);	// 0x004CF1B0
 	void UsePowerup(bool backwards);                     // 0x004CF530, the meaning of the parameter is a guess
 
+	void ShootPlayer(mcCar *target, int powerup);        // 0x004CEDD0
+	void SwapAndTriggerPickup(int player, int target, int powerup);	// 0x004CF3C0, player: less than 0 for nobody
+
 	char Unknown04[0x25];
 	bool HasFlag;                                        // +0x29
 	bool LosesFlag;                                      // +0x2A, the car has to drop it

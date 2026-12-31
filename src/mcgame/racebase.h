@@ -126,7 +126,7 @@ struct mcRaceOpponent {
 	void Reset();
 	void LoadPreRacePath(datBaseTokenizer &tokenizer);
 
-	enum { KIND_CAR = 0, KIND_HOOKMAN = 1, KIND_BIKE = 2 };
+	enum { KIND_CAR = 0, KIND_HOOKMAN = 1, KIND_COP = 2 };
 
 	// What an opponent does, and how often. The names are in the files of the races.
 	enum {

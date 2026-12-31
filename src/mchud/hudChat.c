@@ -117,7 +117,7 @@ void hudChat::Update()
 			if (NETMGR->GetPeerCount() > 1)
 				NETMGR->SendChat(strlen(text), -1, text);
 			keyboard->SetText("");
-			keyboard->FUN_0044f310();
+			keyboard->ResetCursor();
 			if ((RACESTATE->State == mcRaceState::STATE_RACING && PausedBeforeKeyboard) || RACEMGR->Race->Players[CurrentRace.Unknown15C].Finished)
 				Displayf("Do one of race over, results, or racing and pause");
 		} else if (keyboard->Cancelled) {

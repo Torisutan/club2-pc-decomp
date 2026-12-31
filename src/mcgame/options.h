@@ -7,7 +7,7 @@ public:
 	mcOptionsData();
 	mcOptionsData &Copy(const mcOptionsData &options);
 
-	enum { MaxProfiles = 2 };
+	enum { MaxProfiles = 2, MaxChatTexts = 10 };
 
 	int ControllerConfig[MaxProfiles];                   // +0x00
 	int CinematicCamera[MaxProfiles];                    // +0x08, not 0 if it is on
@@ -15,7 +15,8 @@ public:
 	float VolumeSettings[4];                             // +0x2C, as in mcaudio/mcoptions.h
 	int Speakers;                                        // +0x3C
 	char PlayerName[9];                                  // +0x40
-	int Unknown4C[0x6C];
+	char ChatTexts[MaxChatTexts][40];                    // +0x49, the messages that are ready to be sent
+	char Unknown1D9[0x23];
 };
 
 class mcOptions : public mcOptionsData {
@@ -23,6 +24,7 @@ public:
 	void SetChanged(bool changed);
 	void SetControllerConfig(int profile, int config);   // 0x0053E0B0
 	void SetCinematicCamera(int profile, int on);        // 0x0053E0F0
+	void SetChatText(int index, const char *text);       // 0x0053E210
 	void SetVolume(int option, float volume);            // 0x0053E1D0, option: EnumOption of mcVolumeGroup
 
 	bool Changed;                                        // +0x1FC, since the last save

@@ -1396,9 +1396,9 @@ void mcRaceBase::Unknown14()
 		for (int i = 0; i < CurrentRace.NumPlayers; i++) {
 			if (PLAYERMGR->IsValid(i) && CurrentRace.Players[i].View != -1) {
 				if (CurrentRace.Players[i].FUN_00540790())
-					GetPlayer(i)->GetCamera()->Unknown40 = true;
+					GetPlayer(i)->GetCamera()->UseCinematicCamera = true;
 				else
-					GetPlayer(i)->GetCamera()->Unknown40 = false;
+					GetPlayer(i)->GetCamera()->UseCinematicCamera = false;
 			}
 		}
 	}
@@ -1742,8 +1742,8 @@ bool mcRaceBase::LoadOpponents(datBaseTokenizer &tokenizer)
 			OpponentInfo[i].ThrottleLimit = tokenizer.GetFloat();
 		else
 			OpponentInfo[i].ThrottleLimit = 1.0f;
-		if (IsBike(OpponentInfo[i].Car))
-			OpponentInfo[i].Kind = mcRaceOpponent::KIND_BIKE;
+		if (IsCopCar(OpponentInfo[i].Car))
+			OpponentInfo[i].Kind = mcRaceOpponent::KIND_COP;
 		else
 			OpponentInfo[i].Kind = mcRaceOpponent::KIND_CAR;
 #line 1737
@@ -1780,7 +1780,7 @@ bool mcRaceBase::LoadOpponents(datBaseTokenizer &tokenizer)
 		tokenizer.MatchToken("}");
 		OpponentInfo[i].LoadPreRacePath(tokenizer);
 		tokenizer.MatchToken("}");
-		if (CurrentRace.Unknown014 == 0 && OpponentInfo[i].Kind == mcRaceOpponent::KIND_BIKE) {
+		if (CurrentRace.Unknown014 == 0 && OpponentInfo[i].Kind == mcRaceOpponent::KIND_COP) {
 			delete OpponentInfo[i].Route;
 			OpponentInfo[i].Route = 0;
 			i--;

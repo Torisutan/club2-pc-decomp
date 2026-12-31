@@ -87,6 +87,8 @@ protected:
 	Vector3 Unknown1F4;
 	Vector3 LastLookAt;                                  // +0x200
 	int Unknown20C;
+
+public:
 	int CollideFlags;                                    // +0x210
 
 private:

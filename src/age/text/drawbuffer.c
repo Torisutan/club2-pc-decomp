@@ -8,6 +8,14 @@
 
 // #line gives an allocation its original line number, which the exe holds.
 
+// The linker merged it with an equal function.
+// 0x004F5800
+txtDrawBuffer::txtDrawBuffer()
+{
+	First = 0;
+	HalfPixel = false;
+}
+
 // 0x005E24F0
 void txtDrawBuffer::Add(gfxTexture *texture, const txtGlyphRect *rects, const txtGlyphTexels *texels, int count)
 {

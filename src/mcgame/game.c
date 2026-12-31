@@ -28,8 +28,8 @@
 #include "mceffects/chunks.h"
 #include "mceffects/mceffects.h"
 #include "mceffects/swptx.h"
-#include "mcfe/gamespy.h"
 #include "mcfe/hub.h"
+#include "mcfe/internet.h"
 #include "mcgame/carmanager.h"
 #include "mcgame/const.h"
 #include "mcgame/gamestate.h"
@@ -277,7 +277,7 @@ void mcGame::Update()
 
 	if (POPUPMGR)
 		POPUPMGR->Update();
-	FUN_00418000();
+	mcFeInternet::Update();
 
 	if (LayerHeapSanity > 3) {
 		Printf("mcGame:Update - post-update heap sanity check...");

@@ -10,7 +10,7 @@ int ioKeyboard::m_Active;
 unsigned char ioKeyboard::m_Keys[2][256];
 
 // 0x00603300
-int ioKeyboard::GetBufferedText(char *buffer)
+int ioKeyboard::GetBufferedText(char *buffer, int size)
 {
 	bool shift = m_Keys[m_Active][DIK_LSHIFT] || m_Keys[m_Active][DIK_RSHIFT];
 	int length = 0;

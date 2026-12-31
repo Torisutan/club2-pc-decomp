@@ -8,6 +8,7 @@
 // Shows a picture of the selected option of a flow control.
 class mcUiIconBase : public uiWidget {
 public:
+	virtual void Update();
 	virtual const char *GetClassName() { return "mcUiIconBase"; }
 	virtual bool IsClass(const char *name) { if (!strcmp("mcUiIconBase", name)) return true; return uiWidget::IsClass(name); }
 
@@ -18,10 +19,11 @@ public:
 
 	void SetFlowControl(const datRef<mcUiFlowControl> &flowControl);	// 0x0045AB50
 
-private:
+protected:
 	bool Unknown48;
 	datRef<mcUiFlowControl> FlowControl;                 // +0x4C
-	char Unknown50[0x2C];
+	int Unknown50[0xA];
+	bool Unknown78;                      // +0x78
 };
 
 // Shows the model of a car.
@@ -34,7 +36,7 @@ public:
 
 	void AddVehicle(int, const char *name, int, int car);	// 0x00457790
 
-	char Unknown7C[0x6D4];
+	int Unknown7C[0x1B5];
 	const char *SmokeName;                               // +0x750, of the widget with the smoke behind the car
 	char Unknown754[0x14];
 };

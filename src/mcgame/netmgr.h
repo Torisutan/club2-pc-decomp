@@ -8,6 +8,28 @@ class Vector3;
 struct mcCarState;
 struct mcEditorRace;
 struct mcInputState;
+struct mcAmbientsPacket;
+struct mcChatPacket;
+struct mcCheckpointPacket;
+struct mcComplaintPacket;
+struct mcCustomRacePacket;
+struct mcDropFlagPacket;
+struct mcInputPacket;
+struct mcPausePacket;
+struct mcPickupFlagPacket;
+struct mcPickupPacket;
+struct mcPlayerAndInputPacket;
+struct mcPlayerConfigPacket;
+struct mcPlayerDamagePacket;
+struct mcPlayerPacket;
+struct mcRaceConfigPacket;
+struct mcResetFlagPacket;
+struct mcReturnFlagPacket;
+struct mcShootPlayerPacket;
+struct mcStatePacket;
+struct mcSwapAndTriggerPacket;
+struct mcSwapFlagPacket;
+struct mcTeamRequestPacket;
 
 // How far the car of another player may be from what its machine says. Between the two limits the car goes a part of the way. The part
 // is a polynomial of the error. All names are ours.
@@ -37,9 +59,12 @@ struct mcNetSettings {
 };
 
 struct mcNetPlayer {
-	int Unknown00[11];
-	const mcNetSettings *Settings;                       // +0x2C
-	int Unknown30[2];
+	int GetNumComplaints();                              // 0x00539C20
+	void AddComplaint(int player) { Complaints |= 1 << player; }
+
+	int Unknown00[12];
+	const mcNetSettings *Settings;                       // +0x30
+	unsigned int Complaints;                             // +0x34, a bit for each player who has complained
 };
 
 class mcNetManager : public netPeerManager {
@@ -49,11 +74,29 @@ public:
 	static mcNetManager *Create();
 	static void Destroy();
 
+	// What kinds of cars a player who joins has unlocked: GetJoinFlags. Our names.
+	enum { HAS_LA_CAR = 0x2, HAS_PARIS_CAR = 0x4, HAS_TOKYO_CAR = 0x8, HAS_BIKE = 0x20, HAS_COP_CAR = 0x40 };
+	// Why the host sends the settings of the race. Our names. 1 leaves the car of the receiver as it is.
+	enum { CONFIG_ALL = 0, CONFIG_CHANGED = 1, CONFIG_START = 5 };
+
+	mcNetManager(unsigned short port, int maxSendBuffers);	// 0x00537380
+	virtual ~mcNetManager();                             // 0x00534A70
+	virtual void Reset();
+	virtual void PhaseStarted(int phase);
+	virtual void PhaseGone(int phase);
+	virtual int GetJoinFlags() { return 0; }
+	virtual void ReceivePacket(netPacket *packet, int peer);
+	virtual void PeerJoined(int peer);
+	virtual void PeerLeft(int peer, int reason, const wchar_t *name, bool wasHost);
+	virtual void Update();
+	virtual void UpdateTraffic();
+	virtual void SetPeerName(int peer, const wchar_t *name);
+
 	virtual void VirtualCC();
 	virtual void VirtualD0();
 	virtual void VirtualD4();
 	virtual void VirtualD8();
-	virtual void VirtualDC();
+	virtual void DisplayMessage(const char *text, int player, const char *name) {}	// +0xDC
 	virtual void VirtualE0();
 	virtual void VirtualE4();
 	virtual void VirtualE8();
@@ -62,8 +105,8 @@ public:
 	virtual void VirtualF4();
 	virtual void VirtualF8();
 	virtual void VirtualFC();
-	virtual void Virtual100();
-	virtual void Virtual104(int, int);                   // before a phase starts
+	virtual void ShutdownNat();                          // +0x100
+	virtual void SendRaceConfig(int reason, int mask);   // +0x104, before a phase starts
 	virtual void SendCarState(int player, const mcCarState &state, const mcInputState &input);	// +0x108
 	virtual void SendCheckpoint(int player, int checkpoint, float time);	// +0x10C
 	virtual void SendResetFlag(int route, float time);   // +0x110, these five are for the bomb of Detonate as well
@@ -92,19 +135,61 @@ public:
 	virtual void Virtual168();
 	virtual void Virtual16C();
 	virtual void Virtual170();
-	virtual void Virtual174();
+	virtual void AddFlagPoints(int points, int raceType) {}	// +0x174, a guess
 	virtual void AddHookmanPoints(int points);           // +0x178, for a race against a hookman, a guess
 	virtual void AddRacePoints(int points);              // +0x17C, for the other races, a guess
 
+	// For ReceivePacket. Here they are all empty. HandleInput, HandlePlayer, HandleCheckpoint and most others are named in the messages.
+	virtual void HandleInput(mcInputPacket *packet, int peer) {}	// +0x180
+	virtual void HandlePlayer(mcPlayerPacket *packet, int peer) {}
+	virtual void HandlePlayerAndInput(mcPlayerAndInputPacket *packet, int peer) {}
+	virtual void HandleRaceConfig(mcRaceConfigPacket *packet, int peer) {}
+	virtual void HandlePause(mcPausePacket *packet, int peer) {}	// +0x190
+	virtual void HandleResume(mcPausePacket *packet, int peer) {}
+	virtual void HandleComplaint(mcComplaintPacket *packet, int peer) {}
+	virtual void HandleGameState(mcStatePacket *packet, int peer) {}
+	virtual void HandleRaceState(mcStatePacket *packet, int peer) {}	// +0x1A0
+	virtual void HandleCheckpoint(mcCheckpointPacket *packet, int peer) {}
+	virtual void HandleResetFlag(mcResetFlagPacket *packet, int peer) {}
+	virtual void HandlePickupFlag(mcPickupFlagPacket *packet, int peer) {}
+	virtual void HandleReturnFlag(mcReturnFlagPacket *packet, int peer) {}	// +0x1B0
+	virtual void HandleDropFlag(mcDropFlagPacket *packet, int peer) {}
+	virtual void HandleSwapFlag(mcSwapFlagPacket *packet, int peer) {}
+	virtual void HandleShootPlayer(mcShootPlayerPacket *packet, int peer) {}
+	virtual void HandleSwapAndTriggerPickup(mcSwapAndTriggerPacket *packet, int peer) {}	// +0x1C0
+	virtual void HandlePlayerConfig(mcPlayerConfigPacket *packet, int peer) {}
+	virtual void HandleTeamRequest(mcTeamRequestPacket *packet, int peer) {}
+	virtual void HandleAmbients(mcAmbientsPacket *packet, int peer) {}
+	virtual void HandleHeartbeat(netPacket *packet, int peer);	// +0x1D0
+	virtual void HandlePlayerDamage(mcPlayerDamagePacket *packet, int peer) {}
+	virtual void HandlePickup(mcPickupPacket *packet, int peer) {}
+	virtual void HandleChat(mcChatPacket *packet, int peer) {}
+	virtual void Virtual1E0(netPacket *packet, int peer) {}
+	virtual void HandleCustomRace(mcCustomRacePacket *packet, int peer) {}
+	virtual void HandleStartCountdown(netPacket *packet, int peer) {}
+	virtual void HandleStopCountdown(netPacket *packet, int peer) {}
+	virtual void UpdateSendInterval() {}                 // +0x1F0
+
 	void WaitForSync(int phase);
 
-	int UnknownC0[2];
-	mcNetPlayer Players[8];                              // +0xC8
-	char Unknown288[0x60];
+	static int TeamRequest;                              // 0x006C2C4C, the number of the last MCNET_TEAM_REQUEST from here
+
+	int UnknownC0;
+	mcNetPlayer Players[8];                              // +0xC4
+	int Unknown284;
+	unsigned int Clock;                                  // +0x288, goes into the packets
+	int Unknown28C[5];
+	bool GameSpyReady;                                   // +0x2A0, a guess
+	bool Unknown2A1;                                     // +0x2A1, true for the host of a LAN game
+	int Unknown2A4[17];
 	bool PointsDone;                                     // +0x2E8, no points for this race any more
 	bool LoadingScreenAnimates;                          // +0x2E9
 };
 
+// The same object: the second one owns it, a guess.
 extern mcNetManager *NETMGR;
+extern mcNetManager *NetManagerOwner;                    // 0x006C2BB4
+
+extern int SendInterval;                                 // 0x00663044, in milliseconds. Our name.
 
 #endif

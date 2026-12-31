@@ -16,7 +16,15 @@ public:
 	unsigned __int64 GetUnlockedCars();                  // 0x0053FED0, a bit for each car
 	bool IsGyroUnlocked(bool);                           // 0x0053FE40
 	bool IsRaceOpen(int city, int race);                 // 0x0053E9B0, false for the race of a hookman who is not beaten yet
+	bool IsCityOpen(int city, bool);                     // 0x0053E960
 	bool IsCarUnlocked(int car);                         // 0x0053FCE0
+
+	// Whether there is at least one unlocked car of the kind. Our names.
+	bool HasLACar();                                     // 0x0053FF10
+	bool HasParisCar();                                  // 0x0053FF40
+	bool HasTokyoCar();                                  // 0x0053FF70
+	bool HasBike();                                      // 0x0053FFA0
+	bool HasCopCar();                                    // 0x0053FFD0
 
 	int Unknown00;
 };

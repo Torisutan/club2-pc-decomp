@@ -29,7 +29,7 @@ struct txtDrawBatch {
 // Keeps what txtFontTex::Draw would draw, to draw it several times.
 class txtDrawBuffer {
 public:
-	txtDrawBuffer() { First = 0; HalfPixel = false; }
+	txtDrawBuffer();
 	~txtDrawBuffer();
 
 	void Add(gfxTexture *texture, const txtGlyphRect *rects, const txtGlyphTexels *texels, int count);

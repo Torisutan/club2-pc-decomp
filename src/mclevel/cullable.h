@@ -18,6 +18,7 @@ class mcCullable {
 public:
 	mcCullable();
 	virtual ~mcCullable();
+	virtual void Draw(int pass);                         // passes are single bits
 
 	void Show();                                         // 0x005178D0
 	void Hide();                                         // 0x005178E0

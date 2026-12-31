@@ -1200,7 +1200,7 @@ bool mcRaceEditor::RenameRace()
 	for (int i = 0; i < mcEditorRaces::RacesPerCity; i++) {
 		if (!strcmp(name, EditorRaces.Races[first + i].Name)) {
 			menu->Keyboard->Accepted = false;
-			menu->Keyboard->FUN_0044e1f0();
+			menu->Keyboard->ShowDuplicateName();
 			return false;
 		}
 	}
@@ -1859,7 +1859,7 @@ void mcRaceEditor::UpdateMenu()
 		return;
 	}
 	unsigned int pressed = ioPad::GetPad(0).GetPressed();
-	if (!menu->CarMenu->FUN_00450560() || !menu->RaceMenu->FUN_00450560())
+	if (!menu->CarMenu->IsIdle() || !menu->RaceMenu->IsIdle())
 		return;
 
 	if (Page == 1) {
@@ -1895,14 +1895,14 @@ void mcRaceEditor::UpdateMenu()
 				if (HasDefaultName()) {
 					Page = 6;
 					OpenDialog(DIALOG_RENAME);
-				} else if (!menu->RaceMenu->FUN_00450530()) {
+				} else if (!menu->RaceMenu->IsSliding()) {
 					Page = 6;
 					if (!menu->RaceInput->IsActive()) {
 						menu->RaceInput->SetActive(true);
 						menu->RaceInput->Reset();
 					}
 					FlyInSound->Play();
-					menu->RaceMenu->FUN_00453620();
+					menu->RaceMenu->Show();
 				}
 				break;
 			case 3:
@@ -1918,14 +1918,14 @@ void mcRaceEditor::UpdateMenu()
 				Page = 7;
 				break;
 			case 4:
-				if (!menu->CarMenu->FUN_00450530()) {
+				if (!menu->CarMenu->IsSliding()) {
 					Page = 4;
 					if (!menu->CarInput->IsActive()) {
 						menu->CarInput->SetActive(true);
 						menu->CarInput->Reset();
 					}
 					FlyInSound->Play();
-					menu->CarMenu->FUN_00453620();
+					menu->CarMenu->Show();
 					menu->CarHeading->Show(false);
 					menu->CarVehicles->Show();
 				}
@@ -1961,7 +1961,7 @@ void mcRaceEditor::UpdateMenu()
 		}
 	} else if (Page == 6) {
 		if (pressed & ioPad::TRIANGLE || ioKeyboard::KeyPressed(KEY_B) || IsRectClicked(x, y, 11)) {
-			menu->RaceMenu->FUN_00453660();
+			menu->RaceMenu->Hide();
 			menu->RaceInput->SetActive(false);
 			Page = 1;
 			Sound->SetSound("ui:screen_dissolve");
@@ -1969,7 +1969,7 @@ void mcRaceEditor::UpdateMenu()
 		} else if (pressed & ioPad::CROSS || ioKeyboard::KeyPressed(KEY_RETURN) || IsRectClicked(x, y, 10)) {
 			StoreRace();
 			SelectRace();
-			menu->RaceMenu->FUN_00453660();
+			menu->RaceMenu->Hide();
 			menu->RaceInput->SetActive(false);
 			ClearRace();
 			LoadRace();
@@ -1987,7 +1987,7 @@ void mcRaceEditor::UpdateMenu()
 			menu->MapInput->Reset();
 			OpenMenu();
 			menu->Keyboard->SetText("");
-			menu->Keyboard->FUN_0044f310();
+			menu->Keyboard->ResetCursor();
 			menu->Keyboard->Cancelled = false;
 		} else if (menu->Keyboard->Accepted || IsRectClicked(menu->Mouse->GetX(), menu->Mouse->GetY(), 10)) {
 			if (RenameRace()) {
@@ -1998,7 +1998,7 @@ void mcRaceEditor::UpdateMenu()
 				OpenMenu();
 				menu->Keyboard->Cancelled = false;
 				menu->Keyboard->Accepted = false;
-				menu->Keyboard->FUN_0044f310();
+				menu->Keyboard->ResetCursor();
 				if (Unknown4CC == 2) {
 					Page = 6;
 					if (!menu->RaceInput->IsActive()) {
@@ -2006,7 +2006,7 @@ void mcRaceEditor::UpdateMenu()
 						menu->RaceInput->Reset();
 					}
 					FlyInSound->Play();
-					menu->RaceMenu->FUN_00453620();
+					menu->RaceMenu->Show();
 				} else if (Unknown4CC == 1) {
 					StoreRace();
 					if (MEMCARD->HasName()) {
@@ -2022,7 +2022,7 @@ void mcRaceEditor::UpdateMenu()
 	} else if (Page == 4) {
 		if (menu->CarNavigator->IsIdle(false) && PROGRESSMGR->Progress.IsCarUnlocked(menu->TestCar->GetSelectedItem().Option->Value)) {
 			if (pressed & ioPad::TRIANGLE || ioKeyboard::KeyPressed(KEY_B) || IsRectClicked(x, y, 11)) {
-				menu->CarMenu->FUN_00453660();
+				menu->CarMenu->Hide();
 				menu->CarHeading->Hide(false);
 				menu->CarVehicles->Hide();
 				menu->CarInput->SetActive(false);
@@ -2044,12 +2044,12 @@ void mcRaceEditor::UpdateTextMenu()
 	ReadMenu();
 	mcRaceEditorMenu *menu = Menu;
 	unsigned int pressed = ioPad::GetPad(0).GetPressed();
-	if (menu->TextMenu->FUN_00450560()) {
+	if (menu->TextMenu->IsIdle()) {
 		if (pressed & ioPad::TRIANGLE || ioKeyboard::KeyPressed(KEY_B) ||
 			IsRectClicked(menu->Mouse->GetX(), menu->Mouse->GetY(), 11)) {
 			PreviousState = State;
 			State = STATE_MAP;
-			menu->TextMenu->FUN_00453660();
+			menu->TextMenu->Hide();
 			menu->FlowControl->Reset();
 			Sound->SetSound("ui:screen_dissolve");
 			Sound->Play();
@@ -2104,13 +2104,13 @@ void mcRaceEditor::UpdateDialog()
 				PreviousState = State;
 				State = STATE_MENU;
 			} else if (Page == 6) {
-				if (!menu->RaceMenu->FUN_00450530()) {
+				if (!menu->RaceMenu->IsSliding()) {
 					if (!menu->RaceInput->IsActive()) {
 						menu->RaceInput->SetActive(true);
 						menu->RaceInput->Reset();
 					}
 					FlyInSound->Play();
-					menu->RaceMenu->FUN_00453620();
+					menu->RaceMenu->Show();
 				}
 				State = STATE_MENU;
 			} else {
@@ -2186,7 +2186,7 @@ void mcRaceEditor::UpdateDialog()
 	case DIALOG_CHANGE_RACE:
 		if (pressed & ioPad::TRIANGLE || ioKeyboard::KeyPressed(KEY_B) || IsRectClicked(menu->Mouse->GetX(), menu->Mouse->GetY(), 11)) {
 			FlyInSound->Play();
-			menu->RaceMenu->FUN_00453620();
+			menu->RaceMenu->Show();
 			menu->RaceInput->SetActive(true);
 			PreviousState = STATE_DIALOG;
 			Page = 6;
@@ -2194,7 +2194,7 @@ void mcRaceEditor::UpdateDialog()
 		} else if (pressed & ioPad::CROSS || ioKeyboard::KeyPressed(KEY_RETURN) || IsRectClicked(menu->Mouse->GetX(), menu->Mouse->GetY(), 10)) {
 			StoreRace();
 			SelectRace();
-			menu->RaceMenu->FUN_00453660();
+			menu->RaceMenu->Hide();
 			menu->RaceInput->SetActive(false);
 			ClearRace();
 			LoadRace();
@@ -2382,9 +2382,9 @@ void mcRaceEditor::Update()
 
 	bool moved = false;
 	if (pressed & ioPad::SQUARE || ioKeyboard::KeyPressed(KEY_R) || IsRectClicked(menu->Mouse->GetX(), menu->Mouse->GetY(), 9)) {
-		if (!menu->TextMenu->FUN_00450530()) {
+		if (!menu->TextMenu->IsSliding()) {
 			FlyInSound->Play();
-			menu->TextMenu->FUN_00453620();
+			menu->TextMenu->Show();
 			menu->FlowControl->Reset();
 			PreviousState = State;
 			State = STATE_SETTINGS;

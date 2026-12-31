@@ -88,7 +88,7 @@ void mcRaceStateDerived::UpdateBeforeCountdown(float seconds)
 		for (int i = 0; i < CurrentRace.NumPlayers; i++) {
 			if (CurrentRace.Players[i].View != -1 && GAMESTATE->State != mcGameStateBase::STATE_REPLAY && RACEMGR->Race->Unknown78() == 0 &&
 				GetPlayer(i)->GetCamera())
-				GetPlayer(i)->GetCamera()->FUN_0046cf20(3, 2.0f);
+				GetPlayer(i)->GetCamera()->GoToCurrent(3, 2.0f);
 		}
 	}
 }
@@ -158,7 +158,7 @@ void mcRaceStateDerived::EnterBeforeCountdown()
 	for (int i = 0; i < CurrentRace.NumPlayers; i++) {
 		if (PLAYERMGR->IsValid(i) && CurrentRace.Players[i].View != -1) {
 			GetPlayer(i)->SetHudVisible(false);
-			GetPlayer(i)->GetCamera()->Unknown40 = false;
+			GetPlayer(i)->GetCamera()->UseCinematicCamera = false;
 		}
 	}
 }
@@ -185,9 +185,9 @@ void mcRaceStateDerived::EnterCountdown()
 	for (int i = 0; i < CurrentRace.NumPlayers; i++) {
 		if (PLAYERMGR->IsValid(i) && CurrentRace.Players[i].View != -1) {
 			GetPlayer(i)->SetHudVisible(true);
-			GetPlayer(i)->GetCamera()->Unknown40 = false;
+			GetPlayer(i)->GetCamera()->UseCinematicCamera = false;
 			if (GAMESTATE->State != mcGameStateBase::STATE_REPLAY && RACEMGR->Race->Unknown78() == 1 && GetPlayer(i)->GetCamera())
-				GetPlayer(i)->GetCamera()->FUN_0046cf20(3, 2.0f);
+				GetPlayer(i)->GetCamera()->GoToCurrent(3, 2.0f);
 			if (CurrentRace.RaceType == mcRaceConfig::TYPE_DESTROY) {
 				hudSplashMgr *splash = GetPlayer(i)->GetHud()->GetSplash();
 				if (!splash->IsActive(hudSplashMgr::HOOKMAN_WIDE)) {
@@ -225,9 +225,9 @@ void mcRaceStateDerived::EnterRacing()
 				race->Players[i].SetName(i);
 			if (CurrentRace.Players[i].View != -1) {
 				if (CurrentRace.Players[i].FUN_00540790())
-					GetPlayer(i)->GetCamera()->Unknown40 = true;
+					GetPlayer(i)->GetCamera()->UseCinematicCamera = true;
 				else
-					GetPlayer(i)->GetCamera()->Unknown40 = false;
+					GetPlayer(i)->GetCamera()->UseCinematicCamera = false;
 
 				if (CurrentRace.RaceType == mcRaceConfig::TYPE_LOSE_COPS) {
 					GetPlayer(i)->GetHud()->GetSplash()->Start(hudSplashMgr::LOSE_COPS);
@@ -242,7 +242,7 @@ void mcRaceStateDerived::EnterRacing()
 				}
 
 				if (RACEMGR->Race->Unknown78() == 2 && GetPlayer(i)->GetCamera())
-					GetPlayer(i)->GetCamera()->FUN_0046cf20(3, 2.0f);
+					GetPlayer(i)->GetCamera()->GoToCurrent(3, 2.0f);
 			}
 		}
 	}

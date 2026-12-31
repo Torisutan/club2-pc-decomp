@@ -10,12 +10,16 @@ enum { MaxPeers = 8 };
 
 // Why a peer left or was refused. Our names, from the places that use them.
 enum {
+	QUIT_HOST_LEFT = 1,
+	QUIT_LEFT = 2,
 	QUIT_PASSWORD_MISSING = 4,
 	QUIT_PASSWORD_WRONG = 5,
 	QUIT_GAME_CLOSED = 7,
 	QUIT_GAME_FULL = 8,
+	QUIT_EJECTED = 10,
 	QUIT_NOT_RESPONDING = 11,
-	QUIT_NOT_HOSTING = 12
+	QUIT_NOT_HOSTING = 12,
+	QUIT_BAD_PACKET = 13
 };
 
 class netPeerManager : public datBase {
@@ -27,7 +31,7 @@ public:
 	virtual int GetVersion();                                                                   // +0x0C
 	virtual void Join(const netAddress &host, const wchar_t *name, int unknown3, int unknown4, int unknown5, const char *password);
 	virtual bool SendRel(netPacket *packet, unsigned int mask);                                 // +0x14
-	virtual int Virtual18() { return 0; }
+	virtual int GetJoinFlags() { return 0; }                                                    // +0x18, for the welcome packet
 	virtual void PhaseStarted(int phase);                                                       // +0x1C
 	virtual void PhaseGone(int phase);                                                          // +0x20
 	virtual void ReceivePacket(netPacket *packet, int peer) = 0;                                // +0x24
@@ -87,8 +91,11 @@ public:
 	bool StartPhase(int phase, unsigned int readyTimeout, unsigned int goTimeout);
 	bool PhaseReady(int phase);
 	void SetPhase(int phase);
+	void SetPublicIP(unsigned int ip) { PublicIP = ip; } // our name
+	void SetRanked(bool ranked) { Unknown68 = ranked; }  // our name, a guess
 
 	int GetMyIndex() const { return MyIndex; }
+	int GetPeerLimit() const { return PeerLimit; }
 	bool IsActive() const { return MyIndex >= 0; }
 	bool IsValid(int peer) const { return (ValidMask & (1 << peer)) != 0; }
 	unsigned int GetValidMask() const { return ValidMask; }

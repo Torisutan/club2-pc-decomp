@@ -32,11 +32,16 @@ struct aiRailNode {
 	unsigned char Flags;                                 // +0x1B
 };
 
+struct aiRoadPoint {
+	Vector3 Position;                                    // +0x00
+	int Unknown0C;
+};
+
 // A road or an intersection.
 struct aiRoad {
 	bool IsNode() const { return Type == TYPE_INTERSECTION || Type == TYPE_FREEWAY; }
 
-	enum { TYPE_ROAD, TYPE_INTERSECTION, TYPE_FREEWAY = 3 };
+	enum { TYPE_ROAD, TYPE_INTERSECTION, TYPE_FREEWAY = 3, TYPE_RAILROAD };
 
 	enum { FLAG_VISITED = 1, FLAG_CLOSED = 2, FLAG_4 = 4 };	// a guess
 
@@ -44,6 +49,7 @@ struct aiRoad {
 	void SetFlag(int flag);                              // 0x00500500
 	void ClearFlag(int flag);                            // 0x00500530
 	void SetTrafficDensity(float density);               // 0x005002D0
+	int FindLongestRail();                               // 0x004FFDC0, 0xffff without one
 
 	const char *Name;                                    // +0x00
 	unsigned char Unknown04;
@@ -60,7 +66,25 @@ struct aiRoad {
 	float PedestrianDensity;                             // +0x30
 	unsigned short *Rails;                               // +0x34
 	unsigned short *Neighbors;                           // +0x38
-	int Unknown3C[3];
+	unsigned short NumPoints;                            // +0x3C, a guess
+	aiRoadPoint *Points;                                 // +0x40
+	int Unknown44;
+};
+
+// Something at an intersection.
+struct aiUnknown44 {
+	void FUN_004fd4d0(Matrix34 &matrix, int index);      // where a part of it is
+
+	char Unknown00[0x44];
+	unsigned char Flags;                                 // +0x44
+	char Unknown45[0xF];
+};
+
+// Which of them belong together.
+struct aiUnknown4C {
+	short Count;                                         // +0x00
+	short *Indices;                                      // +0x04, in Unknown44
+	char Unknown08[0x24];
 };
 
 // Something that moves on the roads. It is in the list of the piece of the grid where it is.
@@ -92,6 +116,7 @@ public:
 class aiRouter {
 public:
 	float FindDistance(const aiRail *rail, const Vector3 &position); // 0x005006C0
+	unsigned short FindRail(const Vector3 &position, float maxDist); // 0x004FF440, 0xffff without one
 };
 
 // The roads of a city, as the traffic sees them.
@@ -109,6 +134,8 @@ public:
 	void FUN_004fa7a0();                                 // after a change of the densities
 
 	aiRoad *GetRoad(int index);                          // 0x004F9E80
+	aiUnknown44 *FUN_004f9e90(int index);                // of Unknown44
+	aiUnknown4C *FUN_004f9ea0(int index);                // of Unknown4C
 	aiRailNode *GetNode(int index) { return &Nodes[index]; }
 	aiRail *GetRail(int index) { return &Rails[index]; }
 	aiRail *GetRails(int node, unsigned short &count);   // 0x004F9EB0
@@ -136,7 +163,12 @@ public:
 	aiRailNode *Nodes;                                   // +0x34
 	int Unknown38;
 	aiRail *Rails;                                       // +0x3C
-	char Unknown40[0x18];
+	int Unknown40;
+	aiUnknown44 *Unknown44;                              // +0x44
+	int Unknown48;
+	aiUnknown4C *Unknown4C;                              // +0x4C
+	short *Unknown50;                                    // +0x50, the index in Unknown4C for each road, 0xff for none
+	int Unknown54;
 	aiObstacleGrid *Obstacles;                           // +0x58
 	aiRouter *Router;                                    // +0x5C
 	int Unknown60[4];

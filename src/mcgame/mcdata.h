@@ -34,6 +34,7 @@ public:
 
 	struct Player {
 		void SetCar(const char *name);                       // 0x00540720
+		void SetCar(int car) { Car = car; PaintedCar = car; }	// a guess
 		int GetControllerConfig();                           // 0x00540770
 		int GetFeedbackType();                       // 0x00540780, 0 off, 1 on
 		int GetMirrorType();                         // 0x005407A0, 0 always, 1 never, 2 not without opponents
@@ -51,7 +52,7 @@ public:
 		int Unknown20;                               // +0x20, the same for the camera and the full screen effects
 		unsigned char Paint;                         // +0x24
 		int Team;                                    // +0x28, 1 or 2, 0 for the default
-		int Unknown2C;
+		bool Unknown2C;                              // +0x2C, bit 0 of the flags of a player who joins
 	};
 
 	const char *GetCityName() const;
@@ -60,6 +61,7 @@ public:
 	int GetNumPlayers() const { return NumPlayers; }
 	bool IsDropRace() const { return RaceType == TYPE_CTF || RaceType == TYPE_DETONATE; }
 	int GetPlayer() const { return Unknown159 ? Unknown15C : 0; }
+	void FUN_0053ac90(int index, int car);               // sets it
 	int FUN_0053acb0(int index);                         // the car of an opponent, 33 if the race chooses it
 	void SetRace(int city, int race);                    // 0x0053B160
 	void SetRaceName(const char *name);                  // 0x0053AC70
@@ -80,7 +82,7 @@ public:
 	int NumDrops;                                        // +0x024, of the flag or the bomb, to win; 0 for no limit
 	int TimeLimit;                                       // +0x028, in minutes, for the same races
 	bool Unknown02C;                                     // +0x02C
-	int Unknown030;
+	int AllowedCars;                                     // +0x030, mcFeInternet::CARS_ALL and so on
 	int MaxOpponents;                                    // +0x034
 	unsigned char Unknown038;                            // +0x038, the index of a race of the race editor, or 255
 	bool Unknown039;                                     // +0x039, there is one
@@ -130,6 +132,7 @@ extern char ProfileName[];                                // 0x006C2CB0, of the 
 extern wchar_t PlayerName[];                              // of this machine, for the others in a network game. Our name.
 extern int LanguageID;
 extern bool AttractMode;
+extern bool DevProps, DevTraffic, DevAI, DevPeds, DevCpvs;	// 0x00663154 to 0x00663158, for Unknown161 to UseCpvs of every race
 extern bool KeepConditions;                               // 0x006957AD, the weather and the time of day for the next race, a guess
 
 bool IsCareerCar(int car);                               // 0x0053DCA0, whether it can be chosen in the career, a guess
@@ -237,6 +240,8 @@ public:
 	virtual void Update() {}
 	virtual void Unknown0C() {}
 	virtual void EnterState(int state) {}
+
+	bool IsReplay() const { return State == STATE_REPLAY; }
 
 	int State;                                           // +0x04
 	bool PausedLocally;                                  // +0x08
