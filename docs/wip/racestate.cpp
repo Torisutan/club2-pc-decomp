@@ -169,7 +169,7 @@ void mcRaceStateDerived::Update()
 
 	case STATE_RACE_OVER:
 		if (CurrentRace.RaceType == mcRaceConfig::TYPE_HOOKMEN || CurrentRace.RaceType == 3)
-			PROGRESSMGR->FUN_0053bde0();
+			PROGRESSMGR->PostRequest();
 		StateTime += seconds;
 		break;
 

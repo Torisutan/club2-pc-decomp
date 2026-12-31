@@ -7,7 +7,7 @@ static int NatUpdateCount;               // 0x006957C4, for the message about it
 // 0x00435C30
 static bool IsMatchUnlocked(int match)
 {
-	mcProgress &progress = PROGRESSMGR->Progress;
+	mcUnlocking &progress = PROGRESSMGR->Progress;
 	if (progress.IsCityOpen(mcFeInternet::GetMatchCity(match), false)) {
 		int car;
 		switch (mcFeInternet::GetMatchCars(match)) {

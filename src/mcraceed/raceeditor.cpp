@@ -1385,7 +1385,7 @@ void mcRaceEditor::DrawCursor()
 void mcRaceEditor::TestRace()
 {
 	mcRaceEditorMenu *menu = Menu;
-	PROGRESSMGR->FUN_0053bb50();
+	PROGRESSMGR->ResetState();
 	NextRace.Unknown038 = EditorRaceIndex;
 	NextRace.Unknown039 = true;
 	NextRace.SetRaceName("");

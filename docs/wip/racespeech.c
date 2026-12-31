@@ -132,7 +132,7 @@ void mcRaceSpeech::Follow(int, int opponent)
 		Opponent = opponent;
 		OpponentOnBike = OPPONENTMGR->Opponents[opponent].GetCar()->GetSim()->IsBike();
 		mcSpeechPair *lines;
-		if (PROGRESSMGR->IsRaceBeaten(CurrentRace.City, CurrentRace.Unknown394[opponent]) && Lines[opponent][LINE_WELCOME_BACK].HasPlaylist())
+		if (PROGRESSMGR->IsRaceBeaten(CurrentRace.City, CurrentRace.FollowRaces[opponent]) && Lines[opponent][LINE_WELCOME_BACK].HasPlaylist())
 			lines = &Lines[opponent][LINE_WELCOME_BACK];
 		else
 			lines = &Lines[opponent][LINE_START_FOLLOW];

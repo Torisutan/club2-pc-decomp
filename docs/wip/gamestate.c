@@ -1,5 +1,5 @@
 // For src/mcgame/gamestate.c. The logic is complete; about 47 lines of the disassembly differ. Retail keeps separate pointers into the
-// two races in the loops over Unknown048 and Unknown33C, and computes the distance between the races again for the loop over the
+// two races in the loops over Unknown048 and Hookmen, and computes the distance between the races again for the loop over the
 // players; our build computes it once and needs four more bytes of stack. Tried: references, pointers and accessors to
 // CurrentRace, separate loop counters, [2][8] for Unknown048.
 #include "mcgame/gamestate.h"
@@ -83,7 +83,7 @@ void mcGameState::LoadRace(bool newRace)
 			race = true;
 		else
 			for (i = 0; i < CurrentRace.NumHookmen; i++) {
-				if (CurrentRace.Unknown33C[i] != next->Unknown33C[i])
+				if (CurrentRace.Hookmen[i] != next->Hookmen[i])
 					race = true;
 			}
 	}

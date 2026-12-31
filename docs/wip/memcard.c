@@ -13,7 +13,7 @@ void mcMemCard::AddFile(const char *name)
 				formatf(Entries[index].Name, MaxName, "%s", name);
 				formatf(Entries[index].PlayerName, MaxPlayerName, "%s", Saves[index].Options.PlayerName);
 				Entries[index].Unknown34 = Saves[NumRead].Progress.Unknown14;
-				Entries[index].Unknown38 = Saves[NumRead].Progress.FUN_0053c2a0();
+				Entries[index].Unknown38 = Saves[NumRead].Progress.CountBeatenRaces();
 				Entries[index].Valid = true;
 			} else {
 				Valid[index] = false;

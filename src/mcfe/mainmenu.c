@@ -264,7 +264,7 @@ datRef<mcUiFlowControl::SelectionGroup> mcFeMainMenu::GetCarGroup(const datRef<G
 // 0x00427460
 datRef<mcUiFlowControl::SelectionGroup> mcFeMainMenu::GetGroupAfterRace(const datRef<Group> &group, int selected)
 {
-	mcProgress *progress = &PROGRESSMGR->Progress;
+	mcUnlocking *progress = &PROGRESSMGR->Progress;
 	int city = Items->City->Variable->GetInteger();
 	uiRef<uiVariable> variable = FindVariable(mcFeNames::ArcadeRaceTypeVar);
 	int type = variable->GetInteger();
@@ -440,7 +440,7 @@ void mcFeMainMenu::UpdateColors(bool atOnce)
 	int set = mcFeColors::Career;
 	switch (selection) {
 	case mcFEHub::SELECTION_CAREER:
-		set = PROGRESSMGR->FUN_0053c270() ? mcFeColors::CareerHard : mcFeColors::Career;
+		set = PROGRESSMGR->GetTimesFinished() ? mcFeColors::CareerHard : mcFeColors::Career;
 		break;
 	case mcFEHub::SELECTION_ARCADE:
 		set = mcFeColors::Arcade;
@@ -481,7 +481,7 @@ void mcFeMainMenu::UpdateDescriptionTexts()
 			switch (LastSelection) {
 			case mcFEHub::SELECTION_CAREER:
 				accept = "BT_ok_to_start_the_game";
-				if (PROGRESSMGR->FUN_0053c270() >= 1) {
+				if (PROGRESSMGR->GetTimesFinished() >= 1) {
 					cheat1 = "BT_Career_Cheat_1";
 					cheat2 = "BT_Career_Cheat_2";
 				}
@@ -607,7 +607,7 @@ void mcFeMainMenu::UpdateDescriptionTexts()
 // 0x004280D0
 void mcFeMainMenu::UpdateRaceLocks()
 {
-	mcProgress *progress = &PROGRESSMGR->Progress;
+	mcUnlocking *progress = &PROGRESSMGR->Progress;
 	mcFeMainMenuWidgets *items = Items;
 	bool network = items->MainSelection->GetSelectedItem().Option->Picture == mcFEHub::SELECTION_NETWORK;
 	int players;
@@ -684,7 +684,7 @@ void mcFeMainMenu::CreateHookmanGroups(int level, int raceLevel)
 	mcFeMainMenuWidgets *items = Items;
 	datRef<mcUiFlowControl::SelectionOption> raceOption;
 	datRef<mcUiFlowControl::SelectionOption> option;
-	mcProgress *progress = &PROGRESSMGR->Progress;
+	mcUnlocking *progress = &PROGRESSMGR->Progress;
 	for (int city = 0; city < mcFeMainMenuWidgets::NumCities; city++) {
 		mcCityData &data = CityData[city];
 		if (data.NumHookmen) {
@@ -1033,7 +1033,7 @@ void mcFeMainMenu::SelectFromVariables()
 	items->Vibration[0]->SelectValue(Options.Vibration[0]);
 	items->CinematicCamera[0]->SelectValue(Options.CinematicCamera[0]);
 	items->Mirror[0]->SelectValue(Options.Mirror[0]);
-	items->Camera[0]->SelectValue(Options.Camera);
+	items->Camera[0]->SelectValue(Options.Camera[0]);
 	items->MapRotation[0]->SelectValue(Options.MapRotation[0]);
 	items->IconTransparency[0]->SelectValue(Options.IconTransparency[0]);
 	items->Speedometer[0]->SelectValue(Options.Speedometer[0]);
@@ -1084,7 +1084,7 @@ void mcFeMainMenu::SelectFromVariables()
 mcUiFlowControl::SelectionGroup *mcFeMainMenu::CreateCityGroup(int level, int pictures)
 {
 	datRef<mcUiFlowControl::SelectionOption> option;
-	mcProgress *progress = &PROGRESSMGR->Progress;
+	mcUnlocking *progress = &PROGRESSMGR->Progress;
 #line 3061
 	Group *group = NEW Group(level, pictures);
 	group->SetVariable(mcFeNames::CityVar, false);
@@ -1149,7 +1149,7 @@ void mcFeMainMenu::CreateVehicleGroups(int level)
 {
 	int i;
 	mcFeMainMenuWidgets *items = Items;
-	mcProgress *progress = &PROGRESSMGR->Progress;
+	mcUnlocking *progress = &PROGRESSMGR->Progress;
 #line 3794
 	items->CareerCars = NEW Group(level, PicturesCar, "CM_vehicles_single_player_Help");
 	items->Cars = NEW Group(level, PicturesCar, "CM_vehicles_single_player_Help");

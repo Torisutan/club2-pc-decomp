@@ -302,7 +302,7 @@ bool mcMemCard::Load(int)
 	if (ReadFile(name, FILE_ALL)) {
 		PROGRESSMGR->GetData(false) = Current.Progress;
 		Options.Copy(Current.Options);
-		PROGRESSMGR->FUN_0053bb10();
+		PROGRESSMGR->ForgetRace();
 		Finished = true;
 		Result = ERROR_NONE;
 		return true;

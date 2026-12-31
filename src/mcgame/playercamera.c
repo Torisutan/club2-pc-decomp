@@ -282,7 +282,7 @@ mcPlayerCamera::mcPlayerCamera(int index, mcPlayer *player, const char *carName)
 	int profile = CurrentRace.Players[index].Unknown20;
 	if (profile >= 0)
 		Current = CameraChoices[profile].Get();
-	CurrentRace.Players[Index].FUN_005407b0();           // the exe does not use the result
+	CurrentRace.Players[Index].GetMapRotation();           // the exe does not use the result
 	Viewport = 0;
 
 #line 149
@@ -364,7 +364,7 @@ mcPlayerCamera::mcPlayerCamera(int index, mcPlayer *player, const char *carName)
 	Transition = 0;
 	View = 0;
 	PreRaceCamera = 0;
-	UseCinematicCamera = CurrentRace.Players[index].FUN_00540790() != 0;
+	UseCinematicCamera = CurrentRace.Players[index].GetCinematicCamera() != 0;
 
 	char name[64];
 	Cameras[CAMERA_POV]->Init(Player->Car->GetSim(), formatf(name, sizeof(name), "%s_POV", carName));

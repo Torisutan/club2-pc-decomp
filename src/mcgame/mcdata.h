@@ -33,19 +33,24 @@ public:
 	};
 
 	struct Player {
+		Player();                                    // 0x005406E0
+
+		bool FUN_00540710();                         // Unknown2C
 		void SetCar(const char *name);                       // 0x00540720
 		void SetCar(int car) { Car = car; PaintedCar = car; }	// a guess
 		int GetControllerConfig();                           // 0x00540770
 		int GetFeedbackType();                       // 0x00540780, 0 off, 1 on
 		int GetMirrorType();                         // 0x005407A0, 0 always, 1 never, 2 not without opponents
-		int FUN_005407b0();                          // 0 if the map around the player turns with the car
-		int FUN_00540790();                          // not 0 for mcPlayerCamera::Unknown40
-		int FUN_005407c0();                          // not 0 to hide the names of the cars behind something, a guess
-		int FUN_005407d0();                          // not 0 for a speedometer in km/h
+		int GetMapRotation();                        // 0x005407B0, 0 if the map around the player turns with the car
+		int GetCinematicCamera();                    // 0x00540790, not 0 for mcPlayerCamera::Unknown40
+		int GetIconTransparency();                   // 0x005407C0, not 0 to hide the names of the cars behind something, a guess
+		int GetSpeedometer();                       // 0x005407D0, not 0 for a speedometer in km/h
 
 		int Car;
 		int PaintedCar;                              // +0x04, the car that Paint is for
-		char Unknown08[0xC];
+		int Unknown08;                               // 0
+		int Unknown0C;                               // 1
+		int Unknown10;                               // 0
 		int Controller;                              // +0x14, -1 without one
 		int Unknown18;                               // +0x18, less than 0 without a controller
 		int View;                                    // +0x1C, less than 0 without one
@@ -63,6 +68,7 @@ public:
 	int GetPlayer() const { return Unknown159 ? Unknown15C : 0; }
 	void FUN_0053ac90(int index, int car);               // sets it
 	int FUN_0053acb0(int index);                         // the car of an opponent, 33 if the race chooses it
+	void SetHookman(int index, int hookman, int cruiseRace, int followRace);	// 0x0053AB70
 	void SetRace(int city, int race);                    // 0x0053B160
 	void SetRaceName(const char *name);                  // 0x0053AC70
 	void SetLoadingScreen(const char *name);             // 0x0053ACC0
@@ -109,9 +115,9 @@ public:
 	int Unknown2EC[11];                                  // +0x2EC, for FUN_0053acb0
 	char MovieName[0x20];                                // +0x318
 	int NumHookmen;                                      // +0x338
-	int Unknown33C[MaxHookmen];                          // +0x33C
-	int Unknown368[MaxHookmen];                          // +0x368, two races for each hookman, or -1
-	int Unknown394[MaxHookmen];                          // +0x394
+	int Hookmen[MaxHookmen];                             // +0x33C, their numbers in the city
+	int CruiseRaces[MaxHookmen];                         // +0x368, two races for each hookman, or -1
+	int FollowRaces[MaxHookmen];                         // +0x394
 	bool Unknown3C0;                                     // +0x3C0
 	bool Unknown3C1;                                     // +0x3C1
 };
@@ -133,6 +139,9 @@ bool IsDropRace(int type);                               // 0x0053D730, TYPE_CTF
 extern char ProfileName[];                                // 0x006C2CB0, of the career. Our name, a guess.
 extern wchar_t PlayerName[];                              // of this machine, for the others in a network game. Our name.
 extern int LanguageID;
+// Where the game is sold. Named after mcConfig::AutoDetectSku, a name in the exe; only 0 is ever set. The values have our names, after the product codes.
+extern int Sku;                                           // 0x006C2C58
+enum { SKU_USA, SKU_EUROPE1, SKU_EUROPE2, SKU_JAPAN };
 // These are open even if the career has not come to them yet. Named after the parameters unlockraces to unlockabilities.
 extern bool AllRacesOpen, AllCitiesOpen, AllVehiclesOpen, AllCustomizationOpen, AllAbilitiesOpen;	// 0x006C2C66 to 0x006C2C6A
 extern bool AttractMode;
@@ -171,14 +180,21 @@ public:
 	// The numbers of what the text files name. LookupCity, LookupCar and LookupRaceType are in the messages of the exe.
 	static int LookupCity(const char *name);             // 0x0053CFE0
 	static int LookupCar(const char *name);              // 0x0053D030
+	static int LookupWeather(const char *name);          // 0x0053D080
+	static int LookupTOD(const char *name);              // 0x0053D0D0, the time of day
 	static int LookupRaceType(const char *name);         // 0x0053D120
 	static bool LookupHookman(int city, const char *name, int &index);	// 0x0053D230
+	static unsigned char LookupHood(int city, const char *name);	// 0x0053CD00, the part of the city, our name
+	// Any city will do. Our names.
+	static bool FindRace(const char *name, int &city, int &race);	// 0x0053D170
+	static bool FindHookmanByName(const char *name, int &city, int &hookman);	// 0x0053DC60
 
 	static bool LookupRace(int city, const char *name, int &index);	// 0x0053D1C0, our name
 	static bool FindHookman(int city, int race, int &index);	// 0x0053D2A0, whose race it is. Our name.
 	// The place of a race in two of the lists of mcCityData. Our names.
 	static bool FindArcadeRace(int city, int race, int &index);	// 0x0053D330
 	static bool FindOtherRace(int city, int race, int &index);	// 0x0053D390
+	static bool FindFollowRace(int city, int race, int &follow);	// 0x0053D3F0, the race of TYPE_FOLLOW that leads to a hookman's race
 
 	static void InitArgs();                              // the locked things and the language
 	static void OpenAll(bool open);                      // 0x00539FB0, our name

@@ -372,7 +372,7 @@ void mcFeNetCustomSettings::Update()
 // 0x004317E0
 void mcFeNetCustomSettings::UpdateLocks()
 {
-	mcProgress *progress = &PROGRESSMGR->Progress;
+	mcUnlocking *progress = &PROGRESSMGR->Progress;
 	mcFeNetCustomSettingsWidgets *items = Items;
 	items->City->FindOption(mcRaceConfig::CITY_LA)->Disabled = !progress->IsCityOpen(mcRaceConfig::CITY_LA, false);
 	items->City->FindOption(mcRaceConfig::CITY_PARIS)->Disabled = !progress->IsCityOpen(mcRaceConfig::CITY_PARIS, false);

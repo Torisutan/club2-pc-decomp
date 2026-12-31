@@ -633,7 +633,7 @@ void hudMapLocal::Draw()
 	const Matrix34 &matrix = GetPlayer(Player)->GetMatrix();
 	Vector3 heading(matrix.c.x, 0.0f, matrix.c.z);
 	int zoom = GetPlayer(Player)->GetCar()->GetInput()->Unknown40;
-	int mode = CurrentRace.Players[Player].FUN_005407b0();
+	int mode = CurrentRace.Players[Player].GetMapRotation();
 	const hudMapLocalShared *shared = Shared.operator->();
 	gfxPipeline::SetViewport(Viewport);
 	switch (zoom) {

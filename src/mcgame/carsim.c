@@ -232,7 +232,7 @@ void vehCarSim::SetGroundEffect(float effect)
 // 0x004D2D00
 void vehCarSim::UpdateSlipstreamLock()
 {
-	mcProgress &progress = PROGRESSMGR->Progress;
+	mcUnlocking &progress = PROGRESSMGR->Progress;
 	if (progress.IsSlipstreamUnlocked(false))
 		Locked &= ~LOCKED_SLIPSTREAM;
 	else
@@ -304,13 +304,13 @@ void vehCarSim::Reset()
 // 0x004D3F50
 void vehCarSim::UpdateLocks()
 {
-	mcProgress &progress = PROGRESSMGR->Progress;
+	mcUnlocking &progress = PROGRESSMGR->Progress;
 	UpdateSlipstreamLock();
 	if (progress.IsBurnoutUnlocked(false))
 		Locked &= ~LOCKED_BURNOUT;
 	else
 		Locked |= LOCKED_BURNOUT;
-	if (progress.FUN_0053fd50(false))
+	if (progress.IsTwoWheelUnlocked(false))
 		Locked &= ~LOCKED_UNKNOWN2;
 	else
 		Locked |= LOCKED_UNKNOWN2;

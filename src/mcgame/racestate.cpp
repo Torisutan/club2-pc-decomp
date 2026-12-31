@@ -224,7 +224,7 @@ void mcRaceStateDerived::EnterRacing()
 			if (NETMGR->IsActive())
 				race->Players[i].SetName(i);
 			if (CurrentRace.Players[i].View != -1) {
-				if (CurrentRace.Players[i].FUN_00540790())
+				if (CurrentRace.Players[i].GetCinematicCamera())
 					GetPlayer(i)->GetCamera()->UseCinematicCamera = true;
 				else
 					GetPlayer(i)->GetCamera()->UseCinematicCamera = false;

@@ -11,7 +11,7 @@ The project is at an early stage. The source does not link to a playable game.
 
 ## Progress
 
-Byte-identical: **40.3 %** of the code bytes, **50.1 %** of the functions, third-party libraries not counted (2026-12-31)
+Byte-identical: **41.3 %** of the code bytes, **51.6 %** of the functions, third-party libraries not counted (2026-12-31)
 
 | Folder | Functions | Bytes |
 |---|---:|---:|
@@ -39,12 +39,12 @@ Byte-identical: **40.3 %** of the code bytes, **50.1 %** of the functions, third
 | `src/mcai` | 55 | 4,432 |
 | `src/mcaudio` | 280 | 32,416 |
 | `src/mcbanger` | 114 | 14,960 |
-| `src/mcfe` | 574 | 159,616 |
-| `src/mcgame` | 910 | 172,256 |
+| `src/mcfe` | 588 | 166,208 |
+| `src/mcgame` | 1,053 | 186,928 |
 | `src/mchud` | 327 | 61,760 |
 | `src/mcraceed` | 98 | 26,720 |
 | `src/mcui` | 385 | 74,032 |
-| **Total** | **4,976** | **852,096** |
+| **Total** | **5,133** | **873,360** |
 
 Measured against the engine and game code: 9,940 functions, 2,116,544 bytes with padding. Third-party code linked into the exe does not
 count: the C runtime, GameSpy (494 functions, 69,280 bytes) and zlib 1.1.3 (18 functions, 10,000 bytes; all byte-identical, in `src/zlib`).

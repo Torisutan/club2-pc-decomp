@@ -443,7 +443,7 @@ void mcFEHub::SetNetworkViews()
 	NextRace.Unknown163 = false;
 	if (IsHost())
 		SetGameMode();
-	PROGRESSMGR->FUN_0053bb50();
+	PROGRESSMGR->ResetState();
 	GAMESTATE->Post(mcGameStateBase::REQUEST_RESTART);
 }
 
@@ -498,7 +498,7 @@ void mcFEHub::SetupRace()
 	NextRace.Players[1].SetCar(widgets->VehiclePlayer2->GetInteger());
 	NextRace.Players[1].Paint = widgets->VehicleColorPlayer2->GetInteger();
 	NextRace.Players[1].Unknown20 = 1;
-	CameraChoices[0].Set(Options.Camera);
+	CameraChoices[0].Set(Options.Camera[0]);
 	NextRace.Unknown159 = false;
 	NextRace.Unknown15C = -1;
 	NextRace.Unknown039 = false;
@@ -702,7 +702,7 @@ void mcFEHub::HostGame()
 void mcFEHub::InitOptions()
 {
 	mcFEHubWidgets *widgets = Widgets;
-	mcProgress &progress = PROGRESSMGR->Progress;
+	mcUnlocking &progress = PROGRESSMGR->Progress;
 	int car = progress.GetLastUnlockedCar(true, true);
 	ResetOptions();
 	WriteSettings();
@@ -1003,7 +1003,7 @@ void mcFEHub::HandleHostInfo(netPacket *packet, const netAddress &from)
 void mcFEHub::ResetProgress()
 {
 	mcFEHubWidgets *widgets = Widgets;
-	mcProgress &progress = PROGRESSMGR->Progress;
+	mcUnlocking &progress = PROGRESSMGR->Progress;
 	int car = progress.GetLastUnlockedCar(true, true);
 	InitOptions();
 	widgets->City->SetInteger(progress.GetLastCity(0));
@@ -1043,7 +1043,7 @@ void mcFEHub::QuitFeToGame()
 	race.Players[0].Unknown18 = 0;
 	race.Players[1].Unknown18 = 1;
 	if (race.Unknown039) {
-		PROGRESSMGR->FUN_0053bb50();
+		PROGRESSMGR->ResetState();
 	} else {
 		int city = race.City;
 		mcProgressManager *progress = PROGRESSMGR;
@@ -1296,7 +1296,7 @@ void mcFEHub::StartGame()
 			SetupCareerRace();
 			SetDevOptions();
 			PROGRESSMGR->SetupNextCareerRace();
-			PROGRESSMGR->FUN_0053bde0();
+			PROGRESSMGR->PostRequest();
 			break;
 		case SELECTION_NETWORK:
 			SetNetworkViews();
@@ -1384,7 +1384,7 @@ void mcFEHub::Init()
 	mcFEHubWidgets *widgets = Widgets;
 	BANKMGR->Load("ui", 0, false, false);
 	gfxRenderState::Default();
-	PROGRESSMGR->FUN_0053bb50();
+	PROGRESSMGR->ResetState();
 #line 136
 	Base = NEW uiBase(mcFeNames::Base);
 	Base->SetLanguage("", LanguageID, 0, true);
@@ -1495,7 +1495,7 @@ void mcFEHub::Init()
 		}
 	}
 	GameMode = MODE_FRONTEND;
-	if (PROGRESSMGR->Unknown04[0] == 1)
+	if (PROGRESSMGR->State == mcProgressManager::STATE_DISABLED)
 		PROGRESSMGR->Reset();
 	MouseTexture = gfxGetTexture("ui_pc_cursor", true, false);
 }

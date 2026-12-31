@@ -396,7 +396,7 @@ bool mcRaceBase::FUN_00489710()
 				OpponentInfo[i].AttackPlayersOnly = false;
 				OpponentInfo[i].InitialSpeed = 0.0f;
 				OpponentInfo[i].Kind = mcRaceOpponent::KIND_CAR;
-				mcProgress &progress = PROGRESSMGR->Progress;
+				mcUnlocking &progress = PROGRESSMGR->Progress;
 				if (progress.IsSlipstreamUnlocked(true))
 					OpponentInfo[i].Personality[mcRaceOpponent::USE_SST] = -5;
 				OpponentInfo[i].Personality[mcRaceOpponent::PERSONALITY_5] = -4;

@@ -563,7 +563,7 @@ void mcGameState::DoEndMovie()
 	switch (GameMode) {
 	case MODE_CAREER:
 		PROGRESSMGR->SetupNextCareerRace();
-		PROGRESSMGR->FUN_0053bde0();
+		PROGRESSMGR->PostRequest();
 		break;
 	case MODE_FRONTEND:
 		EnterState(STATE_FRONTEND);

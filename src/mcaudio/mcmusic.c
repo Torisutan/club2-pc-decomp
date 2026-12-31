@@ -959,7 +959,7 @@ void mcMusic::LoadRace()
 			}
 		}
 		for (i = 0; i < CityRacers[city].Count; i++) {
-			if (PROGRESSMGR->FUN_0053bd20(city, i, true)) {
+			if (PROGRESSMGR->IsHookmanBeaten(city, i, true)) {
 				formatf(name, sizeof(name), "%s/music", CityRacers[city].Names[i]);
 				CruisePlaylist->Load(name);
 			}
@@ -1025,7 +1025,7 @@ void mcMusic::LoadRace()
 			CityPlaylists[i]->Load(name);
 		} else {
 			for (int j = 0; j < CityRacers[i].Count; j++) {
-				if (PROGRESSMGR->FUN_0053bd20(i, j, false)) {
+				if (PROGRESSMGR->IsHookmanBeaten(i, j, false)) {
 					formatf(name, sizeof(name), "%s/music", CityRacers[i].Names[j]);
 					CityPlaylists[i]->Load(name);
 				}

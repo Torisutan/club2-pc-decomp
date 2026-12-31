@@ -361,12 +361,12 @@ void mcRaceHookmen::SetupPeds()
 void mcRaceHookmen::Unknown14()
 {
 	if (CurrentRace.Unknown3C0 && RACESTATE->GetTime() > 5.0f && !ResultReported) {
-		PROGRESSMGR->FUN_0053c160(0);
+		PROGRESSMGR->SelectHookman(0);
 		FollowCompleted();
 	}
 	if (NoCruiseRaces && NoFollowRaces) {
 		if (!ResultReported) {
-			PROGRESSMGR->FUN_0053c160(0);
+			PROGRESSMGR->SelectHookman(0);
 			FollowCompleted();
 		}
 		Unknown04Data = true;
@@ -426,7 +426,7 @@ void mcRaceHookmen::Unknown18()
 						player->GetCar()->GetSim()->ResetDamage();
 						player->Reset();
 						lost->Unknown58->FUN_004afac0();
-						PROGRESSMGR->FUN_0053c160(lost->Index);
+						PROGRESSMGR->SelectHookman(lost->Index);
 						mcBangerManager::Get()->Reset();
 						player->StartHandOfGod();
 					}

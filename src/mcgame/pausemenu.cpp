@@ -106,7 +106,7 @@ int GetNextHookmanRace(int hookman, int race)
 	int city = CurrentRace.City;
 	mcCityData *data = &CityData[city];
 	mcRaceList list = data->HookmanRaces[hookman];
-	mcProgress *progress = &PROGRESSMGR->Progress;
+	mcUnlocking *progress = &PROGRESSMGR->Progress;
 	int index = 0;
 	for (int i = 0; i < list.NumRaces; i++) {
 		if (race == list.Races[i]) {
@@ -152,7 +152,7 @@ int GetNextHookmanRace(int hookman, int race)
 bool HasOnlyOneCar()
 {
 	int count = 0;
-	mcProgress *progress = &PROGRESSMGR->Progress;
+	mcUnlocking *progress = &PROGRESSMGR->Progress;
 	for (int i = 0; i < mcPauseMenu::NumCars; i++)
 		if (progress->IsCarUnlocked(i))
 			count++;
@@ -180,7 +180,7 @@ bool IsOnlyRace()
 	int city = CurrentRace.City;
 	int race;
 	mcConfig::LookupRace(city, CurrentRace.RaceName, race);
-	mcProgress *progress = &PROGRESSMGR->Progress;
+	mcUnlocking *progress = &PROGRESSMGR->Progress;
 	int index;
 	int hookman;
 	int next;
@@ -439,7 +439,7 @@ void mcPauseMenu::RestartWithNewCar()
 	}
 	if (GameMode == MODE_CAREER) {
 		RACEMGR->Race->ReportResult(1);
-		PROGRESSMGR->FUN_0053bde0();
+		PROGRESSMGR->PostRequest();
 	} else
 		GAMESTATE->Post(mcGameStateBase::REQUEST_RESTART);
 }
@@ -448,7 +448,7 @@ void mcPauseMenu::RestartWithNewCar()
 void mcPauseMenu::ChangeCar(int delta)
 {
 	CloseCarPopup();
-	mcProgress *progress = &PROGRESSMGR->Progress;
+	mcUnlocking *progress = &PROGRESSMGR->Progress;
 	do {
 		Car[0] += delta;
 		if (GameMode == MODE_CAREER && !IsCareerCar(Car[0]))
@@ -499,7 +499,7 @@ void mcPauseMenu::StartCruise()
 	mcRaceBase *race = RACEMGR->Race;
 	race->ResultReported = false;
 	race->ReportResult(2);
-	PROGRESSMGR->FUN_0053bde0();
+	PROGRESSMGR->PostRequest();
 }
 
 // 0x0047D610
@@ -776,7 +776,7 @@ void mcPauseMenu::ContinueCareerNewCar()
 	else
 		NextRace.Players[0].SetCar(CarNames[CurrentRace.Players[0].Car]);
 	NextRace.Players[0].Paint = 0;
-	PROGRESSMGR->FUN_0053bde0();
+	PROGRESSMGR->PostRequest();
 }
 
 // 0x0047DE90
@@ -784,7 +784,7 @@ void mcPauseMenu::ContinueCareer()
 {
 	AUDIOMGR->StopAll();
 	Close();
-	PROGRESSMGR->FUN_0053bde0();
+	PROGRESSMGR->PostRequest();
 }
 
 // 0x0047DEC0
@@ -1105,7 +1105,7 @@ void mcPauseMenu::Open(const char *title)
 		if (canChangeCar && GAMESTATE->State != mcGameStateBase::STATE_REPLAY)
 			Popup->SetItem("CM_ChangeVehicle", item++, 0, MENU_CALLBACK1(OpenCarMenu, 0), mcPopup::ITEM_BUTTON, NullCallback);
 		unsigned char hookman;
-		if (PROGRESSMGR->FUN_0053c1d0(hookman) && CityData[config.City].HookmanRaces[hookman].CruiseRace >= 0 &&
+		if (PROGRESSMGR->GetHookman(hookman) && CityData[config.City].HookmanRaces[hookman].CruiseRace >= 0 &&
 			GAMESTATE->State != mcGameStateBase::STATE_REPLAY)
 			Popup->SetItem("StartCruise", item++, 0, MENU_CALLBACK(StartCruise), mcPopup::ITEM_BUTTON, NullCallback);
 	}
@@ -1442,7 +1442,7 @@ void mcPauseMenu::OpenPause(int player)
 				Popup->SetItem("CM_ChangeVehicle", item++, 0, MENU_CALLBACK1(OpenCarMenu, 0), mcPopup::ITEM_BUTTON, NullCallback);
 			if (GameMode == MODE_CAREER && config.RaceType != mcRaceConfig::TYPE_HOOKMEN && config.RaceType != mcRaceConfig::TYPE_FOLLOW) {
 				unsigned char hookman;
-				if (PROGRESSMGR->FUN_0053c1d0(hookman) && CityData[config.City].HookmanRaces[hookman].CruiseRace >= 0)
+				if (PROGRESSMGR->GetHookman(hookman) && CityData[config.City].HookmanRaces[hookman].CruiseRace >= 0)
 					Popup->SetItem("StartCruise", item++, 0, MENU_CALLBACK(StartCruise), mcPopup::ITEM_BUTTON, NullCallback);
 			}
 			if (config.Unknown039 && !CurrentRace.Unknown159)

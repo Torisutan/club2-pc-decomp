@@ -209,7 +209,7 @@ unsigned int mcFeInternet::GetPublicIP()
 // 0x00418540
 int mcFeInternet::FindMatches(int car, int city, int type, int hook, int race, int team, int timeOfDay, int weather, int powerups, int cars, bool noPassword)
 {
-	mcProgress &progress = PROGRESSMGR->Progress;
+	mcUnlocking &progress = PROGRESSMGR->Progress;
 	char filter[256];
 	char text[160];
 	filter[0] = 0;
@@ -605,7 +605,7 @@ bool mcFeInternet::MatchNeedsNat(int match)
 // 0x004196E0
 void mcFeInternet::ChooseAllowedCar(int cars)
 {
-	mcProgress &progress = PROGRESSMGR->Progress;
+	mcUnlocking &progress = PROGRESSMGR->Progress;
 	int car = 0;
 	switch (cars) {
 	case CARS_LA:

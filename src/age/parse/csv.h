@@ -8,12 +8,16 @@
 // A table in a text file, with commas between the columns. The first line has the names of the columns.
 class parCsvFile {
 public:
-#line 10
-	parCsvFile() { MaxColumns = 22; LineSize = 512; Names = NEW char *[MaxColumns]; Data = 0; Columns = 0; Rows = 0; }
+#line 10 "../../../age/src\\parse/csv.h"
+	parCsvFile() { MaxColumns = 22; LineSize = 512; Data = 0; Columns = 0; Rows = 0; Names = NEW char *[MaxColumns]; }
 	~parCsvFile() { Kill(); }
 
 	void Kill();
 	bool Load(const char *dir, const char *name, bool hasComments, int skipLines);
+
+	// Our names.
+	int GetNumRows() const { return Rows; }
+	const char *GetCell(int row, int column) const { return Data[row * Columns + column]; }	// 0 if it is empty
 
 private:
 	int MaxColumns;

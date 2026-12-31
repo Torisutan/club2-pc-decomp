@@ -763,7 +763,7 @@ void mcRaceEditor::WriteRaceFiles()
 		tokenizer.Put("\tCopBehaveBlock 1\n", 0);
 		tokenizer.Put("\tCopBehaveAlongside 1\n", 0);
 		tokenizer.Put("\tAttackPlayersOnly 0\n", 0);
-		mcProgress &progress = PROGRESSMGR->Progress;
+		mcUnlocking &progress = PROGRESSMGR->Progress;
 		bool slipstream = progress.IsSlipstreamUnlocked(true);
 		bool burnout = progress.IsBurnoutUnlocked(true);
 		int numPersonality = 0;
@@ -1198,7 +1198,7 @@ void mcRaceEditor::CreateMenu()
 	menu->PedestrianDensity->AddOption("RO_Pedestrian_Density_On", 0, 3, 0, -1, true);
 	menu->PedestrianDensity->SelectValue(PedestrianDensity);
 
-	mcProgress &progress = PROGRESSMGR->Progress;
+	mcUnlocking &progress = PROGRESSMGR->Progress;
 	char name[80];
 	for (int i = 0; i < 2; i++) {
 #line 853

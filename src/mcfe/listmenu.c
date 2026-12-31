@@ -233,7 +233,7 @@ void mcFeSavegameSelectListMenu::AddSavegame(__int64 key, const char *name, int 
 {
 	USES_UNICODE;
 	Item *item = AddItem(key, flags);
-	float percent = progress * 100.0f / PROGRESSMGR->FUN_0053bcd0();
+	float percent = progress * 100.0f / PROGRESSMGR->GetNumRaces();
 	char cityText[80];
 	formatf(cityText, sizeof(cityText), "CM_%s", CityNames[city]);
 	char percentText[20];

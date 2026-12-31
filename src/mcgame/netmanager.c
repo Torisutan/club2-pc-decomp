@@ -160,7 +160,7 @@ void mcNetManagerDerived::DisplayMessage(const char *text, int player, const cha
 int mcNetManagerDerived::GetJoinFlags()
 {
 	int flags = 0;
-	mcProgress &progress = PROGRESSMGR->Progress;
+	mcUnlocking &progress = PROGRESSMGR->Progress;
 	if (progress.HasLACar())
 		flags |= HAS_LA_CAR;
 	if (progress.HasParisCar())

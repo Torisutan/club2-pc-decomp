@@ -515,7 +515,7 @@ void mcRaceBase::DrawNames(int player)
 		return;
 	gfxRenderState::SetFog(false);
 	gfxRenderState::SetZWriteEnable(false);
-	if (CurrentRace.Players[player].FUN_005407c0() == 0)
+	if (CurrentRace.Players[player].GetIconTransparency() == 0)
 		gfxRenderState::SetZTestEnable(false);
 	else
 		gfxRenderState::SetZTestEnable(true);
@@ -760,14 +760,14 @@ void mcRaceBase::ShowUnlockedAbilities()
 	if (GameMode != MODE_CAREER)
 		return;
 	hudSplashMgr *splash = GetPlayer(CurrentRace.GetPlayer())->GetHud()->GetSplash();
-	mcProgress *progress = &PROGRESSMGR->Progress;
+	mcUnlocking *progress = &PROGRESSMGR->Progress;
 	if (!SlipstreamUnlocked && progress->IsSlipstreamUnlocked(true))
 		splash->SetText(hudSplashMgr::PREPARE, STRINGTABLE.Get("Unlock_Slipstream")->Text);
 	else if (!BurnoutUnlocked && progress->IsBurnoutUnlocked(true))
 		splash->SetText(hudSplashMgr::PREPARE, STRINGTABLE.Get("Unlock_Burnout")->Text);
 	else if (!GyroUnlocked && progress->IsGyroUnlocked(true))
 		splash->SetText(hudSplashMgr::PREPARE, STRINGTABLE.Get("Unlock_InAirControls")->Text);
-	else if (!TwoWheelUnlocked && progress->FUN_0053fd50(true))
+	else if (!TwoWheelUnlocked && progress->IsTwoWheelUnlocked(true))
 		splash->SetText(hudSplashMgr::PREPARE, STRINGTABLE.Get("Unlock_TwoWheelDriving")->Text);
 	else if (!BoostUnlocked && progress->IsBoostUnlocked())
 		splash->SetText(hudSplashMgr::PREPARE, STRINGTABLE.Get("Unlock_Nitro")->Text);
@@ -1395,7 +1395,7 @@ void mcRaceBase::Unknown14()
 	if (RACESTATE->State == mcRaceState::STATE_RACING || RACESTATE->State == mcRaceState::STATE_FIRST_FINISHED) {
 		for (int i = 0; i < CurrentRace.NumPlayers; i++) {
 			if (PLAYERMGR->IsValid(i) && CurrentRace.Players[i].View != -1) {
-				if (CurrentRace.Players[i].FUN_00540790())
+				if (CurrentRace.Players[i].GetCinematicCamera())
 					GetPlayer(i)->GetCamera()->UseCinematicCamera = true;
 				else
 					GetPlayer(i)->GetCamera()->UseCinematicCamera = false;
@@ -1633,12 +1633,12 @@ mcRaceBase::mcRaceBase(int type)
 	TrafficDensity = 0.666f;
 	PedestrianDensity = 0.05f;
 	SetDefaultAudio();
-	mcProgress *progress = &PROGRESSMGR->Progress;
+	mcUnlocking *progress = &PROGRESSMGR->Progress;
 	UnlockedCars = progress->GetUnlockedCars();
 	SlipstreamUnlocked = progress->IsSlipstreamUnlocked(true);
 	BurnoutUnlocked = progress->IsBurnoutUnlocked(true);
 	GyroUnlocked = progress->IsGyroUnlocked(true);
-	TwoWheelUnlocked = progress->FUN_0053fd50(true);
+	TwoWheelUnlocked = progress->IsTwoWheelUnlocked(true);
 	BoostUnlocked = progress->IsBoostUnlocked();
 	Popup = 0;
 	CameraTransition = 0;

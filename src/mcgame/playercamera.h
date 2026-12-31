@@ -16,6 +16,8 @@ class mcWipeoutCS;
 // The camera that a player of this machine has chosen: it outlives the race.
 class mcCameraChoice {
 public:
+	mcCameraChoice();                                    // 0x005406D0
+
 	int Get();                                           // 0x005D8290, merged by LINK with sndSong::GetStatus
 	void Set(int camera);                                // 0x005D82B0, with sndSong::SetStatus
 

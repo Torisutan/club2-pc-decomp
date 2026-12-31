@@ -82,7 +82,7 @@ void hudSpeedometer::Init(int player, hudHud *hud, int anchor)
 	Font = txtGetFontTex("crystalclear", false);
 	Font->SetHalfPixel(true);
 	Sim = GetPlayer(player)->GetCar()->Sim;
-	SetMetric(CurrentRace.Players[player].FUN_005407d0() != 0);
+	SetMetric(CurrentRace.Players[player].GetSpeedometer() != 0);
 	SetReady(true);
 }
 

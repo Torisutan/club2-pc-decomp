@@ -593,7 +593,7 @@ void mcFeNetworkWaitForPlayersScreen::AddChatMessage(const char *text, int playe
 // 0x00422F10
 void mcFeNetworkWaitForPlayersScreen::AddAllowedCar(int car)
 {
-	mcProgress &progress = PROGRESSMGR->Progress;
+	mcUnlocking &progress = PROGRESSMGR->Progress;
 	if (progress.IsCarUnlocked(car))
 		Items->Players->AddCar(car);
 }

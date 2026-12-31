@@ -139,7 +139,7 @@ bool mcFeRaceOptions::AcceptsInput()
 void mcFeRaceOptions::UpdateVehicleLocks(datRef<Group> vehicles)
 {
 	int count = vehicles->GetCount();
-	mcProgress *progress = &PROGRESSMGR->Progress;
+	mcUnlocking *progress = &PROGRESSMGR->Progress;
 	for (int i = 0; i < count; i++) {
 		datRef<mcUiFlowControl::SelectionOption> option = vehicles->GetItem(i).Option;
 		int car = option->Value;
@@ -432,7 +432,7 @@ void mcFeRaceOptions::UpdateLocks()
 void mcFeRaceOptions::CreateVehicleGroups(int level)
 {
 	mcFeRaceOptionsWidgets *items = Items;
-	mcProgress *progress = &PROGRESSMGR->Progress;
+	mcUnlocking *progress = &PROGRESSMGR->Progress;
 #line 939
 	items->TeamACars = NEW Group(level, PicturesCars);
 #line 940

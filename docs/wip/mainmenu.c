@@ -8,7 +8,7 @@ void mcFeMainMenu::UpdateLocks()
 {
 	int i;
 	mcFeMainMenuWidgets *items = Items;
-	mcProgress *progress = &PROGRESSMGR->Progress;
+	mcUnlocking *progress = &PROGRESSMGR->Progress;
 	int count = items->City->GetCount();
 	for (i = 0; i < count; i++) {
 		datRef<mcUiFlowControl::SelectionOption> option = items->City->GetItem(i).Option;

@@ -111,7 +111,7 @@ void mcRaceDetonate::DrawNames(int player)
 	if (hud && hud->IsVisible()) {
 		gfxRenderState::SetFog(false);
 		gfxRenderState::SetZWriteEnable(false);
-		if (CurrentRace.Players[player].FUN_005407c0() == 0)
+		if (CurrentRace.Players[player].GetIconTransparency() == 0)
 			gfxRenderState::SetZCompare(gfxCompareAlways);
 		else
 			gfxRenderState::SetZCompare(gfxCompareLessEqual);

@@ -124,8 +124,8 @@ bool mcRaceMgr::Load()
 		race->SetupRoads();
 		race->ResetRoads();
 		for (int i = 0; i < CurrentRace.NumHookmen; i++) {
-			int first = CurrentRace.Unknown368[i];
-			int second = CurrentRace.Unknown394[i];
+			int first = CurrentRace.CruiseRaces[i];
+			int second = CurrentRace.FollowRaces[i];
 			if (first >= 0)
 				race->LoadCruiseRace(i, CurrentRace.GetCityName(), CityData[CurrentRace.City].RaceNames[first]);
 			if (second >= 0)
