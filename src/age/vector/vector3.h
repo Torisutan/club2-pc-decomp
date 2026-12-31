@@ -99,6 +99,13 @@ public:
 		return d.Mag2();
 	}
 	float Dist(const Vector3 &v) const { return sqrtf(Dist2(v)); }
+	float FlatDist2(const Vector3 &v) const
+	{
+		float dx = x - v.x;
+		float dz = z - v.z;
+		return dx * dx + dz * dz;
+	}
+	float FlatDist(const Vector3 &v) const { return sqrtf(FlatDist2(v)); }
 	float InvMag() const { float mag2 = Mag2(); return mag2 != 0.0f ? 1.0f / sqrtf(mag2) : 0.0f; }
 	void Normalize() { Scale(InvMag()); }
 	void Normalize(const Vector3 &v) { Scale(v, v.InvMag()); }

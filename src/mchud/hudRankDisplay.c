@@ -8,7 +8,7 @@
 #include "mcgame/playermgr.h"
 #include "mcgame/racemgr.h"
 #include "mcgame/racer.h"
-#include "mcgame/raceunknown13.h"
+#include "mcgame/racedestroy.h"
 #include "text/fonttex.h"
 #include "text/stringdata.h"
 #include "text/stringtable.h"
@@ -110,7 +110,7 @@ void hudRankDisplay::Draw()
 		} else if (NumRacers < 0)
 			NumRacers = RACERS->Count;
 		int type = Race->Type;
-		if (FUN_0053d6d0(type)) {
+		if (IsCheckpointRace(type)) {
 			mcPlayerProgress *progress = &Race->Players[Player];
 			if (NumRacers != 1) {
 				Format.SetScale(shared->DescScale, shared->DescScale);
@@ -128,7 +128,7 @@ void hudRankDisplay::Draw()
 				const wchar_t *wide = UNICODE_COPY(text);
 				Font->Draw(X, Y + height, wide, &Format, false, 0);
 			}
-		} else if (Race->Type == 13 && NumRacers != 1) {
+		} else if (Race->Type == mcRaceConfig::TYPE_DESTROY && NumRacers != 1) {
 			Format.SetScale(shared->DescScale, shared->DescScale);
 			Format.SetPosition(0, 0);
 			Format.Color = PackColor(Shared->RegularColor);
@@ -140,7 +140,7 @@ void hudRankDisplay::Draw()
 			Format.SetScale(shared->MainScale, shared->MainScale);
 			Format.SetPosition(0, 0);
 			char text[30];
-			formatf(text, sizeof(text), "%d/%d", ((mcRaceUnknown13 *)Race)->FUN_004951f0(), NumRacers - 1);
+			formatf(text, sizeof(text), "%d/%d", ((mcRaceDestroy *)Race)->GetNumDestroyed(), NumRacers - 1);
 			const wchar_t *wide = UNICODE_COPY(text);
 			Font->Draw(X, Y + height, wide, &Format, false, 0);
 		}

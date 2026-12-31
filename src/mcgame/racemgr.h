@@ -8,10 +8,10 @@
 class sndControl;
 class txtFontTex;
 
-// Whether the type is 4 to 9.
-bool FUN_0053d6d0(int type);
-bool FUN_0053d6f0(int type);                             // types 7 to 9
-bool FUN_0053d710(int type);                             // types 4 to 6
+// What kind of race a type stands for. The first is true for both of the others.
+bool IsCheckpointRace(int type);                         // 0x0053D6D0, types 4 to 9
+bool IsOrderedRace(int type);                            // 0x0053D6F0, types 7 to 9
+bool IsUnorderedRace(int type);                          // 0x0053D710, types 4 to 6
 
 class mcRaceMgr : public datBase {
 public:

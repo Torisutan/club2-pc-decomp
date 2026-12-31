@@ -17,12 +17,12 @@
 #include "mcgame/playermgr.h"
 #include "mcgame/racecheckpoint.h"
 #include "mcgame/racectf.h"
+#include "mcgame/racedestroy.h"
 #include "mcgame/racedetonate.h"
 #include "mcgame/racehookmen.h"
 #include "mcgame/racelosecops.h"
 #include "mcgame/racepeds.h"
 #include "mcgame/racestate.h"
-#include "mcgame/raceunknown13.h"
 #include "mcgame/replay.h"
 #include "mchud/hud.h"
 #include "mchud/popup.h"
@@ -70,30 +70,30 @@ void mcRaceMgr::CreateRace()
 #line 118
 		Race = NEW mcRaceHookmen(CurrentRace.NumHookmen);
 		break;
-	case 4:
-	case 5:
-	case 6:
-	case 7:
-	case 8:
-	case 9:
+	case mcRaceConfig::TYPE_UNORDERED:
+	case mcRaceConfig::TYPE_UNORDERED_TIME_LOCAL:
+	case mcRaceConfig::TYPE_UNORDERED_TIME_GLOBAL:
+	case mcRaceConfig::TYPE_ORDERED:
+	case mcRaceConfig::TYPE_ORDERED_TIME_LOCAL:
+	case mcRaceConfig::TYPE_ORDERED_TIME_GLOBAL:
 #line 127
 		Race = NEW mcRaceCheckpoint(type);
 		break;
-	case 10:
+	case mcRaceConfig::TYPE_CTF:
 #line 131
 		Race = NEW mcRaceCTF;
 		break;
-	case 11:
+	case mcRaceConfig::TYPE_DETONATE:
 #line 135
 		Race = NEW mcRaceDetonate;
 		break;
-	case 12:
+	case mcRaceConfig::TYPE_LOSE_COPS:
 #line 139
 		Race = NEW mcRaceLoseCops;
 		break;
-	case 13:
+	case mcRaceConfig::TYPE_DESTROY:
 #line 143
-		Race = NEW mcRaceUnknown13;
+		Race = NEW mcRaceDestroy;
 		break;
 	}
 }

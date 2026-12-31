@@ -3,6 +3,7 @@
 // 0x004825B0, 1,488 bytes. The same instructions in the same order; differs in registers (edx, eax, ecx for retail's eax, ecx, edx) from the
 // first use of GAMESTATE without a network up to STATE_FIRST_FINISHED, and there `mov ecx, race` stands before the jump of
 // `CurrentRace.Unknown159 ||` in retail. The int results are the errors of mcMemCard.
+// if/else for the last ?: of seconds, ?: for the one with the Clock, 0 first, and result declared at the switch do not help.
 // 0x004825B0
 void mcRaceStateDerived::Update()
 {

@@ -19,6 +19,7 @@ public:
 	virtual void Draw();
 
 	void FUN_00515430();
+	void OpponentLapDone(int opponent, int lapsLeft);    // 0x00515730
 	void SetNumAmbients(int count);                      // 0x00515700, more vehicles that can set off a trigger, a guess
 
 	bool Enabled;                                        // +0x04

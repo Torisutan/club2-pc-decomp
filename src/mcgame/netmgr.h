@@ -4,6 +4,7 @@
 
 #include "net/peermanager.h"
 
+class Vector3;
 struct mcCarState;
 struct mcEditorRace;
 struct mcInputState;
@@ -64,12 +65,12 @@ public:
 	virtual void Virtual100();
 	virtual void Virtual104(int, int);                   // before a phase starts
 	virtual void SendCarState(int player, const mcCarState &state, const mcInputState &input);	// +0x108
-	virtual void Virtual10C();
-	virtual void Virtual110();
-	virtual void Virtual114();
-	virtual void Virtual118();
-	virtual void Virtual11C();
-	virtual void Virtual120();
+	virtual void SendCheckpoint(int player, int checkpoint, float time);	// +0x10C
+	virtual void SendResetFlag(int route, float time);   // +0x110, these five are for the bomb of Detonate as well
+	virtual void SendPickupFlag(int player, float time); // +0x114
+	virtual void SendReturnFlag(int player, float holdTime, float time, bool delivered);	// +0x118
+	virtual void SendDropFlag(int player, const Vector3 &position, float time);	// +0x11C
+	virtual void SendSwapFlag(int from, int to, float holdTime, float time);	// +0x120
 	virtual void Virtual124();
 	virtual void Virtual128();
 	virtual void Virtual12C();

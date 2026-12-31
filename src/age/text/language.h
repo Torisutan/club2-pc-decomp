@@ -10,4 +10,6 @@ public:
 	static int Find(const char *code);           // -1 if there is no such language
 };
 
+extern const char *LanguageCodes[txtLanguage::COUNT];
+
 #endif

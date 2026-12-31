@@ -34,6 +34,7 @@ struct mcCheckpointSet {
 			Bits[i] = 0;
 	}
 	bool IsSet(int checkpoint) const { return (1 << (checkpoint & 31) & Bits[checkpoint >> 5]) != 0; }
+	void Set(int checkpoint) { Bits[checkpoint >> 5] |= 1 << (checkpoint & 31); }
 
 	unsigned int Bits[2];
 };
@@ -55,19 +56,34 @@ struct mcRaceProgress {
 	float Time;                                          // +0x0C
 	int Place;                                           // +0x10
 	int LapsLeft;                                        // +0x14
-	float Unknown18;                                     // +0x18
-	int Unknown1C;
-	short Checkpoint;                                    // +0x20, how many were passed, over all laps
-	int Unknown24;
-	float Distance;                                      // +0x28, still to go, a guess
-	float Unknown2C;
+	float LapTime;                                       // +0x18, when the last lap was done
+	float CheckpointTime;                                // +0x1C, when an opponent passed the last checkpoint
+	short Checkpoint;                                    // +0x20, the next one, -1 for none
+	float CheckpointDist2;                               // +0x24, to it
+	float Distance;                                      // +0x28, still to go, with all laps
+	float DistanceAfterCheckpoint;                       // +0x2C, the part of it after the next checkpoint
 	int Drops;                                           // +0x30, brought in
 	unsigned char Checkpoints;                           // +0x34, passed so far
-	unsigned char Unknown35;
+	unsigned char NumSentCheckpoints;                    // +0x35
 	mcCheckpointSet PassedCheckpoints;                   // +0x38
-	mcCheckpointSet Unknown40;                           // +0x40
+	mcCheckpointSet SentCheckpoints;                     // +0x40, reported to the host, which has not answered yet
 
 	bool IsPassed(int checkpoint) const { return PassedCheckpoints.IsSet(checkpoint); }	// not inlined at 0x0048C440
+	bool IsSent(int checkpoint) const { return SentCheckpoints.IsSet(checkpoint); }
+	void SetPassed(int checkpoint)
+	{
+		if (!PassedCheckpoints.IsSet(checkpoint)) {
+			Checkpoints++;
+			PassedCheckpoints.Set(checkpoint);
+		}
+	}
+	void SetSent(int checkpoint)                         // not inlined at 0x0048C470
+	{
+		if (!SentCheckpoints.IsSet(checkpoint)) {
+			NumSentCheckpoints++;
+			SentCheckpoints.Set(checkpoint);
+		}
+	}
 };
 
 struct mcPlayerProgress : public mcRaceProgress {
@@ -227,6 +243,7 @@ struct mcCheckpoint {
 	void SetRadius(float radius) { Radius = radius; Marker.Radius = radius; }
 	void SetUnknown100(float value) { Unknown100 = value; Marker.Unknown38 = value; }
 	void SetHeight(float height) { Height = height; Marker.Height = height; }
+	void SetArrowHeight(float height) { ArrowHeight = height; }
 	void Draw(int player);
 
 	float Time;                                          // +0x000, more time for the one who gets here
@@ -253,9 +270,9 @@ public:
 	virtual void Unknown18();
 	virtual void Unknown1C();
 	virtual void KillPlayer(int player);                 // or all others, for 0
-	virtual void Unknown24(int racer, mcRaceProgress *progress);
+	virtual void UpdateDistance(int checkpoint, mcRaceProgress *progress);	// checkpoint: the next one before this update
 	virtual bool Load(datBaseTokenizer &tokenizer, mcRaceBase *parent);
-	virtual void Unknown2C();
+	virtual int GetFinishedPlayers();                    // a bit for each, 0 here
 	virtual void PlayerFinished(int player);
 	virtual void OpponentFinished(int opponent);
 	virtual void UpdateTriggers();
@@ -265,7 +282,7 @@ public:
 	virtual void DisableTriggers();
 	virtual void ResetPickUps();
 	virtual void DrawPickUps(int player);
-	virtual void Unknown54();
+	virtual void SwapFlag(int from, int to);             // empty, only for the flag
 	virtual void SetupTraffic();
 	virtual void SetupPeds();
 	virtual void SetupRoads();                           // the traffic on them

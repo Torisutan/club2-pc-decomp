@@ -11,6 +11,7 @@ public:
 	Vector2(float X, float Y) : x(X), y(Y) {}
 
 	void Set(float X, float Y) { x = X; y = Y; }
+	void Set(const Vector2 &v) { x = v.x; y = v.y; }
 	void Zero() { x = y = 0.0f; }
 	void Average(const Vector2 &a, const Vector2 &b) { x = (a.x + b.x) * 0.5f; y = (a.y + b.y) * 0.5f; }
 	float Dist2(const Vector2 &v) const
@@ -20,6 +21,15 @@ public:
 		return dx * dx + dy * dy;
 	}
 	float Dist(const Vector2 &v) const { return sqrtf(Dist2(v)); }
+	void Scale(float s) { x *= s; y *= s; }
+	float Mag2() const { return x * x + y * y; }
+	// 0 for no vector.
+	float InvMag() const
+	{
+		float mag2 = Mag2();
+		return mag2 != 0.0f ? 1.0f / sqrtf(mag2) : 0.0f;
+	}
+	void Normalize() { Scale(InvMag()); }                // the exe has a copy that is not inlined at 0x0040BC00
 	void Lerp(float t, const Vector2 &a, const Vector2 &b)
 	{
 		x = (b.x - a.x) * t + a.x;

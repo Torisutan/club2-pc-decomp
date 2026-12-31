@@ -34,6 +34,7 @@ public:
 	void Hide(bool atOnce);
 	void SetText(const char *text);
 	const char *GetText() const { return Text; }
+	void FUN_0044e1f0();
 	void FUN_0044f310();                                 // goes back to the first key
 
 	char Unknown48[3];

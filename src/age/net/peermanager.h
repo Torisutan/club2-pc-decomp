@@ -91,6 +91,7 @@ public:
 	int GetMyIndex() const { return MyIndex; }
 	bool IsActive() const { return MyIndex >= 0; }
 	bool IsValid(int peer) const { return (ValidMask & (1 << peer)) != 0; }
+	unsigned int GetValidMask() const { return ValidMask; }
 	int GetPhase() const { return Phase; }
 	int GetStartingPhase() const { return StartingPhase; }
 	bool GetUnknown68() const { return Unknown68; }

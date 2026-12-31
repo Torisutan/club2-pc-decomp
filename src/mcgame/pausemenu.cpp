@@ -132,12 +132,12 @@ int GetNextHookmanRace(int hookman, int race)
 		if (--tries == 0)
 			return race;
 		if (CurrentRace.Unknown159) {
-			if (data->RaceInfo[next].Type == 13 || data->RaceInfo[next].Type == mcRaceConfig::TYPE_LOSE_COPS)
+			if (data->RaceInfo[next].Type == mcRaceConfig::TYPE_DESTROY || data->RaceInfo[next].Type == mcRaceConfig::TYPE_LOSE_COPS)
 				allowed = false;
 			else
 				allowed = true;
 		} else if (CurrentRace.NumViews > 1) {
-			if (data->RaceInfo[next].Type == 13 || data->RaceInfo[next].Type == mcRaceConfig::TYPE_LOSE_COPS)
+			if (data->RaceInfo[next].Type == mcRaceConfig::TYPE_DESTROY || data->RaceInfo[next].Type == mcRaceConfig::TYPE_LOSE_COPS)
 				allowed = false;
 			else
 				allowed = true;
@@ -193,7 +193,7 @@ bool IsOnlyRace()
 				index = 0;
 			next = data->Arcade.Races[index];
 			if (CurrentRace.Unknown159 &&
-				(data->RaceInfo[next].Type == 13 || data->RaceInfo[next].Type == mcRaceConfig::TYPE_LOSE_COPS))
+				(data->RaceInfo[next].Type == mcRaceConfig::TYPE_DESTROY || data->RaceInfo[next].Type == mcRaceConfig::TYPE_LOSE_COPS))
 				allowed = false;
 			else
 				allowed = true;
@@ -1440,7 +1440,7 @@ void mcPauseMenu::OpenPause(int player)
 				canChangeCar = false;
 			if (!CurrentRace.Unknown159 && canChangeCar)
 				Popup->SetItem("CM_ChangeVehicle", item++, 0, MENU_CALLBACK1(OpenCarMenu, 0), mcPopup::ITEM_BUTTON, NullCallback);
-			if (GameMode == MODE_CAREER && config.RaceType != mcRaceConfig::TYPE_HOOKMEN && config.RaceType != 3) {
+			if (GameMode == MODE_CAREER && config.RaceType != mcRaceConfig::TYPE_HOOKMEN && config.RaceType != mcRaceConfig::TYPE_FOLLOW) {
 				unsigned char hookman;
 				if (PROGRESSMGR->FUN_0053c1d0(hookman) && CityData[config.City].HookmanRaces[hookman].CruiseRace >= 0)
 					Popup->SetItem("StartCruise", item++, 0, MENU_CALLBACK(StartCruise), mcPopup::ITEM_BUTTON, NullCallback);

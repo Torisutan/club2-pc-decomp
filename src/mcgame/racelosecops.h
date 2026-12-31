@@ -1,4 +1,4 @@
-// The file name is ours. The class name is in the messages of the exe. Only what other files use is declared.
+// The file name is ours. The class name is in the messages of the exe, the other names are ours.
 #ifndef MCGAME_RACELOSECOPS_H
 #define MCGAME_RACELOSECOPS_H
 
@@ -9,7 +9,16 @@ class mcRaceLoseCops : public mcRaceCheckpoint {
 public:
 	mcRaceLoseCops();
 
-	int Unknown10F8[10];                                 // +0x10F8
+	virtual void Reset();
+	virtual void Unknown14();
+	virtual void Unknown18();
+
+	int NumCops[mcRaceConfig::MaxPlayers];               // +0x10F8, behind each player at the last change of the message about them
+	bool SkipCheckpoints;                                // +0x1118, to the last one when the countdown starts
+
+private:
+	bool HitFinish(int player);
+	void DoSkipCheckpoints();
 };
 
 #endif

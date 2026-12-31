@@ -63,6 +63,7 @@ public:
 	hudLapCounter *GetLapCounter() const { return LapCounter; }
 	hudSplashMgr *GetSplash() const { return Splash; }
 	mcHudTimer *GetTimer() const { return Timer; }
+	mcHudClock *GetClock() const { return Clock; }
 	hudMapGlobal *GetGlobalMap() const { return GlobalMap; }
 
 	// "tune/hud/dynamic-hires" for a large screen.

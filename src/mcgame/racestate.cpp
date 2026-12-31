@@ -188,7 +188,7 @@ void mcRaceStateDerived::EnterCountdown()
 			GetPlayer(i)->GetCamera()->Unknown40 = false;
 			if (GAMESTATE->State != mcGameStateBase::STATE_REPLAY && RACEMGR->Race->Unknown78() == 1 && GetPlayer(i)->GetCamera())
 				GetPlayer(i)->GetCamera()->FUN_0046cf20(3, 2.0f);
-			if (CurrentRace.RaceType == 13) {
+			if (CurrentRace.RaceType == mcRaceConfig::TYPE_DESTROY) {
 				hudSplashMgr *splash = GetPlayer(i)->GetHud()->GetSplash();
 				if (!splash->IsActive(hudSplashMgr::HOOKMAN_WIDE)) {
 					splash->SetText(hudSplashMgr::HOOKMAN_WIDE, STRINGTABLE.Get("CM_Destroy_Opponents")->Text);

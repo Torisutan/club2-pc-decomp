@@ -29,6 +29,7 @@ public:
 	mcPlayer *GetPlayer(int index);
 	bool IsValid(int index) const { return Players[index] != 0; }
 	int GetNumPlayers() const { return NumPlayers; }
+	int GetCurrent() const { return Current; }
 
 private:
 	void DrawPlayer(int player)

@@ -14,6 +14,7 @@ struct txtStringData {
 
 	bool Load(Stream *stream, int flagsMask);
 	txtFontTex *GetFont();
+	const wchar_t *GetText() const { return Text; }      // our name
 
 	unsigned int Hash;                                   // +0x00, of the identifier
 	union {                                              // +0x04

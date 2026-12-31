@@ -32,7 +32,7 @@ public:
 	void Init(const char *name, const Matrix34 &matrix, vehCarSim *carSim, bool damage, bool highLods, bool bike);	// 0x004CDCB0
 	void ResetDamage();                                  // 0x004C4B90
 	void SetHeadlights(bool on);                         // 0x004C4BF0
-	void FUN_004c5030(int color, int, const wchar_t *name, int, int, bool always);	// draws the name of the driver above the car
+	void FUN_004c5030(int color, int, const wchar_t *name, bool, bool, bool always);	// draws the name of the driver above the car
 
 	bool IsLightOn(int light) const { return LightFlags >> light & 1; }
 	mcCarModelType *GetType() const { return (mcCarModelType *)Type; }

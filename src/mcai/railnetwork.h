@@ -112,6 +112,7 @@ public:
 	aiRailNode *GetNode(int index) { return &Nodes[index]; }
 	aiRail *GetRail(int index) { return &Rails[index]; }
 	aiRail *GetRails(int node, unsigned short &count);   // 0x004F9EB0
+	bool FUN_004fa360(const aiRoad *from, const aiRoad *to, int *index);	// if they are connected, a guess
 	int FindRail(const Vector3 &position);               // 0x004F9EE0, less than 0 without one
 	float FUN_004fa0f0(int rail, const Vector3 &position);
 	void SetNumPlayers(int count);                       // 0x004FBAC0

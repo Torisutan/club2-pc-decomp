@@ -718,6 +718,42 @@ void mcRaceBase::AddToOrder(int racer)
 	NumOrder++;
 }
 
+// 0x004850A0
+void mcRaceBase::ShowUnlockedCars()
+{
+	mcProgressManager *manager = PROGRESSMGR;
+	hudSplashMgr *splash = GetPlayer(CurrentRace.GetPlayer())->GetHud()->GetSplash();
+	unsigned __int64 before = UnlockedCars;
+	unsigned __int64 unlocked = manager->Progress.GetUnlockedCars() ^ before;
+	int cars[2] = { 0, 0 };
+	int count = 0;
+	if (unlocked) {
+		for (int i = 0; i < 32; i++) {
+			if (unlocked & (1 << i)) {
+				cars[count] = i;
+				Displayf("won the %s", CarNames[i]);
+				count++;
+			}
+		}
+		if (count > 0) {
+			char identifier[80];
+			PAUSEMENU->UnlockedCar = cars[0];
+			splash->SetText(hudSplashMgr::WIN_RACE, STRINGTABLE.Get("you_unlock_car")->GetText());
+			splash->Start(hudSplashMgr::WIN_RACE);
+			formatf(identifier, sizeof(identifier), "SS_%s", CarNames[cars[0]]);
+			splash->SetText(hudSplashMgr::PREPARE, STRINGTABLE.Get(identifier)->GetText());
+			splash->Start(hudSplashMgr::PREPARE);
+			if (count == 2) {
+				formatf(identifier, sizeof(identifier), "SS_%s", CarNames[cars[1]]);
+				splash->SetText(hudSplashMgr::PREPARE_2, STRINGTABLE.Get(identifier)->GetText());
+				splash->Start(hudSplashMgr::PREPARE_2);
+			}
+		}
+	}
+	if (cars[0] == 0)
+		PAUSEMENU->UnlockedCar = 0;
+}
+
 // 0x00485240
 void mcRaceBase::ShowUnlockedAbilities()
 {
@@ -886,9 +922,9 @@ void mcRaceProgress::ClearCheckpoints()
 {
 	Checkpoint = 0;
 	Checkpoints = 0;
-	Unknown35 = 0;
+	NumSentCheckpoints = 0;
 	PassedCheckpoints.Clear();
-	Unknown40.Clear();
+	SentCheckpoints.Clear();
 }
 
 // The exe has one copy for this and other functions with the same code.
@@ -1434,18 +1470,18 @@ void mcRaceProgress::Reset()
 	ExtraTime = false;
 	Time = 0.0f;
 	TimeLeft = -1.0f;
-	Unknown18 = -1.0f;
+	LapTime = -1.0f;
 	Finished = false;
 	Arrested = false;
 	OutOfTime = false;
 	LapsLeft = 0;
 	Place = 0;
 	Drops = 0;
-	Unknown1C = 0;
+	CheckpointTime = 0.0f;
 	Checkpoint = -1;
-	Unknown24 = 0;
+	CheckpointDist2 = 0.0f;
 	Distance = -1.0f;
-	Unknown2C = -1.0f;
+	DistanceAfterCheckpoint = -1.0f;
 }
 
 // 0x00488B40
@@ -1612,7 +1648,7 @@ mcRaceBase::mcRaceBase(int type)
 }
 
 // 0x00489550
-void mcRaceBase::Unknown24(int racer, mcRaceProgress *progress)
+void mcRaceBase::UpdateDistance(int checkpoint, mcRaceProgress *progress)
 {
 	progress->Distance = -1.0f;
 }

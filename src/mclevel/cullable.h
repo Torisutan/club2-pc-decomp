@@ -3,6 +3,9 @@
 #define MCLEVEL_CULLABLE_H
 
 // The distances at which things are no longer drawn. They depend on the city, the time of day and the weather.
+class mcCullDistances;
+extern mcCullDistances *CullDistances;                  // 0x006C261C
+
 void CreateCullDistances();
 void LoadCullDistances();
 void FreeCullDistances();

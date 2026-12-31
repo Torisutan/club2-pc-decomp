@@ -39,6 +39,9 @@ public:
 gfxTexture *gfxGetTexture(const char *name, bool mipmaps, bool quiet);
 void gfxReleaseTexture(gfxTexture *texture);
 
+// A texture to draw on. The flags choose the format. The last parameter is not used. Our name.
+gfxTexture *gfxCreateRenderTarget(int width, int height, unsigned int flags, int);	// 0x005FA2B0
+
 // Where gfxGetTexture looks for files. Returns the old folder. Our name.
 const char *gfxSetTextureFolder(const char *folder);
 

@@ -13,7 +13,22 @@ public:
 	enum { CITY_LA, CITY_PARIS, CITY_TOKYO, CITY_NONE = 13 };
 	enum { WEATHER_RAIN = 2 };
 	enum { MaxPlayers = 8, MaxHookmen = 11 };
-	enum { TYPE_HOOKMEN = 1, TYPE_CTF = 10, TYPE_DETONATE = 11, TYPE_LOSE_COPS = 12 };
+	// The files call them roam, find_hook, hookman_cruise, follow, cp_unordered, cp_unordered_time_local, cp_unordered_time_global, cp_ordered,
+	// cp_ordered_time_local, cp_ordered_time_global, capture_the_flag, bomb_tag, lose_the_cops and destroy.
+	enum {
+		TYPE_HOOKMEN = 1,
+		TYPE_FOLLOW = 3,
+		TYPE_UNORDERED = 4,
+		TYPE_UNORDERED_TIME_LOCAL,
+		TYPE_UNORDERED_TIME_GLOBAL,
+		TYPE_ORDERED,
+		TYPE_ORDERED_TIME_LOCAL,
+		TYPE_ORDERED_TIME_GLOBAL,
+		TYPE_CTF,
+		TYPE_DETONATE,
+		TYPE_LOSE_COPS,
+		TYPE_DESTROY
+	};
 
 	struct Player {
 		void SetCar(const char *name);                       // 0x00540720
@@ -60,7 +75,10 @@ public:
 	int RaceType;                                        // +0x018
 	int Difficulty;                                      // +0x01C, a guess
 	int Teams;                                           // +0x020, not 0 for a race between two teams
-	char Unknown024[0x10];
+	int NumDrops;                                        // +0x024, of the flag or the bomb, to win; 0 for no limit
+	int TimeLimit;                                       // +0x028, in minutes, for the same races
+	bool Unknown02C;                                     // +0x02C
+	int Unknown030;
 	int MaxOpponents;                                    // +0x034
 	unsigned char Unknown038;                            // +0x038, the index of a race of the race editor, or 255
 	bool Unknown039;                                     // +0x039, there is one
@@ -120,6 +138,9 @@ void FUN_00539f90();
 
 // The free memory of the current heap.
 unsigned int GetFreeMemory();
+
+// The screen resolution, such as "640x480". Our name.
+const char *GetResolutionName();                         // 0x0053BAB0
 
 extern const char *CityNames[];
 extern const char *CarNames[];

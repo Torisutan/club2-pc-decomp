@@ -47,6 +47,7 @@ public:
 	static bool AddRespawnImmuneArea(mcAutoCopNode *area);
 	static aiPursuit *FindPursuit(mcRacer *racer);       // 0x004AA640, 0 without one
 	static int CountPursuers(aiPursuit *pursuit);        // 0x004AA670, those whose cars still run
+	static int CountPursuers(const mcRacer *racer);      // 0x004AA7E0, the police cars after it that still run
 	static void FUN_004aa950();                          // draws something else of the cops, after the reflections
 };
 

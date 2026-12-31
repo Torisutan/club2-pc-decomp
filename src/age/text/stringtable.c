@@ -275,7 +275,7 @@ txtFormat::txtFormat()
 	BlendSet = 4;
 }
 
-static const char *LanguageCodes[txtLanguage::COUNT] = { "en", "es", "fr", "de", "it", "pt", "jp", "ch", "ko", "no" };
+const char *LanguageCodes[txtLanguage::COUNT] = { "en", "es", "fr", "de", "it", "pt", "jp", "ch", "ko", "no" };
 
 // 0x005E1B70
 const char *txtLanguage::GetCode(int language)

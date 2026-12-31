@@ -110,4 +110,9 @@ private:
 	aiSteerSphereRing<MaxSpheres> Spheres;               // +0x4CC
 };
 
+// Our names. Nodes that are on both roads; a way over marked nodes to one of the ends, the number of its rails or -1.
+void SetNodeFlags(const aiRoad *road, unsigned char flags, bool on);
+int FindSharedNodes(const aiRoad *a, const aiRoad *b, unsigned short *nodes, int maxNodes);	// 0x004AB2E0
+int FindNodePath(unsigned short node, const unsigned short *ends, int numEnds, unsigned short *path, int maxNodes);	// 0x004AB3E0
+
 #endif

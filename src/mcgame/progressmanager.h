@@ -47,6 +47,7 @@ public:
 
 	mcProgressData &GetData(bool);                       // 0x0053BB00
 	void FUN_0053bb10();                                 // forgets the last race
+	void FUN_0053bb50();                                 // clears +0x04 and +0x10
 
 	int Unknown04[5];
 	mcProgressData Data;                                 // +0x18

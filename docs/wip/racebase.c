@@ -1,7 +1,7 @@
 // Parts of src/mcgame/racebase.c that are not exact yet. They were tested at their places in that file.
 
 // LoadBangers: the same instructions but one: matrix.d.Add(position) loads position.x first, retail loads matrix.d.x; y and z agree.
-// With Add(position, matrix.d) only the place of that fadd differs.
+// With Add(position, matrix.d) only the place of that fadd differs. Also tried: a reference to matrix.d, the sum with Set, operator+.
 // 0x004836B0
 bool mcRaceBase::LoadBangers(datBaseTokenizer &tokenizer)
 {
@@ -39,6 +39,7 @@ bool mcRaceBase::LoadBangers(datBaseTokenizer &tokenizer)
 }
 
 // LoadAutoCopNodes: one operand: the store to Radius2 is [ebx+edx+0Ch], retail has [edx+ebx+0Ch].
+// The same with a pointer to the node for SetRadius only; with one for both calls, or without the local radius, more differs.
 // 0x00484130
 bool mcRaceBase::LoadAutoCopNodes(datBaseTokenizer &tokenizer)
 {
@@ -64,6 +65,7 @@ bool mcRaceBase::LoadAutoCopNodes(datBaseTokenizer &tokenizer)
 
 // PlacePlayers: same structure (grid, all cases of the switch), other registers and a frame of 0x50 bytes, retail has 0x44: the
 // cosine and the sine are temporaries here, retail stores them directly in the vectors.
+// Set with the locals is the same; Set or constructors with the calls of cosf and sinf as arguments are not better.
 // 0x00484750
 void mcRaceBase::PlacePlayers(const Vector4 *position)
 {
@@ -158,45 +160,8 @@ void mcRaceBase::PlacePlayers(const Vector4 *position)
 	}
 }
 
-// ShowUnlockedCars: the address of Progress is made before the call of GetPlayer, retail makes it at the call of GetUnlockedCars
-// (with a local for PROGRESSMGR instead the registers differ), and one alignment jump.
-// 0x004850A0
-void mcRaceBase::ShowUnlockedCars()
-{
-	mcProgress *progress = &PROGRESSMGR->Progress;
-	hudSplashMgr *splash = GetPlayer(CurrentRace.GetPlayer())->GetHud()->GetSplash();
-	unsigned __int64 before = UnlockedCars;
-	unsigned __int64 unlocked = progress->GetUnlockedCars() ^ before;
-	int cars[2] = { 0, 0 };
-	int count = 0;
-	if (unlocked) {
-		for (int i = 0; i < 32; i++) {
-			if (unlocked & (1 << i)) {
-				cars[count] = i;
-				Displayf("won the %s", CarNames[i]);
-				count++;
-			}
-		}
-		if (count > 0) {
-			char identifier[80];
-			PAUSEMENU->UnlockedCar = cars[0];
-			splash->SetText(hudSplashMgr::WIN_RACE, STRINGTABLE.Get("you_unlock_car")->Text);
-			splash->Start(hudSplashMgr::WIN_RACE);
-			formatf(identifier, sizeof(identifier), "SS_%s", CarNames[cars[0]]);
-			splash->SetText(hudSplashMgr::PREPARE, STRINGTABLE.Get(identifier)->Text);
-			splash->Start(hudSplashMgr::PREPARE);
-			if (count == 2) {
-				formatf(identifier, sizeof(identifier), "SS_%s", CarNames[cars[1]]);
-				splash->SetText(hudSplashMgr::PREPARE_2, STRINGTABLE.Get(identifier)->Text);
-				splash->Start(hudSplashMgr::PREPARE_2);
-			}
-		}
-	}
-	if (cars[0] == 0)
-		PAUSEMENU->UnlockedCar = 0;
-}
-
 // FUN_00485560: the loop over the players counts from TimeLeft (+8), retail from Finished (+4). One alignment jump.
+// Players[i] without the pointer, a local for Finished and a nested if do not change that.
 // 0x00485560
 void mcRaceBase::FUN_00485560()
 {
@@ -229,7 +194,7 @@ void mcRaceBase::FUN_00485560()
 }
 
 // UpdatePlaces: the compiler unrolls the loop for DistanceToPlayer here and keeps the minimum on the x87 stack, in retail it is in
-// memory and the loop is not unrolled. The other registers follow from that.
+// memory and the loop is not unrolled. The other registers follow from that. if/else for ?:, Min and a pointer to the player do not help.
 // 0x004864B0
 void mcRaceBase::UpdatePlaces()
 {

@@ -2,12 +2,12 @@
 #ifndef MCGAME_PLAYER_H
 #define MCGAME_PLAYER_H
 
+#include "mceffects/handofgod.h"
 #include "mcgame/car.h"
 #include "mcgame/racer.h"
 #include "vector/transform.h"
 
 class hudHud;
-class mcHandOfGod;
 class mcPlayerCamera;
 class mcRain;
 
@@ -50,6 +50,11 @@ public:
 
 	hudHud *GetHud() const { return Hud; }
 	mcPlayerCamera *GetCamera() const { return Camera; }
+	void StartHandOfGod()                                // our name
+	{
+		if (HandOfGod)
+			HandOfGod->Start();
+	}
 
 	Vector4 Position;                                    // +0x34, w is the heading in degrees
 	int Unknown44;                                       // +0x44

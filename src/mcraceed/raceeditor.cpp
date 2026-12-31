@@ -1,0 +1,2156 @@
+#include "mcraceed/raceeditor.h"
+
+#include <new>
+#include <math.h>
+#include <string.h>
+#include "core/new.h"
+#include "core/file.h"
+#include "core/output.h"
+#include "data/asset.h"
+#include "data/parser.h"
+#include "data/stream.h"
+#include "data/random.h"
+#include "data/string.h"
+#include "data/timemgr.h"
+#include "data/tokenizer.h"
+#include "data/unicode.h"
+#include "gfx/color.h"
+#include "gfx/draw.h"
+#include "gfx/pipeline.h"
+#include "gfx/rstate.h"
+#include "gfx/texture.h"
+#include "input/keyboard.h"
+#include "input/mouse.h"
+#include "input/pad.h"
+#include "mcai/pathgraph.h"
+#include "mcai/railnetwork.h"
+#include "mcai/shortcut.h"
+#include "mcai/steersource.h"
+#include "mcgame/mcdata.h"
+#include "mcgame/memcard.h"
+#include "mcgame/progressmanager.h"
+#include "mcgame/racebase.h"
+#include "mcgame/userdata.h"
+#include "mclevel/cullable.h"
+#include "mcui/asyncio.h"
+#include "mcui/centralmenu.h"
+#include "mcui/flowcontrol.h"
+#include "mcui/keyboard.h"
+#include "mcui/mouse.h"
+#include "mcui/perimeter.h"
+#include "snd_control/control.h"
+#include "text/fonttex.h"
+#include "text/language.h"
+#include "text/stringdata.h"
+#include "text/stringtable.h"
+#include "ui/base.h"
+#include "ui/input.h"
+#include "vector/mathutil.h"
+
+class mcUiBackground;
+class mcUiHeading;
+class mcUiNavigator;
+
+// The widgets of the race editor.
+class mcRaceEditorMenu : public datRefCount {
+public:
+	mcRaceEditorMenu() {}
+	~mcRaceEditorMenu() {}
+
+	datRef<mcUiMouse> Mouse;                             // +0x08
+	datRef<mcUiAsyncIo> AsyncIo;                         // +0x0C
+	uiRef<uiWidget> Smoke;                               // +0x10
+	uiRef<uiInput> Input;                                // +0x14
+	uiRef<uiWidget> Perimeter;                           // +0x18
+	uiRef<uiWidget> Navigator;                           // +0x1C
+	uiRef<mcUiCentralMenu> TextMenu;                     // +0x20
+	datRef<mcUiFlowControl> FlowControl;                 // +0x24
+	uiRef<uiInput> CarInput;                             // +0x28
+	uiRef<uiWidget> CarNavigator;                        // +0x2C
+	uiRef<uiWidget> CarMenu;                             // +0x30
+	datRef<mcUiFlowControl> CarFlowControl;              // +0x34
+	uiRef<uiWidget> CarVehicles;                         // +0x38
+	uiRef<uiWidget> CarHeading;                          // +0x3C
+	uiRef<uiInput> RaceInput;                            // +0x40
+	uiRef<uiWidget> RaceNavigator;                       // +0x44
+	uiRef<mcUiCentralMenu> RaceMenu;                     // +0x48
+	datRef<mcUiFlowControl> RaceFlowControl;             // +0x4C
+	uiRef<uiInput> MapInput;                             // +0x50
+	uiRef<uiInput> KeyboardInput;                        // +0x54
+	uiRef<mcUiKeyboard> Keyboard;                        // +0x58
+	uiRef<uiWidget> Background;                          // +0x5C
+	datRef<mcUiFlowControl::SelectionGroup> Pages;       // +0x60
+	datRef<mcUiFlowControl::SelectionGroup> TestCar;     // +0x64
+	datRef<mcUiFlowControl::SelectionGroup> Races;       // +0x68
+	datRef<mcUiFlowControl::SelectionGroup> TimeOfDay;   // +0x6C
+	datRef<mcUiFlowControl::SelectionGroup> Weather;     // +0x70
+	datRef<mcUiFlowControl::SelectionGroup> OpponentCars[mcRaceEditor::MaxOpponents];	// +0x74
+	datRef<mcUiFlowControl::SelectionGroup> Opponent;    // +0x8C
+	datRef<mcUiFlowControl::SelectionGroup> AmbientDensity;	// +0x90
+	datRef<mcUiFlowControl::SelectionGroup> PedestrianDensity;	// +0x94
+	datRef<mcUiFlowControl::SelectionGroup> NumLaps;     // +0x98
+	datRef<mcUiFlowControl::SelectionGroup> Timer;       // +0x9C
+	datRef<mcUiFlowControl::SelectionGroup> RaceType;    // +0xA0
+	datRef<mcUiFlowControl::SelectionGroup> NumOpponents;	// +0xA4
+	datRef<mcUiFlowControl::SelectionGroup> PlayerOnly;  // +0xA8, says that there are no opponents if a checkpoint is not at an intersection
+};
+
+mcRaceEditor *mcRaceEditor::Instance;                    // 0x006956DC
+int mcRacePoint::Count;                                  // 0x00692EE4
+
+unsigned char EditorCity;                                // 0x00692EE0
+mcEditorRace EditorRace;                                 // 0x00692EE8
+mcEditorRaces EditorRaces;                               // 0x00692FC8
+unsigned char EditorRaceIndex;                           // 0x006956DA
+bool RaceEditorOpen;                                     // 0x00692ED4
+
+// Whether this file made them. Our names.
+static bool OwnsRailNetwork;                             // 0x006956E0
+static bool OwnsCullDistances;                           // 0x006956E1
+
+float MapScaleX;                                  // 0x00692EDC, from the city to the texture of the map. Our names.
+float MapScaleZ;                                  // 0x00692ED0
+int MapSize;                                      // 0x00692ED8, on the screen
+
+// Our name.
+// 0x0040BDD0
+void GoToFrontEnd()
+{
+	GAMESTATE->Post(mcGameStateBase::REQUEST_FRONTEND);
+}
+
+// 0x0040BDE0
+void mcRaceNode::Link::Set(int type, int index)
+{
+	Type = type;
+	Index = index;
+}
+
+// 0x0040BDF0
+void mcRaceNode::AddLink(int type, int index)
+{
+	for (int i = 0; i < NumLinks; i++) {
+		if (Links[i].Index == index)
+			return;
+	}
+	Links[NumLinks].Set(type, index);
+	NumLinks++;
+}
+
+// 0x0040BE30
+mcRacePoint::mcRacePoint()
+{
+	Selected = false;
+	Checkpoint = -1;
+	Time = 0;
+	Scale = 0.7f;
+	Intersection = 0;
+	Count = 0;
+	Placed = false;
+	DifferentHeight = false;
+	Unknown2C = 12.0f;
+	Radius = 15.0f;
+	ArrowHeight = 5.0f;
+}
+
+// 0x0040BE70
+mcRacePoint::~mcRacePoint()
+{
+	Selected = false;
+	Checkpoint = -1;
+	Time = 0;
+	Intersection = 0;
+	Count = 0;
+	Placed = false;
+	DifferentHeight = false;
+	Unknown2C = 12.0f;
+	Radius = 15.0f;
+	ArrowHeight = 5.0f;
+}
+
+// 0x0040BEB0
+int mcRacePoint::GetCount()
+{
+	return Count;
+}
+
+// 0x0040BEC0
+void mcRacePoint::SetCount(int count)
+{
+	Count = count;
+}
+
+// 0x0040BED0
+void mcRacePoint::AddCount(int count)
+{
+	Count += count;
+}
+
+// 0x0040BEF0
+void mcRacePoint::SetScreenPosition(const Vector2 &position)
+{
+	ScreenPosition = position;
+}
+
+// 0x0040BF10
+void mcRacePoint::SetPosition(const Vector2 &position)
+{
+	Position.Set(position.x, 0.0f, position.y);
+}
+
+// 0x0040BF30
+void mcRacePoint::SetPosition(const Vector3 &position)
+{
+	Position.Set(position);
+}
+
+// 0x0040BF50
+void SelectEditorRace(unsigned char index)
+{
+	EditorRace = EditorRaces.Races[index];
+	EditorRaceIndex = index;
+}
+
+// 0x0040BF80
+void mcRaceEditor::LoadTextures()
+{
+	HasTextures = true;
+	BorderTexture = gfxGetTexture("ui_re_border", false, false);
+	CheckpointTexture = gfxGetTexture("ui_re_checkpoint", false, false);
+	SelectTexture = gfxGetTexture("ui_re_select", false, false);
+	ArrowUpTexture = gfxGetTexture("ui_arrowup", false, false);
+	ArrowDownTexture = gfxGetTexture("ui_arrowdown", false, false);
+	DotTexture = gfxGetTexture("ui_re_dot", false, false);
+	CursorTexture = gfxGetTexture("ui_pc_cursor", false, false);
+	if (EditorCity == mcRaceConfig::CITY_LA)
+		MapTexture = gfxGetTexture("ui_re_mapla", false, false);
+	else if (EditorCity == mcRaceConfig::CITY_PARIS)
+		MapTexture = gfxGetTexture("ui_re_mapparis", false, false);
+	else if (EditorCity == mcRaceConfig::CITY_TOKYO)
+		MapTexture = gfxGetTexture("ui_re_maptokyo", false, false);
+}
+
+// 0x0040C080
+void mcRaceEditor::FreeTextures()
+{
+	if (BorderTexture)
+		gfxReleaseTexture(BorderTexture);
+	if (CheckpointTexture)
+		gfxReleaseTexture(CheckpointTexture);
+	if (SelectTexture)
+		gfxReleaseTexture(SelectTexture);
+	if (MapTexture)
+		gfxReleaseTexture(MapTexture);
+	if (ArrowUpTexture)
+		gfxReleaseTexture(ArrowUpTexture);
+	if (ArrowDownTexture)
+		gfxReleaseTexture(ArrowDownTexture);
+	if (DotTexture)
+		gfxReleaseTexture(DotTexture);
+	if (CursorTexture)
+		gfxReleaseTexture(CursorTexture);
+	HasTextures = false;
+}
+
+// 0x0040C130
+void mcRaceEditor::Delete()
+{
+	delete Instance;
+	Instance = 0;
+}
+
+// 0x0040C150
+void mcRaceEditor::Destroy()
+{
+	if (OwnsCullDistances) {
+		OwnsCullDistances = false;
+		DestroyCullDistances();
+	}
+	delete Instance;
+	Instance = 0;
+}
+
+// 0x0040C180
+mcRaceEditor *mcRaceEditor::Get()
+{
+	return Instance;
+}
+
+// 0x0040C190
+void mcRaceEditor::OpenDialog(unsigned char dialog)
+{
+	Dialog = dialog;
+	DialogItem = 2;
+	PreviousState = State;
+	State = STATE_DIALOG;
+}
+
+// 0x0040C1C0
+bool mcRaceEditor::IsInRect(int x, int y, int rect)
+{
+	if (x < Rects[rect].Size.x + Rects[rect].Position.x && x > Rects[rect].Position.x && y < Rects[rect].Size.y + Rects[rect].Position.y &&
+		y > Rects[rect].Position.y)
+		return true;
+	return false;
+}
+
+// Any button does. The & 1 was meant for the left one, but comes after the !.
+// 0x0040C220
+bool mcRaceEditor::IsRectClicked(int x, int y, int rect)
+{
+	bool released = !ioMouse::GetPressedButtons();
+	if (released & 1)
+		return false;
+	if (x < Rects[rect].Size.x + Rects[rect].Position.x && x > Rects[rect].Position.x && y < Rects[rect].Size.y + Rects[rect].Position.y &&
+		y > Rects[rect].Position.y)
+		return true;
+	return false;
+}
+
+// 0x0040C2A0
+void mcRaceEditor::OpenMenu()
+{
+	PreviousState = State;
+	State = STATE_MENU;
+	Page = 1;
+}
+
+// 0x0040C2C0
+void mcRaceEditor::ClearRace()
+{
+	delete[] Ways;
+	Ways = 0;
+	for (int i = 0; i < mcRacePoint::GetCount(); i++) {
+		mcRacePoint &point = Points[Checkpoints[i]];
+		point.Checkpoint = -1;
+		point.AddTime(0);
+		Checkpoints[i] = -1;
+	}
+	mcRacePoint::SetCount(0);
+	if (Sound) {
+		Sound->SetSound("ui:left");
+		Sound->Play();
+	}
+}
+
+// 0x0040C390
+void mcRaceEditor::AddTime(int seconds)
+{
+	mcRacePoint &point = Points[CurrentPoint];
+	if (point.Checkpoint >= 0)
+		point.AddTime(seconds);
+}
+
+// 0x0040C3E0
+int mcRaceEditor::FindNearestPoint()
+{
+	float nearest = 100000.0f;
+	int result = -1;
+	for (int i = 0; i < NumPoints; i++) {
+		if (!Points[i].Placed || NumOpponents <= 0) {
+			float distance = Cursor.Dist(Points[i].ScreenPosition);
+			if (distance < nearest) {
+				nearest = distance;
+				result = i;
+			}
+		}
+	}
+	return result;
+}
+
+// 0x0040C460
+void mcRaceEditor::AddPoints(int count)
+{
+	if (!Points) {
+		NumPoints = count;
+#line 3013
+		Points = NEW mcRacePoint[count];
+	} else {
+		mcRacePoint *points = Points;
+#line 3017
+		Points = NEW mcRacePoint[NumPoints + count];
+		for (int i = 0; i < NumPoints; i++)
+			Points[i] = points[i];
+		delete[] points;
+		NumPoints += count;
+	}
+}
+
+// 0x0040C880
+void mcRaceEditor::DrawHelp()
+{
+	if (State == STATE_HELP)
+		HelpAlpha = HelpAlpha < 251 ? HelpAlpha + 5 : HelpAlpha;
+	else
+		HelpAlpha = HelpAlpha > 4 ? HelpAlpha - 5 : HelpAlpha;
+	if (HelpAlpha < 5)
+		return;
+
+	const wchar_t *text = 0;
+	int width, height;
+	txtFormat format;
+	txtFontTex *font = Font;
+	format.Left = Width / 2 - 200;
+	format.Right = Width / 2 + 200;
+	format.Flags = txtFormat::WORD_WRAP;
+	int y = HelpTop;
+	format.Color = PackColor((int)(SecondColor.x * 255.0f), (int)(SecondColor.y * 255.0f), (int)(SecondColor.z * 255.0f), HelpAlpha);
+	for (int i = 0; i < 6; i++) {
+		format.SetPosition(0, 0);
+		switch (i) {
+		case 0:
+			text = STRINGTABLE.Get("RE_L1_R1_HELP")->Text;
+			break;
+		case 1:
+			text = STRINGTABLE.Get("RE_L2_R2_HELP")->Text;
+			break;
+		case 2:
+			text = STRINGTABLE.Get("RE_RIGHT_ANALOG_HELP")->Text;
+			break;
+		case 3:
+			text = STRINGTABLE.Get("RE_SAVE_HELP")->Text;
+			break;
+		case 4:
+			text = STRINGTABLE.Get("RE_PlayerOnlyHelp")->Text;
+			break;
+		case 5:
+			text = STRINGTABLE.Get("RE_PlayerOnlyHelp2")->Text;
+			break;
+		}
+		font->Measure(width, height, text, 1.0f, 1.0f, &format);
+		font->Draw(0.0f, (float)y, text, 1.0f, 1.0f, &format, false, 0);
+		y += height + 10;
+	}
+}
+
+static bool ShowIntersections;                           // 0x006956D8, our name: the map has their numbers
+static int LastMouseX;                                   // 0x006956F4, our name
+static int LastMouseY;                                   // 0x006956F0, our name
+static int PageY;                                        // 0x006956EC, our name: where the title of the open page is on its way down
+
+// 0x0040CA20
+void mcRaceEditor::DrawMenu()
+{
+	txtFormat format;
+	format.Flags = 0;
+	txtFontTex *font = Font;
+	int y = MenuTop + 10;
+	if (State == STATE_MENU && Page == 1)
+		MenuAlpha = MenuAlpha < 251 ? MenuAlpha + 5 : MenuAlpha;
+	else
+		MenuAlpha = MenuAlpha > 4 ? MenuAlpha - 5 : MenuAlpha;
+	if (MenuAlpha < 5 && State != STATE_MENU)
+		return;
+
+	unsigned int color = PackColor((int)(CommandColor.x * 255.0f), (int)(CommandColor.y * 255.0f), (int)(CommandColor.z * 255.0f), MenuAlpha);
+	int width = 0;
+	int height = 0;
+	const wchar_t *text;
+	if (Page == 1) {
+		int maxWidth = 0;
+		for (int i = 0; i <= 5; i++) {
+			int x = Width / 2;
+			format.SetPosition(0, 0);
+			switch (i) {
+			case 0:
+				text = STRINGTABLE.Get("RE_GEN_RANDOM")->Text;
+				break;
+			case 1:
+				text = STRINGTABLE.Get("RE_CLEAR_RACE")->Text;
+				break;
+			case 2:
+				text = STRINGTABLE.Get("RE_CHANGERACESLOT")->Text;
+				break;
+			case 3:
+				text = STRINGTABLE.Get("RE_CHANGE_RACENAME")->Text;
+				break;
+			case 4:
+				text = STRINGTABLE.Get("RE_TEST_RACE")->Text;
+				break;
+			default:
+				text = STRINGTABLE.Get("GE_EXIT_TO_FE")->Text;
+				break;
+			}
+			font->Measure(width, height, text, 1.0f, 1.0f, &format);
+			if (MenuItem == i) {
+				format.Color = color;
+				PageY = y;
+			} else {
+				format.Color = PackColor((int)(SecondColor.x * 255.0f), (int)(SecondColor.y * 255.0f), (int)(SecondColor.z * 255.0f), MenuAlpha);
+			}
+			x -= width / 2;
+			font->Draw(x, y, text, 1.0f, 1.0f, &format, false, 0);
+			if (i == 0) {
+				Rects[0].Position.Set((float)x, (float)y);
+				Rects[0].Size.Set((float)width, (float)height);
+			} else if (i == 1) {
+				Rects[1].Position.Set((float)x, (float)y);
+				Rects[1].Size.Set((float)width, (float)height);
+			} else if (i == 2) {
+				Rects[2].Position.Set((float)x, (float)y);
+				Rects[2].Size.Set((float)width, (float)height);
+			} else if (i == 3) {
+				Rects[3].Position.Set((float)x, (float)y);
+				Rects[3].Size.Set((float)width, (float)height);
+			} else if (i == 4) {
+				Rects[4].Position.Set((float)x, (float)y);
+				Rects[4].Size.Set((float)width, (float)height);
+			} else {
+				Rects[5].Position.Set((float)x, (float)y);
+				Rects[5].Size.Set((float)width, (float)height);
+			}
+			y += height;
+			if (width + 20 > maxWidth)
+				maxWidth = width + 36;
+		}
+		gfxRenderState::SetTexture(BorderTexture);
+		gfxDrawRect(MenuLeft, MenuTop, MenuLeft + MenuWidth, MenuTop + MenuHeight, 0, 128, 128, 0, color, 0, 0, 0.0f);
+	} else {
+		format.SetPosition(0, 0);
+		format.Color = PackColor(28, 112, 124, (int)(CommandColor.w * 255.0f));
+		if (Page == 2)
+			text = STRINGTABLE.Get("RE_GEN_RANDOM_WARN")->Text;
+		else if (Page == 3)
+			text = STRINGTABLE.Get("RE_CLEAR_RACE")->Text;
+		else if (Page == 6)
+			text = STRINGTABLE.Get("RE_CHANGERACESLOT")->Text;
+		else if (Page == 7)
+			text = STRINGTABLE.Get("RE_CHANGE_RACENAME")->Text;
+		else if (Page == 4)
+			text = STRINGTABLE.Get("RE_TEST_RACE")->Text;
+		else
+			return;
+		font->Measure(width, height, text, 1.0f, 1.0f, &format);
+		font->Draw(Width / 2 - width / 2, PageY, text, 1.0f, 1.0f, &format, false, 0);
+		PageY += height / 2;
+		if (PageY > Height - 70)
+			PageY = Height - 70;
+	}
+}
+
+// 0x0040CEB0
+void mcRaceEditor::DrawMemcardWarning()
+{
+	txtFormat format;
+	txtFontTex *font = Font;
+	format.SetBox(0, Height, 100, Width - 100);
+	format.SetAlign(txtFormat::CENTER);
+	format.Flags |= txtFormat::WORD_WRAP;
+	format.SetPosition(0, 0);
+	txtStringData *string = STRINGTABLE.Get("IO_MemcardWriteWarning");
+	font->Draw(0.0f, (float)MenuTop, string->Text, 1.0f, 1.0f, &format, false, 0);
+}
+
+// Makes the width the one of the widest text.
+// 0x0040D4E0
+void mcRaceEditor::MeasureError(txtFormat &format, int &width)
+{
+	txtFontTex *font = Font;
+	font->Draw(0.0f, 0.0f, Message, 1.0f, 1.0f, &format, true, 0);
+	if (format.Width > width)
+		width = format.Width;
+	txtStringData *string = STRINGTABLE.Get("IO_Retry");
+	font->Draw(0.0f, 0.0f, string->Text, 1.0f, 1.0f, &format, true, 0);
+	if (format.Width > width)
+		width = format.Width;
+	string = STRINGTABLE.Get("IO_Cancel");
+	font->Draw(0.0f, 0.0f, string->Text, 1.0f, 1.0f, &format, true, 0);
+	if (format.Width > width)
+		width = format.Width;
+}
+
+// 0x0040D590
+void mcRaceEditor::DrawError()
+{
+	txtFontTex *font = Font;
+	txtFormat format;
+	if (!Message)
+		return;
+	int x = gfxPipeline::m_iWidth / 2;
+	format.Flags |= txtFormat::WORD_WRAP;
+	format.SetBox(0, Height, 0, 400);
+	format.SetAlign(txtFormat::CENTER);
+	format.SetPosition(0, 0);
+	int width = 0;
+	MeasureError(format, width);
+	if (State == STATE_ERROR)
+		ErrorAlpha = ErrorAlpha < 251 ? ErrorAlpha + 5 : ErrorAlpha;
+	else
+		ErrorAlpha = ErrorAlpha > 4 ? ErrorAlpha - 5 : ErrorAlpha;
+	if (ErrorAlpha < 5)
+		return;
+
+	unsigned int selected = ErrorAlpha << 24 | 0xffffff;
+	unsigned int color = PackColor((int)(SecondColor.x * 255.0f), (int)(SecondColor.y * 255.0f), (int)(SecondColor.z * 255.0f), ErrorAlpha);
+	format.Width = format.Height = 0;
+	format.SetPosition(0, 0);
+	format.Color = color;
+	format.SetBox(HelpTop, Height, x - width / 2, x + width / 2);
+	font->Draw(0.0f, (float)HelpTop, Message, 1.0f, 1.0f, &format, false, 0);
+	const wchar_t *text = STRINGTABLE.Get("IO_Retry")->Text;
+	format.Color = ErrorItem == 0 ? selected : color;
+	font->Draw(0.0f, (float)HelpTop, text, 1.0f, 1.0f, &format, false, 0);
+	text = STRINGTABLE.Get("RE_EXIT")->Text;
+	format.Color = ErrorItem == 1 ? selected : color;
+	font->Draw(0.0f, (float)HelpTop, text, 1.0f, 1.0f, &format, false, 0);
+	text = STRINGTABLE.Get("IO_Cancel")->Text;
+	format.Color = ErrorItem == 2 ? selected : color;
+	font->Draw(0.0f, (float)HelpTop, text, 1.0f, 1.0f, &format, false, 0);
+}
+
+// 0x0040D7E0
+void mcRaceEditor::DrawIcon(const Vector2 &position, int width, int height)
+{
+	float scale = MapSize / 512.0f;
+	Vector2 map;
+	map.Set(position);
+	map.x = (map.x - CityMinX) * MapScaleX;
+	map.y = (map.y - CityMinZ) * MapScaleZ;
+	map.Scale(scale);
+	Vector2 screen(map.x + MapOffset.x, map.y + MapOffset.y);
+	int x = (int)screen.x - width / 2;
+	int y = (int)screen.y - height / 2;
+	gfxDrawRect(x, y, x + width, y + height, 0, height, width, 0, PackColor(255, 255, 255, PointAlpha), 0, 0, 0.0f);
+}
+
+// 0x0040D8B0
+void mcRaceEditor::DrawMap()
+{
+	if (State == STATE_MAP || State == STATE_MENU && Page == 2 || State == STATE_MENU && Page == 3)
+		MapAlpha = MapAlpha < 251 ? MapAlpha + 5 : MapAlpha;
+	else
+		MapAlpha = MapAlpha > 4 ? MapAlpha - 5 : MapAlpha;
+	int alpha = MapAlpha * 2 / 3;
+	if (alpha < 45)
+		alpha = 45;
+	gfxRenderState::SetTexture(MapTexture);
+	gfxTexture *texture = MapTexture;
+	int y = (int)MapOffset.y;
+	int x = (int)MapOffset.x;
+	gfxDrawRect(x, y, x + MapSize, y + MapSize, 0, texture->Height - 1, texture->Width - 1, 0, PackColor(255, 255, 255, alpha), 0, 0, 0.0f);
+}
+
+// The length of the shortest way over a road, from one of its neighbors to another.
+// 0x0040D990
+float mcRaceEditor::GetLength(int from, int middle, int to)
+{
+	aiRoad *first = RAILNETWORK->GetRoad(from);
+	aiRoad *road = RAILNETWORK->GetRoad(middle);
+	aiRoad *last = RAILNETWORK->GetRoad(to);
+	unsigned short starts[12];
+	unsigned short ends[12];
+	int numNodes[12];
+	unsigned short nodes[12][32];
+	int numStarts = FindSharedNodes(first, road, starts, 12);
+	int numEnds = FindSharedNodes(road, last, ends, 12);
+	SetNodeFlags(road, aiRailNode::FLAG_MARKED, true);
+	float shortest = 100000.0f;
+	int found = 0;
+	for (int i = 0; i < numStarts; i++) {
+		unsigned short *path = nodes[found];
+		int *count = &numNodes[found];
+		*count = FindNodePath(starts[i], ends, numEnds, path, 32);
+		float length = 0.0f;
+		if (*count > 0) {
+			found++;
+			for (int j = 0; j < *count; j++)
+				length += RAILNETWORK->GetRail(RAILNETWORK->GetNode(path[j])->FirstRail)->Length * 0.1f;
+			if (length < shortest)
+				shortest = length;
+		}
+	}
+	SetNodeFlags(road, aiRailNode::FLAG_MARKED, false);
+	return shortest;
+}
+
+// 0x0040DB00
+void mcRaceEditor::FindNodeLength(int index)
+{
+	mcRaceNode &node = Nodes[index];
+	int numLinks = node.NumLinks;
+	if (numLinks <= 1)
+		node.Length = 12345.0f;
+	int first = -1;
+	for (int i = 0; i < numLinks; i++) {
+		if (node.Links[i].Type == mcRaceNode::LINK_INTERSECTION) {
+			if (first == -1) {
+				first = node.Links[i].Index;
+			} else {
+				int second = node.Links[i].Index;
+				if (second != first) {
+					float length = GetLength(first, index, second);
+					if (length >= 100000.0f)
+						length = GetLength(second, index, first);
+					if (length < 0.0f)
+						length = GetLength(second, index, first);
+					if (length < 100000.0f && length > 0.0f) {
+						node.Length = length;
+						return;
+					}
+				}
+			}
+		}
+	}
+}
+
+// Goes on from a node to the ones that it leads to, if this way to them is shorter than the one that is known.
+// 0x0040DC00
+void mcRaceEditor::StepFrom(int index, mcRaceStep *steps)
+{
+	int numRoads = RAILNETWORK->NumRoads;
+	int numLinks = Nodes[index].NumLinks;
+	bool found = false;
+	for (int i = 0; i < numLinks; i++) {
+		int next = Nodes[index].Links[i].Index;
+		if (next == steps[index].Previous)
+			continue;
+		if (Nodes[index].Links[i].Type == mcRaceNode::LINK_SHORTCUT) {
+			if (Race->GetPathFindingShortcut(next - numRoads)->SourceIntersection != index)
+				continue;
+		}
+		float length = Nodes[index].Length;
+		length += steps[index].Length;
+		if (length < steps[next].Length && steps[next].Length != 1000000.0f) {
+			steps[next].Length = length;
+			steps[next].Active = true;
+			steps[next].Previous = index;
+			steps[next].Node = next;
+			found = true;
+		}
+	}
+	if (!found) {
+		steps[index].Active = false;
+		steps[index].Length = 1000000.0f;
+	}
+}
+
+// 0x0040DF90
+int mcRaceEditor::FindPoint(const Vector2 &position)
+{
+	for (int i = 0; i < NumPoints; i++) {
+		const Vector3 &point = Points[i].Position;
+		if (point.x == position.x && point.z == position.y)
+			return i;
+	}
+	return -1;
+}
+
+// 0x0040DFE0
+int mcRaceEditor::FUN_0040dfe0(int checkpoint)
+{
+	for (int i = 0; i < NumPoints; i++) {
+		if (Points[i].Checkpoint == checkpoint)
+			return i;
+	}
+	return -1;
+}
+
+// 0x0040E020
+bool mcRaceEditor::HasDefaultName()
+{
+	int index = EditorRaceIndex;
+	const char *name = EditorRaces.Races[index].Name;
+	char defaultName[24];
+	if (index < 15)
+		formatf(defaultName, sizeof(defaultName), "LA %d", index + 1);
+	else if (index < 30)
+		formatf(defaultName, sizeof(defaultName), "P %d", index % 15 + 1);
+	else
+		formatf(defaultName, sizeof(defaultName), "T %d", index % 15 + 1);
+	if (strncmp(name, defaultName, strlen(name)))
+		return false;
+	return true;
+}
+
+// 0x0040E120
+void LoadEditorRaces()
+{
+	coreFileMethods *methods = CurrentFileMethods;
+	CurrentFileMethods = &coreFileStandard;
+	char path[128];
+	GetUserdataFolder(path, sizeof(path));
+	for (int i = 0; i < mcEditorRaces::NumCities; i++) {
+		for (int j = 0; j < mcEditorRaces::RacesPerCity; j++) {
+			int index = i * mcEditorRaces::RacesPerCity + j;
+			mcEditorRace &race = EditorRaces.Races[index];
+			char name[256];
+			if (i == mcRaceConfig::CITY_LA)
+				formatf(name, sizeof(name), "%s/%sLA%d", path, ProfileName, index);
+			else if (i == mcRaceConfig::CITY_PARIS)
+				formatf(name, sizeof(name), "%s/%sParis%d", path, ProfileName, index);
+			else if (i == mcRaceConfig::CITY_TOKYO)
+				formatf(name, sizeof(name), "%s/%sTokyo%d", path, ProfileName, index);
+			Stream *stream = ASSETP->Open(name, "red", false, true);
+			if (!stream) {
+				race.NumCheckpoints = mcEditorRaces::NOT_SET;
+				race.NumOpponents = mcEditorRaces::NOT_SET;
+				race.Weather = 0;
+				race.TimeOfDay = 1;
+				race.PedestrianDensity = 0;
+				race.AmbientDensity = 0;
+				race.RaceType = 0;
+			} else {
+				stream->Read(&race, sizeof(race));
+				stream->Close();
+			}
+		}
+	}
+	CurrentFileMethods = methods;
+}
+
+// 0x0040E270
+bool FUN_0040e270()
+{
+	if (!EditorRaces.Initialized) {
+		EditorRaces.RaceSize = sizeof(mcEditorRace);
+		EditorRaces.Cities = mcEditorRaces::NumCities;
+		EditorRaces.Initialized = true;
+		for (int i = 0; i < mcEditorRaces::NumCities * mcEditorRaces::RacesPerCity; i++) {
+			mcEditorRace &race = EditorRaces.Races[i];
+			char name[24];
+			if (i < 15) {
+				race.City = mcRaceConfig::CITY_LA;
+				formatf(name, sizeof(name), "LA %d", i + 1);
+			} else if (i < 30) {
+				race.City = mcRaceConfig::CITY_PARIS;
+				formatf(name, sizeof(name), "P %d", i % 15 + 1);
+			} else {
+				race.City = mcRaceConfig::CITY_TOKYO;
+				formatf(name, sizeof(name), "T %d", i % 15 + 1);
+			}
+			strcpy(race.Name, name);
+			race.NumCheckpoints = mcEditorRaces::NOT_SET;
+			race.NumOpponents = mcEditorRaces::NOT_SET;
+			race.Weather = 0;
+			race.TimeOfDay = 1;
+			race.PedestrianDensity = 0;
+			race.AmbientDensity = 0;
+			race.RaceType = mcRaceConfig::TYPE_ORDERED;
+			race.NumLaps = 1;
+			race.OpponentCars[0] = 0;
+			race.OpponentCars[1] = 0;
+		}
+	}
+	return true;
+}
+
+// 0x0040E360
+bool IsEditorRaceValid()
+{
+	if (EditorRace.NumOpponents == mcEditorRaces::NOT_SET && EditorRace.NumCheckpoints == mcEditorRaces::NOT_SET)
+		return false;
+	if (EditorRace.NumCheckpoints < 2)
+		return false;
+	return true;
+}
+
+// 0x0040E380
+bool mcRaceEditor::HasPlacedPoint()
+{
+	for (int i = 0; i < mcRacePoint::GetCount(); i++) {
+		if (Points[Checkpoints[i]].Placed)
+			return true;
+	}
+	return false;
+}
+
+// The name of the screen resolution, for the folder of the tuning file.
+// 0x0040E4F0
+const char *mcRaceEditor::GetResolutionName()
+{
+	return ::GetResolutionName();
+}
+
+// 0x0040E500
+const char *mcRaceEditor::GetDirName()
+{
+	return Path;
+}
+
+// 0x0040E510
+void mcRaceEditor::FileIO(datParser &parser)
+{
+	parser.AddValue("Zoom Wnd Left", &ZoomLeft);
+	parser.AddValue("Zoom Wnd Top", &ZoomTop);
+	parser.AddValue("Zoom Wnd Width/Height", &ZoomSize);
+	parser.AddValue("Zoom Wnd Zoom", &Zoom);
+	parser.AddValue("Zoom Sel Icon Scale", &SelectIconScale);
+	parser.AddValue("Editor Menu Left", &MenuLeft);
+	parser.AddValue("Editor Menu Top", &MenuTop);
+	parser.AddValue("Editor Menu Width", &MenuWidth);
+	parser.AddValue("Editor Menu Height", &MenuHeight);
+	parser.AddValue("Editor Menu Scale", &MenuScale);
+	parser.AddValue("Help Menu Left", &HelpLeft);
+	parser.AddValue("Help Menu Top", &HelpTop);
+	parser.AddValue("Command Text", &CommandColor);
+	parser.AddValue("Second Text", &SecondColor);
+	parser.AddValue("Checkpoint Color", &CheckpointColor);
+	parser.AddValue("LA Map Offset", &MapOffsetLA);
+	parser.AddValue("Paris Map Offset", &MapOffsetParis);
+	parser.AddValue("Tokyo Map Offset", &MapOffsetTokyo);
+}
+
+// 0x0040E6C0
+void mcRaceEditor::SetWindowPosition(int x, int y)
+{
+	WindowX = x;
+	WindowY = y;
+}
+
+// 0x0040E6E0
+void mcRaceEditor::SetWindowSize(int width, int height)
+{
+	WindowWidth = width;
+	WindowHeight = height;
+}
+
+// 0x0040E700
+void mcRaceEditor::SetResolution(int width, int height)
+{
+	Width = width;
+	Height = height;
+}
+
+// Rounds up to a power of two.
+// 0x0040E720
+int mcRaceEditor::GetTextureSize(int size)
+{
+	if (size & (size - 1)) {
+		int bits = 0;
+		while (size > 0) {
+			size >>= 1;
+			bits++;
+		}
+		size = 1 << bits;
+	}
+	return size;
+}
+
+// Adds the points that are not at intersections, from their file.
+// 0x0040E7C0
+void mcRaceEditor::LoadPlacedPoints()
+{
+	char name[80];
+	if (EditorCity == mcRaceConfig::CITY_LA)
+		formatf(name, sizeof(name), "lashortcuts_RaceEditor_PlayerSpecific");
+	else if (EditorCity == mcRaceConfig::CITY_PARIS)
+		formatf(name, sizeof(name), "parisshortcuts_RaceEditor_PlayerSpecific");
+	else if (EditorCity == mcRaceConfig::CITY_TOKYO)
+		formatf(name, sizeof(name), "tokyoshortcuts_RaceEditor_PlayerSpecific");
+	else
+		return;
+
+	char folder[256];
+	formatf(folder, sizeof(folder), "tune/race/%s", CityNames[EditorCity]);
+	Stream *stream = ASSETP->Open(folder, name, "rac", false, true);
+	if (stream) {
+		datAsciiTokenizer tokenizer;
+		tokenizer.Init("tmpFreewayPath", stream);
+		char token[80];
+		tokenizer.GetToken(token, sizeof(token));
+		while (strcmp(token, "numCheckpoints"))
+			tokenizer.GetToken(token, sizeof(token));
+		NumPlaced = tokenizer.GetInt();
+		int first = NumIntersections;
+		AddPoints(NumPlaced);
+		int numRoads = RAILNETWORK->NumRoads;
+		for (int i = 0; i < NumPlaced; i++) {
+			tokenizer.MatchIToken("checkpoint");
+			Vector3 position;
+			tokenizer.GetVector(position);
+			Points[first + i].SetPosition(position);
+			Points[first + i].Placed = true;
+			Points[first + i].Intersection = first + numRoads + i;
+			Points[first + i].Unknown2C = tokenizer.GetFloat();
+			Points[first + i].Radius = tokenizer.GetFloat();
+			Points[first + i].Height = tokenizer.GetFloat();
+			tokenizer.GetFloat();
+			if (tokenizer.CheckIToken("Arrow")) {
+				Points[first + i].ArrowHeight = tokenizer.GetFloat();
+				tokenizer.GetInt();
+			}
+			if (tokenizer.CheckIToken("Type")) {
+				if (tokenizer.CheckIToken("Normal"))
+					Points[first + i].DifferentHeight = false;
+				else if (tokenizer.CheckIToken("Different"))
+					Points[first + i].DifferentHeight = true;
+			}
+		}
+		stream->Close();
+	}
+}
+
+// Makes the points and the ways between them from the roads of the city.
+// 0x0040EA70
+bool mcRaceEditor::CreatePoints()
+{
+	int i;
+	EditorCity = NextRace.City;
+	if (!RAILNETWORK) {
+#line 413
+		NEW aiRailNetwork;
+		OwnsRailNetwork = true;
+		RAILNETWORK->Load(CityNames[CurrentRace.City], true, false);
+	}
+	int numRoads = RAILNETWORK->NumRoads;
+	int numIntersections = 0;
+#line 426
+	Race = NEW mcRaceBase(15);
+	Race->LoadPathFindingShortcuts(CityNames[CurrentRace.City], CityNames[CurrentRace.City]);
+	int numShortcuts = Race->NumPathFindingShortcuts;
+#line 431
+	Nodes = NEW mcRaceNode[numRoads + numShortcuts];
+	for (i = 0; i < numRoads; i++) {
+		aiRoad *road = RAILNETWORK->GetRoad(i);
+		if (EditorCity == mcRaceConfig::CITY_PARIS && (i == 331 || i == 200 || i == 161 || i == 223 || i == 146 || i == 147)) {
+			Nodes[i].NumLinks = 0;
+			continue;
+		}
+		if (road->Type != aiRoad::TYPE_INTERSECTION && road->Type != aiRoad::TYPE_ROAD) {
+			Nodes[i].NumLinks = 0;
+			continue;
+		}
+		if (road->Type == aiRoad::TYPE_INTERSECTION)
+			numIntersections++;
+		for (int j = 0; j < road->NumNeighbors; j++) {
+			int other = road->Neighbors[j];
+			if (EditorCity == mcRaceConfig::CITY_PARIS &&
+				(other == 331 || other == 200 || other == 161 || other == 223 || other == 146 || other == 147))
+				continue;
+			aiRoad *neighbor = RAILNETWORK->GetRoad(other);
+			if (neighbor->Type != aiRoad::TYPE_INTERSECTION && neighbor->Type != aiRoad::TYPE_ROAD)
+				continue;
+			int index;
+			if (RAILNETWORK->FUN_004fa360(road, neighbor, &index)) {
+				Nodes[i].AddLink(mcRaceNode::LINK_INTERSECTION, other);
+				Nodes[other].AddLink(mcRaceNode::LINK_INTERSECTION, i);
+			}
+		}
+	}
+
+	for (i = 0; i < numShortcuts; i++) {
+		aiShortcut *shortcut = Race->GetPathFindingShortcut(i);
+		Nodes[shortcut->SourceIntersection].AddLink(mcRaceNode::LINK_SHORTCUT, numRoads + i);
+		Nodes[numRoads + i].AddLink(mcRaceNode::LINK_INTERSECTION, shortcut->SourceIntersection);
+		Nodes[shortcut->DestinationIntersection].AddLink(mcRaceNode::LINK_SHORTCUT, numRoads + i);
+		Nodes[numRoads + i].AddLink(mcRaceNode::LINK_INTERSECTION, shortcut->DestinationIntersection);
+		Nodes[numRoads + i].SetLength(shortcut->Length);
+	}
+
+	AddPoints(numIntersections);
+	NumIntersections = numIntersections;
+	int point = 0;
+	for (i = 0; i < numRoads; i++) {
+		aiRoad *road = RAILNETWORK->GetRoad(i);
+		FindNodeLength(i);
+		if (road->Type != aiRoad::TYPE_INTERSECTION)
+			continue;
+		if (EditorCity == mcRaceConfig::CITY_PARIS && (i == 161 || i == 200 || i == 331 || i == 223 || i == 146 || i == 147))
+			continue;
+		Vector2 center;
+		center = road->Center;
+		Points[point].Intersection = i;
+		Points[point++].SetPosition(center);
+		// Never true: these two are left out above.
+		if (EditorCity == mcRaceConfig::CITY_PARIS && (i == 146 || i == 147))
+			Points[point++].SetDifferentHeight(true);
+	}
+	LoadPlacedPoints();
+	return true;
+}
+
+// The menu after the one for the race type or the number of opponents: opponents cannot find the way to placed points.
+// 0x0040F210
+datRef<mcUiFlowControl::SelectionGroup> mcRaceEditor::GetOpponentsGroup(const datRef<mcUiFlowControl::SelectionGroup> &group, int)
+{
+	mcRaceEditorMenu *menu = Menu;
+	if (group->Selected == 0)
+		return menu->TimeOfDay;
+	for (int i = 0; i < NumPoints; i++) {
+		if (Points[i].Checkpoint >= 0 && Points[i].Placed)
+			return menu->PlayerOnly;
+	}
+	return menu->NumOpponents;
+}
+
+// Shows the settings of the race in the menus.
+// 0x0040F290
+void mcRaceEditor::SetMenus()
+{
+	mcRaceEditorMenu *menu = Menu;
+	menu->TimeOfDay->SelectValue(TimeOfDay);
+	menu->Weather->SelectValue(Weather);
+	menu->RaceType->SelectValue(RaceType - Timer);
+	menu->NumLaps->SelectValue(NumLaps);
+	menu->Timer->SelectValue(Timer);
+	menu->PedestrianDensity->SelectValue(PedestrianDensity);
+	menu->AmbientDensity->Select(AmbientDensity);
+	int numOpponents = NumOpponents;
+	if (numOpponents == mcEditorRaces::NOT_SET)
+		numOpponents = 4;
+	menu->NumOpponents->SelectValue(numOpponents);
+	if (OpponentCars[0] >= 32)
+		OpponentCars[0] = 0;
+	menu->OpponentCars[0]->Select(OpponentCars[0]);
+	if (OpponentCars[1] >= 32)
+		OpponentCars[1] = 0;
+	menu->OpponentCars[1]->Select(OpponentCars[1]);
+	Displayf("TOD: %d, weather: %d, Race Type: %d", TimeOfDay, Weather, RaceType - Timer);
+	Displayf("laps: %d, timer: %d, peds: %d", NumLaps, Timer, PedestrianDensity);
+	Displayf("traffic: %d, num opponents: %d", AmbientDensity, NumOpponents);
+	Displayf("car1: %d, car2: %d", OpponentCars[0], OpponentCars[1]);
+	menu->FlowControl->Reset();
+}
+
+// The menu after the number of opponents: the cars of up to two of them.
+// 0x0040F400
+datRef<mcUiFlowControl::SelectionGroup> mcRaceEditor::GetCarsGroup(const datRef<mcUiFlowControl::SelectionGroup> &group, int)
+{
+	mcRaceEditorMenu *menu = Menu;
+	datRef<mcUiFlowControl::SelectionGroup> current = menu->FlowControl->CurrentGroup;
+	int count = menu->NumOpponents->GetSelectedItem().Option->Value;
+	if (count == 0)
+		return 0;
+	if (count < 2)
+		return menu->OpponentCars[0];
+	return menu->OpponentCars[1];
+}
+
+// The menu after the race type. Only an ordered race can have more than one lap.
+// 0x0040F470
+datRef<mcUiFlowControl::SelectionGroup> mcRaceEditor::GetLapsGroup(const datRef<mcUiFlowControl::SelectionGroup> &group, int)
+{
+	mcRaceEditorMenu *menu = Menu;
+	datRef<mcUiFlowControl::SelectionGroup> current = menu->FlowControl->CurrentGroup;
+	if (menu->RaceType->GetSelectedItem().Option->Value == mcRaceConfig::TYPE_UNORDERED) {
+		NumLaps = 1;
+		menu->NumLaps->FindOption(2)->Disabled = true;
+		menu->NumLaps->FindOption(3)->Disabled = true;
+		menu->NumLaps->FindOption(4)->Disabled = true;
+		return menu->Timer;
+	}
+	menu->NumLaps->FindOption(2)->Disabled = false;
+	menu->NumLaps->FindOption(3)->Disabled = false;
+	menu->NumLaps->FindOption(4)->Disabled = false;
+	menu->NumLaps->SkipDisabled();
+	return menu->NumLaps;
+}
+
+// 0x0040F5D0
+void mcRaceEditor::SelectRace()
+{
+	int first = EditorCity * mcEditorRaces::RacesPerCity;
+	SelectEditorRace(first + Menu->Races->GetSelectedItem().Option->Value);
+}
+
+// 0x0040F600
+void mcRaceEditor::UpdateHelp()
+{
+	mcRaceEditorMenu *menu = Menu;
+	if (ioPad::GetPad(0).GetPressed() & ioPad::TRIANGLE || ioKeyboard::KeyPressed(KEY_B) ||
+		IsRectClicked(menu->Mouse->GetX(), menu->Mouse->GetY(), 11)) {
+		PreviousState = State;
+		State = STATE_MAP;
+		Sound->SetSound("ui:screen_dissolve");
+		Sound->Play();
+	}
+}
+
+// 0x0040F6A0
+bool mcRaceEditor::IsMapClicked()
+{
+	mcRaceEditorMenu *menu = Menu;
+	if (ioMouse::GetPressedButtons() & 1) {
+		int x = menu->Mouse->GetX();
+		int y = menu->Mouse->GetY();
+		if (y > MapTop && y < MapBottom && x > MapLeft && x < MapRight)
+			return true;
+	}
+	return false;
+}
+
+// 0x0040F730
+int mcRaceEditor::FindClickedMenuItem(int x, int y)
+{
+	if (MenuItem != 0 && IsRectClicked(x, y, 0))
+		return 0;
+	if (MenuItem != 1 && IsRectClicked(x, y, 1))
+		return 1;
+	if (MenuItem != 2 && IsRectClicked(x, y, 2))
+		return 2;
+	if (MenuItem != 3 && IsRectClicked(x, y, 3))
+		return 3;
+	if (MenuItem != 4 && IsRectClicked(x, y, 4))
+		return 4;
+	if (MenuItem != 5 && IsRectClicked(x, y, 5))
+		return 5;
+	return -1;
+}
+
+// Takes the text of the keyboard as the name of the race. It has to be a new one.
+// 0x0040F810
+bool mcRaceEditor::RenameRace()
+{
+	USES_UNICODE;
+	mcRaceEditorMenu *menu = Menu;
+	int first = EditorCity * mcEditorRaces::RacesPerCity;
+	const char *name = menu->Keyboard->GetText();
+	for (int i = 0; i < mcEditorRaces::RacesPerCity; i++) {
+		if (!strcmp(name, EditorRaces.Races[first + i].Name)) {
+			menu->Keyboard->Accepted = false;
+			menu->Keyboard->FUN_0044e1f0();
+			return false;
+		}
+	}
+	strncpy(EditorRace.Name, name, strlen(name) + 1);
+	strncpy(EditorRaces.Races[EditorRaceIndex].Name, EditorRace.Name, strlen(EditorRace.Name) + 1);
+	wchar_t *text = UNICODE_COPY(EditorRace.Name);
+	menu->Races->GetItem(EditorRaceIndex % mcEditorRaces::RacesPerCity).Option->SetText(text, true);
+	menu->Keyboard->Accepted = false;
+	return true;
+}
+
+// 0x0040F990
+void mcRaceEditor::MovePoint(int direction)
+{
+	Vector2 position;
+	position.Set(Points[CurrentPoint].ScreenPosition);
+	MovePoint(direction, position);
+}
+
+// 0x0040F9D0
+void mcRaceEditor::DrawItem(int rect, int x, int y, const wchar_t *text, txtFormat &format)
+{
+	mcRaceEditorMenu *menu = Menu;
+	int mouseX = menu->Mouse->GetX();
+	int mouseY = menu->Mouse->GetY();
+	txtFontTex *font = Font;
+	bool over = false;
+	if (IsInRect(mouseX, mouseY, rect)) {
+		over = true;
+		format.Color = PackColor((int)(CommandColor.x * 255.0f), (int)(CommandColor.y * 255.0f), (int)(CommandColor.z * 255.0f),
+			(int)(CommandColor.w * 255.0f));
+	}
+	font->Draw(x, y, text, 1.0f, 1.0f, &format, false, 0);
+	if (over)
+		format.Color = PackColor(28, 112, 124, (int)(CommandColor.w * 255.0f));
+}
+
+// 0x00411A70
+void mcRaceEditor::DrawCursor()
+{
+	mcRaceEditorMenu *menu = Menu;
+	int x = menu->Mouse->GetX();
+	int y = menu->Mouse->GetY();
+	if (State == STATE_MAP && x > MapLeft && x < MapRight && y > MapTop && y < MapBottom)
+		return;
+	gfxTexture *texture = CursorTexture;
+	if (texture) {
+		gfxRenderState::SetZWriteEnable(false);
+		gfxRenderState::SetZTestEnable(false);
+		gfxRenderState::SetAlphaCompare(gfxCompareAlways);
+		gfxRenderState::SetAlphaBlend(true);
+		gfxRenderState::SetColorWrite(true, false);
+		gfxRenderState::SetBlendSet(gfxBlendNormal, 128);
+		gfxRenderState::SetTexture(texture);
+		Vector4 color;
+		color = SecondColor;
+		int width = texture->Width;
+		int height = texture->Height;
+		gfxDrawRect(x, y, x + width, y + height, 0, height, width, 0, PackColor(color.x, color.y, color.z, 1.0f), 0, 0, 0.0f);
+	}
+}
+
+// Drives the race.
+// 0x00411FB0
+void mcRaceEditor::TestRace()
+{
+	mcRaceEditorMenu *menu = Menu;
+	PROGRESSMGR->FUN_0053bb50();
+	NextRace.Unknown038 = EditorRaceIndex;
+	NextRace.Unknown039 = true;
+	NextRace.SetRaceName("");
+	NextRace.Unknown158 = true;
+	NextRace.City = EditorCity;
+	NextRace.TimeOfDay = EditorRace.TimeOfDay;
+	NextRace.Weather = EditorRace.Weather;
+	NextRace.AmbientDensity = EditorRace.AmbientDensity;
+	NextRace.PedestrianDensity = EditorRace.PedestrianDensity;
+	if (mcRacePoint::GetCount() > 1)
+		NextRace.RaceType = EditorRace.RaceType;
+	else
+		NextRace.RaceType = 0;
+	GameMode = MODE_1;
+	NextRace.NumPlayers = 1;
+	NextRace.NumViews = 1;
+	NextRace.Layout = 0;
+	int car = menu->TestCar->GetSelectedItem().Option->Value;
+	NextRace.Players[0].Car = car;
+	NextRace.Players[0].PaintedCar = car;
+	NextRace.Difficulty = 0;
+	NextRace.NumDrops = 0;
+	NextRace.Unknown02C = false;
+	NextRace.TimeLimit = 0;
+	NextRace.Players[0].View = 0;
+	NextRace.Players[0].Controller = 0;
+	NextRace.Players[0].Unknown18 = 0;
+	GAMESTATE->Post(mcGameStateBase::REQUEST_RESTART);
+}
+
+// The largest window with 4 to 3 that fits, or 80 % of it on a large screen.
+// 0x004120C0
+void mcRaceEditor::SetWindow()
+{
+	int screenWidth = gfxPipeline::m_iWidth;
+	int screenHeight = gfxPipeline::m_iHeight;
+	int width, height;
+	int offset = 0;
+	if (screenWidth * 3 < screenHeight * 4) {
+		width = screenWidth;
+		height = screenWidth * 3 / 4;
+	} else {
+		height = screenHeight;
+		width = screenHeight * 4 / 3;
+	}
+	if (screenWidth >= 800 && screenHeight >= 600) {
+		width = (int)(width * 0.8f);
+		height = (int)(height * 0.8f);
+		offset = 32;
+	}
+	SetResolution(640, 480);
+	SetWindowSize(width, height);
+	SetWindowPosition((screenWidth - width) / 2, (screenHeight - height) / 2 + offset);
+	mcRaceEditorMenu *menu = Menu;
+	menu->Mouse->SetOrigin(WindowX, WindowY);
+	menu->Mouse->SetScale((float)Width / WindowWidth, (float)Height / WindowHeight);
+}
+
+// 0x004121E0
+void mcRaceEditor::SetPath()
+{
+	formatf(Path, sizeof(Path), "tune/ui/%s/%s", GetResolutionName(), LanguageCodes[LanguageID]);
+}
+
+// 0x00412210
+void mcRaceEditor::CreateRenderTarget()
+{
+	int width = GetTextureSize(Width);
+	int height = GetTextureSize(Height);
+	RenderTarget = gfxCreateRenderTarget(width, height, 5, 0);
+	RenderTarget->SetTexEnv(RenderTarget->TexEnv | 0x40000);
+	if (width > gfxPipeline::m_iWidth || height > gfxPipeline::m_iHeight)
+		DepthTarget = gfxCreateRenderTarget(width, height, 20, 0);
+}
+
+// 0x004122B0
+mcRaceEditor::mcRaceEditor()
+{
+	Unknown4CC = 0;
+	RaceEditorOpen = true;
+	NumPoints = 0;
+	Points = 0;
+	MapTexture = 0;
+	Unknown49C = false;
+	Ways = 0;
+	ShowWays = false;
+	Dialog = 1;
+	State = STATE_MAP;
+	Page = 1;
+	TimeOfDay = 1;
+	Weather = 0;
+	RaceType = 7;
+	Timer = 0;
+	// There are only MaxOpponents. The last two are Unknown2BC and PedestrianDensity, which are set below.
+	for (int i = 0; i < 8; i++)
+		OpponentCars[i] = 0;
+	Unknown2BC = 0;
+	NumOpponents = 4;
+	NumLaps = 1;
+	CurrentOpponent = 1;
+	PedestrianDensity = 0;
+	AmbientDensity = 0;
+	Unknown498 = 0;
+	HasTextures = false;
+	HasMenu = false;
+	MenuItem = 0;
+	ErrorItem = 0;
+	DialogItem = 2;
+	MapAlpha = 1;
+	PointAlpha = 1;
+	HelpAlpha = 0;
+	MenuAlpha = 0;
+	Unknown44C = 0;
+	DialogAlpha = 0;
+	ErrorAlpha = 0;
+	MapRight = 0.0f;
+	MapBottom = 0.0f;
+	MapLeft = (float)gfxPipeline::m_iWidth;
+	MapTop = (float)gfxPipeline::m_iHeight;
+	CheckpointTexture = 0;
+	DotTexture = 0;
+	CursorTexture = 0;
+	SelectTexture = 0;
+	BorderTexture = 0;
+	ArrowUpTexture = 0;
+	ArrowDownTexture = 0;
+	CommandColor.Set(0.74f, 0.74f, 0.8f, 1.0f);
+	SecondColor.Set(0.22f, 0.44f, 0.49f, 1.0f);
+	CheckpointColor.Set(0.55f, 0.64f, 0.87f, 0.37f);
+	MapOffsetLA.Set(0.0f, 20.0f);
+	MapOffsetParis.Set(0.0f, 40.0f);
+	MapOffsetTokyo.Set(20.0f, 36.0f);
+	strcpy(RaceName, "Initial");
+	Message = 0;
+	ZoomLeft = 365;
+	ZoomTop = 70;
+	ZoomSize = 125;
+	Zoom = 3.0f;
+	MenuLeft = 355;
+	MenuTop = 65;
+	MenuWidth = 150;
+	MenuHeight = 210;
+	MenuScale = 0.9f;
+	HelpLeft = 265;
+	HelpTop = 115;
+	SelectIconScale = 0.5f;
+	SetPath();
+	SetName("Parameters");
+	Sound = 0;
+	FloatSound = 0;
+	MoveSound = 0;
+	FlyInSound = 0;
+	Race = 0;
+	WindowX = 0;
+	WindowY = 0;
+	RenderTarget = 0;
+	DepthTarget = 0;
+	WindowWidth = 640;
+	WindowHeight = 480;
+	Width = 640;
+	Height = 480;
+}
+
+// 0x00412570
+const char *mcRaceEditor::GetClassName()
+{
+	return "mcRaceEditor";
+}
+
+// 0x00412580
+mcRaceEditor *mcRaceEditor::Create()
+{
+#line 1084
+	Instance = NEW mcRaceEditor;
+	return Instance;
+}
+
+// Makes the current point a checkpoint, the last one, or no longer one.
+// 0x004129A0
+void mcRaceEditor::ToggleCheckpoint()
+{
+	mcRacePoint &point = Points[CurrentPoint];
+	if (point.Checkpoint >= 0) {
+		int checkpoint = point.Checkpoint;
+		point.Checkpoint = -1;
+		Checkpoints[checkpoint] = -1;
+		for (int i = checkpoint + 1; i < mcRacePoint::GetCount(); i++) {
+			Checkpoints[i - 1] = Checkpoints[i];
+			mcRacePoint &next = Points[Checkpoints[i - 1]];
+			next.Checkpoint--;
+		}
+		mcRacePoint::AddCount(-1);
+	} else {
+		if (mcRacePoint::GetCount() == MaxCheckpoints) {
+			Dialog = STATE_MESSAGE;
+			PreviousState = State;
+			State = STATE_DIALOG;
+			Message = STRINGTABLE.Get("RE_MAX_CHECKPOINTS_ERROR")->Text;
+			return;
+		}
+		point.Checkpoint = mcRacePoint::GetCount();
+		Checkpoints[mcRacePoint::GetCount()] = CurrentPoint;
+		mcRacePoint::AddCount(1);
+		point.AddTime(15);
+	}
+	Sound->SetSound("ui:down");
+	Sound->Play();
+	if (ShowWays)
+		FindWays();
+}
+
+// 0x00412AD0
+void mcRaceEditor::DrawPicture()
+{
+	mcRaceEditorMenu *menu = Menu;
+	menu->Smoke->DrawIfUpdated();
+	DrawMap();
+	FUN_00410900();
+	DrawInfo();
+	DrawHelp();
+	menu->Perimeter->DrawIfUpdated();
+	DrawMenu();
+	FUN_0040fad0();
+	menu->Keyboard->DrawIfUpdated();
+	menu->TextMenu->DrawIfUpdated();
+	menu->RaceMenu->DrawIfUpdated();
+	menu->CarVehicles->DrawIfUpdated();
+	menu->CarMenu->DrawIfUpdated();
+	menu->CarHeading->DrawIfUpdated();
+	DrawDialog();
+	DrawError();
+	if (State == STATE_SAVING)
+		DrawMemcardWarning();
+	DrawCursor();
+}
+
+// Makes the race the one that is edited.
+// 0x00413A20
+void mcRaceEditor::SetRace(const mcEditorRace &race)
+{
+	TimeOfDay = race.TimeOfDay;
+	Weather = race.Weather;
+	RaceType = race.RaceType;
+	Timer = race.RaceType >= 7 ? race.RaceType - 7 : race.RaceType - 4;
+	NumOpponents = race.NumOpponents == mcEditorRaces::NOT_SET ? 4 : race.NumOpponents;
+	NumLaps = race.NumLaps;
+	for (int i = 0; i < NumOpponents; i++)
+		OpponentCars[i] = race.OpponentCars[i];
+	PedestrianDensity = race.PedestrianDensity;
+	AmbientDensity = race.AmbientDensity;
+	if (race.NumCheckpoints && race.NumCheckpoints != mcEditorRaces::NOT_SET) {
+		int numRoads = RAILNETWORK->NumRoads;
+		mcRacePoint::SetCount(race.NumCheckpoints);
+		for (int i = 0; i < mcRacePoint::GetCount(); i++) {
+			int index = race.Checkpoints[i];
+			if (index >= numRoads)
+				index -= numRoads;
+			else
+				index = FindPoint(RAILNETWORK->GetRoad(index)->Center);
+			mcRacePoint &point = Points[index];
+			Checkpoints[i] = index;
+			point.AddTime(race.Times[i]);
+			point.Checkpoint = i;
+			if (point.Selected)
+				point.Selected = false;
+			if (i == 0) {
+				point.ToggleSelected();
+				CurrentPoint = index;
+			}
+			Cursor.Set(Points[CurrentPoint].ScreenPosition);
+		}
+		FindWays();
+	}
+}
+
+// Takes the race from the menus and the checkpoints and writes its files.
+// 0x00413BC0
+bool mcRaceEditor::StoreRace()
+{
+	mcRaceEditorMenu *menu = Menu;
+	mcEditorRace &race = EditorRaces.Races[EditorRaceIndex];
+	TimeOfDay = menu->TimeOfDay->GetSelectedItem().Option->Value;
+	Weather = menu->Weather->GetSelectedItem().Option->Value;
+	Timer = menu->Timer->GetSelectedItem().Option->Value;
+	RaceType = menu->RaceType->GetSelectedItem().Option->Value + Timer;
+	NumOpponents = menu->NumOpponents->GetSelectedItem().Option->Value;
+	NumLaps = menu->NumLaps->GetSelectedItem().Option->Value;
+	if (menu->RaceType->GetSelectedItem().Option->Value == 4)
+		NumLaps = 1;
+	// There is a menu for the cars of two opponents. The others have the same ones, in turn.
+	int group = 0;
+	for (int i = 0; i < NumOpponents; i++) {
+		OpponentCars[i] = menu->OpponentCars[group]->GetSelectedItem().Option->Value;
+		group = !group;
+	}
+	AmbientDensity = menu->AmbientDensity->Selected;
+	PedestrianDensity = menu->PedestrianDensity->GetSelectedItem().Option->Value;
+
+	EditorRaces.Cities = mcEditorRaces::NumCities;
+	EditorRaces.RaceSize = sizeof(mcEditorRace);
+	EditorRaces.Initialized = true;
+	race.City = EditorCity;
+	race.TimeOfDay = TimeOfDay;
+	race.Weather = Weather;
+	race.RaceType = RaceType;
+	race.NumOpponents = NumOpponents;
+	race.NumLaps = NumLaps;
+	for (int j = 0; j < MaxOpponents; j++) {
+		if (j < NumOpponents)
+			race.OpponentCars[j] = OpponentCars[j];
+		else
+			race.OpponentCars[j] = 0xff;
+	}
+	race.AmbientDensity = AmbientDensity;
+	race.PedestrianDensity = PedestrianDensity;
+	race.NumCheckpoints = mcRacePoint::GetCount();
+	int k;
+	for (k = 0; k < mcRacePoint::GetCount(); k++) {
+		mcRacePoint &point = Points[Checkpoints[k]];
+		race.Checkpoints[k] = point.Intersection;
+		race.Times[k] = point.Time;
+	}
+	for (; k < MaxCheckpoints; k++) {
+		race.Checkpoints[k] = 0;
+		race.Times[k] = 0xff;
+	}
+	EditorRace = race;
+	FUN_00412dd0();
+	SaveRace(race);
+	return false;
+}
+
+// Draws the picture of the editor and shows it on the screen.
+// 0x00413E20
+void mcRaceEditor::DrawWindow()
+{
+	gfxBlendSet blendSet = gfxRenderState::GetBlendSet();
+	gfxPipeline::SetRenderTarget(RenderTarget, DepthTarget, 0);
+	gfxPipeline::SetViewport(gfxPipeline::VP);
+	gfxRenderState::SetZCompare(gfxCompareAlways);
+	gfxRenderState::SetZWriteEnable(false);
+	gfxPipeline::Clear(gfxPipeline::CLEAR_COLOR, 0xff000000, 1.0f, 0);
+	DrawPicture();
+	gfxPipeline::SetRenderTarget(0, 0, 0);
+	gfxRenderState::SetBlendSet((gfxBlendSet)14, 0x80);
+	gfxRenderState::SetTexture(RenderTarget);
+	gfxDrawRect(WindowX, WindowY, WindowX + WindowWidth, WindowY + WindowHeight, 0, 0, Width, Height, 0xffffffff, 1, 0, 0.0f);
+	gfxRenderState::SetBlendSet(blendSet, 0x80);
+}
+
+// 0x00413EF0
+mcRaceEditor::~mcRaceEditor()
+{
+	RaceEditorOpen = false;
+	delete[] Points;
+	delete[] Ways;
+	Ways = 0;
+	FreeTextures();
+	if (RAILNETWORK && OwnsRailNetwork) {
+		delete RAILNETWORK;
+		OwnsRailNetwork = false;
+	}
+	delete[] Nodes;
+	Nodes = 0;
+	if (HasMenu) {
+		Menu = 0;
+		Base = 0;
+		HasMenu = false;
+		txtFreeFontTex(Font);
+		txtFreeFontTex(SmallFont);
+	}
+	delete Sound;
+	delete FloatSound;
+	delete MoveSound;
+	delete FlyInSound;
+	delete Race;
+	if (RenderTarget)
+		gfxReleaseTexture(RenderTarget);
+	if (DepthTarget)
+		gfxReleaseTexture(DepthTarget);
+}
+
+// 0x004140B0
+void mcRaceEditor::LoadRace()
+{
+	SetRace(EditorRace);
+}
+
+// 0x004140C0
+void mcRaceEditor::FUN_004140c0()
+{
+	CreatePoints();
+	LoadRace();
+}
+
+// 5 to 15 checkpoints at any intersections.
+// 0x004140D0
+void mcRaceEditor::SetRandomRace()
+{
+	Random.SetSeed(datTimeManager::GetFrameCount());
+	Points[CurrentPoint].ToggleSelected();
+	ClearRace();
+	int count = irand() % 11 + 5;
+	for (int i = 0; i < count; i++) {
+		int index = irand() % NumPoints;
+		mcRacePoint *point = &Points[index];
+		while (point->Checkpoint != -1 || point->Placed && NumOpponents > 0) {
+			index = irand() % NumPoints;
+			point = &Points[index];
+		}
+		if (i == 0) {
+			point->ToggleSelected();
+			CurrentPoint = index;
+			Cursor.Set(point->ScreenPosition);
+		}
+		point->Checkpoint = mcRacePoint::GetCount();
+		Checkpoints[mcRacePoint::GetCount()] = index;
+		mcRacePoint::AddCount(1);
+	}
+	if (ShowWays)
+		FindWays();
+}
+
+// Takes the value of the menu that is open.
+// 0x00414210
+void mcRaceEditor::ReadMenu()
+{
+	mcRaceEditorMenu *menu = Menu;
+	datRef<Group> group = menu->FlowControl->CurrentGroup;
+	if (group == menu->TimeOfDay) {
+		TimeOfDay = menu->TimeOfDay->GetSelectedItem().Option->Value;
+	} else if (group == menu->Weather) {
+		Weather = menu->Weather->GetSelectedItem().Option->Value;
+	} else if (group == menu->Timer) {
+		Timer = menu->Timer->GetSelectedItem().Option->Value;
+		RaceType = menu->RaceType->GetSelectedItem().Option->Value + Timer;
+	} else if (group == menu->RaceType) {
+		int type = menu->RaceType->GetSelectedItem().Option->Value + Timer;
+		if (type != RaceType) {
+			RaceType = type;
+			if (ShowWays)
+				FindWays();
+		}
+	} else if (group == menu->AmbientDensity) {
+		AmbientDensity = menu->AmbientDensity->Selected;
+	} else if (group == menu->PedestrianDensity) {
+		PedestrianDensity = menu->PedestrianDensity->GetSelectedItem().Option->Value;
+	} else if (group == menu->NumLaps) {
+		NumLaps = menu->NumLaps->GetSelectedItem().Option->Value;
+		if (ShowWays)
+			FindWays();
+	} else if (group == menu->NumOpponents) {
+		NumOpponents = menu->NumOpponents->GetSelectedItem().Option->Value;
+	} else if (group == menu->Opponent) {
+		CurrentOpponent = menu->Opponent->Selected;
+	} else if (group == menu->OpponentCars[CurrentOpponent]) {
+		OpponentCars[CurrentOpponent] = menu->OpponentCars[CurrentOpponent]->GetSelectedItem().Option->Value;
+	}
+}
+
+// 0x00414BD0
+void mcRaceEditor::UpdateTextMenu()
+{
+	ReadMenu();
+	mcRaceEditorMenu *menu = Menu;
+	unsigned int pressed = ioPad::GetPad(0).GetPressed();
+	if (menu->TextMenu->FUN_00450560()) {
+		if (pressed & ioPad::TRIANGLE || ioKeyboard::KeyPressed(KEY_B) ||
+			IsRectClicked(menu->Mouse->GetX(), menu->Mouse->GetY(), 11)) {
+			PreviousState = State;
+			State = STATE_MAP;
+			menu->TextMenu->FUN_00453660();
+			menu->FlowControl->Reset();
+			Sound->SetSound("ui:screen_dissolve");
+			Sound->Play();
+		}
+	}
+}
+
+// 0x00414C90
+void mcRaceEditor::UpdateDialog()
+{
+	unsigned int pressed = ioPad::GetPad(0).GetPressed();
+	mcRaceEditorMenu *menu = Menu;
+	switch (Dialog) {
+	case DIALOG_RENAME:
+		if (IsRectClicked(menu->Mouse->GetX(), menu->Mouse->GetY(), 12)) {
+			Sound->SetSound("ui:left");
+			Sound->Play();
+			DialogItem = 1;
+		} else if (IsRectClicked(menu->Mouse->GetX(), menu->Mouse->GetY(), 13)) {
+			Sound->SetSound("ui:left");
+			Sound->Play();
+			DialogItem = 2;
+		}
+		if (menu->MapInput->IsKeyPressed(uiInput::Up)) {
+			Sound->SetSound("ui:left");
+			Sound->Play();
+			DialogItem = DialogItem == 1 ? 2 : 1;
+		}
+		if (menu->MapInput->IsKeyPressed(uiInput::Down)) {
+			Sound->SetSound("ui:left");
+			Sound->Play();
+			DialogItem = DialogItem == 1 ? 2 : 1;
+		}
+		if (pressed & ioPad::TRIANGLE || ioKeyboard::KeyPressed(KEY_B) || IsRectClicked(menu->Mouse->GetX(), menu->Mouse->GetY(), 11)) {
+			PreviousState = State;
+			State = STATE_MAP;
+			DialogItem = 2;
+			Page = 1;
+		}
+		if (pressed & ioPad::CROSS || ioKeyboard::KeyPressed(KEY_RETURN) || IsRectClicked(menu->Mouse->GetX(), menu->Mouse->GetY(), 10)) {
+			if (DialogItem == 1) {
+				Unknown4CC = Page == 6 ? 2 : 1;
+				if (!menu->Keyboard->IsActive()) {
+					menu->KeyboardInput->SetActive(true);
+					menu->Keyboard->Show(false);
+					menu->KeyboardInput->Reset();
+					menu->MapInput->SetActive(false);
+					menu->MapInput->Reset();
+					menu->Keyboard->SetText(EditorRace.Name);
+				}
+				Page = 7;
+				PreviousState = State;
+				State = STATE_MENU;
+			} else if (Page == 6) {
+				if (!menu->RaceMenu->FUN_00450530()) {
+					if (!menu->RaceInput->IsActive()) {
+						menu->RaceInput->SetActive(true);
+						menu->RaceInput->Reset();
+					}
+					FlyInSound->Play();
+					menu->RaceMenu->FUN_00453620();
+				}
+				State = STATE_MENU;
+			} else {
+				StoreRace();
+				if (MEMCARD->HasName()) {
+					PreviousState = STATE_DIALOG;
+					State = STATE_SAVING;
+				} else {
+					ClearRace();
+					GoToFrontEnd();
+				}
+			}
+		}
+		break;
+	case DIALOG_EXIT:
+		if (IsRectClicked(menu->Mouse->GetX(), menu->Mouse->GetY(), 14)) {
+			Sound->SetSound("ui:left");
+			Sound->Play();
+			DialogItem = 1;
+		} else if (IsRectClicked(menu->Mouse->GetX(), menu->Mouse->GetY(), 15)) {
+			Sound->SetSound("ui:left");
+			Sound->Play();
+			DialogItem = 2;
+		}
+		if (menu->MapInput->IsKeyPressed(uiInput::Up)) {
+			Sound->SetSound("ui:left");
+			Sound->Play();
+			DialogItem = DialogItem == 1 ? 2 : 1;
+		}
+		if (menu->MapInput->IsKeyPressed(uiInput::Down)) {
+			Sound->SetSound("ui:left");
+			Sound->Play();
+			DialogItem = DialogItem == 1 ? 2 : 1;
+		}
+		if (pressed & ioPad::TRIANGLE || ioKeyboard::KeyPressed(KEY_B) || IsRectClicked(menu->Mouse->GetX(), menu->Mouse->GetY(), 11)) {
+			State = PreviousState;
+			DialogItem = 2;
+			Page = 1;
+		}
+		if (pressed & ioPad::CROSS || ioKeyboard::KeyPressed(KEY_RETURN) || IsRectClicked(menu->Mouse->GetX(), menu->Mouse->GetY(), 10)) {
+			switch (DialogItem) {
+			case 1:
+				if (HasDefaultName()) {
+					PreviousState = STATE_DIALOG;
+					OpenDialog(DIALOG_RENAME);
+				} else {
+					StoreRace();
+					if (MEMCARD->HasName()) {
+						PreviousState = STATE_DIALOG;
+						State = STATE_SAVING;
+					} else {
+						ClearRace();
+						GoToFrontEnd();
+					}
+				}
+				break;
+			case 2:
+				Page = 1;
+				State = PreviousState;
+				PreviousState = STATE_DIALOG;
+				break;
+			}
+		}
+		break;
+	case STATE_MESSAGE:
+		if (pressed & (ioPad::TRIANGLE | ioPad::CROSS) || ioKeyboard::KeyPressed(KEY_B) || ioKeyboard::KeyPressed(KEY_RETURN) ||
+			IsRectClicked(menu->Mouse->GetX(), menu->Mouse->GetY(), 10) || IsRectClicked(menu->Mouse->GetX(), menu->Mouse->GetY(), 11)) {
+			State = PreviousState;
+			PreviousState = STATE_DIALOG;
+			Page = 1;
+		}
+		break;
+	case DIALOG_CHANGE_RACE:
+		if (pressed & ioPad::TRIANGLE || ioKeyboard::KeyPressed(KEY_B) || IsRectClicked(menu->Mouse->GetX(), menu->Mouse->GetY(), 11)) {
+			FlyInSound->Play();
+			menu->RaceMenu->FUN_00453620();
+			menu->RaceInput->SetActive(true);
+			PreviousState = STATE_DIALOG;
+			Page = 6;
+			State = STATE_MENU;
+		} else if (pressed & ioPad::CROSS || ioKeyboard::KeyPressed(KEY_RETURN) || IsRectClicked(menu->Mouse->GetX(), menu->Mouse->GetY(), 10)) {
+			StoreRace();
+			SelectRace();
+			menu->RaceMenu->FUN_00453660();
+			menu->RaceInput->SetActive(false);
+			ClearRace();
+			LoadRace();
+			SetMenus();
+			Page = 1;
+			PreviousState = State;
+			State = STATE_MAP;
+		}
+		break;
+	}
+}
+
+// 0x00415330
+void mcRaceEditor::UpdateError()
+{
+	unsigned int pressed = ioPad::GetPad(0).GetPressed();
+	mcRaceEditorMenu *menu = Menu;
+	if (menu->MapInput->IsKeyPressed(uiInput::Up)) {
+		Sound->SetSound("ui:left");
+		Sound->Play();
+		ErrorItem--;
+		if (ErrorItem < 0)
+			ErrorItem = 2;
+	}
+	if (menu->MapInput->IsKeyPressed(uiInput::Down)) {
+		Sound->SetSound("ui:left");
+		Sound->Play();
+		ErrorItem++;
+		if (ErrorItem > 2)
+			ErrorItem = 0;
+	}
+	if (pressed & ioPad::CROSS) {
+		switch (ErrorItem) {
+		case 0:
+			StoreRace();
+			PreviousState = STATE_ERROR;
+			State = STATE_SAVING;
+			break;
+		case 1:
+			ClearRace();
+			GoToFrontEnd();
+			break;
+		case 2:
+			State = STATE_MENU;
+			PreviousState = STATE_DIALOG;
+			Page = 1;
+			break;
+		}
+	}
+}
+
+// Waits for the memory card. The numbers are the errors of the PS2 version.
+// 0x00415440
+void mcRaceEditor::UpdateSaving()
+{
+	int result = 0;
+	if (MEMCARD->GetResult(result)) {
+		switch (result) {
+		case 0:
+			Displayf(" MEMORY CARD SAVED OK");
+			Dialog = STATE_MESSAGE;
+			State = PreviousState;
+			ClearRace();
+			GoToFrontEnd();
+			break;
+		case -19:
+			Displayf("MEMORY CARD CHANGED");
+			StoreRace();
+			PreviousState = STATE_DIALOG;
+			State = STATE_SAVING;
+			break;
+		case -20:
+		case -18:
+		case -14:
+		case -13:
+		case -10:
+			Dialog = STATE_MESSAGE;
+			State = STATE_ERROR;
+			Message = STRINGTABLE.Get("IO_InsertCorrectCardError")->Text;
+			break;
+		case -17:
+		case -16:
+		case -15:
+		case -12:
+		case -11:
+		case -9:
+			Displayf("MEMORY 2nd Error");
+			Dialog = STATE_MESSAGE;
+			State = STATE_ERROR;
+			Message = STRINGTABLE.Get("IO_GenericSaveError")->Text;
+			break;
+		default:
+			Displayf("Nothing Found yet\n");
+			break;
+		}
+	} else {
+		strcpy(RaceName, "Searching for Memory Card(PS2)");
+	}
+	State = STATE_MAP;
+	Dialog = 1;
+	ClearRace();
+	GoToFrontEnd();
+}
+
+// 0x004155D0
+void mcRaceEditor::ToggleCheckpointAtCursor()
+{
+	Cursor.Set(Points[CurrentPoint].ScreenPosition);
+	ToggleCheckpoint();
+}
+
+// 0x00415600
+void mcRaceEditor::Draw()
+{
+	Base->DrawIfUpdated();
+	DrawWindow();
+}
+
+// 0x00415920
+void mcRaceEditor::Update()
+{
+	mcRaceEditorMenu *menu = Menu;
+	menu->AsyncIo->Update();
+	switch (State) {
+	case STATE_SETTINGS:
+		if (!menu->Input->IsActive()) {
+			menu->FlowControl->Reset();
+			menu->Input->SetActive(true);
+			menu->Input->Reset();
+		}
+		UpdateTextMenu();
+		Base->Update();
+		return;
+	case STATE_MENU:
+		FUN_004143b0();
+		menu->Input->SetActive(false);
+		Base->Update();
+		return;
+	case STATE_HELP:
+		UpdateHelp();
+		menu->Input->SetActive(false);
+		Base->Update();
+		return;
+	case STATE_DIALOG:
+		menu->Input->SetActive(false);
+		Base->Update();
+		UpdateDialog();
+		return;
+	case STATE_ERROR:
+		menu->Input->SetActive(false);
+		Base->Update();
+		UpdateError();
+		return;
+	case STATE_SAVING:
+		menu->Input->SetActive(false);
+		Base->Update();
+		UpdateSaving();
+		return;
+	}
+	menu->Input->SetActive(false);
+	Base->Update();
+	unsigned int pressed = ioPad::GetPad(0).GetPressed();
+	bool zoomed = false;
+	if (!ioKeyboard::KeyDown(KEY_L)) {
+		if (ioKeyboard::KeyDown(KEY_K) && Zoom < 3.5f) {
+			Zoom += 0.05f;
+			zoomed = true;
+		}
+	} else if (Zoom > 1.5f) {
+		Zoom -= 0.05f;
+		zoomed = true;
+	}
+	if (zoomed) {
+		FloatSound->SetFrequency((Zoom - 1.5f) * 0.5f + 1.0f);
+		if (!FloatSound->IsPlaying())
+			FloatSound->Play();
+	} else if (FloatSound->IsPlaying()) {
+		FloatSound->Stop();
+	}
+
+	bool moved = false;
+	if (pressed & ioPad::SQUARE || ioKeyboard::KeyPressed(KEY_R) || IsRectClicked(menu->Mouse->GetX(), menu->Mouse->GetY(), 9)) {
+		if (!menu->TextMenu->FUN_00450530()) {
+			FlyInSound->Play();
+			menu->TextMenu->FUN_00453620();
+			menu->FlowControl->Reset();
+			PreviousState = State;
+			State = STATE_SETTINGS;
+			Sound->SetSound("ui:screen_dissolve");
+			Sound->Play();
+		}
+	} else if (pressed & ioPad::CROSS || pressed & ioPad::L3 || ioKeyboard::KeyPressed(KEY_SPACE) || ioKeyboard::KeyPressed(KEY_RETURN) ||
+		IsRectClicked(menu->Mouse->GetX(), menu->Mouse->GetY(), 7) || IsMapClicked()) {
+		ToggleCheckpointAtCursor();
+	} else if (pressed & ioPad::CIRCLE || pressed & ioPad::START || ioKeyboard::KeyPressed(KEY_E) || IsRectClicked(menu->Mouse->GetX(), menu->Mouse->GetY(), 8)) {
+		PreviousState = State;
+		State = STATE_MENU;
+		Page = 1;
+		Sound->SetSound("ui:screen_dissolve");
+		Sound->Play();
+	} else if (pressed & ioPad::TRIANGLE || ioKeyboard::KeyPressed(KEY_H) || IsRectClicked(menu->Mouse->GetX(), menu->Mouse->GetY(), 6)) {
+		PreviousState = State;
+		State = STATE_HELP;
+		Sound->SetSound("ui:screen_dissolve");
+		Sound->Play();
+	} else {
+		if (pressed & ioPad::R3 || ioKeyboard::KeyPressed(KEY_I))
+			ShowIntersections = !ShowIntersections;
+		if (pressed & ioPad::R1 || ioKeyboard::KeyPressed(KEY_P) || ioMouse::HasWheel() && ioMouse::GetWheel() > 0)
+			MoveCheckpoint(1);
+		else if (pressed & ioPad::L1 || ioKeyboard::KeyPressed(KEY_O) || ioMouse::HasWheel() && ioMouse::GetWheel() < 0)
+			MoveCheckpoint(-1);
+		if (menu->MapInput->IsKeyPressed(uiInput::Extra4) || ioKeyboard::KeyPressed(KEY_M))
+			AddTime(1);
+		if (menu->MapInput->IsKeyPressed(uiInput::Extra3) || ioKeyboard::KeyPressed(KEY_N))
+			AddTime(-1);
+		if (ioKeyboard::KeyPressed(KEY_UP)) {
+			MovePoint(MOVE_UP);
+		} else if (ioKeyboard::KeyPressed(KEY_DOWN)) {
+			MovePoint(MOVE_DOWN);
+		} else if (ioKeyboard::KeyPressed(KEY_LEFT)) {
+			MovePoint(MOVE_LEFT);
+		} else if (ioKeyboard::KeyPressed(KEY_RIGHT)) {
+			MovePoint(MOVE_RIGHT);
+		} else {
+			int x = menu->Mouse->GetX();
+			int y = menu->Mouse->GetY();
+			if (LastMouseX != x || LastMouseY != y) {
+				if (y > MapTop && y < MapBottom && x > MapLeft && x < MapRight) {
+					Cursor.Set((float)x, (float)y);
+					moved = true;
+				}
+				LastMouseX = x;
+				LastMouseY = y;
+			}
+		}
+		if (moved) {
+			Points[CurrentPoint].ToggleSelected();
+			CurrentPoint = FindNearestPoint();
+			Points[CurrentPoint].ToggleSelected();
+			if (!MoveSound->IsPlaying())
+				MoveSound->Play();
+		} else if (MoveSound->IsPlaying()) {
+			MoveSound->Stop();
+		}
+	}
+}
+
+// 0x00417E80
+void mcRaceEditor::Init()
+{
+	if (!CullDistances) {
+		CreateCullDistances();
+		OwnsCullDistances = true;
+	}
+	Load();
+	FUN_00415fb0();
+	CreatePoints();
+	PlacePoints();
+	LoadRace();
+	SetMenus();
+	LoadTextures();
+	CreateRenderTarget();
+#line 1067
+	Sound = NEW sndControl("ui:down");
+	FloatSound = NEW sndControl("ui:float_nav");
+	MoveSound = NEW sndControl("ui:float_nav");
+	FlyInSound = NEW sndControl("ui:flyin");
+	EditorRace = EditorRaces.Races[EditorRaceIndex];
+}
