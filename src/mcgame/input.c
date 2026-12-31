@@ -432,7 +432,7 @@ void mcInput::Synchronize()
 
 // The key for the headlights, for a text on the screen.
 // 0x0046B130
-const wchar_t *GetHeadlightsInputText()
+const wchar_t *mcInput::GetHeadlightsInputText()
 {
 	static wchar_t text[32];
 	GetActionInputText(0, ACTION_HEADLIGHTS, text, 32);

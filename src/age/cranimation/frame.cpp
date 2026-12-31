@@ -174,11 +174,11 @@ void crAnimFrame::Pose(crSkeleton &skeleton, bool translate) const
 }
 
 // 0x005DDEF0
-void crAnimFrame::GetTranslation(Vector3 &translation, int index) const
+Vector3 crAnimFrame::GetVector(int index) const
 {
 	float scale = crAnimation::GetRange(index * 3) * (1.0f / 32767.0f);
 	const short *values = &Values[index * 3];
-	translation.Set(values[0] * scale, values[1] * scale, values[2] * scale);
+	return Vector3(values[0] * scale, values[1] * scale, values[2] * scale);
 }
 
 // 0x005DDF60

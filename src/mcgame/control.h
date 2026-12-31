@@ -53,6 +53,8 @@ enum {
 struct mcBinding {
 	int Source;                     // of ioMapper
 	int Parameter;
+
+	bool IsSet() const { return Source || Parameter; }
 };
 
 // What the player can steer with: the keyboard, the mouse or a joystick.

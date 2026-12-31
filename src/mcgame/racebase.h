@@ -7,8 +7,10 @@
 #include "data/base.h"
 #include "mcai/shortcut.h"
 #include "mcgame/checkpoint.h"
+#include "mcgame/controlledambient.h"
 #include "mcgame/mcpickupmanager.h"
 #include "mcgame/preracecam.h"
+#include "mcgame/racepeds.h"
 #include "mcgame/triggermgr.h"
 #include "vector/vector3.h"
 #include "vector/vector4.h"
@@ -124,7 +126,7 @@ struct mcRaceOpponent {
 	void Reset();
 	void LoadPreRacePath(datBaseTokenizer &tokenizer);
 
-	enum { KIND_CAR = 0, KIND_BIKE = 2 };
+	enum { KIND_CAR = 0, KIND_HOOKMAN = 1, KIND_BIKE = 2 };
 
 	// What an opponent does, and how often. The names are in the files of the races.
 	enum {
@@ -175,43 +177,6 @@ struct mcRaceOpponent {
 	float CarFrictionHandling;                           // +0x70
 	float FrictionMultiplier;                            // +0x74
 	float SlidingFrictionFactor;                         // +0x78
-};
-
-// Traffic and people that a race brings with it.
-class mcControlledAmbient {
-public:
-	mcControlledAmbient();                               // 0x00497C10
-	virtual ~mcControlledAmbient();                      // 0x00497D20
-
-	virtual void Unknown04();
-	virtual void Load(datBaseTokenizer &tokenizer);
-
-	Vector3 Position;                                    // +0x04, these two are a guess
-	Vector3 Direction;                                   // +0x10
-	char Unknown1C[100];
-	bool Unknown80;
-	bool Unknown81;
-	bool Unknown82;
-	bool Unknown83;
-	bool Unknown84;
-	int Unknown88;
-	bool Unknown8C;
-	atArray<int> Unknown90;                              // the types of the elements are guesses
-	atArray<int> Unknown98;
-	atArray<Vector3> UnknownA0;
-	atArray<Vector3> UnknownA8;
-	int UnknownB0;
-};
-
-struct mcControlledPed {
-	mcControlledPed();                                   // 0x00498000
-	~mcControlledPed();                                  // 0x00498030
-
-	void Load(datBaseTokenizer &tokenizer);              // 0x00498170
-
-	char Unknown00[0x10];
-	int NumPaths;                                        // +0x10, a guess
-	int Unknown14[13];
 };
 
 // Where a cop may come from. The radius is squared.

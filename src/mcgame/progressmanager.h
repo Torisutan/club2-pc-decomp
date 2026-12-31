@@ -40,6 +40,7 @@ public:
 	void ReportRaceResult(int result);                   // 0x0053C8E0, there are results up to 3
 	void SetupNextCareerRace();
 	void FUN_0053bde0();
+	void FUN_0053c160(unsigned char hookman);            // the next race is the one against him, a number of CurrentRace
 	void SetRace(int city, int race);                    // 0x0053BDC0, the next one
 	bool FUN_0053c1d0(unsigned char &hookman);           // false if there is none to race against
 	bool FUN_0053bd20(int city, int index, bool);

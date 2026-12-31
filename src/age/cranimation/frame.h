@@ -1,5 +1,5 @@
 // Names: crAnimFrame in OpenMM2, code/midtown2/cr/cranimframe.h (GPL-3.0), and the Midtown Madness 2 linker map.
-// The values are short here, not float. CopyAbove, GetTranslation, crTempAnimFrame and the data members have our names.
+// The values are short here, not float. CopyAbove, GetVector, crTempAnimFrame and the data members have our names.
 #ifndef CRANIMATION_FRAME_H
 #define CRANIMATION_FRAME_H
 
@@ -22,7 +22,7 @@ public:
 	void Mirror(const crSkeletonData *skeleton);
 	void CopyAbove(const crAnimFrame &frame, float angle);
 	void Pose(crSkeleton &skeleton, bool translate) const;
-	void GetTranslation(Vector3 &translation, int index) const;
+	Vector3 GetVector(int index) const;                  // the position of the root for 0, or the angles of a bone
 
 	// Goes from a (weight 0) to b (weight 1). The second version changes only the bones first to last; first 0 includes the
 	// position, and last -1 means all bones.

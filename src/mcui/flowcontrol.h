@@ -3,6 +3,7 @@
 #ifndef MCUI_FLOWCONTROL_H
 #define MCUI_FLOWCONTROL_H
 
+#include "data/base.h"
 #include "data/refcount.h"
 
 #include <vector>
@@ -17,6 +18,8 @@ public:
 	class SelectionOption : public datRefCount {
 	public:
 		void SetText(const wchar_t *text, bool copy);        // 0x0044B930
+		void SetValue(int value);                            // 0x0044BA70
+		void FUN_004b28c0(int value);                        // sets Unknown24
 
 		bool OwnsText;                                       // +0x08
 		wchar_t *Text;                                       // +0x0C
@@ -39,9 +42,18 @@ public:
 			int Unknown08[2];
 		};
 
+		SelectionGroup(int, int, const char *title = 0);     // 0x0044CFF0
+
 		Item &GetItem(int index);                            // 0x0044C030
 		Item &GetSelectedItem();                             // 0x0044C050
 		datRef<SelectionOption> FindOption(int value);       // 0x0044C060
+		// These copy the text, which is one of the string table if it is not wide. help: also takes the text with "_Help" after its name.
+		Item &AddOption(const char *text, const char *icon, int value, datRef<SelectionGroup> group, int, bool help);	// 0x0044D1F0
+		Item &AddOption(const wchar_t *text, const char *icon, int value, datRef<SelectionGroup> group, int, const char *help);	// 0x0044D300
+		void SetNext(datRef<SelectionGroup> next);           // 0x0044BE70
+		// A method that returns the next group, in place of Next.
+		typedef datRef<SelectionGroup> (datBase::*NextMethod)(const datRef<SelectionGroup> &group, int);
+		void SetNextMethod(NextMethod method, datBase *object);	// 0x0044BA90
 		void SelectValue(int value);                         // 0x0044C110
 		void Select(int index);                              // 0x0044C410
 		void SkipDisabled();                                 // 0x0044C4D0, goes on to the next option that can be chosen
@@ -50,9 +62,16 @@ public:
 		int Selected;                                        // +0x10
 		std::vector<Item> Items;                             // +0x14
 		datRef<SelectionGroup> Next;                         // +0x24
-		int Unknown28[11];
+		NextMethod GetNext;                                  // +0x28
+		datBase *NextObject;                                 // +0x2C
+		int Unknown30[7];
+		wchar_t *Title;                                      // +0x4C
+		bool Unknown50;                                      // +0x50
 	};
 
+	mcUiFlowControl();                                       // 0x0044BD20
+
+	void SetFirstGroup(datRef<SelectionGroup> group);        // 0x0044BDC0
 	void Reset();                                            // 0x0044CAE0, goes back to the first group
 
 	int Unknown08[2];

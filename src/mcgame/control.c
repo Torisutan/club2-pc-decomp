@@ -307,6 +307,13 @@ static inline void Bind(int set, int action, int source, int parameter)
 	Bindings[set][action].Parameter = parameter;
 }
 
+// 0x004676F0
+const char *GetActionInputName(int set, int action)
+{
+	mcBinding binding = Bindings[set][action];
+	return GetInputName(binding.Source, binding.Parameter);
+}
+
 // 0x00467720
 void SetWheelBindings()
 {
@@ -512,10 +519,49 @@ bool mcControl::IsPressed(int action)
 	return Values[action].IsPressed();
 }
 
+// 0x00467EF0
+void mcControl::ApplyBindings()
+{
+	Mapper->Clear();
+	for (int i = 0; i < NUM_ACTIONS; i++) {
+		Values[i].Reset();
+		for (int j = 0; j < NumBindingSets; j++) {
+			if (Bindings[j][i].IsSet()) {
+				if (Bindings[j][i].Source == ioMapper::KEY && (Bindings[j][i].Parameter == KEY_LCONTROL || Bindings[j][i].Parameter == KEY_RCONTROL))
+					Mapper->Map(Bindings[j][i].Source, KEY_LCONTROL, KEY_RCONTROL, &Values[i]);
+				else if (Bindings[j][i].Source == ioMapper::KEY && (Bindings[j][i].Parameter == KEY_LSHIFT || Bindings[j][i].Parameter == KEY_RSHIFT))
+					Mapper->Map(Bindings[j][i].Source, KEY_LSHIFT, KEY_RSHIFT, &Values[i]);
+				else
+					Mapper->Map(Bindings[j][i].Source, Bindings[j][i].Parameter, &Values[i]);
+			}
+		}
+	}
+}
+
 // 0x00467FC0
 void mcControl::SetStick(int stick)
 {
 	Mapper->SetStick(stick);
+}
+
+// 0x00468080
+bool GetActionInputText(int set, int action, wchar_t *text, int size)
+{
+	USES_UNICODE;
+
+	text[0] = 0;
+	const char *name = GetActionInputName(set, action);
+	if (!name)
+		return false;
+	if (*name) {
+		if (strlen(name) == 1) {
+			wcscpy(text, UNICODE_COPY(name));
+		} else {
+			wcsncpy(text, STRINGTABLE.Get(name)->GetText(), size);
+			text[size - 1] = 0;
+		}
+	}
+	return true;
 }
 
 // 0x00468530

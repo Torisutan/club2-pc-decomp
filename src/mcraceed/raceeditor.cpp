@@ -33,11 +33,16 @@
 #include "mcgame/userdata.h"
 #include "mclevel/cullable.h"
 #include "mcui/asyncio.h"
+#include "mcui/background.h"
 #include "mcui/centralmenu.h"
 #include "mcui/flowcontrol.h"
+#include "mcui/heading.h"
 #include "mcui/keyboard.h"
 #include "mcui/mouse.h"
+#include "mcui/navigator.h"
 #include "mcui/perimeter.h"
+#include "mcui/smoke.h"
+#include "mcui/vehicle3d.h"
 #include "snd_control/control.h"
 #include "text/fonttex.h"
 #include "text/language.h"
@@ -47,38 +52,33 @@
 #include "ui/input.h"
 #include "vector/mathutil.h"
 
-class mcUiBackground;
-class mcUiHeading;
-class mcUiNavigator;
-
 // The widgets of the race editor.
 class mcRaceEditorMenu : public datRefCount {
 public:
-	mcRaceEditorMenu() {}
-	~mcRaceEditorMenu() {}
+	mcRaceEditorMenu();                                  // the destructor at 0x00415730 is the one that the compiler makes
 
 	datRef<mcUiMouse> Mouse;                             // +0x08
 	datRef<mcUiAsyncIo> AsyncIo;                         // +0x0C
-	uiRef<uiWidget> Smoke;                               // +0x10
+	uiRef<mcUiSmoke> Smoke;                              // +0x10
 	uiRef<uiInput> Input;                                // +0x14
-	uiRef<uiWidget> Perimeter;                           // +0x18
-	uiRef<uiWidget> Navigator;                           // +0x1C
+	uiRef<mcUiPerimeter> Perimeter;                      // +0x18
+	uiRef<mcUiNavigator> Navigator;                      // +0x1C
 	uiRef<mcUiCentralMenu> TextMenu;                     // +0x20
 	datRef<mcUiFlowControl> FlowControl;                 // +0x24
 	uiRef<uiInput> CarInput;                             // +0x28
-	uiRef<uiWidget> CarNavigator;                        // +0x2C
-	uiRef<uiWidget> CarMenu;                             // +0x30
+	uiRef<mcUiNavigator> CarNavigator;                   // +0x2C
+	uiRef<mcUiCentralMenu> CarMenu;                      // +0x30
 	datRef<mcUiFlowControl> CarFlowControl;              // +0x34
-	uiRef<uiWidget> CarVehicles;                         // +0x38
-	uiRef<uiWidget> CarHeading;                          // +0x3C
+	uiRef<mcUiVehicle3d> CarVehicles;                    // +0x38
+	uiRef<mcUiHeading> CarHeading;                       // +0x3C
 	uiRef<uiInput> RaceInput;                            // +0x40
-	uiRef<uiWidget> RaceNavigator;                       // +0x44
+	uiRef<mcUiNavigator> RaceNavigator;                  // +0x44
 	uiRef<mcUiCentralMenu> RaceMenu;                     // +0x48
 	datRef<mcUiFlowControl> RaceFlowControl;             // +0x4C
 	uiRef<uiInput> MapInput;                             // +0x50
 	uiRef<uiInput> KeyboardInput;                        // +0x54
 	uiRef<mcUiKeyboard> Keyboard;                        // +0x58
-	uiRef<uiWidget> Background;                          // +0x5C
+	uiRef<mcUiBackground> Background;                    // +0x5C
 	datRef<mcUiFlowControl::SelectionGroup> Pages;       // +0x60
 	datRef<mcUiFlowControl::SelectionGroup> TestCar;     // +0x64
 	datRef<mcUiFlowControl::SelectionGroup> Races;       // +0x68
@@ -111,6 +111,8 @@ static bool OwnsCullDistances;                           // 0x006956E1
 float MapScaleX;                                  // 0x00692EDC, from the city to the texture of the map. Our names.
 float MapScaleZ;                                  // 0x00692ED0
 int MapSize;                                      // 0x00692ED8, on the screen
+int WayTime;                                      // 0x006956D4, how long DrawPoints has shown the ways. Our names.
+bool ShowPointIds;                                // 0x006956D8
 
 // Our name.
 // 0x0040BDD0
@@ -1236,6 +1238,123 @@ void mcRaceEditor::DrawItem(int rect, int x, int y, const wchar_t *text, txtForm
 		format.Color = PackColor(28, 112, 124, (int)(CommandColor.w * 255.0f));
 }
 
+// Our name. The buttons that do something in the current state, at the bottom of the picture.
+// 0x0040FAD0
+void mcRaceEditor::DrawButtons()
+{
+	const wchar_t *settings = 0;
+	const wchar_t *accept = 0;
+	const wchar_t *back = 0;
+	const wchar_t *menu = 0;
+	int width, height;
+	enum { SETTINGS, ACCEPT, BACK, MENU, NumButtons };
+	int rects[NumButtons];
+	txtFormat format;
+	format.Flags = 0;
+	format.Color = PackColor(28, 112, 124, (int)(CommandColor.w * 255.0f));
+	txtFontTex *font = Font;
+	if (State == STATE_MAP) {
+		settings = STRINGTABLE.Get("RE_SQUARE_HELP")->GetText();
+		rects[SETTINGS] = 9;
+		accept = STRINGTABLE.Get("RE_CHECKPOINT_TOGGLE")->GetText();
+		rects[ACCEPT] = 7;
+		back = STRINGTABLE.Get("RE_HELP_MENU_BUTTON")->GetText();
+		rects[BACK] = 6;
+		menu = STRINGTABLE.Get("RE_CIRCLE_HELP")->GetText();
+		rects[MENU] = 8;
+	} else if (State == STATE_MENU) {
+		accept = STRINGTABLE.Get("RE_EXECUTE_BUTTON")->GetText();
+		rects[ACCEPT] = 10;
+		if (Page == 7)
+			back = STRINGTABLE.Get("RE_SQUARE_BACK_BUTTON")->GetText();
+		else
+			back = STRINGTABLE.Get("RE_CIRCLE_BACK_BUTTON")->GetText();
+		rects[BACK] = 11;
+	} else if (State == STATE_HELP) {
+		settings = STRINGTABLE.Get("RE_GO_BACK_BUTTON")->GetText();
+		rects[SETTINGS] = 11;
+	} else if (State == STATE_SETTINGS) {
+		settings = STRINGTABLE.Get("RE_CIRCLE_BACK_BUTTON")->GetText();
+		rects[SETTINGS] = 11;
+	} else if (State == STATE_DIALOG) {
+		accept = STRINGTABLE.Get("RE_EXECUTE_BUTTON")->GetText();
+		rects[ACCEPT] = 10;
+		back = STRINGTABLE.Get("RE_GO_BACK_BUTTON")->GetText();
+		rects[BACK] = 11;
+	} else {
+		return;
+	}
+
+	int y = Height;
+	int right = Width;
+	int center = right / 2;
+	int x;
+	if (settings && accept && back && menu) {
+		format.SetPosition(0, 0);
+		font->Measure(width, height, settings, 1.0f, 1.0f, &format);
+		Rects[rects[SETTINGS]].Position.Set(15.0f, (float)(y - 70));
+		Rects[rects[SETTINGS]].Size.Set((float)width, (float)height);
+		DrawItem(rects[SETTINGS], 15, y - 70, settings, format);
+		format.SetPosition(0, 0);
+		font->Measure(width, height, accept, 1.0f, 1.0f, &format);
+		Rects[rects[ACCEPT]].Position.Set(15.0f, y - 48.0f);
+		Rects[rects[ACCEPT]].Size.Set((float)width, (float)height);
+		DrawItem(rects[ACCEPT], 15, y - 48, accept, format);
+		format.SetPosition(0, 0);
+		font->Measure(width, height, menu, 1.0f, 1.0f, &format);
+		x = right - width - 23;
+		Rects[rects[MENU]].Position.Set((float)x, y - 70.0f);
+		Rects[rects[MENU]].Size.Set((float)width, (float)height);
+		DrawItem(rects[MENU], x, y - 70, menu, format);
+		format.SetPosition(0, 0);
+		font->Measure(width, height, back, 1.0f, 1.0f, &format);
+		x = right - width - 23;
+		Rects[rects[BACK]].Position.Set((float)x, y - 48.0f);
+		Rects[rects[BACK]].Size.Set((float)width, (float)height);
+		DrawItem(rects[BACK], x, y - 48, back, format);
+		return;
+	}
+	if (menu) {
+		format.SetPosition(0, 0);
+		font->Measure(width, height, settings, 1.0f, 1.0f, &format);
+		Rects[rects[SETTINGS]].Position.Set(15.0f, y - 70.0f);
+		Rects[rects[SETTINGS]].Size.Set((float)width, (float)height);
+		DrawItem(rects[SETTINGS], 15, y - 70, settings, format);
+		format.SetPosition(0, 0);
+		font->Measure(width, height, menu, 1.0f, 1.0f, &format);
+		x = right - width - 23;
+		Rects[rects[MENU]].Position.Set((float)x, y - 70.0f);
+		Rects[rects[MENU]].Size.Set((float)width, (float)height);
+		DrawItem(rects[MENU], x, y - 70, menu, format);
+		format.SetPosition(0, 0);
+		font->Measure(width, height, back, 1.0f, 1.0f, &format);
+		x = center - width / 2;
+		Rects[rects[BACK]].Position.Set((float)x, y - 50.0f);
+		Rects[rects[BACK]].Size.Set((float)width, (float)height);
+		DrawItem(rects[BACK], x, y - 50, back, format);
+	} else if (settings) {
+		format.SetPosition(0, 0);
+		font->Measure(width, height, settings, 1.0f, 1.0f, &format);
+		x = center - width / 2;
+		Rects[rects[SETTINGS]].Position.Set((float)x, (float)(y - 70));
+		Rects[rects[SETTINGS]].Size.Set((float)width, (float)height);
+		DrawItem(rects[SETTINGS], x, y - 70, settings, format);
+	}
+	if (accept) {
+		format.SetPosition(0, 0);
+		font->Measure(width, height, accept, 1.0f, 1.0f, &format);
+		Rects[rects[ACCEPT]].Position.Set(15.0f, (float)(y - 50));
+		Rects[rects[ACCEPT]].Size.Set((float)width, (float)height);
+		DrawItem(rects[ACCEPT], 15, y - 50, accept, format);
+		format.SetPosition(0, 0);
+		font->Measure(width, height, back, 1.0f, 1.0f, &format);
+		x = right - width - 23;
+		Rects[rects[BACK]].Position.Set((float)x, y - 50.0f);
+		Rects[rects[BACK]].Size.Set((float)width, (float)height);
+		DrawItem(rects[BACK], x, y - 50, back, format);
+	}
+}
+
 // 0x00411A70
 void mcRaceEditor::DrawCursor()
 {
@@ -1379,7 +1498,7 @@ mcRaceEditor::mcRaceEditor()
 	PointAlpha = 1;
 	HelpAlpha = 0;
 	MenuAlpha = 0;
-	Unknown44C = 0;
+	CursorAlpha = 0;
 	DialogAlpha = 0;
 	ErrorAlpha = 0;
 	MapRight = 0.0f;
@@ -1484,12 +1603,12 @@ void mcRaceEditor::DrawPicture()
 	mcRaceEditorMenu *menu = Menu;
 	menu->Smoke->DrawIfUpdated();
 	DrawMap();
-	FUN_00410900();
+	DrawPoints();
 	DrawInfo();
 	DrawHelp();
 	menu->Perimeter->DrawIfUpdated();
 	DrawMenu();
-	FUN_0040fad0();
+	DrawButtons();
 	menu->Keyboard->DrawIfUpdated();
 	menu->TextMenu->DrawIfUpdated();
 	menu->RaceMenu->DrawIfUpdated();
@@ -1594,7 +1713,7 @@ bool mcRaceEditor::StoreRace()
 		race.Times[k] = 0xff;
 	}
 	EditorRace = race;
-	FUN_00412dd0();
+	WriteRaceFiles();
 	SaveRace(race);
 	return false;
 }
@@ -1724,6 +1843,198 @@ void mcRaceEditor::ReadMenu()
 		CurrentOpponent = menu->Opponent->Selected;
 	} else if (group == menu->OpponentCars[CurrentOpponent]) {
 		OpponentCars[CurrentOpponent] = menu->OpponentCars[CurrentOpponent]->GetSelectedItem().Option->Value;
+	}
+}
+
+// Our name. The commands that DrawMenu shows, and the pages that some of them open.
+// 0x004143B0
+void mcRaceEditor::UpdateMenu()
+{
+	mcRaceEditorMenu *menu = Menu;
+	int x = menu->Mouse->GetX();
+	int y = menu->Mouse->GetY();
+	int item = FindClickedMenuItem(x, y);
+	if (item >= 0) {
+		MenuItem = item;
+		return;
+	}
+	unsigned int pressed = ioPad::GetPad(0).GetPressed();
+	if (!menu->CarMenu->FUN_00450560() || !menu->RaceMenu->FUN_00450560())
+		return;
+
+	if (Page == 1) {
+		if (pressed & ioPad::CIRCLE || pressed & ioPad::START || ioKeyboard::KeyPressed(KEY_B) || IsRectClicked(x, y, 11)) {
+			PreviousState = State;
+			State = STATE_MAP;
+			menu->Input->SetActive(false);
+			Sound->SetSound("ui:screen_dissolve");
+			Sound->Play();
+		} else if (menu->MapInput->IsKeyPressed(uiInput::Up) || ioMouse::GetWheel() > 0) {
+			Sound->SetSound("ui:left");
+			Sound->Play();
+			MenuItem--;
+			if (MenuItem < 0)
+				MenuItem = 5;
+		} else if (menu->MapInput->IsKeyPressed(uiInput::Down) || ioMouse::GetWheel() < 0) {
+			Sound->SetSound("ui:left");
+			Sound->Play();
+			MenuItem++;
+			if (MenuItem > 5)
+				MenuItem = 0;
+		} else if (pressed & ioPad::CROSS || ioKeyboard::KeyPressed(KEY_RETURN) || IsRectClicked(x, y, 10)) {
+			Sound->SetSound("ui:accept");
+			Sound->Play();
+			switch (MenuItem) {
+			case 0:
+				Page = 2;
+				break;
+			case 1:
+				Page = 3;
+				break;
+			case 2:
+				if (HasDefaultName()) {
+					Page = 6;
+					OpenDialog(DIALOG_RENAME);
+				} else if (!menu->RaceMenu->FUN_00450530()) {
+					Page = 6;
+					if (!menu->RaceInput->IsActive()) {
+						menu->RaceInput->SetActive(true);
+						menu->RaceInput->Reset();
+					}
+					FlyInSound->Play();
+					menu->RaceMenu->FUN_00453620();
+				}
+				break;
+			case 3:
+				if (!menu->Keyboard->IsActive()) {
+					menu->KeyboardInput->SetActive(true);
+					menu->Keyboard->Show(false);
+					menu->KeyboardInput->Reset();
+					menu->MapInput->SetActive(false);
+					menu->MapInput->Reset();
+					menu->Keyboard->SetText(EditorRace.Name);
+				}
+				Unknown4CC = 0;
+				Page = 7;
+				break;
+			case 4:
+				if (!menu->CarMenu->FUN_00450530()) {
+					Page = 4;
+					if (!menu->CarInput->IsActive()) {
+						menu->CarInput->SetActive(true);
+						menu->CarInput->Reset();
+					}
+					FlyInSound->Play();
+					menu->CarMenu->FUN_00453620();
+					menu->CarHeading->Show(false);
+					menu->CarVehicles->Show();
+				}
+				break;
+			case 5:
+				Page = 5;
+				OpenDialog(DIALOG_EXIT);
+				break;
+			}
+		}
+	} else if (Page == 2) {
+		if (pressed & ioPad::TRIANGLE || ioKeyboard::KeyPressed(KEY_B) || IsRectClicked(x, y, 11)) {
+			Page = 1;
+			PreviousState = State;
+			State = STATE_MAP;
+			menu->Input->SetActive(false);
+			Sound->SetSound("ui:screen_dissolve");
+			Sound->Play();
+		} else if (pressed & ioPad::CROSS || ioKeyboard::KeyPressed(KEY_RETURN) || IsRectClicked(x, y, 10)) {
+			SetRandomRace();
+		}
+	} else if (Page == 3) {
+		if (pressed & ioPad::TRIANGLE || ioKeyboard::KeyPressed(KEY_B) || IsRectClicked(x, y, 11)) {
+			Page = 1;
+			Sound->SetSound("ui:screen_dissolve");
+			Sound->Play();
+		} else if (pressed & ioPad::CROSS || ioKeyboard::KeyPressed(KEY_RETURN) || IsRectClicked(x, y, 10)) {
+			ClearRace();
+			Page = 1;
+			PreviousState = State;
+			State = STATE_MAP;
+			return;                                      // retail leaves the function here, and below for page 6, on its own
+		}
+	} else if (Page == 6) {
+		if (pressed & ioPad::TRIANGLE || ioKeyboard::KeyPressed(KEY_B) || IsRectClicked(x, y, 11)) {
+			menu->RaceMenu->FUN_00453660();
+			menu->RaceInput->SetActive(false);
+			Page = 1;
+			Sound->SetSound("ui:screen_dissolve");
+			Sound->Play();
+		} else if (pressed & ioPad::CROSS || ioKeyboard::KeyPressed(KEY_RETURN) || IsRectClicked(x, y, 10)) {
+			StoreRace();
+			SelectRace();
+			menu->RaceMenu->FUN_00453660();
+			menu->RaceInput->SetActive(false);
+			ClearRace();
+			LoadRace();
+			SetMenus();
+			Page = 1;
+			PreviousState = State;
+			State = STATE_MAP;
+			return;
+		}
+	} else if (Page == 7) {
+		if (menu->Keyboard->Cancelled || IsRectClicked(menu->Mouse->GetX(), menu->Mouse->GetY(), 11)) {
+			menu->KeyboardInput->SetActive(false);
+			menu->Keyboard->Hide(false);
+			menu->MapInput->SetActive(true);
+			menu->MapInput->Reset();
+			OpenMenu();
+			menu->Keyboard->SetText("");
+			menu->Keyboard->FUN_0044f310();
+			menu->Keyboard->Cancelled = false;
+		} else if (menu->Keyboard->Accepted || IsRectClicked(menu->Mouse->GetX(), menu->Mouse->GetY(), 10)) {
+			if (RenameRace()) {
+				menu->KeyboardInput->SetActive(false);
+				menu->Keyboard->Hide(false);
+				menu->MapInput->SetActive(true);
+				menu->MapInput->Reset();
+				OpenMenu();
+				menu->Keyboard->Cancelled = false;
+				menu->Keyboard->Accepted = false;
+				menu->Keyboard->FUN_0044f310();
+				if (Unknown4CC == 2) {
+					Page = 6;
+					if (!menu->RaceInput->IsActive()) {
+						menu->RaceInput->SetActive(true);
+						menu->RaceInput->Reset();
+					}
+					FlyInSound->Play();
+					menu->RaceMenu->FUN_00453620();
+				} else if (Unknown4CC == 1) {
+					StoreRace();
+					if (MEMCARD->HasName()) {
+						PreviousState = STATE_DIALOG;
+						State = STATE_SAVING;
+					} else {
+						ClearRace();
+						GoToFrontEnd();
+					}
+				}
+			}
+		}
+	} else if (Page == 4) {
+		if (menu->CarNavigator->IsIdle(false) && PROGRESSMGR->Progress.IsCarUnlocked(menu->TestCar->GetSelectedItem().Option->Value)) {
+			if (pressed & ioPad::TRIANGLE || ioKeyboard::KeyPressed(KEY_B) || IsRectClicked(x, y, 11)) {
+				menu->CarMenu->FUN_00453660();
+				menu->CarHeading->Hide(false);
+				menu->CarVehicles->Hide();
+				menu->CarInput->SetActive(false);
+				Page = 1;
+				Sound->SetSound("ui:screen_dissolve");
+				Sound->Play();
+			} else if (pressed & ioPad::CROSS || ioKeyboard::KeyPressed(KEY_RETURN) || IsRectClicked(x, y, 10)) {
+				StoreRace();
+				TestRace();
+				ClearRace();
+			}
+		}
 	}
 }
 
@@ -2002,6 +2313,11 @@ void mcRaceEditor::Draw()
 	DrawWindow();
 }
 
+// 0x00415640
+mcRaceEditorMenu::mcRaceEditorMenu()
+{
+}
+
 // 0x00415920
 void mcRaceEditor::Update()
 {
@@ -2018,7 +2334,7 @@ void mcRaceEditor::Update()
 		Base->Update();
 		return;
 	case STATE_MENU:
-		FUN_004143b0();
+		UpdateMenu();
 		menu->Input->SetActive(false);
 		Base->Update();
 		return;
@@ -2140,7 +2456,7 @@ void mcRaceEditor::Init()
 		OwnsCullDistances = true;
 	}
 	Load();
-	FUN_00415fb0();
+	CreateMenu();
 	CreatePoints();
 	PlacePoints();
 	LoadRace();

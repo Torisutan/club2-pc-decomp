@@ -80,4 +80,6 @@ extern float gfxPixelAspect;
 // EndFrame calls gfxFrameCallbacks. Our name.
 extern bool gfxCallFrameCallbacks;
 
+void RequestScreenShot(const char *name);               // 0x005F2390, writes the next frame to a file
+
 #endif

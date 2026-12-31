@@ -1022,7 +1022,7 @@ void mcRaceBase::SetupPeds()
 	if (CurrentRace.NumPlayers <= 1) {
 		int count = 0;
 		for (int i = 0; i < ControlledPeds.GetCount(); i++)
-			count += ControlledPeds[i].NumPaths;
+			count += ControlledPeds[i].NumVariants;
 		PEDMGR->SetNumRacePaths(count);
 		PEDMGR->AddRacePeds(this);
 	}

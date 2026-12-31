@@ -98,7 +98,13 @@ public:
 		d.Subtract(*this, v);
 		return d.Mag2();
 	}
-	float Dist(const Vector3 &v) const { return sqrtf(Dist2(v)); }
+	float Dist(const Vector3 &v) const
+	{
+		float dx = x - v.x;
+		float dy = y - v.y;
+		float dz = z - v.z;
+		return sqrtf(dx * dx + dy * dy + dz * dz);
+	}
 	float FlatDist2(const Vector3 &v) const
 	{
 		float dx = x - v.x;

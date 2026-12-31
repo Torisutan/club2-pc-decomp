@@ -51,8 +51,8 @@ public:
 	virtual void PushMaster(const uiRef<uiMaster> &master);	// new widgets without a master get the one on top
 	virtual void PopMaster();
 	virtual const uiRef<uiMaster> &GetCurrentMaster();
-	virtual void SetLanguage(const datRef<uiEventData> &data, bool loaded);
 	virtual void SetLanguage(const char *name, int language, int flagsMask, bool loaded);
+	virtual void SetLanguage(const datRef<uiEventData> &data, bool loaded);
 
 	static int NewNumber();                // a different one on each call
 	const char *GetLanguageDirectory();

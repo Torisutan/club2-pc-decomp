@@ -82,6 +82,7 @@ public:
 
 	void Init(mcCar *car, const char *name);
 	void SetState(const mcInputState &state);
+	const wchar_t *GetHeadlightsInputText();
 	void SetFlag(int flag, bool on)
 	{
 		if (on)
@@ -118,7 +119,5 @@ private:
 	float GetSSSFactor(float speed);
 	void Synchronize();
 };
-
-const wchar_t *GetHeadlightsInputText();
 
 #endif

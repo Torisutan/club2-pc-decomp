@@ -232,7 +232,7 @@ void mcRaceStateDerived::EnterRacing()
 				if (CurrentRace.RaceType == mcRaceConfig::TYPE_LOSE_COPS) {
 					GetPlayer(i)->GetHud()->GetSplash()->Start(hudSplashMgr::LOSE_COPS);
 				} else if (GameMode == MODE_CAREER && CurrentRace.RaceType == mcRaceConfig::TYPE_HOOKMEN) {
-					if (!((mcRaceHookmen *)RACEMGR->Race)->Unknown10E8) {
+					if (!((mcRaceHookmen *)RACEMGR->Race)->NoCruiseRaces) {
 						const wchar_t *text = STRINGTABLE.Get("HM_FIND_HOOKMAN")->Text;
 						GetPlayer(i)->GetHud()->GetSplash()->SetText(hudSplashMgr::HOOKMAN, text);
 						GetPlayer(i)->GetHud()->GetSplash()->Start(hudSplashMgr::HOOKMAN);

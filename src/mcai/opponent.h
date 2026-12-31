@@ -41,7 +41,16 @@ public:
 	virtual void Virtual20();
 	virtual int Virtual24();
 	virtual bool Virtual28();                            // the players lose the race to destroy all opponents if it is true for one
+	bool FUN_004afa30();                                 // the player follows, or is about to
 	bool FUN_004afa50();
+	bool FUN_004afa60();                                 // the player is too far behind and has only some time to catch up
+	void FUN_004afac0();                                 // drives around again
+
+	void SetFollowLimits(float maxDistance, float countdown)
+	{
+		FollowMaxDist2 = maxDistance * maxDistance;
+		FollowCountdown = countdown;
+	}
 
 	int Unknown04;
 	int Unknown08;                                       // +0x08
@@ -53,6 +62,17 @@ public:
 	float DistanceToPlayer;                              // +0x20, how much closer to the finish than the last player, a guess
 	int Unknown24[222];
 	aiUnknown39C *Unknown39C;                            // +0x39C
+	int Unknown3A0[14];
+
+	// From here on only for a hookman who drives around in the city. The names are ours.
+	bool Unknown3D8;                                     // +0x3D8, set when there is only the race to follow him
+	float CatchUpTime;                                   // +0x3DC, that the player still has
+	int Unknown3E0;
+	int FollowState;                                     // +0x3E4, 0 while nobody follows
+	bool Lost;                                           // +0x3E8, the player was too far away for too long
+	int Unknown3EC[2];
+	float FollowMaxDist2;                                // +0x3F4
+	float FollowCountdown;                               // +0x3F8
 };
 
 // Someone who races against the players, driven by the computer.
@@ -60,7 +80,9 @@ class aiOpponent : public aiDriver, public mcRacer {
 public:
 	enum { KIND_COP = 3 };
 
-	int Unknown40[6];
+	int Unknown40[4];
+	short Index;                                         // +0x50, a guess
+	int Unknown54;
 	aiUnknown58 *Unknown58;                              // +0x58
 	int Unknown5C[2];
 	int Kind;                                            // +0x64

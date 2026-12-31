@@ -21,7 +21,7 @@
 #include "mcgame/racedetonate.h"
 #include "mcgame/racehookmen.h"
 #include "mcgame/racelosecops.h"
-#include "mcgame/racepeds.h"
+#include "mcgame/raceroam.h"
 #include "mcgame/racestate.h"
 #include "mcgame/replay.h"
 #include "mchud/hud.h"
@@ -60,11 +60,11 @@ void mcRaceMgr::CreateRace()
 {
 	int type = CurrentRace.RaceType;
 	switch (type) {
-	case 0:
-	case 2:
-	case 3:
+	case mcRaceConfig::TYPE_ROAM:
+	case mcRaceConfig::TYPE_CRUISE:
+	case mcRaceConfig::TYPE_FOLLOW:
 #line 114
-		Race = NEW mcRacePeds;
+		Race = NEW mcRaceRoam;
 		break;
 	case mcRaceConfig::TYPE_HOOKMEN:
 #line 118
@@ -127,9 +127,9 @@ bool mcRaceMgr::Load()
 			int first = CurrentRace.Unknown368[i];
 			int second = CurrentRace.Unknown394[i];
 			if (first >= 0)
-				race->FUN_00496070(i, CurrentRace.GetCityName(), CityData[CurrentRace.City].RaceNames[first]);
+				race->LoadCruiseRace(i, CurrentRace.GetCityName(), CityData[CurrentRace.City].RaceNames[first]);
 			if (second >= 0)
-				race->FUN_00496030(i, CurrentRace.GetCityName(), CityData[CurrentRace.City].RaceNames[second]);
+				race->LoadFollowRace(i, CurrentRace.GetCityName(), CityData[CurrentRace.City].RaceNames[second]);
 			if (i == 0 && (CurrentRace.City == mcRaceConfig::CITY_LA && first >= 0 || CurrentRace.City == mcRaceConfig::CITY_PARIS ||
 				CurrentRace.City == mcRaceConfig::CITY_TOKYO))
 				Race->LoadStartPositions(CurrentRace.GetCityName());
@@ -138,7 +138,7 @@ bool mcRaceMgr::Load()
 			race->SetupTraffic();
 		if (peds)
 			race->SetupPeds();
-		race->FUN_00495880();
+		race->CopyOpponents();
 		loaded = true;
 	} else {
 		if (strlen(CurrentRace.RaceName) && !CurrentRace.Unknown039) {

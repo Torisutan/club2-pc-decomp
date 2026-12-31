@@ -16,9 +16,11 @@ public:
 	// The files call them roam, find_hook, hookman_cruise, follow, cp_unordered, cp_unordered_time_local, cp_unordered_time_global, cp_ordered,
 	// cp_ordered_time_local, cp_ordered_time_global, capture_the_flag, bomb_tag, lose_the_cops and destroy.
 	enum {
-		TYPE_HOOKMEN = 1,
-		TYPE_FOLLOW = 3,
-		TYPE_UNORDERED = 4,
+		TYPE_ROAM,
+		TYPE_HOOKMEN,
+		TYPE_CRUISE,
+		TYPE_FOLLOW,
+		TYPE_UNORDERED,
 		TYPE_UNORDERED_TIME_LOCAL,
 		TYPE_UNORDERED_TIME_GLOBAL,
 		TYPE_ORDERED,
@@ -99,7 +101,8 @@ public:
 	bool UseCpvs;                                        // +0x165
 	bool UseResources;                                   // +0x166
 	bool Unknown167;                                     // +0x167, more items in the pause menu, for tests
-	int Unknown168;                                      // +0x168
+	bool Unknown168;                                     // +0x168
+	bool FlythroughScreenShot;                           // +0x169, takes one of the start of the race and quits, a guess
 	Player Players[MaxPlayers];                          // +0x16C
 	int Unknown2EC[11];                                  // +0x2EC, for FUN_0053acb0
 	char MovieName[0x20];                                // +0x318
@@ -146,6 +149,7 @@ extern const char *CityNames[];
 extern const char *CarNames[];
 extern const char *TimeOfDayNames[];
 extern const char *WeatherNames[];
+extern const char *RaceTypeNames[];                      // 0x00663300
 
 inline const char *mcRaceConfig::GetCityName() const { return CityNames[City]; }
 inline const char *mcRaceConfig::GetTimeOfDayName() const { return TimeOfDayNames[TimeOfDay]; }

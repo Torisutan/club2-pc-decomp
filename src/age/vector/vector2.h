@@ -13,6 +13,7 @@ public:
 	void Set(float X, float Y) { x = X; y = Y; }
 	void Set(const Vector2 &v) { x = v.x; y = v.y; }
 	void Zero() { x = y = 0.0f; }
+	void Subtract(const Vector2 &v) { x -= v.x; y -= v.y; }
 	void Average(const Vector2 &a, const Vector2 &b) { x = (a.x + b.x) * 0.5f; y = (a.y + b.y) * 0.5f; }
 	float Dist2(const Vector2 &v) const
 	{

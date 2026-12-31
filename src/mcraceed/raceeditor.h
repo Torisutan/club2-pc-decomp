@@ -221,12 +221,12 @@ public:
 	void SetRandomRace();
 	void FindWays();
 	void DrawPicture();
-	void FUN_0040fad0();
+	void DrawButtons();
 	void DrawInfo();
-	void FUN_00410900();
-	void FUN_00412dd0();
-	void FUN_004143b0();                                 // the commands of the menu
-	void FUN_00415fb0();
+	void DrawPoints();
+	void WriteRaceFiles();                               // like the ones of the races of the game
+	void UpdateMenu();                                   // the commands of the menu
+	void CreateMenu();                                   // makes all widgets
 	void ReadMenu();
 	void UpdateTextMenu();
 	void UpdateDialog();
@@ -312,7 +312,7 @@ public:
 	int PointAlpha;                                      // +0x440
 	int HelpAlpha;                                       // +0x444
 	int MenuAlpha;                                       // +0x448
-	int Unknown44C;                                      // +0x44C
+	int CursorAlpha;                                     // +0x44C
 	int DialogAlpha;                                     // +0x450
 	int ErrorAlpha;                                      // +0x454
 	char Path[30];                                       // +0x458

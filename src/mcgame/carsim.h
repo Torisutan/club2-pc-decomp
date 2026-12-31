@@ -50,7 +50,7 @@ public:
 	virtual ~carNitro();
 
 	void Init(int player, mcCar *car, const char *name); // 0x004CEBA0
-	void Reset();
+	void Reset();                                        // 0x004D1EE0
 	void Update();
 	void Refill();                                       // 0x004D1F00
 	void Stop();                                         // 0x004D1F10
