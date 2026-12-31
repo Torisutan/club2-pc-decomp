@@ -97,6 +97,12 @@ void aiOpponentManager::Update()
 		UpdateIndex = 0;
 }
 
+// 0x004A9FF0
+bool aiOpponentManager::NeedsGoal(aiOpponent *)
+{
+	return true;
+}
+
 // 0x004AA000
 void aiOpponentManager::FUN_004aa000()
 {

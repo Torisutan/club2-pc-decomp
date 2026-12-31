@@ -42,7 +42,7 @@ public:
 	virtual void Reset();
 	virtual void UpdateBeforeStart();
 	virtual bool GetPatrolTarget(Vector3 &position);
-	virtual mcRacer *GetTarget();
+	virtual aiObstacle *GetTarget();
 	virtual void UpdateState();
 	virtual void UpdateCar();
 

@@ -48,7 +48,9 @@ public:
 	mcPedModel Model;                                    // +0x110
 	mcPedStaticInst Inst;                                // +0x184
 	unsigned short Active;                               // +0x1EC
-	unsigned short Random;                               // +0x1EE
+	float GetRandom() const { return Random / 32768.0f; }	// 0 to 1
+
+	short Random;                                        // +0x1EE
 	mcControlledPed *Controlled;                         // +0x1F0, or 0
 };
 

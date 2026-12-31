@@ -5,19 +5,36 @@
 
 #include "ph/bound.h"
 
-// A sphere that pushes away what is in it, and that can grow. Its type is UNKNOWN14.
+// A sphere that pushes away what is in it, and that can grow. Its type is FORCESPHERE.
 class phBoundForceField : public phBound {
 public:
 	phBoundForceField();                                 // 0x005A3540
 	virtual ~phBoundForceField();                        // 0x005A2330
 
-	virtual void UpdateExtents();                        // 0x005A22C0
+	virtual void Reset();
+	virtual phMaterial *GetMaterialByIndex(int index) const { return 0; }
+	virtual bool TestPoint(const Vector3 &point, phIntersection *intersection) const;
+	virtual bool TestSegment(const phSegment *segment, phIntersection *intersection, float maxDistance) const;
+	virtual int FindIntersections(const phSegment *segment, phIntersection *in, phIntersection *out) const;
+	virtual bool TestImpactSphere(phImpact *impact);
+	virtual bool TestImpactHotdog(phImpact *impact);
+	virtual bool TestImpactBox(phImpact *impact) { return TestImpactGeometry(impact); }
+	virtual bool TestImpactGeometry(phImpact *impact);
+	virtual bool TestImpact(phImpact *impact);
+	virtual bool LoadBinary_v110(datBaseTokenizer &tokenizer);
+	virtual bool LoadASCII_v110(datBaseTokenizer &tokenizer);
+	virtual bool SaveBinary_v110(datBaseTokenizer &tokenizer);
+	virtual bool SaveASCII_v110(datBaseTokenizer &tokenizer);
+	virtual void CalculateExtents();                     // 0x005A22C0
+	virtual bool IsForceField() const { return true; }
+	virtual void ApplyImpulse(const Vector3 &impulse, const Vector3 &position, int part) {}
 
+	void Init();
 	void Grow(float radius, float stopRadius, float radiusRate);	// 0x005A2350
 	void Start(float radius);                            // 0x005A35A0
 	bool Update();                                       // 0x005A2380, returns whether it ended
 	bool IsActive() const { return Active; }
-	void SetPosition(const Vector3 &position) { Position = position; UpdateExtents(); }
+	void SetPosition(const Vector3 &position) { Position = position; CalculateExtents(); }
 
 	bool Active;                         // +0x4C
 	Vector3 Position;                    // +0x50

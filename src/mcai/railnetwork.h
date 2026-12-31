@@ -11,22 +11,33 @@ class FeedRoadManager;
 class Matrix34;
 class phInst;
 
+// A length in steps of 0.1. Our name.
+struct aiShortLength {
+	float Get() const { return Value * 0.1f; }
+	void Set(float length) { Value = length * 10.0f; }
+	float Add(float length) { Value += (short)(length * 10.0f); return Get(); }
+
+	short Value;
+};
+
 // A piece of a rail, from one node to another. A road has several of them, one after the other and side by side.
 struct aiRail {
-	enum { FLAG_IGNORE = 8 };	// a guess
+	enum { FLAG_FLAT = 2, FLAG_SIDEWALK = 8 };	// flat is a guess, the other one is for people, not for cars
 
 	unsigned short StartNode;                            // +0x00
 	unsigned short EndNode;                              // +0x02
 	short Unknown04;
-	short Occupied;                                      // +0x06, times 10, how much of the length the people on it take, a guess
+	aiShortLength Occupied;                                      // +0x06, times 10, how much of the length the people on it take, a guess
 	short Length;                                        // +0x08, times 10
-	int Unknown0C;
+	short Unknown0A;
+	unsigned short Left;                                 // +0x0C, the rails beside it, 0xffff for none, a guess
+	unsigned short Right;                                // +0x0E
 	unsigned short Road;                                 // +0x10
 	unsigned char Flags;                                 // +0x12
 };
 
 struct aiRailNode {
-	enum { FLAG_MARKED = 8 };
+	enum { FLAG_WAIT = 1, FLAG_MARKED = 8 };	// the first: people wait here to cross the street, a guess
 
 	Vector3 Position;                                    // +0x00
 	Vector3 Direction;                                   // +0x0C
@@ -122,6 +133,9 @@ class aiRouter {
 public:
 	float FindDistance(const aiRail *rail, const Vector3 &position); // 0x005006C0
 	unsigned short FindRail(const Vector3 &position, float maxDist); // 0x004FF440, 0xffff without one
+	unsigned short FindRoad(const Vector3 &position, int, int, float maxDist);	// 0x004FF6B0, 0xffff without one. Our name.
+	bool FindNodes(const Vector3 &from, const Vector3 &to, unsigned short *nodes);	// 0x00500CB0, the way between two places, with 0xffff at the end. Our name.
+	bool FindNextRail(unsigned short from, const Vector3 &position, unsigned short *rail);	// 0x00500610, the way to the position, a guess
 	unsigned short RunningOnRail(const Vector3 &position, float maxDist);	// 0x004FF2E0, a railroad near the position, a guess
 	int FindRoads(const Vector3 &position, unsigned short *roads, int maxRoads);	// 0x00500820, returns how many. Our name.
 
@@ -149,6 +163,7 @@ public:
 	aiUnknown4C *FUN_004f9ea0(int index);                // of Unknown4C
 	aiRailNode *GetNode(int index) { return &Nodes[index]; }
 	aiRail *GetRail(int index) { return &Rails[index]; }
+	aiRouter *GetRouter() { return Router; }
 	aiRail *GetRails(int node, unsigned short &count);   // 0x004F9EB0
 	bool FUN_004fa360(const aiRoad *from, const aiRoad *to, int *index);	// if they are connected, a guess
 	void GetPosition(const aiRail *rail, float part, Vector3 &position);	// 0x004FAA80
@@ -157,7 +172,7 @@ public:
 	void SetNumPlayers(int count);                       // 0x004FBAC0
 	void SetPlayer(int index, const Matrix34 &matrix, float speed);      // 0x004FBB20
 
-	unsigned short GetIndex(const aiRoad *road) const	// not inlined at 0x004AAA80
+	int GetIndex(const aiRoad *road) const	// not inlined at 0x004AAA80
 	{
 		int index = road - Roads;
 		return index >= 0 && index < NumRoads ? index : 0xffff;

@@ -84,6 +84,7 @@ public:
 	void Update();
 	bool CanActivate();
 	void Activate();                                     // if it is charged
+	bool FindSlipstream(float &strength, mcCar *&car);   // 0x004D4560, the strongest one of another car. Our name.
 	void Stop();
 	void FileIO(datParser &parser);
 

@@ -52,7 +52,7 @@ bool phSleep::IsStill()
 
 	Vector3 velocity;
 	velocity.Set(InertialCS->LastPush);
-	velocity.Add(InertialCS->UnknownF8);
+	velocity.Add(InertialCS->FramePush);
 	velocity.Scale(datTimeManager::GetInvSeconds());
 	velocity.Add(InertialCS->Velocity);
 	if (velocity.Mag2() > MaxSpeed2) {
@@ -65,7 +65,7 @@ bool phSleep::IsStill()
 	VelocitySum.Set(velocity);
 
 	Vector3 change;
-	InertialCS->FUN_00594c20(datTimeManager::GetSeconds(), change);
+	InertialCS->GetImpulse(datTimeManager::GetSeconds(), change);
 	change.Scale(InertialCS->InvMass);
 	change.Add(InertialCS->Velocity);
 	if (change.Mag2() - InertialCS->Velocity.Mag2() > MaxSpeed2)
@@ -81,7 +81,7 @@ bool phSleep::IsSlow(float maxSpeed2, float maxAngSpeed2) const
 
 	Vector3 velocity;
 	velocity.Set(InertialCS->LastPush);
-	velocity.Add(InertialCS->UnknownF8);
+	velocity.Add(InertialCS->FramePush);
 	velocity.Scale(datTimeManager::GetInvSeconds());
 	velocity.Add(InertialCS->Velocity);
 	if (velocity.Mag2() > maxSpeed2)
@@ -146,7 +146,7 @@ void phSleep::Update()
 			if (StillSamples >= SamplesToSleep)
 				PutToSleep();
 		} else {
-			InertialCS->FUN_00594780();
+			InertialCS->ZeroForces();
 			FrozenSamples++;
 			if (FrozenSamples >= SamplesToReady)
 				State = READY;

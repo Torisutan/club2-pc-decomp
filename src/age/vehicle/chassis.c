@@ -151,7 +151,7 @@ void vehChassis::MakeCollider(const char *name, phInst *inst)
 	phInertialCS *inertialCS = NEW phInertialCS;
 	inertialCS->MaxAngSpeed.Set(2.0f * PI);
 	inertialCS->MaxSpeed = 111.75f;
-	inertialCS->Init(Mass, InertiaBox.x, InertiaBox.y, InertiaBox.z);
+	inertialCS->InitBoxMass(Mass, InertiaBox.x, InertiaBox.y, InertiaBox.z);
 	inertialCS->Reset();
 	Collider->InertialCS = inertialCS;
 
@@ -369,7 +369,7 @@ void vehChassis::AfterLoad()
 		InertiaBox.y = Size.y * 1.25f;
 	if (InertiaBox.z == 0.0f)
 		InertiaBox.z = Size.z * 1.25f;
-	GetICS()->Init(Mass, InertiaBox.x, InertiaBox.y, InertiaBox.z);
+	GetICS()->InitBoxMass(Mass, InertiaBox.x, InertiaBox.y, InertiaBox.z);
 
 	Vector3 angInertia;
 	ComputeBoxAngInertia(Mass, Size.x, Size.y, Size.z, angInertia);

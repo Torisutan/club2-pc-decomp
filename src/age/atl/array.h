@@ -34,6 +34,8 @@ public:
 	T &Append();
 	void Append(T value) { Append() = value; }
 	T *Resize(int size);
+	void Reallocate(int count);          // the elements are lost
+	void RemoveLast() { Count--; }
 
 private:
 	void Copy(const atArray &array);
@@ -64,6 +66,20 @@ template <class T> inline T *atArray<T>::Resize(int size)
 	delete[] Data;
 	Data = data;
 	return Data;
+}
+
+template <class T> void atArray<T>::Reallocate(int count)
+{
+	if (count > Count) {
+		delete[] Data;
+		if (count % 8 != 0)
+			Size = count / 8 * 8 + 8;
+		else
+			Size = count;
+#line 154 "../../../age/src\\atl/array.h"
+		Data = NEW T[Size];
+		Count = count;
+	}
 }
 
 template <class T> void atArray<T>::Copy(const atArray<T> &array)

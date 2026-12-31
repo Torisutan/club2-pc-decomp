@@ -2,11 +2,13 @@
 #ifndef GFX_SPRITES_H
 #define GFX_SPRITES_H
 
+#include "vector/vector3.h"
+
 // Pictures that always face the camera, for particles.
 struct gfxSprite {
 	enum { Format = 0x62 };                              // D3DFVF_XYZ | D3DFVF_PSIZE | D3DFVF_DIFFUSE
 
-	float X, Y, Z;
+	Vector3 Position;
 	float Size;
 	unsigned int Color;
 };

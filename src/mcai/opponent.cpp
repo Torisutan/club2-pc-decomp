@@ -28,9 +28,6 @@
 // Solves x * x + b * x + c = 0. Returns the number of solutions, the smaller one is first. The name is not known.
 int FUN_005cec40(float b, float c, float *first, float *second, float tolerance);
 
-// A curve from one place to another that begins with a direction, as 12 points, or 0. The names are ours.
-void FUN_004bbd10(const Vector3 &from, const Vector3 &to, const Vector3 &direction, Vector3 &firstDirection, Vector3 *left, Vector3 *right);
-
 #define TOP_SPEED (250.0f * MPH)	// nobody has to drive faster
 
 float aiOpponent::MinTurnSpeed = 40.0f;
@@ -381,8 +378,8 @@ void aiOpponent::UpdateStuck()
 	case aiCarStuck::MODE_REVERSE:
 		Goal.Position.Subtract(matrix.c * 5.0f);
 		break;
-	case aiCarStuck::MODE_3:
-	case aiCarStuck::MODE_4: {
+	case aiCarStuck::MODE_ON_SIDE:
+	case aiCarStuck::MODE_ON_SIDE_RIGHT: {
 		// Puts the car on its wheels.
 		Matrix34 upright(matrix);
 		upright.b.Set(0.0f, 1.0f, 0.0f);

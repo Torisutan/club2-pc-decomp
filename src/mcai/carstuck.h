@@ -1,4 +1,4 @@
-// The names are ours. The code is at 0x004BB590 to 0x004BBA0F. Only what other files use is declared.
+// The names are ours. The code is at 0x004BB590 to 0x004BBA0F.
 #ifndef MCAI_CARSTUCK_H
 #define MCAI_CARSTUCK_H
 
@@ -9,7 +9,8 @@ class vehCarSim;
 // Sees that a car of the computer hangs somewhere, and how it gets away.
 class aiCarStuck {
 public:
-	enum { MODE_NONE, MODE_1, MODE_REVERSE, MODE_3, MODE_4 };	// a guess
+	enum { MODE_NONE, MODE_1, MODE_REVERSE, MODE_ON_SIDE, MODE_ON_SIDE_RIGHT };	// a guess
+	enum { MaxStuck = 4 };
 
 	aiCarStuck(vehCarSim *carSim);                       // 0x004BB810
 
@@ -22,11 +23,19 @@ public:
 	int Mode;                                            // +0x08
 	float ModeTime;                                      // +0x0C
 	float NextModeTime;                                  // +0x10
-	int Unknown14;
-	bool Unknown18;
-	int Unknown1C[4];
-	Vector3 Unknown2C[4];
+	int NumStuck;                                        // +0x14, how often it was stuck near the same place
+	bool IsCounted;                                      // +0x18, the current mode is in the list
+	float StuckTimes[MaxStuck];                          // +0x1C, the last one first
+	Vector3 StuckPositions[MaxStuck];                    // +0x2C
 	bool Teleport;                                       // +0x5C
+
+private:
+	void SetNextMode(int mode);
+	bool UpdateMode();
+	void AddStuck();
+	bool IsReallyStuck();
+	void FindMode();
+	void UpdateStuck();
 };
 
 #endif

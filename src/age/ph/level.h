@@ -24,7 +24,8 @@ struct phLevelInst {
 		Previous = NO_INDEX;
 	}
 
-	phLevelInst *GetNext(phLevelInst *array) const { return Next != NO_INDEX ? &array[Next] : 0; }
+	phLevelInst *GetNext(phLevelInst *array) const { return Next != NO_INDEX ? &array[Next] : 0; }	// not inlined at 0x00479240
+	phLevelInst *GetPrevious(phLevelInst *array) const { return Previous != NO_INDEX ? &array[Previous] : 0; }	// 0x005889C0
 	void Unlink(phLevelInst *array)
 	{
 		if (Next != NO_INDEX)
@@ -42,6 +43,9 @@ struct phLevelInst {
 			array[Previous].Next = inst - array;
 		Previous = inst - array;
 	}
+	phLevelInst *Sort(phLevelInst *list, phLevelInst *array);	// by index
+	int GetIndex(const phLevelInst *array) const { return this - array; }
+	int SortList(phLevelInst *array) { return Sort(this, array)->GetIndex(array); }	// the new first one
 
 	unsigned short Next;                 // +0x00
 	unsigned short Previous;             // +0x02
@@ -64,7 +68,8 @@ struct phLevelCollider {
 		Previous = NO_INDEX;
 	}
 
-	phLevelCollider *GetNext(phLevelCollider *array) const { return Next != NO_INDEX ? &array[Next] : 0; }
+	phLevelCollider *GetNext(phLevelCollider *array) const { return Next != NO_INDEX ? &array[Next] : 0; }	// 0x00588970
+	phLevelCollider *GetPrevious(phLevelCollider *array) const { return Previous != NO_INDEX ? &array[Previous] : 0; }	// 0x00588990
 	void Unlink(phLevelCollider *array)
 	{
 		if (Next != NO_INDEX)
@@ -82,6 +87,9 @@ struct phLevelCollider {
 			array[Previous].Next = collider - array;
 		Previous = collider - array;
 	}
+	phLevelCollider *Sort(phLevelCollider *list, phLevelCollider *array);	// by index
+	int GetIndex(const phLevelCollider *array) const { return this - array; }
+	int SortList(phLevelCollider *array) { return Sort(this, array)->GetIndex(array); }	// the new first one
 
 	unsigned short Next;                 // +0x00
 	unsigned short Previous;             // +0x02
@@ -101,11 +109,12 @@ public:
 	enum { STATE_ACTIVE, STATE_INACTIVE, STATE_FIXED, STATE_STATIC, STATE_ASLEEP, STATE_NONEXISTANT };
 	enum { MaxCulled = 128 };
 	enum { AllTypes = 0x1f };
+	enum { CULL_FIXED = 1, CULL_ACTIVE = 2, CULL_INACTIVE = 4, CULL_STATIC = 8 };	// which objects to cull
 
 	phLevel();
 	virtual ~phLevel();
 	virtual void Virtual04() = 0;
-	virtual void Virtual08() = 0;
+	virtual void Reset() = 0;            // our name
 	virtual void Init();
 	virtual void Shutdown();
 	// The compiler puts overloads in the table in reverse order: the one for a collider is at +0x14.
@@ -135,8 +144,9 @@ public:
 	virtual int GetNextActive() = 0;
 	virtual void StartUpdate() = 0;
 	virtual void EndUpdate() = 0;
-	virtual void Virtual7C() = 0;
-	virtual void Virtual80() = 0;
+	// Fill the Culled arrays with the objects that touch a sphere, or a circle seen from above; false if there are none. Our names.
+	virtual bool CullSphere(const Vector3 &center, float radius, int types) = 0;
+	virtual bool CullCircle(const Vector3 &center, float radius, int types) = 0;
 	virtual phInst *GetFirstCulled() = 0;
 	virtual phInst *GetNextCulled() = 0;
 	virtual phCollider *Activate(int levelIndex) = 0;
@@ -146,7 +156,7 @@ public:
 	virtual bool Deactivate(int levelIndex) = 0;
 	virtual bool DeactivateActive(int index) = 0;
 	virtual void VirtualA4() = 0;
-	virtual void VirtualA8() = 0;
+	virtual bool TestPoint(const Vector3 &point, phIntersection *intersection, const phInst *ignore, int includeFlags) = 0;	// our name
 	virtual bool TestSegment(const phSegment *segment, phIntersection *intersection, const phInst *ignore, int includeFlags) = 0;
 	virtual bool TestSegments(int count, const phSegment *const *segments, const Vector3 *center, float radius, const Matrix34 *matrix,
 		phIntersection *const *intersections, const phInst *ignore, int includeFlags);
@@ -156,8 +166,6 @@ public:
 	virtual phMaterial *TestSegmentMaterial(const phSegment *segment, phIntersection *intersection, const phInst *ignore, int includeFlags);
 	virtual phMaterial *GetMaterial(const phIntersection *intersection);
 	virtual void VirtualC4() = 0;
-
-	void FUN_00589330();
 
 	// Our name. The states are bits here.
 	void SetCullSphere(const Vector3 &center, float radius, int types)
@@ -182,6 +190,7 @@ public:
 	bool IsUpdating;                     // +0x05, between StartUpdate and EndUpdate
 	unsigned short NumObjects;           // +0x06
 	unsigned short MaxObjects;           // +0x08
+	unsigned short NumCulled;            // +0x0A, of all kinds together
 	unsigned char *States;               // +0x0C, by level index: ACTIVE and so on
 	unsigned short *Indices;             // +0x10, by level index: where it is in the array for its state
 

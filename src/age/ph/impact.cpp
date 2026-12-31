@@ -109,7 +109,7 @@ phMaterial *phImpact::GetMaterialA(int index) const
 	const phImpactContact &contact = Contacts[index];
 	int element = contact.IndexA;
 	phBound *bound = GetBoundA(index);
-	if (bound->HasPartMaterial(contact.PartA) && (contact.Type == phImpactContact::EDGE_EDGE || contact.Type == phImpactContact::POINT_FACE))
+	if (bound->IsPolygonal(contact.PartA) && (contact.Type == phImpactContact::EDGE_EDGE || contact.Type == phImpactContact::POINT_FACE))
 		return bound->GetPartMaterial(contact.PartA);
 	return bound->GetMaterial(element, contact.PartA);
 }
@@ -119,7 +119,7 @@ phMaterial *phImpact::GetMaterialB(int index) const
 {
 	const phImpactContact &contact = Contacts[index];
 	int element = contact.IndexB;
-	if (BoundB->HasPartMaterial(contact.PartB) && (contact.Type == phImpactContact::EDGE_EDGE || contact.Type == phImpactContact::FACE_POINT))
+	if (BoundB->IsPolygonal(contact.PartB) && (contact.Type == phImpactContact::EDGE_EDGE || contact.Type == phImpactContact::FACE_POINT))
 		return BoundB->GetPartMaterial(contact.PartB);
 	return BoundB->GetMaterial(element, contact.PartB);
 }

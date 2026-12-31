@@ -75,7 +75,7 @@ void camTrackCS::UpdateCar()
 		return;
 	}
 
-	float speed2 = Sim->GetICS()->Unknown40.Mag2();
+	float speed2 = Sim->GetICS()->AngMomentum.Mag2();
 	int wheels = Sim->OnGround();
 	if (wheels > (int)(Sim->WheelCount * 0.51f)) {
 		GroundTime += seconds;

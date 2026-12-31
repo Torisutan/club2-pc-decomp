@@ -1,9 +1,8 @@
 #ifndef PH_INTERSECTION_H
 #define PH_INTERSECTION_H
 
-#include "vector/vector3.h"
+#include "vector/matrix34.h"
 
-class Matrix34;
 class phInst;
 
 // The file name is ours. phSegment is in OpenMM2, code/midtown2/ph/phsegment.h (GPL-3.0), with the same layout.
@@ -31,5 +30,26 @@ public:
 	bool IsFront; // hit from the front
 	unsigned short Part;
 };
+
+// Segments that are tested together: they all lie in one sphere. The names are ours.
+class phSegmentGroup {
+public:
+	phSegmentGroup(int count, const phSegment *const *segments, const Vector3 &boundCenter, const Matrix34 *boundMatrix, const Vector3 &center,
+		float radius, const Matrix34 &matrix, phIntersection *const *intersections, unsigned short *hits);
+
+	int Count;                           // +0x00
+	const phSegment *const *Segments;    // +0x04
+	Vector3 BoundCenter;                 // +0x08, of the bound that is tested, in the world
+	Vector3 Center;                      // +0x14
+	Matrix34 Matrix;                     // +0x20
+	float Radius;                        // +0x50
+	const Matrix34 *BoundMatrix;         // +0x54
+	phIntersection *const *Intersections;	// +0x58
+	int NumHits;                         // +0x5C
+	unsigned short *Hits;                // +0x60, the indices of the segments that hit this bound
+};
+
+// Whether a segment touches a sphere. Our name, 0x005BC630.
+bool TestSphereToSegment(const Vector3 &center, float radius, const phSegment &segment);
 
 #endif

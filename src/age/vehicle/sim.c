@@ -74,7 +74,7 @@ void vehSim::Update()
 // 0x00575010
 void vehSim::UpdateForces()
 {
-	Unknown3C.Add(GetICS()->Unknown104);
+	Unknown3C.Add(GetICS()->LastFramePush);
 	Unknown3C.Scale(0.8f);
 }
 

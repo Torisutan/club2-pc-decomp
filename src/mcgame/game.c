@@ -50,7 +50,7 @@
 #include "mcraceed/carviewer.h"
 #include "mcraceed/raceeditor.h"
 #include "net/netio.h"
-#include "ph/level.h"
+#include "ph/levelSimple.h"
 #include "memory/allocator.h"
 #include "ph/ragdollmgr.h"
 #include "ph/simulator.h"
@@ -304,9 +304,9 @@ void mcGame::Reset(bool replay)
 		PAUSEMENU->Reset();
 	if (PHSIM)
 		PHSIM->Reset();
-	phLevel *level = PHLEVEL;
+	phLevelSimple *level = static_cast<phLevelSimple *>(PHLEVEL);
 	if (level)
-		level->Virtual08();
+		level->Reset();
 	if (LEVEL)
 		LEVEL->Reset();
 	if (TRAINMGR)
@@ -328,8 +328,8 @@ void mcGame::Reset(bool replay)
 	CHUNKMGR->Reset();
 	mcForceFieldManager::Get()->Reset();
 	if (level) {
-		level->Virtual08();
-		level->FUN_00589330();
+		level->Reset();
+		level->SortRooms();
 	}
 	Unknown00696858 = NETMGR->IsActive();
 	Unknown006C2618 = false;

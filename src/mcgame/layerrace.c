@@ -13,6 +13,7 @@
 #include "mcai/railnetwork.h"
 #include "mcaudio/mcaudiomgr.h"
 #include "mceffects/mceffects.h"
+#include "mceffects/mcparticlefog.h"
 #include "mcgame/carmodel.h"
 #include "mcgame/checkpoint.h"
 #include "mcgame/game.h"
@@ -177,7 +178,7 @@ void mcLayerRace::Load()
 	datShiplist::SetSection(":RL_POSTLOADAUDIO");
 	AUDIOMGR->LoadRace();
 	RACEMGR->PostLoad();
-	InitExplosions();
+	mcParticleFog::UpdateAll();
 	gfxPruneTextures();
 	gfxPruneModels();
 	mcReplayMgr::Create();
@@ -208,7 +209,7 @@ void mcLayerRace::Unload()
 	FreeCheckpointModels();
 	FreeLightning();
 	FreeSparks();
-	FreeCoronas();
+	FreeSpotlights();
 	FreeWaterSpray();
 	DestroyOpponentIcon();
 	FreeCarModelIcons();

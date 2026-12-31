@@ -1,11 +1,15 @@
-// All names are ours. Only what other files use is declared, but for the sizes.
+// All names are ours. The states from 10 on are those of mcControlledPed.
 #ifndef MCPED_PEDBRAIN_H
 #define MCPED_PEDBRAIN_H
 
 #include <math.h>
+#include "vector/vector3.h"
 
+class crAnimation;
+class crAnimFrame;
 class mcPed;
 class mcPedModelType;
+class phIntersection;
 
 // Plays the animations of a person.
 class mcPedAnimator {
@@ -31,22 +35,96 @@ public:
 // Decides what a person does.
 class mcPedBrain {
 public:
-	enum { STATE_RAGDOLL = 7, STATE_LYING = 8, STATE_START = 14 };	// as in mcControlledPed; the first two are guesses
+	enum {
+		STATE_NONE,
+		STATE_WAITING,                                   // to cross a street
+		STATE_WALKING,
+		STATE_RUNNING,
+		STATE_SCARED,                                    // looks at a car that comes near
+		STATE_JUMPING,                                   // out of the way
+		STATE_RETURNING,                                 // to its way
+		STATE_RAGDOLL,
+		STATE_LYING,
+		STATE_STANDING = 10,
+		STATE_CONTROLLED,                                // walks on the way that the race gives it
+		STATE_DRAW_GUN,
+		STATE_WAVE_OFF,
+		STATE_START,
+		STATE_CELEBRATE,
+		STATE_LOOK,
+		STATE_WOW
+	};
 
-	mcPedBrain();                                        // 0x00546520
-	~mcPedBrain();                                       // empty
+	// What the car of the nearest player does.
+	enum { DANGER_NONE, DANGER_NEAR, DANGER_LEFT, DANGER_AHEAD, DANGER_RIGHT, DANGER_TOUCHING };
 
-	void Reset();                                        // 0x005453C0
-	void Init(mcPed *ped);                               // 0x00545400
-	void Update();                                       // 0x005468A0
-	void FUN_00545410();                                 // once the ragdoll is on the ground
-	void FUN_00545c50();                                 // once the ragdoll lies still
+	mcPedBrain();
+	~mcPedBrain();
 
+	void Reset();
+	void Init(mcPed *ped);
+	void Update();
+	void HitGround();                                    // once the ragdoll is on the ground
+	float GetSavedPart() const { return SavedPart; }
+	void StartLying();                                   // once the ragdoll lies still
+
+private:
+	float GetWalkSpeed(const crAnimation *animation);    // in meters per second
+	void GetFallVelocity(Vector3 &velocity, const crAnimation *animation);	// after the first quarter of the animation
+	bool FindJumpTarget(const crAnimation *animation, phIntersection *intersection);	// whether something is in the way
+	int FindDanger();
+
+	void SavePosition();
+	void SaveStandingPosition();
+	void StartIdle(int animation, bool loop, bool ownMovement);
+	void PlayRandom(const int *animations, int count);
+
+	void StartWaiting();
+	void UpdateWaiting();
+	void StartWalking();
+	void UpdateWalking();
+	void UpdateRunning();                                // 0x00545700
+	void StartRunning();
+	void StartScared();
+	void UpdateScared();
+	void StartJumping();
+	void UpdateJumping();
+	void StartReturning();
+	void UpdateReturning();
+	void StartRagdoll();
+	void UpdateRagdoll();
+	void StartControlled();
+	void UpdateControlled();
+	void StartStanding();
+	void UpdateStanding();
+	void UpdateStart();
+	void UpdateRandom();
+
+public:
 	mcPed *Ped;                                          // +0x00
-	int Unknown04[2];
+
+private:
+	int Danger;                                          // +0x04
+	float DangerTime;                                    // +0x08, since when
+
+public:
 	int State;                                           // +0x0C
-	int NextState;                                       // +0x10, a guess
-	int Unknown14[12];
+	int NextState;                                       // +0x10, STATE_NONE to stay in this one
+
+private:
+	Vector3 SavedPosition;                               // +0x14, on the curve, before it had to jump
+	Vector3 SavedDirection;                              // +0x20
+
+	float SavedPart;                                     // +0x2C
+
+public:
+	bool Returning;                                      // +0x30, to SavedPosition
+
+private:
+	float StateTime;                                     // +0x34, since the last change
+	const int *Animations;                               // +0x38, for PlayRandom
+	int NumAnimations;                                   // +0x3C
+	int Player;                                          // +0x40, the nearest one
 };
 
 #endif

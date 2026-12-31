@@ -32,3 +32,17 @@ void phJoint::ComputeJointPush()
 		ICS2->Push(push, Vector3(0.0f, 0.0f, 0.0f), -1);
 	}
 }
+
+// Differs in the order of the products of the y and z rows of the transform. 10 variants.
+// 0x00599A10
+void phJoint::Init(phJointedInertialCS *ics1, phJointedInertialCS *ics2, const Vector3 &offset1, const Vector3 &offset2)
+{
+	ICS1 = ics1;
+	ICS2 = ics2;
+	ICS1->Joint = this;
+	ICS2->Joint = this;
+	Offset1.Set(offset1);
+	Offset2.Set(offset2);
+	PremultipliedOffset1.Dot(Offset1, ICS1->Matrix);
+	Reset();
+}

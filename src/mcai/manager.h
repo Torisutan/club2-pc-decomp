@@ -20,7 +20,7 @@ public:
 	void Shutdown();
 	void Update();
 	void Reset();
-	bool FUN_004a9ff0(int) { return true; }              // nobody calls it
+	bool NeedsGoal(aiOpponent *opponent);                // 0x004A9FF0, always true. Our name.
 	void Draw();
 	void FUN_004aa000();                                 // calls Virtual14 of what each opponent does
 

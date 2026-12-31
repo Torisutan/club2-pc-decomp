@@ -151,7 +151,7 @@ bool aiCop::GetPatrolTarget(Vector3 &position)
 }
 
 // 0x004B15F0
-mcRacer *aiCop::GetTarget()
+aiObstacle *aiCop::GetTarget()
 {
 	switch (Mode) {
 	case MODE_SURPRISE:

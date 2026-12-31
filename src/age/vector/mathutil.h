@@ -27,6 +27,13 @@ inline int Max(int a, int b)
 	return a > b ? a : b;
 }
 
+inline float Min(float a, float b, float c)
+{
+	if (a < b)
+		return c < a ? c : a;
+	return c < b ? c : b;
+}
+
 inline float Max(float a, float b, float c)
 {
 	if (a > b)
@@ -58,6 +65,12 @@ inline float Lerp(float t, float a, float b)
 inline float Sign(float a)
 {
 	return a > 0.0f ? 1.0f : a < 0.0f ? -1.0f : 0.0f;
+}
+
+// Compares the sign bits. Our name.
+inline bool SameSign(float a, float b)
+{
+	return ((*(int *)&a ^ *(int *)&b) & 0x80000000) == 0;
 }
 
 inline float Mag(float x, float y)

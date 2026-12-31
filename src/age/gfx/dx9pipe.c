@@ -63,7 +63,7 @@ static int CurrentAdapter;
 static D3DGAMMARAMP GammaRamp;							// for the full brightness
 static bool HasHardwareVertices;						// the graphics card does at least a part of the work with vertices
 static int ReadbackScale = 1;
-static int MaxTextures;
+unsigned int gfxMaxTextures;
 
 extern IDirect3D9 *lpD3D9;								// 0x00858368, name from fireboyd78
 extern datCallbackArray ResetCallbacks;
@@ -1045,7 +1045,7 @@ bool gfxPipeline::BeginGfx()
 	ResetStates();
 	bool hasPixelShaders = gfxAdapters[CurrentAdapter].Caps.PixelShaderVersion >= D3DPS_VERSION(1, 1);
 	gfxHasPixelShaders = hasPixelShaders;
-	MaxTextures = gfxAdapters[CurrentAdapter].Caps.MaxSimultaneousTextures;
+	gfxMaxTextures = gfxAdapters[CurrentAdapter].Caps.MaxSimultaneousTextures;
 	gfxCreateShaders();
 	g_Allow8BitImages = SUCCEEDED(lpD3D9->CheckDeviceFormat(gfxAdapters[CurrentAdapter].Caps.AdapterOrdinal, D3DDEVTYPE_HAL,
 		D3DFMT_X8R8G8B8, 0, D3DRTYPE_TEXTURE, D3DFMT_P8));

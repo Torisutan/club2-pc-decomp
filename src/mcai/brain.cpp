@@ -629,3 +629,62 @@ void aiBrain::UpdatePersonality()
 	if (Personality[mcRaceOpponent::USE_BURNOUT_START] == ALWAYS)
 		TryBurnout();
 }
+
+static int NumGoalUpdates;                               // 0x00699068, nothing reads it
+
+// 0x004B4C60
+void aiBrain::UpdateGoal()
+{
+	if (!GoalNeeded && !OPPONENTMGR->NeedsGoal(GetOpponent()))
+		return;
+	Line.Valid = false;
+	ClearGoal();
+	GoalNeeded = false;
+	Unknown375 = false;
+	if (State) {
+		float speed = 0.0f;
+		if (State->GetSpheres(Spheres, speed)) {
+			Goal.Speed = speed;
+			if (RaceLine != DefaultRaceLine || !UpdateRaceLine())
+				FUN_004b3980();
+		} else {
+			Vector3 position, direction;
+			float goalSpeed;
+			if (State->GetGoal(position, direction, goalSpeed)) {
+				Goal.Clear();
+				Goal.Position.Set(position);
+				Goal.Direction.Set(direction);
+				Goal.Speed = goalSpeed;
+			} else {
+				StopAtPosition();
+			}
+		}
+	}
+
+	// The rubber band: slower when far ahead of the player, faster when far behind.
+	if (GetSpeed() > RubberBandMinSpeed) {
+		if (DistanceToPlayer > 0.0f) {
+			float t = Clamp((DistanceToPlayer - RubberBandMinDist) / (RubberBandMaxDist - RubberBandMinDist), 0.0f, 1.0f);
+			Throttle = Lerp(t, ThrottleLimit, RubberBandMinThrottle);
+			Throttle = Min(ThrottleLimit, Throttle);
+		} else {
+			float t = Clamp((-RubberBandBehindMinDist - DistanceToPlayer) / (RubberBandBehindMaxDist - RubberBandBehindMinDist), 0.0f, 1.0f);
+			Throttle = Lerp(t, ThrottleLimit, RubberBandBehindMaxThrottle);
+			Throttle = Min(Throttle, 1.0f);
+		}
+	} else {
+		Throttle = 1.0f;
+	}
+	ApplyDifficulty();
+	UpdateUnknown377();
+	NumGoalUpdates++;
+	if (Line.Valid && Line.GetDistance(GetPosition()) >= 0.0f) {
+		Unknown02C = true;
+		LastMatrix.Set(GetMatrix());
+		const Vector2 &center = Line.Place.Center;
+		LastPosition.x = center.x;
+		LastPosition.y = 0.0f;
+		LastPosition.z = center.y;
+	}
+	SaveGoal();
+}

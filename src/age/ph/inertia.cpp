@@ -1,0 +1,398 @@
+// The file name is that of the Midtown Madness 2 linker map (inertia.obj), and so are most of the functions; see collider.h.
+#include "data/random.h"
+#include "data/timemgr.h"
+#include "ph/impact.h"
+#include "ph/mathinertia.h"
+#include "vector/mathutil.h"
+
+// Also says whether it had to change the value. The exe has a copy that is not inlined at 0x005946D0. Our name.
+inline float Clamp(float a, float low, float high, int *isClamped)
+{
+	if (a < low) {
+		*isClamped = 1;
+		return low;
+	}
+	if (a > high) {
+		*isClamped = 1;
+		return high;
+	}
+	return a;
+}
+
+// Shared with mcRaceState::SetState, which also only calls slot 3.
+// 0x0053DEF0
+void phInertialCS::Reset()
+{
+	Zero();
+}
+
+// 0x00594730
+void phInertialCS::Zero()
+{
+	Matrix.Identity();
+	Freeze();
+	LastFramePush.Zero();
+}
+
+// 0x00594780
+void phInertialCS::ZeroForces()
+{
+	Force.Zero();
+	Torque.Zero();
+	ContactForce.Zero();
+	ContactTorque.Zero();
+	HasContacts = false;
+	Impulse.Zero();
+	AngImpulse.Zero();
+	LastFramePush = FramePush;
+	LastFramePush.Add(LastPush);
+	FramePush.Zero();
+	LastPush.Zero();
+	LastTurn.Zero();
+	UsesGradients = 0;
+	ForceGradient.Zero();
+	TorqueGradient.Zero();
+	AngTorqueGradient.Zero();
+	OversampleTime = 0.0f;
+	NumUpdates = 0;
+}
+
+// 0x00594960
+void phInertialCS::Init(float mass, float x, float y, float z)
+{
+	Mass = mass;
+	InvMass = mass > 0.0f ? 1.0f / mass : FLT_MAX;
+	AngInertia.Set(x, y, z);
+	LimitAngInertia(AngInertia);
+	InvAngInertia.x = AngInertia.x > 1e-12f ? 1.0f / AngInertia.x : FLT_MAX;
+	InvAngInertia.y = AngInertia.y > 1e-12f ? 1.0f / AngInertia.y : FLT_MAX;
+	InvAngInertia.z = AngInertia.z > 1e-12f ? 1.0f / AngInertia.z : FLT_MAX;
+}
+
+// 0x00594A30
+void phInertialCS::Init(float mass, float invMass, const Vector3 &angInertia, const Vector3 &invAngInertia)
+{
+	Mass = mass;
+	InvMass = invMass;
+	AngInertia = angInertia;
+	InvAngInertia = invAngInertia;
+}
+
+// 0x00594A80
+void phInertialCS::InitBoxMass(float mass, float x, float y, float z)
+{
+	float x2 = x * x;
+	float y2 = y * y;
+	float z2 = z * z;
+	Init(mass, (y2 + z2) * mass * (1.0f / 12.0f), (x2 + z2) * mass * (1.0f / 12.0f), (x2 + y2) * mass * (1.0f / 12.0f));
+}
+
+// 0x00594AE0
+void phInertialCS::Rotate(const Vector3 &turn)
+{
+	float mag2 = turn.Mag2();
+	if (mag2 != 0.0f) {
+		float mag = sqrtf(mag2);
+		Vector3 axis;
+		axis.Scale(turn, 1.0f / mag);
+		Matrix.RotateUnitAxis(axis, mag);
+	}
+}
+
+// 0x00594B60
+void phInertialCS::GetForce(float invSeconds, Vector3 &force) const
+{
+	force.Set(Force);
+	if (invSeconds > 0.0f)
+		force.AddScaled(Impulse, invSeconds);
+}
+
+// 0x00594BC0
+void phInertialCS::GetTorque(float invSeconds, Vector3 &torque) const
+{
+	torque.Set(Torque);
+	if (invSeconds > 0.0f)
+		torque.AddScaled(AngImpulse, invSeconds);
+}
+
+// 0x00594C20
+void phInertialCS::GetImpulse(float seconds, Vector3 &impulse) const
+{
+	impulse.Set(Force);
+	impulse.Add(ContactForce);
+	impulse.Scale(seconds);
+	impulse.Add(Impulse);
+}
+
+// 0x00594CB0
+void phInertialCS::Update(float seconds)
+{
+	seconds -= OversampleTime;
+	if (seconds > 0.0f) {
+		Force.Add(ContactForce);
+		Torque.Add(ContactTorque);
+		UpdateSample(seconds);
+	}
+	ContactForce.Zero();
+	ContactTorque.Zero();
+	OversampleTime = 0.0f;
+	HasContacts = false;
+	LastFramePush = FramePush;
+	FramePush.Zero();
+}
+
+// 0x00594DB0
+void phInertialCS::UpdateOversample(float seconds)
+{
+	Vector3 force(Force);
+	Vector3 torque(Torque);
+	Force.Add(ContactForce);
+	Torque.Add(ContactTorque);
+	UpdateSample(seconds);
+	Force = force;
+	Torque = torque;
+	ContactForce.Zero();
+	ContactTorque.Zero();
+	HasContacts = false;
+	OversampleTime += seconds;
+}
+
+// 0x00594EF0
+void phInertialCS::MoveICS()
+{
+	Matrix.d.Add(LastPush);
+	FramePush.Add(LastPush);
+	LastPush.Zero();
+}
+
+// 0x00594F60
+void phInertialCS::FixMatrix()
+{
+	Vector3 zero(0.0f, 0.0f, 0.0f);
+	if (!(Matrix.a == zero) && !(Matrix.b == zero) && !(Matrix.c == zero)) {
+		Matrix.b.Normalize();
+		Matrix.c.Cross(Matrix.a, Matrix.b);
+		Matrix.c.Normalize();
+		Matrix.a.Cross(Matrix.b, Matrix.c);
+	} else {
+		Matrix.Identity3x3();
+	}
+	NumUpdates = (int)(Random.frand() * 256.0f);
+}
+
+// 0x00595090
+void phInertialCS::ApplyImpulse(const Vector3 &impulse, const Vector3 &position, int part)
+{
+	Impulse.Add(impulse);
+	Vector3 turn;
+	turn.Set(position);
+	turn.Subtract(Matrix.d);
+	turn.Cross(impulse);
+	AngImpulse.Add(turn);
+}
+
+// 0x00595150
+void phInertialCS::ApplyContactForce(const Vector3 &force, const Vector3 &position, const Matrix34 *gradient, const Vector3 *offset)
+{
+	UsesGradients = 1;
+	ContactForce.Add(force);
+	Vector3 local;
+	if (!offset) {
+		local.Subtract(position, Matrix.d);
+		offset = &local;
+	}
+	Vector3 torque;
+	torque.Cross(*offset, force);
+	ContactTorque.Add(torque);
+	HasContacts = true;
+	ForceGradient.Add(*gradient);
+	Matrix34 matrix;
+	matrix.a.Set(0.0f, -offset->z, offset->y);
+	matrix.b.Set(offset->z, 0.0f, -offset->x);
+	matrix.c.Set(-offset->y, offset->x, 0.0f);
+	matrix.Dot3x3(*gradient);
+	TorqueGradient.FUN_00606470(matrix);
+	matrix.Dot3x3CrossProdTranspose(*offset);
+	AngTorqueGradient.FUN_00606470(matrix);
+}
+
+// 0x005952B0
+void phInertialCS::ApplyCenterForce(const Vector3 &force, const Vector3 &position)
+{
+	Force.Add(force);
+}
+
+// 0x005952F0
+void phInertialCS::Push(const Vector3 &push, const Vector3 &position, int part)
+{
+	LastPush.FUN_00609b80(push);
+}
+
+// 0x00595310
+void phInertialCS::GetInertiaMatrix(Matrix34 &matrix) const
+{
+	const Matrix34 &m = Matrix;
+	matrix.a.Set(AngInertia.x * m.a.x, AngInertia.y * m.b.x, AngInertia.z * m.c.x);
+	matrix.b.Set(AngInertia.x * m.a.y, AngInertia.y * m.b.y, AngInertia.z * m.c.y);
+	matrix.c.Set(AngInertia.x * m.a.z, AngInertia.y * m.b.z, AngInertia.z * m.c.z);
+	matrix.d.Zero();
+	matrix.Dot3x3(m);
+}
+
+// 0x00595380
+void phInertialCS::GetInverseInertiaMatrix(Matrix34 &matrix) const
+{
+	Matrix34 transposed(Matrix);
+	Matrix34 scaled;
+	scaled.a.Scale(transposed.a, InvAngInertia.x);
+	scaled.b.Scale(transposed.b, InvAngInertia.y);
+	scaled.c.Scale(transposed.c, InvAngInertia.z);
+	transposed.Transpose();
+	matrix.Dot3x3(transposed, scaled);
+}
+
+// 0x00595470
+void phInertialCS::GetInvMassMatrix(const Vector3 &position, Matrix34 &matrix, bool isA) const
+{
+	Vector3 offset(position);
+	offset.Subtract(Matrix.d);
+	Matrix34 turned(Matrix);
+	turned.Dot3x3CrossProdMtx(offset);
+	Matrix34 scaled;
+	scaled.a.Scale(turned.a, InvAngInertia.x);
+	scaled.b.Scale(turned.b, InvAngInertia.y);
+	scaled.c.Scale(turned.c, InvAngInertia.z);
+	turned.Transpose();
+	matrix.Dot3x3(turned, scaled);
+	matrix.a.x += InvMass;
+	matrix.b.y += InvMass;
+	matrix.c.z += InvMass;
+	matrix.d.Zero();
+}
+
+// 0x005955C0
+void phInertialCS::GetInvMassMatrix(const phImpactContact &contact, Matrix34 &matrix, bool isA) const
+{
+	if (isA)
+		GetInvMassMatrix(contact.PositionA, matrix, isA);
+	else
+		GetInvMassMatrix(contact.PositionB, matrix, isA);
+}
+
+// 0x00595600
+void phInertialCS::GetInvMassMatrix(const phImpactContact &contact, const Vector3 &pushPosition, Matrix34 &matrix, bool isA) const
+{
+	Vector3 offset(pushPosition);
+	offset.Subtract(Matrix.d);
+	Matrix34 turned(Matrix);
+	turned.Dot3x3CrossProdMtx(offset);
+	Matrix34 scaled;
+	scaled.a.Scale(turned.a, InvAngInertia.x);
+	scaled.b.Scale(turned.b, InvAngInertia.y);
+	scaled.c.Scale(turned.c, InvAngInertia.z);
+	if (isA)
+		offset.Set(contact.PositionA);
+	else
+		offset.Set(contact.PositionB);
+	offset.Subtract(Matrix.d);
+	turned.Set(Matrix);
+	turned.Dot3x3CrossProdMtx(offset);
+	turned.Transpose();
+	matrix.Dot3x3(turned, scaled);
+	matrix.a.x += InvMass;
+	matrix.b.y += InvMass;
+	matrix.c.z += InvMass;
+	matrix.d.Zero();
+}
+
+// 0x005958A0
+void phInertialCS::GetLocalVelocity(const Vector3 &position, Vector3 &velocity, int part)
+{
+	velocity.Subtract(position, Matrix.d);
+	const Vector3 &w = AngVelocity;
+	float y = w.z * velocity.x - w.x * velocity.z;
+	float z = w.x * velocity.y - w.y * velocity.x;
+	velocity.x = w.y * velocity.z - w.z * velocity.y;
+	velocity.y = y;
+	velocity.z = z;
+	velocity.Add(Velocity);
+}
+
+// 0x00595930
+void phInertialCS::GetLocalFilteredVelocity(const Vector3 &position, Vector3 &velocity)
+{
+	GetLocalVelocity(position, velocity, 0);
+	velocity.AddScaled(LastFramePush, datTimeManager::GetInvSeconds());
+}
+
+// 0x00595980
+void phInertialCS::SetVelocity(const Vector3 &velocity)
+{
+	Velocity = velocity;
+	Momentum = velocity * Mass;
+}
+
+// 0x005959E0
+void phInertialCS::SetAngVelocity(const Vector3 &velocity)
+{
+	AngVelocity.Set(velocity);
+	Matrix34 inertia;
+	GetInertiaMatrix(inertia);
+	AngMomentum.Dot3x3(AngVelocity, inertia);
+}
+
+// 0x00595A90
+void phInertialCS::GetLocalFilteredVelocity2(const Vector3 &position, Vector3 &velocity)
+{
+	GetLocalVelocity(position, velocity, 0);
+	float push2 = LastFramePush.Dot(LastFramePush);
+	if (push2 > 0.0001f) {
+		float dot = LastFramePush.Dot(velocity);
+		if (dot < 0.0f) {
+			float invSeconds = datTimeManager::GetInvSeconds();
+			float speed = invSeconds * dot;
+			float speed2 = invSeconds * invSeconds * push2;
+			if (!(-speed > speed2))
+				invSeconds *= speed * (-1.0f / speed2);
+			velocity.AddScaled(LastFramePush, invSeconds);
+		}
+	}
+}
+
+// 0x00595B70
+void phInertialCS::GetLocalFilteredDisp(const Vector3 &position, Vector3 &displacement, int part)
+{
+	GetLocalVelocity(position, displacement, part);
+	displacement.Scale(datTimeManager::GetSeconds());
+	displacement.Add(LastFramePush);
+}
+
+// 0x00595BE0
+void phInertialCS::GetFilteredVelocity(Vector3 &velocity) const
+{
+	velocity = Velocity;
+	velocity.AddScaled(LastFramePush, datTimeManager::GetInvSeconds());
+}
+
+// 0x00595E70
+phInertialCS::phInertialCS()
+{
+	Init(1.0f, 1.0f, 1.0f, 1.0f);
+	MaxSpeed = 500.0f;
+	MaxAngSpeed.Set(5.0f, 5.0f, 5.0f);
+	LastFramePush.Zero();
+	LastPush.Zero();
+	LastTurn.Zero();
+	FramePush.Zero();
+	Zero();
+}
+
+// 0x00595F00
+void phInertialCS::Freeze()
+{
+	Momentum.Zero();
+	AngMomentum.Zero();
+	Velocity.Zero();
+	AngVelocity.Zero();
+	ZeroForces();
+}

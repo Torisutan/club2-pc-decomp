@@ -109,6 +109,7 @@ public:
 	virtual void Virtual18();                            // 0x00517220, chooses Lod
 
 	bool IsInView();                                     // 0x005172C0
+	void Unlink();                                       // 0x004BA580, the linker merged it with others. Our name.
 	void Show();                                         // 0x005178D0
 	void Hide();                                         // 0x005178E0
 	void SetVisible(bool visible);                       // 0x00517A70

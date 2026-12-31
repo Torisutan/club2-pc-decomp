@@ -5,6 +5,8 @@
 
 // A point where two objects touch. The name and those of the members are ours.
 struct phImpactContact {
+	int GetPart(bool isA, Vector3 &normal) const;	// 0x005D26C0, normal points at that object
+
 	enum { EDGE_EDGE, POINT_FACE, FACE_POINT }; // what touches what
 
 	int Type;                            // +0x00
@@ -47,6 +49,36 @@ public:
 	void SetContactInsts();
 	void SetMaterials();
 	void ApplyImpulses();
+	void ScaleImpulse(phImpactContact &contact, float speed, float maxSpeed) const;
+	// How far both objects move apart until Depth is gone. The matrices are the inverse masses. 0x00592730, our name.
+	void ComputePushes(phImpactContact &contact, const Matrix34 &matrixA, const Matrix34 &matrixB) const;
+	// Computes Impulse again if friction can not hold it. 0x00592ED0, our name.
+	void LimitImpulse(int index, const Matrix34 &matrix, const Vector3 &velocity, float speed, float share, float maxSpeed);
+	// The next functions, up to AddContact, have our names.
+	void RemoveContact(int index);
+	void StartContacts();
+	bool IsFull() const;
+	bool ContactAdded();	// returns whether there is no room for another one
+	void SetContact(phImpactContact *contact, const Vector3 &positionA, const Vector3 &positionB, const Vector3 &normal, float depth,
+		int type, int indexA, int indexB, int partA, int partB) const;
+	void RemoveOpposite(const Vector3 &direction);
+	int FindContact(const phImpactContact *contact) const;
+	bool ReplaceContact(const phImpactContact *contact, int index);
+	bool RemoveRedundant(const phImpactContact *contact);
+	bool RemoveRedundant(const phImpactContact *contact, const Vector3 &position, const Vector3 &normal);
+	void SetBoundA(phBound *bound);
+	void SetBoundB(phBound *bound);
+	bool SortBounds();	// puts the higher bound type in A, returns whether that was a change
+	void Flip(int first);	// swaps A and B, and the contacts from first on
+	bool AddContact(const Vector3 &positionA, const Vector3 &positionB, const Vector3 &normal, float depth, int type, int indexA, int indexB);
+	bool AddForceContact(const Vector3 &positionA, const Vector3 &positionB, const Vector3 &normal, float depth, int type, int indexA,
+		int indexB, const Vector3 &impulse, bool isForce);
+	bool AddContact(int part, int redundancy, const Vector3 &positionA, const Vector3 &positionB, const Vector3 &normal, float depth,
+		int type, int indexA, int indexB, bool isLocal, const Vector3 &position, const Vector3 &direction);
+	void GetNormal(int index, Vector3 &normal, const phInst *inst) const;
+	void GetPushA(Vector3 &push) const;
+	void GetPushB(Vector3 &push) const;
+	void GetNormal(Vector3 &normal, const phInst *inst, bool skipForces) const;	// of all contacts
 	float GetMass() const;
 	void GetVelocities(int index, Vector3 &velocityA, Vector3 &velocityB) const;
 	void GetDisplacement(int index, Vector3 &displacement) const;
@@ -64,7 +96,7 @@ public:
 	int NumContacts;                     // +0x0000
 	int NumOldContacts;                  // +0x0004
 	bool Unknown08;                      // +0x0008
-	bool Unknown09;                      // +0x0009
+	bool HasImpulses;                    // +0x0009, our name
 	bool AreBothActive;                  // +0x000A
 	phImpactContact Contacts[MaxContacts]; // +0x000C
 	float Tolerance;                     // +0x1C0C
@@ -81,9 +113,8 @@ public:
 	phInst *InstA;                       // +0x1CBC
 
 private:
-	void SetBoundA(phBound *bound);
-	void SetBoundB(phBound *bound);
-	void ScaleImpulse(phImpactContact &contact, float speed, float maxSpeed) const;
+	void UpdateTolerance();
+	phBound *GetImpactBound(phBound *bound) const;
 };
 
 #endif

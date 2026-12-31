@@ -18,7 +18,23 @@ class snd3DControl;
 
 // The files of a person.
 struct mcPedModelData {
-	enum { NUM_LODS = 3, NUM_ANIMATIONS = 32, ANIM_HIT_GROUND = 20, ANIM_START = 22, ANIM_STAND = 24 };
+	enum { NUM_LODS = 3, NUM_ANIMATIONS = 32 };
+
+	// See FindPedAnimation for the names of all of them.
+	enum {
+		ANIM_WALK = 3,
+		ANIM_RUN = 4,
+		ANIM_ALERT = 5,
+		ANIM_JUMP_LEFT = 6,
+		ANIM_JUMP_RIGHT = 7,
+		ANIM_HIT_GROUND = 20,
+		ANIM_READY = 21,
+		ANIM_START = 22,
+		ANIM_GO = 23,
+		ANIM_STAND = 24,
+		ANIM_WAVE_OFF = 25,
+		ANIM_DRAW_GUN = 26
+	};
 
 	mcPedModelData();                                    // 0x00546DD0
 	~mcPedModelData();                                   // 0x00546E40

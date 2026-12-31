@@ -8,6 +8,8 @@ class phContact;
 
 // One of the two objects of a contact.
 struct phContactObject {
+	phContactObject() { Collider = 0; Inst = 0; }
+
 	void Set(const phContactObject &object) { Collider = object.Collider; Inst = object.Inst; }
 	void Set(phCollider *collider, phInst *inst) { Collider = collider; Inst = collider ? 0 : inst; }
 
@@ -25,14 +27,28 @@ struct phContactObject {
 // A contact that lasts for more than one frame.
 class phContact {
 public:
-	enum { NONE = -1 };
+	enum { NONE = -1 };                  // for an index, and for State
+	enum { STARTED, HELD, OLD };         // our names
 
 	static void SetSamples(int samples);
 	static void SetSamples(int samples, float ratio);
 
+	phContact() { Handle = 0; }
+
+	static void DisableContacts();       // the name is in the Midtown Madness 2 linker map
+
 	void Copy(const phContact &contact);
 	void Init(const phImpact &impact, int index);
 	bool IsSame(const phImpact &impact, int index) const;
+	// 0x00590630, not matched yet. CalcContactForce in the map. Returns whether the contact holds.
+	bool CalcContactForce(const phImpact *impact, int index, const Vector3 &velocity, const Vector3 &velocityA, const Vector3 &velocityB,
+		bool isFirst, Vector3 &force, Matrix34 &gradient, float *, float seconds, float invSeconds);
+
+	static bool AreContactsEnabled() { return ContactsEnabledFlag; }
+	static float GetSampleRatio() { return SampleRatio; }
+
+	static float LastSeconds;            // the time of the last step
+	static int Unknown6C9028;            // the simulator counts with it
 	void Flip();
 	Vector3 GetForce(const Vector3 *extra) const;
 
@@ -49,8 +65,8 @@ public:
 	float Elasticity;                    // +0x40
 	int PartA;                           // +0x44
 	int PartB;                           // +0x48
-	int Unknown4C;                       // +0x4C
-	int Unknown50;                       // +0x50
+	int State;                           // +0x4C, STARTED and so on
+	int LastState;                       // +0x50, State in the last frame
 	bool Unknown54;                      // +0x54
 	float Unknown58;                     // +0x58, how far the objects are in each other along Normal
 	Vector3 Unknown5C;                   // +0x5C, and how far they slid
@@ -69,6 +85,7 @@ public:
 private:
 	static void ComputeInvSamples();
 
+	static bool ContactsEnabledFlag;     // the name is in the linker map
 	static float SampleRatio;
 	static float InvSamples;
 	static int NumSamples;
@@ -76,5 +93,9 @@ private:
 	static float SpringMove;
 	static float SpringScale;
 };
+
+// The instances of an impact, whether they have a collider or not. In contact.cpp.
+const phInst *GetInstA(const phImpact &impact);
+const phInst *GetInstB(const phImpact &impact);
 
 #endif

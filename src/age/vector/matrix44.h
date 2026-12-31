@@ -31,6 +31,14 @@ public:
 		d.Set(x, y, z, 1.0f);
 	}
 	void Set(const Matrix44 &m);
+	// Our name. The exe has a copy that is not inlined at 0x00504DD0.
+	void Transform(const Vector4 &in, Vector4 &out) const
+	{
+		out.x = a.x * in.x + b.x * in.y + c.x * in.z + d.x * in.w;
+		out.y = a.y * in.x + b.y * in.y + c.y * in.z + d.y * in.w;
+		out.z = a.z * in.x + b.z * in.y + c.z * in.z + d.z * in.w;
+		out.w = a.w * in.x + b.w * in.y + c.w * in.z + d.w * in.w;
+	}
 	void Transpose();
 	void FromMatrix34(const Matrix34 &m);
 	void ToMatrix34(Matrix34 &m) const;

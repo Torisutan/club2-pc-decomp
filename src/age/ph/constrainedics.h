@@ -16,14 +16,19 @@ public:
 	void SetRotationDOF(int dof, const Vector3 &dir);	// 0x00596B80
 	void SetRotationLimit(float limit, const Matrix34 *start);	// 0x00596BB0, from its matrix now without a start
 
+	virtual void MoveICS();
+	float GetTurnedAngle(Quaternion &orient) const;	// sets orient, returns the angle from Start
+	bool CanPush(const phImpactContact &contact, bool isA, const Vector3 &push) const;	// false if it turns past the limit
+	void ApplyRotationLimit();
+
 	Vector3 TranslationDir;              // +0x1AC
 	Vector3 RotationDir;                 // +0x1B8
 	int TranslationDOF;                  // +0x1C4
 	int RotationDOF;                     // +0x1C8
 	Quaternion Start;                    // +0x1CC
 	float RotationLimit;                 // +0x1DC
-	float Unknown1E0;                    // +0x1E0
-	bool HasRotationLimit;               // +0x1E4
+	float LimitElasticity;               // +0x1E0, how hard it bounces back from the limit
+	int HasRotationLimit;                // +0x1E4
 };
 
 #endif

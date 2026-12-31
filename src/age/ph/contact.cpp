@@ -1,6 +1,11 @@
 #include "ph/contact.h"
+#include "ph/swap.h"
+#include "ph/tolerance.h"
 #include <math.h>
 
+bool phContact::ContactsEnabledFlag;
+int phContact::Unknown6C9028;
+float phContact::LastSeconds;
 float phContact::SampleRatio = 1.0f;
 float phContact::InvSamples = 1.0f;
 int phContact::NumSamples = 1;
@@ -9,13 +14,13 @@ float phContact::SpringMove;
 float phContact::SpringScale;
 
 // 0x0058FE60
-void phInertialCS::FUN_0058fe60(const Vector3 &force, const Vector3 &position)
+void phInertialCS::ApplyContactForce(const Vector3 &force, const Vector3 &position)
 {
-	UnknownAC.Add(force);
+	ContactForce.Add(force);
 	Vector3 torque;
 	torque.Subtract(position, Matrix.d);
 	torque.Cross(force);
-	UnknownB8.Add(torque);
+	ContactTorque.Add(torque);
 }
 
 // 0x0058FF00
@@ -34,6 +39,13 @@ void phContact::ComputeInvSamples()
 		InvSamples = (SampleRatio - 1.0f) / (powf(SampleRatio, NumSamples) - 1.0f);
 }
 
+// 0x0058FF70
+void phContact::DisableContacts()
+{
+	ContactsEnabledFlag = false;
+	SetBoundTolerance(0.0f);
+}
+
 // 0x0058FF80
 void phContact::Copy(const phContact &contact)
 {
@@ -50,8 +62,8 @@ void phContact::Copy(const phContact &contact)
 	Elasticity = contact.Elasticity;
 	A.Set(contact.A);
 	B.Set(contact.B);
-	Unknown4C = contact.Unknown4C;
-	Unknown50 = contact.Unknown50;
+	State = contact.State;
+	LastState = contact.LastState;
 	Unknown58 = contact.Unknown58;
 	Unknown5C = contact.Unknown5C;
 	Spring = contact.Spring;
@@ -117,21 +129,6 @@ const phInst *GetInstB(const phImpact &impact)
 	return impact.ColliderB ? impact.ColliderB->Inst : impact.InstB;
 }
 
-inline void Swap(int &a, int &b)
-{
-	int old = a;
-	a = b;
-	b = old;
-}
-
-// Not inlined: 0x005902A0 for a pointer, 0x005902C0 for a phContactObject and 0x005902F0 for a Vector3.
-template<class T> void Swap(T &a, T &b)
-{
-	T old = a;
-	a = b;
-	b = old;
-}
-
 // 0x00590340
 void phContact::SetSamples(int samples, float ratio)
 {
@@ -162,8 +159,8 @@ void phContact::Init(const phImpact &impact, int index)
 	B.Set(impact.ColliderB, impact.InstB);
 	InstA = A.GetInst();
 	InstB = B.GetInst();
-	Unknown4C = NONE;
-	Unknown50 = NONE;
+	State = NONE;
+	LastState = NONE;
 	Unknown58 = 0.0f;
 	Unknown5C.Zero();
 	Unknown70 = 0.0f;

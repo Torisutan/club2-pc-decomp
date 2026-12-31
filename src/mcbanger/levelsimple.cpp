@@ -154,17 +154,17 @@ void mcLevelSimple::FUN_00479680()
 float ImpulseScale = 1.0f;
 
 // 0x00479870
-void mcSimulator::Virtual08()
+bool mcSimulator::Virtual08()
 {
 	mcBangerManager::Get()->FUN_00478270();
-	phSimulator::Virtual08();
+	return phSimulator::Virtual08();
 }
 
 // 0x00479890
 void mcSimulator::Virtual14(phImpact *impact)
 {
 	impact->SetMaterials();
-	if (!impact->Unknown09) {
+	if (!impact->HasImpulses) {
 		for (int i = 0; i < impact->NumContacts; i++)
 			impact->Contacts[i].IsForce = false;
 

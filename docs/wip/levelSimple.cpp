@@ -193,3 +193,240 @@ void mcSimulator::Virtual04(phImpact *impact)
 		}
 	phSimulator::Virtual04(impact);
 }
+
+// Our name.
+inline float Square(float a)
+{
+	return a * a;
+}
+
+// Our name.
+inline float Distance2(const Vector3 &a, const Vector3 &b)
+{
+	float x = a.x - b.x;
+	float y = a.y - b.y;
+	float z = a.z - b.z;
+	return x * x + y * y + z * z;
+}
+
+// Not exact, 12 variants: retail calls Matrix34::UnTransform for the fixed objects, we expand it like the others; and the order
+// of the terms in three sums.
+// 0x0058A280
+bool phLevelSimple::TestPoint(const Vector3 &point, phIntersection *intersection, const phInst *ignore, int includeFlags)
+{
+	const Matrix34 *hitMatrix = 0;
+	intersection->Distance = 2.0f;
+	intersection->Inst = 0;
+	intersection->Depth = FLT_MAX;
+	CullRoomsSphere(point, 0.0f);
+	int isFixed = includeFlags & CULL_FIXED;
+	int isInactive = includeFlags & CULL_INACTIVE;
+	int isActive = includeFlags & CULL_ACTIVE;
+	int isStatic = includeFlags & CULL_STATIC;
+	Vector3 center;
+	Vector3 local;
+	phIntersection hit;
+	for (int i = 0; i < NumCulledRooms; i++) {
+		int room = CulledRooms[i];
+		if (isFixed) {
+			for (phLevelInst *entry = Rooms[room].GetFirstFixed(Fixed); entry; entry = entry->GetNext(Fixed)) {
+				phInst *inst = entry->Inst;
+				const phArchetype *archetype = inst->Archetype;
+				if (inst != ignore && (archetype->TypeFlags & includeFlags)) {
+					const phBound *bound = archetype->Bound;
+					if (Distance2(inst->Matrix.d, point) < Square(bound->GetOverhang())) {
+						bound->GetWorldOffset(inst->Matrix, center);
+						if (Distance2(center, point) < Square(bound->GetRadius())) {
+							inst->Matrix.UnTransform(point, local);
+							if (bound->TestPoint(local, &hit) && hit.Depth < intersection->Depth) {
+								*intersection = hit;
+								intersection->Inst = inst;
+								hitMatrix = &inst->Matrix;
+							}
+						}
+					}
+				}
+			}
+		}
+		if (isActive) {
+			for (phLevelCollider *entry = Rooms[room].GetFirstActive(Active); entry; entry = entry->GetNext(Active)) {
+				phCollider *collider = entry->Collider;
+				const phArchetype *archetype = collider->Inst->Archetype;
+				if (collider->Inst != ignore && (archetype->TypeFlags & includeFlags)) {
+					const phBound *bound = archetype->Bound;
+					if (Distance2(collider->Matrix->d, point) < Square(bound->GetOverhang())) {
+						bound->GetWorldOffset(*collider->Matrix, center);
+						if (Distance2(center, point) < Square(bound->GetRadius())) {
+							collider->Matrix->UnTransform(point, local);
+							if (bound->TestPoint(local, &hit) && hit.Depth < intersection->Depth) {
+								*intersection = hit;
+								intersection->Inst = collider->Inst;
+								hitMatrix = collider->Matrix;
+							}
+						}
+					}
+				}
+			}
+		}
+		if (isInactive) {
+			for (phLevelInst *entry = Rooms[room].GetFirstInactive(Inactive); entry; entry = entry->GetNext(Inactive)) {
+				phInst *inst = entry->Inst;
+				const phArchetype *archetype = inst->Archetype;
+				if (inst != ignore && (archetype->TypeFlags & includeFlags)) {
+					const phBound *bound = archetype->Bound;
+					if (Distance2(inst->Matrix.d, point) < Square(bound->GetOverhang())) {
+						bound->GetWorldOffset(inst->Matrix, center);
+						if (Distance2(center, point) < Square(bound->GetRadius())) {
+							inst->Matrix.UnTransform(point, local);
+							if (bound->TestPoint(local, &hit) && hit.Depth < intersection->Depth) {
+								*intersection = hit;
+								intersection->Inst = inst;
+								hitMatrix = &inst->Matrix;
+							}
+						}
+					}
+				}
+			}
+		}
+		if (isStatic) {
+			for (phLevelInst *entry = Rooms[room].GetFirstStatic(Static); entry; entry = entry->GetNext(Static)) {
+				phInst *inst = entry->Inst;
+				const phArchetype *archetype = inst->Archetype;
+				if (inst != ignore && (archetype->TypeFlags & includeFlags)) {
+					const phBound *bound = archetype->Bound;
+					if (Distance2(inst->Matrix.d, point) < Square(bound->GetOverhang())) {
+						bound->GetWorldOffset(inst->Matrix, center);
+						if (Distance2(center, point) < Square(bound->GetRadius())) {
+							inst->Matrix.UnTransform(point, local);
+							if (bound->TestPoint(local, &hit) && hit.Depth < intersection->Depth) {
+								*intersection = hit;
+								intersection->Inst = inst;
+								hitMatrix = &inst->Matrix;
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+	if (hitMatrix) {
+		intersection->Transform(*hitMatrix);
+		return true;
+	}
+	return false;
+}
+
+// Not exact, 16 variants: only the order of the terms in three sums of UnTransform (EndPos.x of the fixed objects, both x of
+// the static ones).
+// 0x0058AA10
+bool phLevelSimple::TestSegment(const phSegment *segment, phIntersection *intersection, const phInst *ignore, int includeFlags)
+{
+	phSegment world = *segment;
+	// a segment that is almost parallel to an axis becomes parallel
+	if (world.StartPos.x != world.EndPos.x && fabsf(world.StartPos.x - world.EndPos.x) < 0.00001f)
+		world.EndPos.x = world.StartPos.x;
+	if (world.StartPos.y != world.EndPos.y && fabsf(world.StartPos.y - world.EndPos.y) < 0.00001f)
+		world.EndPos.y = world.StartPos.y;
+	if (world.StartPos.z != world.EndPos.z && fabsf(world.StartPos.z - world.EndPos.z) < 0.00001f)
+		world.EndPos.z = world.StartPos.z;
+	const Matrix34 *hitMatrix = 0;
+	intersection->Distance = 2.0f;
+	intersection->Inst = 0;
+	CullRoomsSegment(world.StartPos, world.EndPos);
+	int isFixed = includeFlags & CULL_FIXED;
+	int isInactive = includeFlags & CULL_INACTIVE;
+	int isActive = includeFlags & CULL_ACTIVE;
+	int isStatic = includeFlags & CULL_STATIC;
+	Vector3 center;
+	phSegment local;
+	local.Flag = 0;
+	for (int i = 0; i < NumCulledRooms; i++) {
+		int room = CulledRooms[i];
+		if (isFixed) {
+			for (phLevelInst *entry = Rooms[room].GetFirstFixed(Fixed); entry; entry = entry->GetNext(Fixed)) {
+				phInst *inst = entry->Inst;
+				const phArchetype *archetype = inst->Archetype;
+				if (inst != ignore && (archetype->TypeFlags & includeFlags)) {
+					const phBound *bound = archetype->Bound;
+					bound->GetWorldOffset(inst->Matrix, center);
+					float radius = bound->GetRadius();
+					if (TestSphereToSegment(center, radius, world)) {
+						const Matrix34 &matrix = inst->Matrix;
+						matrix.UnTransform(world.StartPos, local.StartPos);
+						matrix.UnTransform(world.EndPos, local.EndPos);
+						if (bound->TestSegment(&local, intersection, intersection->Distance)) {
+							intersection->Inst = inst;
+							hitMatrix = &inst->Matrix;
+						}
+					}
+				}
+			}
+		}
+		if (isActive) {
+			for (phLevelCollider *entry = Rooms[room].GetFirstActive(Active); entry; entry = entry->GetNext(Active)) {
+				phCollider *collider = entry->Collider;
+				const phArchetype *archetype = collider->Inst->Archetype;
+				if (collider->Inst != ignore && (archetype->TypeFlags & includeFlags)) {
+					const phBound *bound = archetype->Bound;
+					bound->GetWorldOffset(*collider->Matrix, center);
+					float radius = bound->GetRadius();
+					if (TestSphereToSegment(center, radius, world)) {
+						const Matrix34 &matrix = *collider->Matrix;
+						local.Flag = world.Flag;
+						matrix.UnTransform(world.StartPos, local.StartPos);
+						matrix.UnTransform(world.EndPos, local.EndPos);
+						if (bound->TestSegment(&local, intersection, intersection->Distance)) {
+							intersection->Inst = collider->Inst;
+							hitMatrix = collider->Matrix;
+						}
+					}
+				}
+			}
+		}
+		if (isInactive) {
+			for (phLevelInst *entry = Rooms[room].GetFirstInactive(Inactive); entry; entry = entry->GetNext(Inactive)) {
+				phInst *inst = entry->Inst;
+				const phArchetype *archetype = inst->Archetype;
+				if (inst != ignore && (archetype->TypeFlags & includeFlags)) {
+					const phBound *bound = archetype->Bound;
+					bound->GetWorldOffset(inst->Matrix, center);
+					float radius = bound->GetRadius();
+					if (TestSphereToSegment(center, radius, world)) {
+						const Matrix34 &matrix = inst->Matrix;
+						matrix.UnTransform(world.StartPos, local.StartPos);
+						matrix.UnTransform(world.EndPos, local.EndPos);
+						if (bound->TestSegment(&local, intersection, intersection->Distance)) {
+							intersection->Inst = inst;
+							hitMatrix = &inst->Matrix;
+						}
+					}
+				}
+			}
+		}
+		if (isStatic) {
+			for (phLevelInst *entry = Rooms[room].GetFirstStatic(Static); entry; entry = entry->GetNext(Static)) {
+				phInst *inst = entry->Inst;
+				const phArchetype *archetype = inst->Archetype;
+				if (inst != ignore && (archetype->TypeFlags & includeFlags)) {
+					const phBound *bound = archetype->Bound;
+					bound->GetWorldOffset(inst->Matrix, center);
+					float radius = bound->GetRadius();
+					if (TestSphereToSegment(center, radius, world)) {
+						const Matrix34 &matrix = inst->Matrix;
+						matrix.UnTransform(world.StartPos, local.StartPos);
+						matrix.UnTransform(world.EndPos, local.EndPos);
+						if (bound->TestSegment(&local, intersection, intersection->Distance)) {
+							intersection->Inst = inst;
+							hitMatrix = &inst->Matrix;
+						}
+					}
+				}
+			}
+		}
+	}
+	if (hitMatrix) {
+		intersection->Transform(*hitMatrix);
+		return true;
+	}
+	return false;
+}

@@ -12,12 +12,14 @@ public:
 	void Clear();                                        // 0x004B51B0
 	void Copy(const aiDriveGoal &goal);                  // 0x004B5200
 
+	bool GetUnknown24() const { return Unknown24 != 0; }
+
 	Vector3 Position;                                    // +0x00
 	Vector3 Direction;                                   // +0x0C
 	float Speed;                                         // +0x18
 	float Unknown1C;                                     // +0x1C, -1
 	float Unknown20;                                     // +0x20
-	bool Unknown24;                                      // +0x24
+	char Unknown24;                                      // +0x24
 	Vector3 Unknown28;                                   // +0x28
 	float Unknown34;                                     // +0x34
 };

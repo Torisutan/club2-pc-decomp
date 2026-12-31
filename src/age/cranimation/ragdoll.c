@@ -70,7 +70,7 @@ void crRagdoll::Deactivate(crSkeleton *skeleton, bool disable)
 	}
 	if (Archetype) {
 		phBoundComposite *bound = static_cast<phBoundComposite *>(Archetype->Bound);
-		for (int i = 0; i < bound->Unknown4C; i++)
+		for (int i = 0; i < bound->MaxBounds; i++)
 			bound->SetBound(i, 0);
 	}
 	IsActive = false;

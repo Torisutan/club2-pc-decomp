@@ -26,7 +26,7 @@ public:
 	mcSimulator() {}
 
 	virtual void Virtual04(phImpact *impact);            // 0x0047A110
-	virtual void Virtual08();                            // 0x00479870
+	virtual bool Virtual08();                            // 0x00479870
 	virtual void Virtual10();
 	virtual void Virtual14(phImpact *impact);
 

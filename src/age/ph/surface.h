@@ -1,6 +1,7 @@
 #ifndef PH_SURFACE_H
 #define PH_SURFACE_H
 
+#include "core/new.h"
 #include "ph/materialmgr.h"
 
 // The materials of the level are all lvlMaterials.
@@ -15,6 +16,13 @@ public:
 	lvlMaterial *Find(const char *name) const;
 
 	static phMaterialMgr *CreateInstance(int maxMaterials);
+	static phMaterialMgr *GetInstance()	// not inlined at 0x005A0EC0
+	{
+#line 81 "..\\phcore/surface.h"
+		if (!Instance)
+			Instance = NEW lvlMaterialMgr(100);
+		return Instance;
+	}
 	static void DeleteInstance();
 
 	static lvlMaterial *Default;         // our name

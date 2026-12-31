@@ -185,8 +185,8 @@ unsigned short mcPedMgr::FindEmptiestRail(const aiRoad *road)
 	for (int i = 0; i < road->NumRails; i++) {
 		unsigned short index = road->Rails[i];
 		aiRail *rail = RAILNETWORK->GetRail(index);
-		if (rail->Flags & aiRail::FLAG_IGNORE) {
-			float density = rail->Occupied * 0.1f / (rail->Length * 0.1f);
+		if (rail->Flags & aiRail::FLAG_SIDEWALK) {
+			float density = rail->Occupied.Get() / (rail->Length * 0.1f);
 			if (least > density && RAILNETWORK->GetRoad(rail->Road)->PedestrianDensity > density) {
 				least = density;
 				found = index;

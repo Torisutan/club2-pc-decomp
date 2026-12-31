@@ -8,6 +8,9 @@
 
 class aiBrain;
 class aiPathGraph;
+class aiSteerSource;
+class aiSteerSourceChase;
+class aiSteerSourceGraph;
 struct aiRoad;
 struct aiShortcut;
 
@@ -32,15 +35,13 @@ public:
 	virtual ~aiState();                                  // 0x004C1590
 
 	virtual void Restart() {}
-	virtual void Enter() {}
+	virtual void Enter();                                // 0x004C2AC0, clears AtEnd
 	virtual void Exit() {}
 	virtual bool GetGoal(Vector3 &position, Vector3 &direction, float &speed) = 0;
-	virtual bool GetSpheres(aiSteerSpheres &spheres, float &speed);
-	virtual const char *GetName();
+	virtual bool GetSpheres(aiSteerSpheres &spheres, float &speed) { return false; }	// 0x004BB0E0
+	virtual const char *GetName() { return "None"; }     // 0x004BAEA0
 	virtual bool IgnoresObstacles() { return false; }
 	virtual bool IsOver() { return false; }              // back to the state before it
-
-
 
 	aiBrain *Brain;                                      // +0x04
 	char AtEnd;                                          // +0x08, of the way
@@ -58,21 +59,40 @@ public:
 // The base of the states that follow roads.
 class aiStateSteer : public aiState {
 public:
-	aiStateSteer(aiBrain *brain);                        // 0x004C2C20
+	enum { MaxSpheres = 3 };
 
-	int Unknown10[37];
+	aiStateSteer(aiBrain *brain);                        // 0x004C2C20
+	virtual ~aiStateSteer();                             // 0x004C2AD0
+
+	virtual void Update();                               // 0x004C2CF0
+
+	void Clear(bool resetSource);                        // 0x004C2AF0
+	void Start(bool resetSource);                        // 0x004C2CC0, and takes the first spheres
+
+	aiSteerSource *Source;                               // +0x10
+	int NumSpheres;                                      // +0x14
+	aiSteerSphere Spheres[MaxSpheres];                   // +0x18
+	bool HasLast;                                        // +0x6C
+	aiSteerSphere Last;                                  // +0x70
+	int Unknown8C;
+	float Unknown90;                                     // +0x90, -1
+	bool Unknown94;
+	Vector3 Unknown98;
 };
 
 class aiStateDrive : public aiStateSteer {
 public:
 	aiStateDrive(aiBrain *brain);                        // 0x004BAE40
+	virtual ~aiStateDrive();                             // 0x004BAEB0
 
 	virtual void Restart();
 	virtual void Enter();
 	virtual bool GetGoal(Vector3 &position, Vector3 &direction, float &speed);
+	virtual bool GetSpheres(aiSteerSpheres &spheres, float &speed);
+	void Rewind();                                       // 0x004BAED0, to where the car is now
 	void SetPathGraph(aiPathGraph *pathGraph);           // 0x004BAF00
 
-	void *Unknown0A4;
+	aiSteerSourceGraph *GraphSource;                     // +0xA4, the same as Source
 	bool Unknown0A8;                                     // +0xA8, a hookman who drives around has false
 };
 
@@ -97,29 +117,44 @@ public:
 
 class aiStatePatrol : public aiState {
 public:
+	enum { NoRail = 0xffff };
+
 	aiStatePatrol(aiBrain *brain);                       // 0x004C1DB0
 
+	virtual void Enter();                                // 0x004C1DE0
 	virtual bool GetGoal(Vector3 &position, Vector3 &direction, float &speed);
+	virtual const char *GetName();                       // 0x004C1DD0
+	virtual bool IgnoresObstacles() { return true; }     // 0x004BB570
+	virtual bool Update();                               // 0x004C2540
 
-	unsigned short Unknown10;                            // +0x10, 0xffff for none
+	unsigned short Rail;                                 // +0x10, where the car drives, or NoRail
 };
 
 class aiStatePatrolRoute : public aiStatePatrol {
 public:
 	aiStatePatrolRoute(aiBrain *brain);                  // 0x004BB550
 
+	virtual void Enter();
+	virtual const char *GetName();
+	virtual bool Update();
 	bool GetTarget(Vector3 &position);                   // 0x004BB230, the next intersection
 };
 
 class aiStateChase : public aiStateSteer {
 public:
 	aiStateChase(aiBrain *brain);                        // 0x004BA6F0
+	virtual ~aiStateChase();                             // 0x004BA770
 
+	virtual void Enter();
 	virtual bool GetGoal(Vector3 &position, Vector3 &direction, float &speed);
+	virtual bool GetSpheres(aiSteerSpheres &spheres, float &speed);
+	virtual const char *GetName();
 	void FUN_004ba790(bool on);
+	void FUN_004ba7b0(bool on);
 	void SetRoads(aiRoad *from, aiRoad *to);             // 0x004BA7D0
+	void UpdateRoads();                                  // 0x004BA7F0
 
-	void *Unknown0A4;
+	aiSteerSourceChase *ChaseSource;                     // +0xA4, the same as Source
 	aiRoad *From;                                        // +0xA8
 	aiRoad *To;                                          // +0xAC
 };

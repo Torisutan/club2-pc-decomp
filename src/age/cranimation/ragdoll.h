@@ -22,7 +22,7 @@ public:
 	bool InUse() const { return IsActive; }
 	void SetInst(phInst *inst);
 	phBoundComposite *GetBound() const;
-	int GetNumBounds() const { return GetBound()->Unknown4C; }
+	int GetNumBounds() const { return GetBound()->MaxBounds; }
 	void Activate(crSkeleton *skeleton, phInst *inst, bool);	// 0x0057E860
 	void Deactivate(crSkeleton *skeleton, bool disable);
 	void Update(const crSkeleton &skeleton);

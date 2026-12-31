@@ -58,6 +58,25 @@ void phJoint::ComputeJointForce()
 	ICS2->ApplyForce(force, PremultipliedOffset, true);
 }
 
+// 0x00599820
+void phJoint::ComputeJointPush()
+{
+	Vector3 offset;
+	const Matrix34 &matrix = ICS2->GetMatrix();
+	offset.Dot(Offset2, matrix);
+	offset.Subtract(PremultipliedOffset);
+	if (offset.IsNonZero()) {
+		float mass = ICS1->GetMass();
+		float invMass = 1.0f / (mass + ICS2->GetMass());
+		Vector3 push;
+		push.Scale(offset, mass * invMass);
+		ICS1->Push(push, Vector3(0.0f, 0.0f, 0.0f), -1);
+		push.Negate(offset);
+		push.Scale(mass * invMass);
+		ICS2->Push(push, Vector3(0.0f, 0.0f, 0.0f), -1);
+	}
+}
+
 // 0x005999A0
 phJointedInertialCS::phJointedInertialCS()
 {

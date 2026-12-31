@@ -93,7 +93,7 @@ void vehSplash::Update()
 				velocity.Subtract(WaterVelocity);
 				Vector3 force;
 				force = buoyancy - velocity * Damp * inertialCS->GetMass();
-				inertialCS->FUN_005952b0(force, position);
+				inertialCS->ApplyCenterForce(force, position);
 				Vector3 torque;
 				torque.Cross(position - center, force);
 				inertialCS->AddTorque(torque);

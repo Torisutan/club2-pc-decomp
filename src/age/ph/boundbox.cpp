@@ -1,0 +1,431 @@
+// The file name is in the style of the others. Names: see boundbox.h and bound.h.
+#include "ph/boundbox.h"
+#include "data/resource.h"
+#include "data/tokenizer.h"
+#include "ph/intersection.h"
+#include "ph/materialmgr.h"
+#include "ph/mathinertia.h"
+#include "vector/geometry.h"
+#include "vector/mathutil.h"
+#include <float.h>
+#include <string.h>
+
+Vector3 phBoundBox::UnitVertices[8] = {
+	Vector3(0.5f, 0.5f, 0.5f), Vector3(-0.5f, 0.5f, 0.5f), Vector3(-0.5f, -0.5f, 0.5f), Vector3(0.5f, -0.5f, 0.5f),
+	Vector3(0.5f, 0.5f, -0.5f), Vector3(-0.5f, 0.5f, -0.5f), Vector3(-0.5f, -0.5f, -0.5f), Vector3(0.5f, -0.5f, -0.5f)
+};
+
+// The tables and variables of the impacts between two boxes. All their names are ours.
+static const unsigned short FaceEdges[6][4] = {
+	{ 8, 3, 11, 7 }, { 1, 9, 5, 10 }, { 0, 8, 4, 9 }, { 11, 2, 10, 6 }, { 3, 0, 1, 2 }, { 4, 7, 6, 5 }
+};
+static const unsigned short VertexEdges[8][3] = {
+	{ 0, 3, 8 }, { 0, 9, 1 }, { 2, 1, 10 }, { 3, 2, 11 }, { 4, 8, 7 }, { 4, 5, 9 }, { 5, 6, 10 }, { 6, 7, 11 }
+};
+static const unsigned short EdgeEnds[12][2] = {
+	{ 0, 1 }, { 1, 2 }, { 2, 3 }, { 3, 0 }, { 4, 5 }, { 5, 6 }, { 6, 7 }, { 7, 4 }, { 0, 4 }, { 1, 5 }, { 2, 6 }, { 3, 7 }
+};
+
+// The edge between two vertices, -1 if there is none.
+// 0x005A8010
+int FindEdge(int vertex1, int vertex2)
+{
+	for (int i = 0; i < 12; i++) {
+		int end1 = EdgeEnds[i][0];
+		int end2 = EdgeEnds[i][1];
+		if ((end1 == vertex1 && end2 == vertex2) || (end1 == vertex2 && end2 == vertex1))
+			return i;
+	}
+	return -1;
+}
+
+// 0x005A8A00
+phBoundBox::~phBoundBox()
+{
+}
+
+// 0x005A8A10
+phMaterial *phBoundBox::GetMaterialByIndex(int index) const
+{
+	return Material;
+}
+
+// 0x005A8A20
+void phBoundBox::SetMaterial(phMaterial *material)
+{
+	Material = material;
+}
+
+// 0x005A8A30
+phMaterial *phBoundBox::GetMaterial(int index, int part) const
+{
+	return Material;
+}
+
+// 0x005A8A40
+float phBoundBox::GetVolume() const
+{
+	return (Max.x - Min.x) * (Max.y - Min.y) * (Max.z - Min.z);
+}
+
+// 0x005A8A60
+float phBoundBox::GetEdgeCosine(int edge) const
+{
+	return 0.70710678f;
+}
+
+// 0x005A8A70
+bool phBoundBox::SaveASCII_v110(datBaseTokenizer &tokenizer)
+{
+	tokenizer.PutDelimiter("\n");
+	tokenizer.PutDelimiter("size: ");
+	tokenizer.Put(Size);
+	tokenizer.PutDelimiter("\n");
+	if (IsOffset) {
+		tokenizer.PutDelimiter("centroid: ");
+		tokenizer.Put(Offset);
+		tokenizer.PutDelimiter("\n");
+	}
+	if (HasCentroid) {
+		tokenizer.PutDelimiter("cg: ");
+		tokenizer.Put(Centroid);
+		tokenizer.PutDelimiter("\n");
+	}
+	tokenizer.PutDelimiter("\n");
+	tokenizer.PutDelimiter("materials: ");
+	tokenizer.Put(NumMaterials);
+	tokenizer.PutDelimiter("\n");
+	if (NumMaterials > 0)
+		Material->Save(tokenizer);
+	tokenizer.PutDelimiter("\n");
+	return true;
+}
+
+// 0x005A8B90
+bool phBoundBox::SaveBinary_v110(datBaseTokenizer &tokenizer)
+{
+	tokenizer.Put(Size);
+	tokenizer.Put(Offset);
+	tokenizer.Put(Centroid);
+	tokenizer.Put(NumMaterials);
+	if (NumMaterials)
+		Material->SaveBinary(tokenizer.GetStream());
+	return true;
+}
+
+// 0x005A8C00
+void phBoundBox::SetSize(const Vector3 &size)
+{
+	Size.Set(size);
+	for (int i = 7; i >= 0; i--) {
+		Vector3 *vertex = &BoxVertices[i];
+		vertex->Multiply(UnitVertices[i], size);
+		BoxVertices[i].Add(Offset);
+	}
+	for (int j = 5; j >= 0; j--)
+		BoxPolygons[j].CalculateNormal(BoxVertices);
+	CalculateExtents();
+}
+
+// 0x005A8CB0
+void phBoundBox::SetOffset(const Vector3 &offset)
+{
+	Vector3 *vertices = Vertices;
+	for (int i = 7; i >= 0; i--) {
+		vertices[i].Set(UnitVertices[i].x * Size.x, UnitVertices[i].y * Size.y, UnitVertices[i].z * Size.z);
+		vertices[i].Add(offset);
+	}
+	phBound::SetOffset(offset);
+	CalculateExtents();
+}
+
+// 0x005A8D40
+void phBoundBox::ShiftOffset(const Vector3 &offset)
+{
+	for (int i = 0; i < 8; i++)
+		BoxVertices[i].Add(offset);
+	CalculateExtents();
+}
+
+// 0x005A8FB0
+float phBoundBox::GetExtent(const Vector3 &direction) const
+{
+	Vector3 v(direction);
+	v.Normalize();
+	Vector3 halfSize(Max);
+	halfSize.Subtract(Min);
+	halfSize.Scale(0.5f);
+	return v.Dot(Offset) + fabsf(v.x * halfSize.x) + fabsf(v.y * halfSize.y) + fabsf(v.z * halfSize.z);
+}
+
+// 0x005A9060
+const Vector3 &phBoundBox::GetEdgeNormal(int edge, Vector3 &normal) const
+{
+	return EdgeNormals[edge];
+}
+
+// 0x005A9080
+Vector3 phBoundBox::ComputeAngInertia(float mass) const
+{
+	Vector3 angInertia;
+	ComputeBoxAngInertia(mass, Max.x - Min.x, Max.y - Min.y, Max.z - Min.z, angInertia);
+	return angInertia;
+}
+
+static int AxisUsed[3][3];
+static int AxisSign[3][3];
+static float AxisCosine[3][3];
+static unsigned char EdgePairs[12][12];  // for an edge of each box, what has already been tested with them
+
+// A vertex of one box touches a face of the other: its edges need no test with those of the face.
+// 0x005A94D0
+void MarkVertexFace(int vertex, int face, bool isFirst)
+{
+	int i;
+	if (isFirst) {
+		for (i = 0; i < 3; i++) {
+			EdgePairs[VertexEdges[vertex][i]][FaceEdges[face][0]] |= 1;
+			EdgePairs[VertexEdges[vertex][i]][FaceEdges[face][1]] |= 1;
+			EdgePairs[VertexEdges[vertex][i]][FaceEdges[face][2]] |= 1;
+			EdgePairs[VertexEdges[vertex][i]][FaceEdges[face][3]] |= 1;
+		}
+	} else {
+		for (i = 0; i < 3; i++) {
+			int edge = VertexEdges[vertex][i];
+			EdgePairs[FaceEdges[face][0]][edge] |= 2;
+			EdgePairs[FaceEdges[face][1]][edge] |= 2;
+			EdgePairs[FaceEdges[face][2]][edge] |= 2;
+			EdgePairs[FaceEdges[face][3]][edge] |= 2;
+		}
+	}
+}
+
+// 0x005A95E0
+void MarkEdgeFace(int edge, int face, bool isFirst)
+{
+	if (isFirst) {
+		EdgePairs[edge][FaceEdges[face][0]] |= 4;
+		EdgePairs[edge][FaceEdges[face][1]] |= 4;
+		EdgePairs[edge][FaceEdges[face][2]] |= 4;
+		EdgePairs[edge][FaceEdges[face][3]] |= 4;
+	} else {
+		EdgePairs[FaceEdges[face][0]][edge] |= 4;
+		EdgePairs[FaceEdges[face][1]][edge] |= 4;
+		EdgePairs[FaceEdges[face][2]][edge] |= 4;
+		EdgePairs[FaceEdges[face][3]][edge] |= 4;
+	}
+}
+
+// 0x005A96E0
+void MarkEdgeFace(int edge, int face)
+{
+	EdgePairs[edge][FaceEdges[face][0]] |= 4;
+	EdgePairs[edge][FaceEdges[face][1]] |= 4;
+	EdgePairs[edge][FaceEdges[face][2]] |= 4;
+	EdgePairs[edge][FaceEdges[face][3]] |= 4;
+}
+
+// The sign of the cosine of two axes, and 0 for the first one if they are almost at a right angle.
+// 0x005A9BF0
+void GetAxisSign(float cosine, int *sign, int *exactSign)
+{
+	if (cosine > 0.035f) {
+		*sign = 1;
+		*exactSign = 1;
+	} else if (cosine > 0.0f) {
+		*sign = 0;
+		*exactSign = 1;
+	} else if (cosine < -0.035f) {
+		*sign = -1;
+		*exactSign = -1;
+	} else if (cosine < 0.0f) {
+		*sign = 0;
+		*exactSign = -1;
+	} else {
+		*sign = 0;
+		*exactSign = 0;
+	}
+}
+
+// Uses the pair of axes with the largest cosine of those that are left.
+// 0x005A9CA0
+void UseBestAxis()
+{
+	int bestRow = -1;
+	int bestColumn = -1;
+	float best = 0.0f;
+	for (int i = 0; i < 3; i++) {
+		for (int j = 0; j < 3; j++) {
+			if (AxisUsed[i][j] == 0 && AxisSign[i][j] != 0) {
+				float cosine = fabsf(AxisCosine[i][j]);
+				if (cosine > best) {
+					best = cosine;
+					bestRow = i;
+					bestColumn = j;
+				}
+			}
+		}
+	}
+	AxisUsed[bestRow][bestColumn] = AxisSign[bestRow][bestColumn];
+}
+
+// Whether each axis of both boxes has one or two axes left.
+// 0x005A9D20
+bool HasFreeAxes()
+{
+	for (int i = 0; i < 3; i++) {
+		int row = 0;
+		int column = 0;
+		if (AxisUsed[i][0] == 0)
+			row++;
+		if (AxisUsed[0][i] == 0)
+			column++;
+		if (AxisUsed[i][1] == 0)
+			row++;
+		if (AxisUsed[1][i] == 0)
+			column++;
+		if (AxisUsed[i][2] == 0)
+			row++;
+		if (AxisUsed[2][i] == 0)
+			column++;
+		if ((row != 1 && row != 2) || (column != 1 && column != 2))
+			return false;
+	}
+	return true;
+}
+
+// As UseBestAxis, but only with a pair that keeps axes free.
+// 0x005A9DA0
+void UseBestFreeAxis()
+{
+	int bestRow = -1;
+	int bestColumn = -1;
+	float best = 0.0f;
+	for (int i = 0; i < 3; i++) {
+		for (int j = 0; j < 3; j++) {
+			if (AxisUsed[i][j] == 0 && AxisSign[i][j] != 0) {
+				float cosine = fabsf(AxisCosine[i][j]);
+				if (cosine > best) {
+					AxisUsed[i][j] = 1;
+					if (HasFreeAxes()) {
+						best = cosine;
+						bestRow = i;
+						bestColumn = j;
+					}
+					AxisUsed[i][j] = 0;
+				}
+			}
+		}
+	}
+	AxisUsed[bestRow][bestColumn] = AxisSign[bestRow][bestColumn];
+}
+
+static const unsigned short QuadVertices[6][4] = {
+	{ 4, 0, 3, 7 }, { 2, 1, 5, 6 }, { 1, 0, 4, 5 }, { 7, 3, 2, 6 }, { 3, 0, 1, 2 }, { 5, 4, 7, 6 }
+};
+
+// 0x005AD5A0
+bool phBoundBox::TestSegmentSlave(const phSegment *segment, phIntersection *intersection, int *side, float maxDistance) const
+{
+	const Vector3 &start = segment->StartPos;
+	const Vector3 &end = segment->EndPos;
+	Vector3 dir, normal1, normal2;
+	float t1, t2;
+	int side1, side2;
+	dir.Set(end.x - start.x, end.y - start.y, end.z - start.z);
+	if (!FUN_006112b0(start, dir, Min, Max, &t1, &t2, &normal1, &normal2, &side1, &side2))
+		return false;
+	if (t1 > maxDistance)
+		return false;
+	if (intersection && side) {
+		Vector3 v;
+		v.Subtract(end, BoxVertices[QuadVertices[side1][0]]);
+		intersection->Depth = -v.Dot(FaceNormals[side1]);
+		intersection->Normal.Set(FaceNormals[side1]);
+		intersection->Position.Lerp(t1, start, end);
+		intersection->IsFront = true;
+		intersection->Distance = t1;
+		*side = side1;
+	}
+	return true;
+}
+
+// 0x005AD6E0
+phBoundBox::phBoundBox()
+{
+	Type = BOX;
+	Edges = EdgeVertices;
+	NumEdges = 12;
+	NumPolygons = 6;
+	NumVertices = 8;
+	Vertices = BoxVertices;
+	Polygons = BoxPolygons;
+	NumMaterials = 1;
+	phMaterialMgr::GetInstance();
+	Material = phMaterialMgr::Default;
+	Size.Set(1.0f);
+	memcpy(BoxVertices, UnitVertices, sizeof(BoxVertices));
+	for (int i = 0; i < 6; i++) {
+		BoxPolygons[i].InitQuad(QuadVertices[i][0], QuadVertices[i][1], QuadVertices[i][2], QuadVertices[i][3], BoxVertices);
+		for (int j = 0; j < 4; j++)
+			BoxPolygons[i].Neighbors[j] = FaceEdges[i][j];
+		BoxPolygons[i].Material = 0;
+	}
+	Offset.Zero();
+	CalculateExtents();
+}
+
+// 0x005AD8E0
+bool phBoundBox::LoadASCII_v110(datBaseTokenizer &tokenizer)
+{
+	Vector3 v;
+	tokenizer.MatchToken("size:");
+	tokenizer.GetVector(v);
+	SetSize(v);
+	if (tokenizer.CheckToken("centroid:")) {
+		tokenizer.GetVector(v);
+		SetOffset(v);
+	}
+	if (tokenizer.CheckToken("cg:")) {
+		tokenizer.GetVector(v);
+		SetCentroid(v);
+	} else if (IsOffset) {
+		SetCentroid(Offset);
+	}
+	if (tokenizer.CheckToken("materials:")) {
+		if (tokenizer.GetInt() == 1)
+			Material = phMaterialMgr::GetInstance()->Load(tokenizer);
+	}
+	CalculateExtents();
+	return true;
+}
+
+// 0x005AD9D0
+bool phBoundBox::LoadBinary_v110(datBaseTokenizer &tokenizer)
+{
+	Vector3 v;
+	tokenizer.GetVector(v);
+	SetSize(v);
+	tokenizer.GetVector(v);
+	SetOffset(v);
+	tokenizer.GetVector(v);
+	SetCentroid(v);
+	if (tokenizer.GetInt() == 1)
+		Material = phMaterialMgr::GetInstance()->Load(tokenizer.GetStream());
+	CalculateExtents();
+	return true;
+}
+
+// 0x005AEB30
+bool phBoundBox::TestSegment(const phSegment *segment, phIntersection *intersection, float maxDistance) const
+{
+	phIntersection temp;
+	if (!intersection || segment->Flag == 2) {
+		if (TestSegmentSlave(segment, &temp, &temp.Index, maxDistance))
+			return true;
+	} else {
+		if (TestSegmentSlave(segment, intersection, &intersection->Index, maxDistance))
+			return true;
+	}
+	return false;
+}

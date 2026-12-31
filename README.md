@@ -11,7 +11,7 @@ The project is at an early stage. The source does not link to a playable game.
 
 ## Progress
 
-Byte-identical: **44.8 %** of the code bytes, **57.3 %** of the functions, third-party libraries not counted (2026-12-31)
+Byte-identical: **51.0 %** of the code bytes, **64.5 %** of the functions, third-party libraries not counted (2026-12-31)
 
 | Folder | Functions | Bytes |
 |---|---:|---:|
@@ -28,24 +28,25 @@ Byte-identical: **44.8 %** of the code bytes, **57.3 %** of the functions, third
 | `src/age/model` | 5 | 656 |
 | `src/age/net` | 93 | 20,544 |
 | `src/age/parse` | 2 | 896 |
-| `src/age/ph` | 286 | 31,440 |
-| `src/age/snd_control` | 158 | 12,976 |
+| `src/age/ph` | 638 | 92,032 |
+| `src/age/snd_control` | 157 | 12,960 |
 | `src/age/swptx` | 37 | 10,416 |
 | `src/age/text` | 49 | 8,864 |
 | `src/age/ui` | 225 | 24,592 |
 | `src/age/vector` | 130 | 23,648 |
 | `src/age/vehicle` | 206 | 34,016 |
 | `src/age/zipfile` | 39 | 5,824 |
-| `src/mcai` | 202 | 24,000 |
+| `src/mcai` | 314 | 44,960 |
 | `src/mcaudio` | 280 | 32,416 |
 | `src/mcbanger` | 114 | 14,960 |
+| `src/mceffects` | 164 | 36,528 |
 | `src/mcfe` | 588 | 166,208 |
-| `src/mcgame` | 1257 | 211,344 |
+| `src/mcgame` | 1278 | 212,736 |
 | `src/mchud` | 327 | 61,760 |
-| `src/mcped` | 74 | 8,512 |
+| `src/mcped` | 141 | 18,592 |
 | `src/mcraceed` | 98 | 26,720 |
 | `src/mcui` | 383 | 74,000 |
-| **Total** | **5,699** | **949,216** |
+| **Total** | **6,414** | **1,078,752** |
 
 Measured against the engine and game code: 9,940 functions, 2,116,544 bytes with padding. Third-party code linked into the exe does not
 count: the C runtime, GameSpy (494 functions, 69,280 bytes) and zlib 1.1.3 (18 functions, 10,000 bytes; all byte-identical, in `src/zlib`).

@@ -12,7 +12,7 @@ class Stream;
 // A model without shaders for what uses only its shape.
 class gfxPlainModel {
 public:
-	gfxPlainModel() { Model = 0; }
+	gfxPlainModel();                                     // 0x005E26A0, the linker merged it with others
 	~gfxPlainModel();
 
 	bool Load(const char *name);

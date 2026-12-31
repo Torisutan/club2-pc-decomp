@@ -15,6 +15,8 @@ public:
 		Seed = Seed * 214013 + 2531011;
 		return (Seed >> 16) & 0x7fff;
 	}
+	// 0 to count - 1
+	int irand(int count) { return irand() % count; }
 	// min to max
 	int irand(int min, int max) { return irand() % (max - min + 1) + min; }
 	// 0 to 1. The compiler's own copy is at 0x0043B510.

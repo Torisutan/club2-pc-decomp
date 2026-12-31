@@ -16,6 +16,8 @@ public:
 	void LoadConditions(const char *city, const char *timeOfDay, const char *weather);
 	void FreeConditions();
 	void DrawGlows();                                    // 0x0051E4C0
+	// The light of a small thing on what is near it, a guess.
+	void FUN_0051cb30(const Matrix34 &matrix, const Vector4 &color, float, bool, int, int, int, int);
 	void DrawBeam(const Matrix34 &matrix, Vector4 color);	// 0x0051C3F0, the light of a helicopter on what it hits, a guess
 	void FUN_0051ddd0(float, float, float, float, float, float);
 

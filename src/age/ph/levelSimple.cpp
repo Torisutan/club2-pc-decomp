@@ -1,7 +1,12 @@
 #include "ph/levelSimple.h"
+#include "ph/intersection.h"
 #include "core/new.h"
 #include "core/output.h"
+#include "vector/mathutil.h"
+#include <float.h>
 #include <math.h>
+#include <stdlib.h>
+#include <string.h>
 
 // A bit is on for each message or drawing that is wanted. Our name.
 enum { DEBUG_EVERYWHERE = 1 };
@@ -9,9 +14,30 @@ static int DebugFlags = ~0;
 
 static const float DefaultRoomSize = 200.0f;
 
+enum { MaxCulledRooms = 75 };
+enum { MaxSegments = 64 };                               // in one call of TestSegments
+static unsigned short NumCulledRooms;                    // 0x006C8EF0
+static int CulledRooms[MaxCulledRooms];                  // 0x006C8EF8
+
 static int ActiveCursor = phLevelRoom::EMPTY;
 Vector3 phLevelSimple::DefaultWorldMin(-999.9f, -999.9f, -999.9f);
 Vector3 phLevelSimple::DefaultWorldMax(999.9f, 999.9f, 999.9f);
+
+// 0x005876A0
+phSegmentGroup::phSegmentGroup(int count, const phSegment *const *segments, const Vector3 &boundCenter, const Matrix34 *boundMatrix, const Vector3 &center,
+	float radius, const Matrix34 &matrix, phIntersection *const *intersections, unsigned short *hits)
+{
+	Count = count;
+	Segments = segments;
+	BoundCenter.Set(boundCenter);
+	Center.Set(center);
+	Matrix.Set(matrix);
+	Radius = radius;
+	BoundMatrix = boundMatrix;
+	Intersections = intersections;
+	NumHits = 0;
+	Hits = hits;
+}
 
 // 0x00588950
 phLevelRoom::phLevelRoom()
@@ -176,8 +202,8 @@ bool phLevelSimple::IsRemoved(int levelIndex)
 // 0x00588200
 void phLevelSimple::ResetCullRoom()
 {
-	Unknown70 = 0;
-	Unknown74 = 0;
+	CullState = STATE_ACTIVE;
+	CullCollider = 0;
 	CullRoomX = 0;
 	CullRoomZ = 0;
 }
@@ -239,6 +265,488 @@ void phLevelSimple::EndUpdate()
 		}
 	}
 	NumActiveAtStart = 0xffff;
+}
+
+// 0x00588400
+void phLevelSimple::CullRoomsSphere(const Vector3 &center, float radius) const
+{
+	radius += MaxRoomOverhang;
+	int minX = Max((int)floorf((center.x - radius) * InvRoomSize) - MinRoomX, 0);
+	int minZ = Max((int)floorf((center.z - radius) * InvRoomSize) - MinRoomZ, 0);
+	int maxX = Min((int)floorf((center.x + radius) * InvRoomSize) - MinRoomX, MaxRoomX - MinRoomX);
+	int maxZ = Min((int)floorf((center.z + radius) * InvRoomSize) - MinRoomZ, MaxRoomZ - MinRoomZ);
+	CulledRooms[0] = EVERYWHERE_ROOM;
+	NumCulledRooms = 1;
+	for (int x = minX; x <= maxX; x++) {
+		for (int z = minZ; z <= maxZ; z++) {
+			CulledRooms[NumCulledRooms++] = GetRoomIndex(x, z);
+			if (NumCulledRooms >= MaxCulledRooms) {
+				Warningf("phLevelSimple:CullRoomsSphere - max %d rooms exceeded - missed rooms", MaxCulledRooms);
+				return;
+			}
+		}
+	}
+}
+
+// 0x00588590
+void phLevelSimple::CullRoomsHotdog(const Vector3 &start, const Vector3 &end, float radius) const
+{
+	float left, right, front, back;
+	if (start.x > end.x) {
+		right = start.x + radius;
+		left = end.x - radius;
+	} else {
+		right = end.x + radius;
+		left = start.x - radius;
+	}
+	if (start.z > end.z) {
+		back = start.z + radius;
+		front = end.z - radius;
+	} else {
+		back = end.z + radius;
+		front = start.z - radius;
+	}
+	int minX = Max((int)floorf((left - MaxRoomOverhang) * InvRoomSize) - MinRoomX, 0);
+	int minZ = Max((int)floorf((front - MaxRoomOverhang) * InvRoomSize) - MinRoomZ, 0);
+	int maxX = Min((int)floorf((right + MaxRoomOverhang) * InvRoomSize) - MinRoomX, MaxRoomX - MinRoomX);
+	int maxZ = Min((int)floorf((back + MaxRoomOverhang) * InvRoomSize) - MinRoomZ, MaxRoomZ - MinRoomZ);
+	CulledRooms[0] = EVERYWHERE_ROOM;
+	NumCulledRooms = 1;
+	for (int x = minX; x <= maxX; x++) {
+		for (int z = minZ; z <= maxZ; z++) {
+			CulledRooms[NumCulledRooms++] = GetRoomIndex(x, z);
+			if (NumCulledRooms >= MaxCulledRooms) {
+				Warningf("phLevelSimple:CullRoomsHotdog - max %d rooms exceeded - missed rooms", MaxCulledRooms);
+				return;
+			}
+		}
+	}
+}
+
+// 0x00588760
+void phLevelSimple::CullRoomsSegment(const Vector3 &start, const Vector3 &end) const
+{
+	int minX = Max((int)floorf((Min(start.x, end.x) - MaxRoomOverhang) * InvRoomSize) - MinRoomX, 0);
+	int minZ = Max((int)floorf((Min(start.z, end.z) - MaxRoomOverhang) * InvRoomSize) - MinRoomZ, 0);
+	int maxX = Min((int)floorf((Max(start.x, end.x) + MaxRoomOverhang) * InvRoomSize) - MinRoomX, MaxRoomX - MinRoomX);
+	int maxZ = Min((int)floorf((Max(start.z, end.z) + MaxRoomOverhang) * InvRoomSize) - MinRoomZ, MaxRoomZ - MinRoomZ);
+	CulledRooms[0] = EVERYWHERE_ROOM;
+	NumCulledRooms = 1;
+	for (int x = minX; x <= maxX; x++) {
+		for (int z = minZ; z <= maxZ; z++) {
+			CulledRooms[NumCulledRooms++] = GetRoomIndex(x, z);
+			if (NumCulledRooms >= MaxCulledRooms) {
+				Warningf("phLevelSimple:CullRoomsSegment - max %d rooms exceeded - missed rooms", MaxCulledRooms);
+				return;
+			}
+		}
+	}
+}
+
+// 0x00587B70
+bool phLevelSimple::ComputeOverhang(int room, const phInst *inst, float *overhang) const
+{
+	int depth = MaxRoomZ - MinRoomZ + 1;
+	int z = (room - NumSpecialRooms) % depth;
+	int x = (room - z - NumSpecialRooms) / depth;
+	float minX = x * RoomSize + WorldMin.x;
+	float maxX = minX + RoomSize;
+	float minZ = z * RoomSize + WorldMin.z;
+	float maxZ = minZ + RoomSize;
+	*overhang = 0.0f;
+	const Matrix34 &matrix = inst->Matrix;
+	const phBound *bound = inst->Archetype->Bound;
+	if (bound->IsPolygonal(-1)) {
+		const phBoundPolygonal *polygonal = static_cast<const phBoundPolygonal *>(bound);
+		for (int i = polygonal->NumVertices - 1; i >= 0; i--) {
+			Vector3 v;
+			matrix.Transform(polygonal->Vertices[i], v);
+			float overhangX = Max(0.0f, minX - v.x, v.x - maxX);
+			float overhangZ = Max(0.0f, minZ - v.z, v.z - maxZ);
+			*overhang = Max(*overhang, sqrtf(overhangX * overhangX + overhangZ * overhangZ));
+			if (*overhang > RoomSize * 0.5f)
+				return true;
+		}
+	} else {
+		Vector3 direction(matrix.a.x, matrix.b.x, matrix.c.x);
+		float overhangX = Max(0.0f, bound->GetExtent(direction) + matrix.d.x - maxX);
+		direction.Negate();
+		overhangX = Max(overhangX, bound->GetExtent(direction) + (minX - matrix.d.x));
+		direction.Set(matrix.a.z, matrix.b.z, matrix.c.z);
+		float overhangZ = Max(0.0f, bound->GetExtent(direction) + matrix.d.z - maxZ);
+		direction.Negate();
+		overhangZ = Max(overhangZ, bound->GetExtent(direction) + (minZ - matrix.d.z));
+		*overhang = sqrtf(overhangX * overhangX + overhangZ * overhangZ);
+		if (*overhang > RoomSize * 0.5f)
+			return true;
+	}
+	return false;
+}
+
+// 0x00589730
+bool phLevelSimple::CullSphere(const Vector3 &center, float radius, int types)
+{
+	int isFixed = types & CULL_FIXED;
+	int isInactive = types & CULL_INACTIVE;
+	int isStatic = types & CULL_STATIC;
+	NumCulledInactive = 0;
+	NumCulledActive = 0;
+	NumCulledFixed = 0;
+	NumCulledStatic = 0;
+	int isActive = types & CULL_ACTIVE;
+	CullRoomsSphere(center, radius);
+	for (int i = 0; i < NumCulledRooms; i++) {
+		int room = CulledRooms[i];
+		if (isActive) {
+			for (phLevelCollider *collider = Rooms[room].GetFirstActive(Active); collider; collider = collider->GetNext(Active)) {
+				const Matrix34 &matrix = *collider->Collider->Matrix;
+				const phInst *inst = collider->Collider->Inst;
+				if (FUN_005880f0(center, radius, inst, matrix, types))
+					CulledActive[NumCulledActive++] = collider - Active;
+			}
+			for (collider = Rooms[room].GetFirstAsleep(Active); collider; collider = collider->GetNext(Active)) {
+				const Matrix34 &matrix = *collider->Collider->Matrix;
+				const phInst *inst = collider->Collider->Inst;
+				if (FUN_005880f0(center, radius, inst, matrix, types))
+					CulledActive[NumCulledActive++] = collider - Active;
+			}
+		}
+		if (isInactive) {
+			for (phLevelInst *inst = Rooms[room].GetFirstInactive(Inactive); inst; inst = inst->GetNext(Inactive)) {
+				if (FUN_005880f0(center, radius, inst->Inst, inst->Inst->Matrix, types))
+					CulledInactive[NumCulledInactive++] = inst - Inactive;
+			}
+		}
+		if (isStatic) {
+			for (phLevelInst *inst = Rooms[room].GetFirstStatic(Static); inst; inst = inst->GetNext(Static)) {
+				if (FUN_005880f0(center, radius, inst->Inst, inst->Inst->Matrix, types))
+					CulledStatic[NumCulledStatic++] = inst - Static;
+			}
+		}
+		if (isFixed) {
+			for (phLevelInst *inst = Rooms[room].GetFirstFixed(Fixed); inst; inst = inst->GetNext(Fixed)) {
+				if (FUN_005880f0(center, radius, inst->Inst, inst->Inst->Matrix, types))
+					CulledFixed[NumCulledFixed++] = inst - Fixed;
+			}
+		}
+	}
+	NumCulled = NumCulledFixed + NumCulledStatic + NumCulledInactive + NumCulledActive;
+	return NumCulledFixed + NumCulledStatic + NumCulledInactive + NumCulledActive > 0;
+}
+
+// 0x00589AF0
+bool phLevelSimple::CullCircle(const Vector3 &center, float radius, int types)
+{
+	int isFixed = types & CULL_FIXED;
+	int isInactive = types & CULL_INACTIVE;
+	int isStatic = types & CULL_STATIC;
+	NumCulledInactive = 0;
+	NumCulledActive = 0;
+	NumCulledFixed = 0;
+	NumCulledStatic = 0;
+	int isActive = types & CULL_ACTIVE;
+	CullRoomsSphere(center, radius);
+	for (int i = 0; i < NumCulledRooms; i++) {
+		int room = CulledRooms[i];
+		if (isActive) {
+			for (phLevelCollider *collider = Rooms[room].GetFirstActive(Active); collider; collider = collider->GetNext(Active)) {
+				const Matrix34 &matrix = *collider->Collider->Matrix;
+				const phInst *inst = collider->Collider->Inst;
+				if (FUN_00588180(center, radius, inst, matrix, types))
+					CulledActive[NumCulledActive++] = collider - Active;
+			}
+			for (collider = Rooms[room].GetFirstAsleep(Active); collider; collider = collider->GetNext(Active)) {
+				const Matrix34 &matrix = *collider->Collider->Matrix;
+				const phInst *inst = collider->Collider->Inst;
+				if (FUN_00588180(center, radius, inst, matrix, types))
+					CulledActive[NumCulledActive++] = collider - Active;
+			}
+		}
+		if (isInactive) {
+			for (phLevelInst *inst = Rooms[room].GetFirstInactive(Inactive); inst; inst = inst->GetNext(Inactive)) {
+				if (FUN_00588180(center, radius, inst->Inst, inst->Inst->Matrix, types))
+					CulledInactive[NumCulledInactive++] = inst - Inactive;
+			}
+		}
+		if (isStatic) {
+			for (phLevelInst *inst = Rooms[room].GetFirstStatic(Static); inst; inst = inst->GetNext(Static)) {
+				if (FUN_00588180(center, radius, inst->Inst, inst->Inst->Matrix, types))
+					CulledStatic[NumCulledStatic++] = inst - Static;
+			}
+		}
+		if (isFixed) {
+			for (phLevelInst *inst = Rooms[room].GetFirstFixed(Fixed); inst; inst = inst->GetNext(Fixed)) {
+				if (FUN_00588180(center, radius, inst->Inst, inst->Inst->Matrix, types))
+					CulledFixed[NumCulledFixed++] = inst - Fixed;
+			}
+		}
+	}
+	NumCulled = NumCulledFixed + NumCulledStatic + NumCulledInactive + NumCulledActive;
+	return NumCulledFixed + NumCulledStatic + NumCulledInactive + NumCulledActive > 0;
+}
+
+// 0x005879F0
+static int CompareIndices(const void *a, const void *b)
+{
+	return *(const short *)a > *(const short *)b ? 1 : -1;
+}
+
+// 0x00588A30
+phLevelCollider *phLevelCollider::Sort(phLevelCollider *list, phLevelCollider *array)
+{
+	int size = 1;
+	for (;;) {
+		phLevelCollider *a = list;
+		list = 0;
+		phLevelCollider *tail = 0;
+		int numMerges = 0;
+		while (a) {
+			numMerges++;
+			phLevelCollider *b = a;
+			int sizeA = 0;
+			for (int i = 0; i < size; i++) {
+				sizeA++;
+				b = b->GetNext(array);
+				if (!b)
+					break;
+			}
+			int sizeB = size;
+			while (sizeA > 0 || (sizeB > 0 && b)) {
+				phLevelCollider *next;
+				if (sizeA == 0) {
+					next = b;
+					b = b->GetNext(array);
+					sizeB--;
+				} else if (sizeB == 0 || !b) {
+					next = a;
+					a = a->GetNext(array);
+					sizeA--;
+				} else if ((unsigned short)(a - array) <= (unsigned short)(b - array)) {
+					next = a;
+					a = a->GetNext(array);
+					sizeA--;
+				} else {
+					next = b;
+					b = b->GetNext(array);
+					sizeB--;
+				}
+				if (tail) {
+					tail->Next = next - array;
+					next->Previous = tail - array;
+				} else {
+					next->Previous = NO_INDEX;
+					next->Next = NO_INDEX;
+					list = next;
+				}
+				tail = next;
+			}
+			a = b;
+		}
+		if (tail)
+			tail->Next = NO_INDEX;
+		if (numMerges <= 1)
+			return list;
+		size *= 2;
+	}
+}
+
+// 0x00588C20
+phLevelInst *phLevelInst::Sort(phLevelInst *list, phLevelInst *array)
+{
+	int size = 1;
+	for (;;) {
+		phLevelInst *a = list;
+		list = 0;
+		phLevelInst *tail = 0;
+		int numMerges = 0;
+		while (a) {
+			numMerges++;
+			phLevelInst *b = a;
+			int sizeA = 0;
+			for (int i = 0; i < size; i++) {
+				sizeA++;
+				b = b->GetNext(array);
+				if (!b)
+					break;
+			}
+			int sizeB = size;
+			while (sizeA > 0 || (sizeB > 0 && b)) {
+				phLevelInst *next;
+				if (sizeA == 0) {
+					next = b;
+					b = b->GetNext(array);
+					sizeB--;
+				} else if (sizeB == 0 || !b) {
+					next = a;
+					a = a->GetNext(array);
+					sizeA--;
+				} else if ((unsigned short)(a - array) <= (unsigned short)(b - array)) {
+					next = a;
+					a = a->GetNext(array);
+					sizeA--;
+				} else {
+					next = b;
+					b = b->GetNext(array);
+					sizeB--;
+				}
+				if (tail) {
+					tail->Next = next - array;
+					next->Previous = tail - array;
+				} else {
+					next->Previous = NO_INDEX;
+					next->Next = NO_INDEX;
+					list = next;
+				}
+				tail = next;
+			}
+			a = b;
+		}
+		if (tail)
+			tail->Next = NO_INDEX;
+		if (numMerges <= 1)
+			return list;
+		size *= 2;
+	}
+}
+
+// 0x00589330
+void phLevelSimple::SortRooms()
+{
+	for (int i = 0; i < NumRooms; i++) {
+		phLevelInst *fixed = Rooms[i].GetFirstFixed(Fixed);
+		if (fixed)
+			Rooms[i].First[phLevelRoom::FIXED_LIST] = fixed->SortList(Fixed);
+		phLevelInst *still = Rooms[i].GetFirstStatic(Static);
+		if (still)
+			Rooms[i].First[phLevelRoom::STATIC_LIST] = still->SortList(Static);
+		phLevelInst *inactive = Rooms[i].GetFirstInactive(Inactive);
+		if (inactive)
+			Rooms[i].First[phLevelRoom::INACTIVE_LIST] = inactive->SortList(Inactive);
+		phLevelCollider *active = Rooms[i].GetFirstActive(Active);
+		if (active)
+			Rooms[i].First[phLevelRoom::ACTIVE_LIST] = active->SortList(Active);
+		phLevelCollider *asleep = Rooms[i].GetFirstAsleep(Active);
+		if (asleep)
+			Rooms[i].First[phLevelRoom::ASLEEP_LIST] = asleep->SortList(Active);
+		qsort(Moving, NumMoving, sizeof(Moving[0]), CompareIndices);
+	}
+}
+
+// 0x00588220
+phInst *phLevelSimple::GetFirstCulled()
+{
+	ResetCullRoom();
+	CullRoomX = Min(Max((int)floorf((CullCenter.x - CullRadius) * InvRoomSize) - MinRoomX, 0), MaxRoomX - MinRoomX);
+	CullRoomZ = Min(Max((int)floorf((CullCenter.z - CullRadius) * InvRoomSize) - MinRoomZ, 0), MaxRoomZ - MinRoomZ);
+	MinCullRoomX = CullRoomX;
+	MaxCullRoomX = Max(Min((int)floorf((CullCenter.x + CullRadius) * InvRoomSize) - MinRoomX, MaxRoomX - MinRoomX), 0);
+	MaxCullRoomZ = Max(Min((int)floorf((CullCenter.z + CullRadius) * InvRoomSize) - MinRoomZ, MaxRoomZ - MinRoomZ), 0);
+	return GetNextCulled();
+}
+
+// 0x00589EB0
+void phLevelSimple::FUN_00589eb0(int levelIndex)
+{
+	int state = States[levelIndex];
+	if (CullState == state) {
+		switch (state) {
+		case STATE_ACTIVE:
+		case STATE_ASLEEP: {
+			phLevelCollider *collider = &Active[Indices[levelIndex]];
+			if (collider == CullCollider)
+				CullCollider = collider->GetPrevious(Active);
+			break;
+		}
+		case STATE_INACTIVE: {
+			phLevelInst *inst = &Inactive[Indices[levelIndex]];
+			if (inst == CullInactive)
+				CullInactive = inst->GetPrevious(Inactive);
+			break;
+		}
+		case STATE_STATIC: {
+			phLevelInst *inst = &Static[Indices[levelIndex]];
+			if (inst == CullStatic)
+				CullStatic = inst->GetPrevious(Static);
+			break;
+		}
+		case STATE_FIXED: {
+			phLevelInst *inst = &Fixed[Indices[levelIndex]];
+			if (inst == CullFixed)
+				CullFixed = inst->GetPrevious(Fixed);
+			break;
+		}
+		}
+	}
+}
+
+// 0x00589F80
+phInst *phLevelSimple::FUN_00589f80()
+{
+	phLevelRoom *room = &Rooms[GetRoomIndex(CullRoomX, CullRoomZ)];
+	switch (CullState) {
+	case STATE_ACTIVE:
+		if (CullTypes & CULL_ACTIVE) {
+			if (!CullCollider)
+				CullCollider = room->GetFirstActive(Active);
+			else
+				CullCollider = CullCollider->GetNext(Active);
+			if (CullCollider)
+				return CullCollider->Collider->Inst;
+		}
+		CullState = STATE_INACTIVE;
+		CullInactive = 0;
+		// fall through
+	case STATE_INACTIVE:
+		if (CullTypes & CULL_INACTIVE) {
+			if (!CullInactive)
+				CullInactive = room->GetFirstInactive(Inactive);
+			else
+				CullInactive = CullInactive->GetNext(Inactive);
+			if (CullInactive)
+				return CullInactive->Inst;
+		}
+		CullState = STATE_FIXED;
+		CullFixed = 0;
+		// fall through
+	case STATE_FIXED:
+		if (CullTypes & CULL_FIXED) {
+			if (!CullFixed)
+				CullFixed = room->GetFirstFixed(Fixed);
+			else
+				CullFixed = CullFixed->GetNext(Fixed);
+			if (CullFixed)
+				return CullFixed->Inst;
+		}
+		CullState = STATE_STATIC;
+		CullStatic = 0;
+		// fall through
+	case STATE_STATIC:
+		if (CullTypes & CULL_STATIC) {
+			if (!CullStatic)
+				CullStatic = room->GetFirstStatic(Static);
+			else
+				CullStatic = CullStatic->GetNext(Static);
+			if (CullStatic)
+				return CullStatic->Inst;
+		}
+		CullState = STATE_ASLEEP;
+		CullCollider = 0;
+		// fall through
+	case STATE_ASLEEP:
+		if (CullTypes & CULL_ACTIVE) {
+			if (!CullCollider)
+				CullCollider = room->GetFirstAsleep(Active);
+			else
+				CullCollider = CullCollider->GetNext(Active);
+			if (CullCollider)
+				return CullCollider->Collider->Inst;
+		}
+		CullState = STATE_ACTIVE;
+		CullCollider = 0;
+		return 0;
+	default:
+		return 0;
+	}
 }
 
 // 0x00589500
@@ -406,7 +914,7 @@ void phLevelSimple::AttachFixed(phLevelInst *inst)
 		return;
 	}
 	float overhang;
-	if (FUN_00587b70(room, inst->Inst, &overhang)) {
+	if (ComputeOverhang(room, inst->Inst, &overhang)) {
 		room = EVERYWHERE_ROOM;
 		if (DebugFlags & DEBUG_EVERYWHERE)
 			Warningf("phLevelSimple:AttachFixed - object put into EVERYWHERE_ROOM");
@@ -428,7 +936,7 @@ void phLevelSimple::AttachStatic(phLevelInst *inst, bool canOverhang)
 	}
 	if (canOverhang) {
 		float overhang;
-		if (FUN_00587b70(room, inst->Inst, &overhang)) {
+		if (ComputeOverhang(room, inst->Inst, &overhang)) {
 			room = EVERYWHERE_ROOM;
 			if (DebugFlags & DEBUG_EVERYWHERE)
 				Warningf("phLevelSimple:AttachStatic - object put into EVERYWHERE_ROOM");
@@ -878,6 +1386,167 @@ bool phLevelSimple::ActivateAll()
 			ActivateInactive(inst - Inactive);
 	}
 	return true;
+}
+
+// 0x0058B260
+bool phLevelSimple::TestSegments(int count, const phSegment *const *segments, const Vector3 *center, float radius, const Matrix34 *matrix,
+	phIntersection *const *intersections, const phInst *ignore, int includeFlags)
+{
+	if (radius < 0.0f)
+		return phLevel::TestSegments(count, segments, center, radius, matrix, intersections, ignore, includeFlags);
+	const Matrix34 *matrices[MaxSegments];
+	unsigned short hits[MaxSegments];
+	int i;
+	for (i = 0; i < count; i++) {
+		matrices[i] = 0;
+		intersections[i]->Inst = 0;
+		intersections[i]->Distance = 2.0f;
+	}
+	phSegmentGroup group(count, segments, ORIGIN, 0, *center, radius, *matrix, intersections, hits);
+	CullRoomsSphere(group.Center, group.Radius);
+	int isFixed = includeFlags & CULL_FIXED;
+	int isInactive = includeFlags & CULL_INACTIVE;
+	int isActive = includeFlags & CULL_ACTIVE;
+	int isStatic = includeFlags & CULL_STATIC;
+	for (i = 0; i < NumCulledRooms; i++) {
+		int room = CulledRooms[i];
+		if (isFixed) {
+			for (phLevelInst *entry = Rooms[room].GetFirstFixed(Fixed); entry; entry = entry->GetNext(Fixed)) {
+				phInst *inst = entry->Inst;
+				const phArchetype *archetype = inst->Archetype;
+				const Matrix34 &instMatrix = inst->Matrix;
+				if (inst != ignore && (archetype->TypeFlags & includeFlags)) {
+					const phBound *bound = archetype->Bound;
+					bound->GetWorldOffset(instMatrix, group.BoundCenter);
+					group.BoundMatrix = &instMatrix;
+					if (FUN_005880f0(group.Center, group.Radius, inst, instMatrix, includeFlags) && bound->TestSegments(group)) {
+						for (int j = 0; j < group.NumHits; j++) {
+							int hit = hits[j];
+							matrices[hit] = &instMatrix;
+							intersections[hit]->Inst = inst;
+						}
+					}
+				}
+			}
+		}
+		if (isActive) {
+			for (phLevelCollider *entry = Rooms[room].GetFirstActive(Active); entry; entry = entry->GetNext(Active)) {
+				phInst *inst = entry->Collider->Inst;
+				const phArchetype *archetype = inst->Archetype;
+				const Matrix34 &instMatrix = *entry->Collider->Matrix;
+				if (inst != ignore && (archetype->TypeFlags & includeFlags)) {
+					const phBound *bound = archetype->Bound;
+					bound->GetWorldOffset(instMatrix, group.BoundCenter);
+					group.BoundMatrix = &instMatrix;
+					if (FUN_005880f0(group.Center, group.Radius, inst, instMatrix, includeFlags) && bound->TestSegments(group)) {
+						for (int j = 0; j < group.NumHits; j++) {
+							int hit = hits[j];
+							matrices[hit] = &instMatrix;
+							intersections[hit]->Inst = inst;
+						}
+					}
+				}
+			}
+		}
+		if (isInactive) {
+			for (phLevelInst *entry = Rooms[room].GetFirstInactive(Inactive); entry; entry = entry->GetNext(Inactive)) {
+				phInst *inst = entry->Inst;
+				const phArchetype *archetype = inst->Archetype;
+				const Matrix34 &instMatrix = inst->Matrix;
+				if (inst != ignore && (archetype->TypeFlags & includeFlags)) {
+					const phBound *bound = archetype->Bound;
+					bound->GetWorldOffset(instMatrix, group.BoundCenter);
+					group.BoundMatrix = &instMatrix;
+					if (FUN_005880f0(group.Center, group.Radius, inst, instMatrix, includeFlags) && bound->TestSegments(group)) {
+						for (int j = 0; j < group.NumHits; j++) {
+							int hit = hits[j];
+							matrices[hit] = &instMatrix;
+							intersections[hit]->Inst = inst;
+						}
+					}
+				}
+			}
+		}
+		if (isStatic) {
+			for (phLevelInst *entry = Rooms[room].GetFirstStatic(Static); entry; entry = entry->GetNext(Static)) {
+				phInst *inst = entry->Inst;
+				const phArchetype *archetype = inst->Archetype;
+				const Matrix34 &instMatrix = inst->Matrix;
+				if (inst != ignore && (archetype->TypeFlags & includeFlags)) {
+					const phBound *bound = archetype->Bound;
+					bound->GetWorldOffset(instMatrix, group.BoundCenter);
+					group.BoundMatrix = &instMatrix;
+					if (FUN_005880f0(group.Center, group.Radius, inst, instMatrix, includeFlags) && bound->TestSegments(group)) {
+						for (int j = 0; j < group.NumHits; j++) {
+							int hit = hits[j];
+							matrices[hit] = &instMatrix;
+							intersections[hit]->Inst = inst;
+						}
+					}
+				}
+			}
+		}
+	}
+	bool isHit = false;
+	for (i = 0; i < count; i++) {
+		if (matrices[i]) {
+			intersections[i]->Transform(*matrices[i]);
+			isHit = true;
+		}
+	}
+	return isHit;
+}
+
+// 0x0058DA80
+void phLevelSimple::Reset()
+{
+	phLevelInst *inst;
+	phLevelInst *nextInst;
+	for (inst = Rooms[REMOVED_ROOM].GetFirstStatic(Static); inst; inst = nextInst) {
+		nextInst = inst->GetNext(Static);
+		static_cast<phInstBreakable *>(inst->Inst)->PutBack(this);
+	}
+	phLevelCollider *collider;
+	phLevelCollider *nextCollider;
+	int i;
+	for (i = REMOVED_ROOM; i < NumRooms; i++) {
+		for (inst = Rooms[i].GetFirstFixed(Fixed); inst; inst = nextInst) {
+			nextInst = inst->GetNext(Fixed);
+			if (inst->Inst && (inst->Inst->Flags & phInst::NOT_PERMANENT))
+				DeleteObject(inst->Inst->LevelIndex);
+		}
+		for (inst = Rooms[i].GetFirstStatic(Static); inst; inst = nextInst) {
+			nextInst = inst->GetNext(Static);
+			if (inst->Inst && (inst->Inst->Flags & phInst::NOT_PERMANENT))
+				DeleteObject(inst->Inst->LevelIndex);
+		}
+		for (inst = Rooms[i].GetFirstInactive(Inactive); inst; inst = nextInst) {
+			nextInst = inst->GetNext(Inactive);
+			if (inst->Inst && (inst->Inst->Flags & phInst::NOT_PERMANENT))
+				DeleteObject(inst->Inst->LevelIndex);
+		}
+		for (collider = Rooms[i].GetFirstActive(Active); collider; collider = nextCollider) {
+			nextCollider = collider->GetNext(Active);
+			if (collider->Collider && collider->Collider->Inst && (collider->Collider->Inst->Flags & phInst::NOT_PERMANENT))
+				DeleteObject(collider->Collider->LevelIndex);
+		}
+		for (collider = Rooms[i].GetFirstAsleep(Active); collider; collider = nextCollider) {
+			nextCollider = collider->GetNext(Active);
+			if (collider->Collider && collider->Collider->Inst && (collider->Collider->Inst->Flags & phInst::NOT_PERMANENT))
+				DeleteObject(collider->Collider->LevelIndex);
+		}
+	}
+	NumMoving = 0;
+	memset(IsMoving, 0, (MaxActive + 7) >> 3);
+	for (i = EVERYWHERE_ROOM; i < NumRooms; i++) {
+		for (collider = Rooms[i].GetFirstActive(Active); collider; collider = nextCollider) {
+			nextCollider = collider->GetNext(Active);
+			DetachActive(collider);
+			AttachActive(collider);
+		}
+	}
+	SortRooms();
+	ResetCullRoom();
 }
 
 // 0x0058D4A0

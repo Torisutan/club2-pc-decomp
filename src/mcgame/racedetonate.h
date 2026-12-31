@@ -34,6 +34,7 @@ public:
 	// The net manager calls these for its messages.
 	int ChooseRoute(Vector3 &position);                  // position is not used
 	void SetRoute(int route);
+	bool IsTeamRace() const { return TeamRace; }
 	mcRacer *GetCarrier() const { return Carrier; }
 	void ResetCarsLocal();
 	bool PickUpBomb(int player, bool refused);

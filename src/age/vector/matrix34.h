@@ -27,8 +27,10 @@ public:
 	void Zero() { a.Zero(); b.Zero(); c.Zero(); d.Zero(); }
 
 	void Add(const Matrix34 &m) { a.Add(m.a); b.Add(m.b); c.Add(m.c); d.Add(m.d); }	// not inlined at 0x00594660
+	void Subtract(const Matrix34 &m);
 	void Subtract(const Matrix34 &m, const Matrix34 &n);
 	void FUN_00606470(const Matrix34 &m);
+	void Add3x3(const Matrix34 &m, const Matrix34 &n);	// 0x006064D0
 	void Subtract3x3(const Matrix34 &m, const Matrix34 &n);
 	void AddScaled(const Matrix34 &m, float s);
 	void Dot(const Matrix34 &m);
@@ -74,7 +76,9 @@ public:
 	void Transform(const Vector3 &in, Vector3 &out) const;
 	void Transform(Vector3 &v) const;	// not inlined at 0x0046E950
 	void Transform3x3(const Vector3 &in, Vector3 &out) const;
+	void Transform3x3(Vector3 &v) const;	// not inlined at 0x00473DC0
 	void UnTransform(const Vector3 &in, Vector3 &out) const;	// also a later name, not inlined at 0x0057EC90
+	void UnTransform(Vector3 &v) const;	// not inlined at 0x005A4220
 	void Transform4(const Vector3 *in, Vector4 *out, int count) const;
 	void RotateX(float angle);
 	void RotateY(float angle);
@@ -83,6 +87,7 @@ public:
 	void MakeRotate(const Vector3 &axis, float angle);
 	void FromEulers(const Vector3 &e, const char *order);
 	void Inverse();
+	Vector3 SolveSVD(const Vector3 &v) const;	// 0x00608930
 	void FastInverse();
 	void Rotate(const Vector3 &axis, float angle);
 	void RotateFull(const Vector3 &axis, float angle);
@@ -120,11 +125,37 @@ inline void Matrix34::Transform(Vector3 &v) const
 	v.y = y;
 }
 
+inline void Matrix34::UnTransform(const Vector3 &in, Vector3 &out) const
+{
+	Vector3 v;
+	v.Subtract(in, d);
+	out.x = v.Dot(a);
+	out.y = v.Dot(b);
+	out.z = v.Dot(c);
+}
+
+inline void Matrix34::UnTransform(Vector3 &v) const
+{
+	Vector3 u(v);
+	u.Subtract(d);
+	v.x = u.Dot(a);
+	v.y = u.Dot(b);
+	v.z = u.Dot(c);
+}
+
 inline void Matrix34::Transform3x3(const Vector3 &in, Vector3 &out) const
 {
 	out.x = in.x * a.x + in.y * b.x + in.z * c.x;
 	out.y = in.x * a.y + in.y * b.y + in.z * c.y;
 	out.z = in.x * a.z + in.y * b.z + in.z * c.z;
+}
+
+inline void Matrix34::Transform3x3(Vector3 &v) const
+{
+	float x = a.x * v.x + b.x * v.y + c.x * v.z;
+	float y = a.y * v.x + b.y * v.y + c.y * v.z;
+	float z = a.z * v.x + b.z * v.y + c.z * v.z;
+	v.Set(x, y, z);
 }
 
 inline void Vector3::Dot3x3(const Matrix34 &m)

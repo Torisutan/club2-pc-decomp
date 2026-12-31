@@ -8,29 +8,33 @@ class phImpact;
 class phSleep;
 struct phImpactContact;
 
-// The class names are from the exe and the Midtown Madness 2 linker map, the member names are ours. The placeholders keep the
-// virtual functions in place.
+// The class names are from the exe and the Midtown Madness 2 linker map. That map has most of the functions of phInertialCS in the
+// same order (inertia.obj); not in it: Unused, IsConstrained, UpdateSample, UpdateContacts, GetImpulse, ApplyCenterForce, FixMatrix.
+// The member names are ours.
 class phInertialCS {
 public:
 	phInertialCS();
 	virtual ~phInertialCS();
 	virtual void Update(float seconds);
 	virtual void Reset();
-	virtual void Virtual0C();
+	virtual void Zero();
 	virtual void Freeze();
-	virtual void Virtual14();
-	virtual void Init(float mass, float invMass, const Vector3 &angInertia, const Vector3 &invAngInertia);
+	virtual void Init(float mass, float invMass, const Vector3 &angInertia, const Vector3 &invAngInertia);	// InitFromValues in the map
+	virtual void Init(float mass, float x, float y, float z);	// the angular inertia of each axis
 	virtual void ApplyImpulse(const Vector3 &impulse, const Vector3 &position, int part);
-	virtual void Push(const Vector3 &push, const Vector3 &turn, int part);
-	virtual void Virtual24();
+	virtual void Push(const Vector3 &push, const Vector3 &position, int part);
+	virtual void MoveICS();	// only by the push
 	virtual void GetLocalVelocity(const Vector3 &position, Vector3 &velocity, int part);
 	virtual void GetLocalAcceleration(const Vector3 &position, Vector3 &acceleration);
 	// GetInvMassMatrix: OpenMM2, code/midtown2/ph/phcolliderbase.h.
 	virtual void GetInvMassMatrix(const Vector3 &position, Matrix34 &matrix, bool isA) const;
 	virtual void GetInvMassMatrix(const phImpactContact &contact, Matrix34 &matrix, bool isA) const;
 	virtual void GetInvMassMatrix(const phImpactContact &contact, const Vector3 &pushPosition, Matrix34 &matrix, bool isA) const;
+	virtual bool IsConstrained() const { return false; }
+	virtual void UpdateSample(float seconds);
+	virtual void UpdateContacts(float seconds);
 
-	void Init(float mass, float x, float y, float z);
+	void InitBoxMass(float mass, float x, float y, float z);
 	float GetMass() const { return Mass; }
 	const Matrix34 &GetMatrix() const { return Matrix; }
 	void SetMatrix(const Matrix34 &matrix) { Matrix.Set(matrix); }
@@ -46,18 +50,24 @@ public:
 	void AddRollAcceleration(float acceleration) { Torque.AddScaled(Matrix.c, AngInertia.z * acceleration); }
 	void ApplyForce(const Vector3 &force, const Vector3 &position);
 	void ApplyForce(const Vector3 &force, const Vector3 &position, bool turn);
-	void FUN_005952b0(const Vector3 &force, const Vector3 &position); // only adds the force
-	void ApplyContactForce(const Vector3 &force, const Vector3 &position, const Matrix34 &gradient, const Vector3 &offset);
+	void ApplyCenterForce(const Vector3 &force, const Vector3 &position);	// only adds the force
+	void ApplyContactForce(const Vector3 &force, const Vector3 &position);	// 0x0058FE60
+	// offset is from the center of the object to position, or 0.
+	void ApplyContactForce(const Vector3 &force, const Vector3 &position, const Matrix34 *gradient, const Vector3 *offset);
 	float GetStoppingImpulse(const Vector3 &normal, float speed, const Vector3 &position);
 	void GetLocalFilteredVelocity(const Vector3 &position, Vector3 &velocity);
-	void FUN_0058fe60(const Vector3 &force, const Vector3 &position); // adds to UnknownAC and UnknownB8
-	void FUN_00594780(); // clears all forces and pushes
-	void FUN_00594bc0(float invSeconds, Vector3 &torque) const; // the torques, with the impulses as torques for this time
-	void FUN_00594c20(float seconds, Vector3 &impulse) const; // the forces for this time, and the impulses
-	void GetFilteredVelocity(Vector3 &velocity) const;
-	void FUN_00594db0(float time);
-	void FUN_00595150(const Vector3 &force, const Vector3 &position, const Matrix34 *gradient, const Vector3 *offset);
-	void FUN_00595b70(const Vector3 &position, Vector3 &displacement, int part);
+	void GetLocalFilteredVelocity2(const Vector3 &position, Vector3 &velocity);
+	void ZeroForces();
+	void GetForce(float invSeconds, Vector3 &force) const;	// with the impulses as forces for this time
+	void GetTorque(float invSeconds, Vector3 &torque) const;
+	void GetImpulse(float seconds, Vector3 &impulse) const;	// the forces for this time, and the impulses
+	void GetFilteredVelocity(Vector3 &velocity) const;	// GetCMFilteredVelocity in the map
+	void UpdateOversample(float seconds);
+	void GetLocalFilteredDisp(const Vector3 &position, Vector3 &displacement, int part);
+	void GetInertiaMatrix(Matrix34 &matrix) const;
+	void GetInverseInertiaMatrix(Matrix34 &matrix) const;
+	void Rotate(const Vector3 &turn);
+	void FixMatrix();	// makes the axes unit vectors at right angles again
 
 	float Mass;
 	float InvMass;
@@ -65,23 +75,28 @@ public:
 	Vector3 InvAngInertia;
 	float MaxSpeed;
 	Vector3 MaxAngSpeed;
-	char Unknown34[0xC];
-	Vector3 Unknown40; // a velocity
-	Matrix34 Matrix;
-	Vector3 Velocity;
-	Vector3 AngVelocity;
-	Vector3 Force;
-	Vector3 Torque;
-	Vector3 UnknownAC; // a force and a torque that are only for the current sample
-	Vector3 UnknownB8;
-	bool UnknownC4;
-	Vector3 Impulse;
-	Vector3 AngImpulse;
-	Vector3 LastPush; // how far the collisions moved the object
-	Vector3 UnknownEC;
-	Vector3 UnknownF8; // like LastPush
-	Vector3 Unknown104;
-	char Unknown110[0x9C];
+	Vector3 Momentum;                    // +0x34
+	Vector3 AngMomentum;                 // +0x40
+	Matrix34 Matrix;                     // +0x4C
+	Vector3 Velocity;                    // +0x7C
+	Vector3 AngVelocity;                 // +0x88
+	Vector3 Force;                       // +0x94
+	Vector3 Torque;                      // +0xA0
+	Vector3 ContactForce;                // +0xAC, a force and a torque that are only for the current sample
+	Vector3 ContactTorque;               // +0xB8
+	bool HasContacts;                    // +0xC4
+	Vector3 Impulse;                     // +0xC8
+	Vector3 AngImpulse;                  // +0xD4
+	Vector3 LastPush;                    // +0xE0, how far the collisions moved the object
+	Vector3 LastTurn;                    // +0xEC
+	Vector3 FramePush;                   // +0xF8, all pushes of this frame
+	Vector3 LastFramePush;               // +0x104, and of the frame before
+	int UsesGradients;                   // +0x110, whether the three matrices after it are set
+	Matrix34 ForceGradient;              // +0x114, how the contact forces change with the velocity
+	Matrix34 TorqueGradient;             // +0x144, the torques with the velocity
+	Matrix34 AngTorqueGradient;          // +0x174, the torques with the angular velocity
+	float OversampleTime;                // +0x1A4, the part of this frame that is done
+	int NumUpdates;                      // +0x1A8, since FixMatrix
 };
 
 // Moves an instance through its phInertialCS and knows where it was before.
@@ -99,6 +114,10 @@ public:
 		const phCollider *other);
 
 	const Matrix34 &GetMatrix() const { return *Matrix; }
+	void AddForce(const Vector3 &force) { if (InertialCS) InertialCS->AddForce(force); }
+	void AddTorque(const Vector3 &torque) { if (InertialCS) InertialCS->AddTorque(torque); }
+	void AddImpulse(const Vector3 &impulse) { if (InertialCS) InertialCS->AddImpulse(impulse); }
+	void AddAngImpulse(const Vector3 &impulse) { if (InertialCS) InertialCS->AddAngImpulse(impulse); }
 	void Init(phInst *inst, phInertialCS *inertialCS, phSleep *sleep);
 	void SetInst(phInst *inst);
 	void InitInertia();

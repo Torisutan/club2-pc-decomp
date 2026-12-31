@@ -22,7 +22,7 @@ public:
 	virtual void Reset();
 	virtual void Update();
 	virtual void Virtual28(int) {}
-	virtual void Virtual2C(int) {}
+	virtual void Virtual2C(const Vector3 &) {}	// of a bike after a blow that throws it over, the impulse
 	virtual bool Virtual30(int, int) { return false; }
 
 	void Init(vehSim *carSim, const char *name);

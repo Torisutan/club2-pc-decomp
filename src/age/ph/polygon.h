@@ -23,6 +23,7 @@ public:
 	int DetectSegmentDirected(const Vector3 *vertices, const Vector3 &start, const Vector3 &end) const;
 
 	bool IsQuad() const { return Vertices[3] != 0; }
+	int GetNumVertices() const { return Vertices[3] ? 4 : 3; }
 
 	static bool IsLoading;               // our name
 

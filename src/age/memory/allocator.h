@@ -158,6 +158,19 @@ private:
 	static memMemoryAllocator *Current;
 };
 
+// The kind of memory that new blocks are counted as, one of memMemoryAllocator's MemoryBucketCount.
+extern int CurrentHeap;
+
+// Sets CurrentHeap until the end of the scope. Our name. Not inlined at 0x0059D7B0 and 0x0059D7D0.
+class memUseHeap {
+public:
+	memUseHeap(int heap) { Previous = CurrentHeap; CurrentHeap = heap; }
+	~memUseHeap() { CurrentHeap = Previous; }
+
+private:
+	int Previous;
+};
+
 // Checks the current heap.
 void HeapSanityCheck();
 

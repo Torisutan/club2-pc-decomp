@@ -125,7 +125,7 @@ void phCollider::UpdateInst()
 void phCollider::Virtual08()
 {
 	if (InertialCS) {
-		InertialCS->Virtual24();
+		InertialCS->MoveICS();
 		UpdateInst();
 	}
 }
@@ -136,7 +136,7 @@ void phCollider::SaveLast()
 	if (InertialCS) {
 		LastVelocity.Set(InertialCS->Velocity);
 		LastAngVelocity.Set(InertialCS->AngVelocity);
-		InertialCS->Virtual24();
+		InertialCS->MoveICS();
 	}
 	LastMatrix.Set(*Matrix);
 	LastPushInst = PushInst;
@@ -151,7 +151,7 @@ void phCollider::FUN_00591890(float seconds)
 	if (!Unknown76)
 		SaveLast();
 	if (InertialCS)
-		InertialCS->FUN_00594db0(seconds);
+		InertialCS->UpdateOversample(seconds);
 	Unknown76 = true;
 }
 
@@ -161,7 +161,7 @@ void phCollider::GetLastMatrix(Matrix34 &matrix, const phCollider *other) const
 	if (!IsReset) {
 		matrix.Set(LastMatrix);
 		if (InertialCS && other->Inst == LastPushInst)
-			matrix.d.Add(InertialCS->Unknown104, matrix.d);
+			matrix.d.Add(InertialCS->LastFramePush, matrix.d);
 	} else {
 		matrix.Set(*Matrix);
 	}
@@ -186,7 +186,7 @@ void phCollider::TakeInstVelocity()
 void phCollider::FUN_00591b20(const Vector3 &position, Vector3 &displacement, int part) const
 {
 	if (InertialCS && !IsReset)
-		InertialCS->FUN_00595b70(position, displacement, part);
+		InertialCS->GetLocalFilteredDisp(position, displacement, part);
 	else
 		displacement.Zero();
 }
@@ -277,7 +277,7 @@ void phCollider::ApplyContactForce(const Vector3 &force, const Vector3 &position
 	const phCollider *other)
 {
 	if (InertialCS)
-		InertialCS->FUN_00595150(force, position, gradient, 0);
+		InertialCS->ApplyContactForce(force, position, gradient, 0);
 	if (push) {
 		if (InertialCS)
 			InertialCS->Push(*push, position, part);

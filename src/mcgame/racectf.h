@@ -32,6 +32,9 @@ public:
 
 	void ShowResult();                                   // tells the players who has won
 
+	bool IsTeamRace() const { return TeamRace; }
+	mcRacer *GetCarrier() const { return Carrier; }
+
 	// The net manager calls these for its messages.
 	int ChooseRoute();
 	void SetRoute(int route);

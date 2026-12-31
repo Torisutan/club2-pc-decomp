@@ -10,11 +10,11 @@ class gfxLight;
 class gfxMaterial;
 class gfxTexture;
 
-enum gfxBlendSet { gfxBlendNormal = 0 };		// 0 to 18, our name
+enum gfxBlendSet { gfxBlendNormal = 0, gfxBlendAdd = 2, gfxBlendAddAll = 7 };	// 0 to 18, our names
 
 // D3DCULL, D3DCMPFUNC, D3DBLEND, D3DBLENDOP and D3DFOGMODE. Our names.
 enum gfxCullMode { gfxCullNone = 1, gfxCullClockwise, gfxCullCounterClockwise };
-enum gfxCompare { gfxCompareLessEqual = 4, gfxCompareGreater, gfxCompareNotEqual, gfxCompareAlways = 8 };
+enum gfxCompare { gfxCompareLessEqual = 4, gfxCompareGreater, gfxCompareNotEqual, gfxCompareGreaterEqual, gfxCompareAlways };
 enum gfxBlend {
 	gfxBlendZero = 1, gfxBlendOne, gfxBlendSrcColor, gfxBlendInvSrcColor, gfxBlendSrcAlpha, gfxBlendInvSrcAlpha, gfxBlendDestAlpha, gfxBlendInvDestAlpha
 };

@@ -9,6 +9,7 @@
 #include "vector/matrix34.h"
 
 class aiCarInput;
+class aiObstacle;
 class aiOpponent;
 class aiPathGraph;
 class mcCar;
@@ -49,7 +50,7 @@ public:
 	virtual void ResetGoal();                            // after the car was put somewhere else
 	virtual bool Virtual1C(int) { return false; }
 	virtual bool GetPatrolTarget(Vector3 &position) { return false; }
-	virtual mcRacer *GetTarget() { return 0; }           // whom a cop is after
+	virtual aiObstacle *GetTarget() { return 0; }        // whom a cop is after, or where to in the races for the flag and the bomb
 	virtual bool HasEscaped() { return false; }          // the players lose the race to destroy all opponents if it is true for one
 	virtual void UpdateState() {}
 	virtual void Virtual30() {}

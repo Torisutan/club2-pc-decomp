@@ -119,7 +119,7 @@ bool mcPedStaticInst::Virtual18(phImpact *impact, phInst *other)
 		}
 		Up.Negate(normal);
 		if (Up.y > 0.9f)
-			Ped->Brain.FUN_00545410();
+			Ped->Brain.HitGround();
 	}
 	return true;
 }
@@ -167,7 +167,7 @@ void mcPedStaticInst::UpdateRagdoll()
 	if (Ragdoll->Collider.Sleep->IsReady()) {
 		FreeRagdoll();
 		Ped->Brain.NextState = mcPedBrain::STATE_LYING;
-		Ped->Brain.FUN_00545c50();
+		Ped->Brain.StartLying();
 		return;
 	}
 

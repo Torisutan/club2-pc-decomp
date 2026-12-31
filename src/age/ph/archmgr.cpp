@@ -200,7 +200,7 @@ void phArchetypeMgr::ComputeMass(const char *name, phArchetype *archetype, phBou
 			angInertia.Set(bound->ComputeAngInertia(mass));
 			break;
 		}
-		case phBound::UNKNOWN14:
+		case phBound::FORCESPHERE:
 			return;
 		}
 	}

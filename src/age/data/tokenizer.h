@@ -16,6 +16,7 @@ class Vec4;
 class datBaseTokenizer {
 public:
 	void Init(const char *name, Stream *stream);
+	Stream *GetStream() const { return File; }	// our name
 
 	virtual bool IsBinary() = 0;
 	virtual int GetToken(char *buffer, int size);

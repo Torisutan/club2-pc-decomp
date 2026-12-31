@@ -15,6 +15,8 @@ public:
 	enum { NoLevelIndex = 0xffff };
 
 	phInst();
+	enum { NOT_PERMANENT = 1 };           // in Flags: phLevel::Reset deletes it. Our name.
+
 	virtual ~phInst();
 	virtual int GetType() const { return 0; }
 	virtual const Matrix34 &GetMatrix() const { return Matrix; }
@@ -41,7 +43,7 @@ public:
 
 // What an instance breaks into. Our name, as are those of the members.
 struct phBreakResult {
-	enum { ANIMATED = 0, SELF = 1, PARTS = 3, COLLIDER = 4, GONE = 6 };
+	enum { ANIMATED = 0, SELF = 1, LOCAL_PARTS = 2, PARTS = 3, COLLIDER = 4, GONE = 6 };
 
 	int Type;                            // +0x00
 	int Count;                           // +0x04, of the parts

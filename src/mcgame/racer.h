@@ -28,6 +28,7 @@ public:
 
 	const Matrix34 &GetMatrix();
 	mcCar *GetCar() const { return Car; }
+	int GetTeam() const { return Team; }                 // our name
 	const Vector3 &GetPosition() { return GetObstacleMatrix().d; }	// our name
 
 	mcCar *Car;                                          // +0x10

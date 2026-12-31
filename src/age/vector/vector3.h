@@ -56,10 +56,12 @@ public:
 	void Scale(float s) { x *= s; y *= s; z *= s; }
 	void Scale(const Vector3 &v, float s) { x = v.x * s; y = v.y * s; z = v.z * s; }
 	void Multiply(const Vector3 &v) { x *= v.x; y *= v.y; z *= v.z; }
+	void Multiply(const Vector3 &a, const Vector3 &b) { x = a.x * b.x; y = a.y * b.y; z = a.z * b.z; }
 	void InvScale(float s) { Scale(1.0f / s); }
 	void AddScaled(const Vector3 &v, float s) { x += v.x * s; y += v.y * s; z += v.z * s; }
 	void AddScaled(const Vector3 &a, const Vector3 &b, float s) { x = a.x + b.x * s; y = a.y + b.y * s; z = a.z + b.z * s; }
 	void SubtractScaled(const Vector3 &v, float s) { x -= v.x * s; y -= v.y * s; z -= v.z * s; }
+	void SubtractScaled(const Vector3 &a, const Vector3 &b, float s) { x = a.x - b.x * s; y = a.y - b.y * s; z = a.z - b.z * s; }
 	void Lerp(float t, const Vector3 &a, const Vector3 &b)	// not inlined at 0x0046E880
 	{
 		x = (b.x - a.x) * t + a.x;
@@ -116,13 +118,26 @@ public:
 	void Normalize() { Scale(InvMag()); }
 	void Normalize(const Vector3 &v) { Scale(v, v.InvMag()); }
 	bool IsZero() const { return x == 0.0f && y == 0.0f && z == 0.0f; }	// not inlined at 0x004D7E70
-	bool IsNonZero() const { return x != 0.0f || y != 0.0f || z != 0.0f; }
+	bool IsNonZero() const
+	{
+		if (x != 0.0f || y != 0.0f || z != 0.0f)
+			return true;
+		return false;
+	}
 	// Our name. FLT_MAX stands for infinity. The exe has a copy that is not inlined at 0x0058E700.
 	void Invert(const Vector3 &v)
 	{
 		x = v.x != 0.0f ? 1.0f / v.x : FLT_MAX;
 		y = v.y != 0.0f ? 1.0f / v.y : FLT_MAX;
 		z = v.z != 0.0f ? 1.0f / v.z : FLT_MAX;
+	}
+
+	// Our name, not inlined at 0x00580950.
+	void Clamp(float low, float high)
+	{
+		x = x < low ? low : x > high ? high : x;
+		y = y < low ? low : y > high ? high : y;
+		z = z < low ? low : z > high ? high : z;
 	}
 
 	// The next two have our names.
@@ -151,6 +166,7 @@ public:
 
 // The names are ours.
 extern const Vector3 ORIGIN;	// 0, 0, 0
+extern const Vector3 XAXIS;	// 0x006796B4
 extern const Vector3 YAXIS;
 
 #endif

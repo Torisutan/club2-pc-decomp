@@ -144,13 +144,13 @@ void gfxDrawSprites(int gridSize, const gfxSprite *sprites, const gfxSpriteFrame
 		int vertexCount = 0;
 		for (int i = 0; i < batch; i++) {
 			const gfxSprite &sprite = sprites[i];
-			float z = composite.a.z * sprite.X + composite.b.z * sprite.Y + composite.c.z * sprite.Z + composite.d.z;
-			float w = composite.a.w * sprite.X + composite.b.w * sprite.Y + composite.c.w * sprite.Z + composite.d.w;
+			float z = composite.a.z * sprite.Position.x + composite.b.z * sprite.Position.y + composite.c.z * sprite.Position.z + composite.d.z;
+			float w = composite.a.w * sprite.Position.x + composite.b.w * sprite.Position.y + composite.c.w * sprite.Position.z + composite.d.w;
 			if (-w > z || z > w)
 				continue;
 			int angle = frames[i].Angle;
-			float x = composite.a.x * sprite.X + composite.b.x * sprite.Y + composite.c.x * sprite.Z + composite.d.x;
-			float y = composite.a.y * sprite.X + composite.b.y * sprite.Y + composite.c.y * sprite.Z + composite.d.y;
+			float x = composite.a.x * sprite.Position.x + composite.b.x * sprite.Position.y + composite.c.x * sprite.Position.z + composite.d.x;
+			float y = composite.a.y * sprite.Position.x + composite.b.y * sprite.Position.y + composite.c.y * sprite.Position.z + composite.d.y;
 			float rhw = 1.0f / w;
 			float scaleX = screen.a.x;
 			float scaleY = screen.b.y;

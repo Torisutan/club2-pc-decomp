@@ -53,7 +53,7 @@ bool mcForceField::Update()
 // 0x00477A20
 void mcForceField::Reset()
 {
-	Field.Virtual04();
+	Field.Reset();
 	if (LevelIndex != NoLevelIndex)
 		PHLEVEL->DeleteObject(LevelIndex);
 	UnknownFC = true;

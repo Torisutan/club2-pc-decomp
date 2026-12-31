@@ -53,7 +53,7 @@ public:
 	void AddRef() { RefCount++; }
 	void Release();
 	phBoundComposite *GetBound() const;
-	int GetNumBounds() const { return GetBound()->Unknown4C; }
+	int GetNumBounds() const { return GetBound()->MaxBounds; }
 	bool IsUsed() const { return strcmp(Name, "") != 0; }
 
 	phArchetype *Archetype;              // +0x00

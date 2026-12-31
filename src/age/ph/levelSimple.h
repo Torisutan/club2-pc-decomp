@@ -157,14 +157,16 @@ public:
 	virtual bool Deactivate(int levelIndex);
 	virtual bool DeactivateActive(int index);
 	virtual void Virtual04();
-	virtual void Virtual08();
+	virtual void Reset();
 	virtual void Virtual54();
 	virtual void Virtual58();
-	virtual void Virtual7C();
-	virtual void Virtual80();
+	virtual bool CullSphere(const Vector3 &center, float radius, int types);	// 0x00589730
+	virtual bool CullCircle(const Vector3 &center, float radius, int types);	// 0x00589AF0
 	virtual void VirtualA4();
-	virtual void VirtualA8();
+	virtual bool TestPoint(const Vector3 &point, phIntersection *intersection, const phInst *ignore, int includeFlags);
 	virtual bool TestSegment(const phSegment *segment, phIntersection *intersection, const phInst *ignore, int includeFlags);
+	virtual bool TestSegments(int count, const phSegment *const *segments, const Vector3 *center, float radius, const Matrix34 *matrix,
+		phIntersection *const *intersections, const phInst *ignore, int includeFlags);
 	virtual bool TestSphere(const Vector3 &center, float radius, phIntersection *intersection, const phInst *ignore, int includeFlags);
 	virtual bool TestSweptSphere(const Vector3 &start, const Vector3 &end, float radius, phIntersection *intersection,
 		const phInst *ignore, int includeFlags, bool);
@@ -172,15 +174,22 @@ public:
 
 	int CalcRoomIndex(const Vector3 &position) const;
 	void InitRooms(const Vector3 &worldMin, const Vector3 &worldMax, float roomSize);
+	void SortRooms();                    // puts all lists in the order of the indices
 	void UpdateRoomOverhang(float overhang);
 	int GetRoom(int levelIndex) const;
 	bool FUN_005880f0(const Vector3 &center, float radius, const phInst *inst, const Matrix34 &matrix, int includeFlags) const;
 	bool FUN_00588180(const Vector3 &center, float radius, const phInst *inst, const Matrix34 &matrix, int includeFlags) const;	// without the height
 
 private:
+	// Find the rooms that something can touch. In the exe their messages name them.
+	void CullRoomsSphere(const Vector3 &center, float radius) const;
+	void CullRoomsHotdog(const Vector3 &start, const Vector3 &end, float radius) const;
+	void CullRoomsSegment(const Vector3 &start, const Vector3 &end) const;
+	int GetRoomIndex(int x, int z) const { return x * (MaxRoomZ - MinRoomZ + 1) + z + NumSpecialRooms; }
+
 	void AllocRooms();
 	void FreeRooms();
-	bool FUN_00587b70(int room, const phInst *inst, float *overhang) const;
+	bool ComputeOverhang(int room, const phInst *inst, float *overhang) const;	// how far it reaches out of the room; true if that is too far
 	void FUN_00589eb0(int levelIndex);
 	phInst *FUN_00589f80();              // culls the current room
 
@@ -228,9 +237,11 @@ private:
 	void UpdateFixed(phLevelInst *inst);
 
 protected:
-	int Unknown70;                       // +0x70
-	int Unknown74;                       // +0x74
-	char Unknown78[0xC];
+	int CullState;                       // +0x70, GetNextCulled goes through the lists of a room in the order of the states
+	phLevelCollider *CullCollider;       // +0x74, the last object of that list, or 0
+	phLevelInst *CullInactive;           // +0x78
+	phLevelInst *CullFixed;              // +0x7C
+	phLevelInst *CullStatic;             // +0x80
 	unsigned short *FreeIndices;         // +0x84, a stack of level indices
 	unsigned short NumAsleep;            // +0x88
 	unsigned short NumMoving;            // +0x8A

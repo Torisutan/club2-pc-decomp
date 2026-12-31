@@ -243,7 +243,7 @@ void mcRaceBase::LoadResetPositions()
 // 0x00483530
 bool mcRaceBase::LoadWeather(datBaseTokenizer &tokenizer)
 {
-	FUN_0050cb20();
+	ClearRainAreas();
 	int count = tokenizer.GetInt();
 	for (int i = 0; i < count; i++) {
 		tokenizer.MatchIToken("Weather");
@@ -262,8 +262,8 @@ bool mcRaceBase::LoadWeather(datBaseTokenizer &tokenizer)
 #line 1421
 			mcParticleFog *fog = NEW mcParticleFog;
 			Vector3 size(radii.x, 5.0f, radii.y);
-			fog->Init(0, center, size, false);
-			fog->FUN_0050a040();
+			fog->Init(0, center, size, 0.0f);
+			fog->Place();
 		} else if (tokenizer.CheckToken("Rain")) {
 			int percent = tokenizer.GetInt();
 			tokenizer.MatchToken("Circle");
@@ -271,7 +271,7 @@ bool mcRaceBase::LoadWeather(datBaseTokenizer &tokenizer)
 			float radius = tokenizer.GetFloat();
 			tokenizer.MatchToken("}");
 			float amount = percent * 0.01f;
-			FUN_0050cb30(center, radius, amount);
+			AddRainArea(center, radius, amount);
 		}
 	}
 	return true;
