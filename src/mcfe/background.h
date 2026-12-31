@@ -7,9 +7,9 @@
 // The background in the colors of the front end.
 class mcFeBackground : public mcUiBackground {
 public:
-	mcFeBackground(const char *name, int priority);       // 0x00445FF0
+	mcFeBackground(const char *name, int priority);
 
-	virtual void Update();                               // 0x004460A0
+	virtual void Update();
 };
 
 #endif

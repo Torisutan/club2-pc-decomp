@@ -43,6 +43,7 @@ public:
 	void SetSpeedometer(int profile, int speedometer);   // 0x0053E190
 	void SetSubtitles(bool on);                          // 0x0053E1B0
 	void SetChatText(int index, const char *text);       // 0x0053E210
+	void SetPlayerName(const char *name);                // 0x0053E010
 	void SetUserName(const wchar_t *name);               // 0x0053E070, to log in with
 	void SetVolume(int option, float volume);            // 0x0053E1D0, option: EnumOption of mcVolumeGroup
 

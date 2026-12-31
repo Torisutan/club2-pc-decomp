@@ -110,7 +110,7 @@ void mcFeUserNames::CreateWidgets()
 	items->Keyboard = NEW mcFeKeyboard("UserNameKeyboard", 0);
 	items->Keyboard->Hide(false);
 	items->Keyboard->Create(7, 10, 16, "", mcUiKeyboard::KEYS_DIGITS | mcUiKeyboard::KEYS_LETTERS);
-	items->Keyboard->SetUsesMessageMode(false);
+	items->Keyboard->SetIgnoresMessageMode(false);
 #line 162
 	items->KeyboardInput = NEW uiInput("UserNameKeyboardInput", 0);
 	items->KeyboardInput->SetActive(false);

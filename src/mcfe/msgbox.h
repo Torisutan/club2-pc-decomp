@@ -28,9 +28,9 @@ public:
 	virtual bool IsMoving();
 
 	// The texts are of the string table. The first answer that is 0 ends the list.
-	void SetText(const char *text, const char *answer1, int value1, const char *answer2, int value2, const char *answer3, int value3,
-		const char *answer4, int value4);
-	void Select(int value);
+	void SetText(const char *text, const char *answer1, unsigned int value1, const char *answer2, unsigned int value2,
+		const char *answer3, unsigned int value3, const char *answer4, unsigned int value4);
+	void Select(unsigned int value);
 
 protected:
 	virtual void CreateWidgets();
@@ -39,8 +39,8 @@ protected:
 private:
 	enum { Still, Appearing, Disappearing };
 
-	void SetAnswers(const char *answer1, int value1, const char *answer2, int value2, const char *answer3, int value3,
-		const char *answer4, int value4);
+	void SetAnswers(const char *answer1, unsigned int value1, const char *answer2, unsigned int value2,
+		const char *answer3, unsigned int value3, const char *answer4, unsigned int value4);
 	void UpdatePerimeter();
 
 	datRef<mcFeMsgBoxWidgets> Items;     // +0x60

@@ -30,6 +30,8 @@ public:
 	enum { TextureCount = 10 };
 	enum { TextureNone, TexturePingError, TexturePingUnknown, TexturePingPending, TexturePing0, TexturePing1, TexturePing2, TexturePing3,
 		TexturePing4, TexturePadlock };
+	// The types of a game, after the texts for them.
+	enum { TYPE_ARCADE, TYPE_CHECKPOINT, TYPE_RACE_EDITOR, TYPE_BATTLE_MODES, TYPE_CRUISE, TYPE_CTF, TYPE_DETONATE };
 
 	mcFeHostListMenu(const char *name, int priority);
 	~mcFeHostListMenu();
@@ -38,7 +40,7 @@ public:
 	virtual bool IsClass(const char *name) { if (!strcmp("mcFeHostListMenu", name)) return true; return mcUiListMenu::IsClass(name); }
 
 	void AddMatch(__int64 key, bool hasPassword, const wchar_t *name, int city, int type, int hookman, int race, int numPlayers, int maxPlayers,
-		int ping, int cars);                             // 0x004467A0
+		int ping, int cars);
 
 private:
 	gfxTexture *Textures[TextureCount];  // +0x200
@@ -103,6 +105,7 @@ private:
 class mcFeMsgBoxListMenu : public mcFeListMenu {
 public:
 	mcFeMsgBoxListMenu(const char *name, int priority);
+	~mcFeMsgBoxListMenu();
 
 	virtual const char *GetClassName() { return "mcFeMsgBoxListMenu"; }
 	virtual bool IsClass(const char *name) { if (!strcmp("mcFeMsgBoxListMenu", name)) return true; return mcUiListMenu::IsClass(name); }

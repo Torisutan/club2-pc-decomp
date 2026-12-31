@@ -48,9 +48,8 @@ enum { SELECTION_OPTIONS = mcFEHub::SELECTION_RACE_EDITOR + 1, SELECTION_QUIT };
 // The options, by their pictures. The names are ours.
 enum { OPTIONS_CONTROLS, OPTIONS_GAME, OPTIONS_AUDIO, OPTIONS_VIDEO, OPTIONS_CREDITS, OPTIONS_CHEATS, OPTIONS_LANGUAGE };
 
-// What the player can do in a local network, and on the internet. The names are ours.
+// What the player can do in a local network. The names are ours.
 enum { LAN_HOST, LAN_JOIN };
-enum { INTERNET_LOGIN, INTERNET_LOGOUT, INTERNET_HOST, INTERNET_JOIN, INTERNET_QUICK_MATCH, INTERNET_JOIN_BY_NAME };
 
 // The sets of pictures, by the numbers of the big icons. The names are ours.
 enum {
@@ -1316,62 +1315,62 @@ void mcFeMainMenu::MainSelectionEntered(const datRef<Group> &group, bool entered
 void mcFeMainMenu::DisableRaceCheats()
 {
 	uiRef<mcFeCheatCodes> cheatCodes = HUB->GetCheatCodes();
-	if (Cheats & 1)
-		cheatCodes->SetCheat(1, false);
+	if (Cheats & CHEAT_ALL_IN_RACE)
+		cheatCodes->SetCheat(CHEAT_ALL_IN_RACE, false);
 	else {
-		if (Cheats & 0x400)
-			cheatCodes->SetCheat(0x400, false);
-		if (Cheats & 0x10)
-			cheatCodes->SetCheat(0x10, false);
-		if (Cheats & 4)
-			cheatCodes->SetCheat(4, false);
+		if (Cheats & CHEAT_INFINITE_NITRO)
+			cheatCodes->SetCheat(CHEAT_INFINITE_NITRO, false);
+		if (Cheats & CHEAT_WEAPONS)
+			cheatCodes->SetCheat(CHEAT_WEAPONS, false);
+		if (Cheats & CHEAT_NO_DAMAGE)
+			cheatCodes->SetCheat(CHEAT_NO_DAMAGE, false);
 	}
-	if (Cheats & 8)
-		cheatCodes->SetCheat(8, false);
+	if (Cheats & CHEAT_8)
+		cheatCodes->SetCheat(CHEAT_8, false);
 }
 
 // 0x0042BAB0
 bool mcFeMainMenu::EnableCheats()
 {
 	uiRef<mcFeCheatCodes> cheatCodes = HUB->GetCheatCodes();
-	if (Cheats & 1)
-		cheatCodes->SetCheat(1, true);
+	if (Cheats & CHEAT_ALL_IN_RACE)
+		cheatCodes->SetCheat(CHEAT_ALL_IN_RACE, true);
 	else {
-		if (Cheats & 0x400)
-			cheatCodes->SetCheat(0x400, true);
-		if (Cheats & 0x10)
-			cheatCodes->SetCheat(0x10, true);
-		if (Cheats & 4)
-			cheatCodes->SetCheat(4, true);
+		if (Cheats & CHEAT_INFINITE_NITRO)
+			cheatCodes->SetCheat(CHEAT_INFINITE_NITRO, true);
+		if (Cheats & CHEAT_WEAPONS)
+			cheatCodes->SetCheat(CHEAT_WEAPONS, true);
+		if (Cheats & CHEAT_NO_DAMAGE)
+			cheatCodes->SetCheat(CHEAT_NO_DAMAGE, true);
 	}
 	bool changed = false;
-	if (Cheats & 2) {
-		cheatCodes->SetCheat(2, true);
+	if (Cheats & CHEAT_ALL_OPEN) {
+		cheatCodes->SetCheat(CHEAT_ALL_OPEN, true);
 		changed = true;
 	} else {
-		if (Cheats & 0x20) {
-			cheatCodes->SetCheat(0x20, true);
+		if (Cheats & CHEAT_RACES_OPEN) {
+			cheatCodes->SetCheat(CHEAT_RACES_OPEN, true);
 			changed = true;
 		}
-		if (Cheats & 0x40) {
-			cheatCodes->SetCheat(0x40, true);
+		if (Cheats & CHEAT_CITIES_OPEN) {
+			cheatCodes->SetCheat(CHEAT_CITIES_OPEN, true);
 			changed = true;
 		}
-		if (Cheats & 0x80) {
-			cheatCodes->SetCheat(0x80, true);
+		if (Cheats & CHEAT_VEHICLES_OPEN) {
+			cheatCodes->SetCheat(CHEAT_VEHICLES_OPEN, true);
 			changed = true;
 		}
-		if (Cheats & 0x100) {
-			cheatCodes->SetCheat(0x100, true);
+		if (Cheats & CHEAT_CUSTOMIZATION_OPEN) {
+			cheatCodes->SetCheat(CHEAT_CUSTOMIZATION_OPEN, true);
 			changed = true;
 		}
-		if (Cheats & 0x200) {
-			cheatCodes->SetCheat(0x200, true);
+		if (Cheats & CHEAT_ABILITIES_OPEN) {
+			cheatCodes->SetCheat(CHEAT_ABILITIES_OPEN, true);
 			changed = true;
 		}
 	}
-	if (Cheats & 8)
-		cheatCodes->SetCheat(8, true);
+	if (Cheats & CHEAT_8)
+		cheatCodes->SetCheat(CHEAT_8, true);
 	return changed;
 }
 
@@ -1381,28 +1380,28 @@ bool mcFeMainMenu::DisableCheats()
 	DisableRaceCheats();
 	bool changed = false;
 	uiRef<mcFeCheatCodes> cheatCodes = HUB->GetCheatCodes();
-	if (Cheats & 2) {
-		cheatCodes->SetCheat(2, false);
+	if (Cheats & CHEAT_ALL_OPEN) {
+		cheatCodes->SetCheat(CHEAT_ALL_OPEN, false);
 		changed = true;
 	} else {
-		if (Cheats & 0x20) {
-			cheatCodes->SetCheat(0x20, false);
+		if (Cheats & CHEAT_RACES_OPEN) {
+			cheatCodes->SetCheat(CHEAT_RACES_OPEN, false);
 			changed = true;
 		}
-		if (Cheats & 0x40) {
-			cheatCodes->SetCheat(0x40, false);
+		if (Cheats & CHEAT_CITIES_OPEN) {
+			cheatCodes->SetCheat(CHEAT_CITIES_OPEN, false);
 			changed = true;
 		}
-		if (Cheats & 0x80) {
-			cheatCodes->SetCheat(0x80, false);
+		if (Cheats & CHEAT_VEHICLES_OPEN) {
+			cheatCodes->SetCheat(CHEAT_VEHICLES_OPEN, false);
 			changed = true;
 		}
-		if (Cheats & 0x100) {
-			cheatCodes->SetCheat(0x100, false);
+		if (Cheats & CHEAT_CUSTOMIZATION_OPEN) {
+			cheatCodes->SetCheat(CHEAT_CUSTOMIZATION_OPEN, false);
 			changed = true;
 		}
-		if (Cheats & 0x200) {
-			cheatCodes->SetCheat(0x200, false);
+		if (Cheats & CHEAT_ABILITIES_OPEN) {
+			cheatCodes->SetCheat(CHEAT_ABILITIES_OPEN, false);
 			changed = true;
 		}
 	}

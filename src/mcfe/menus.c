@@ -10,8 +10,8 @@
 // 0x0044B200
 mcFeBigIcons::mcFeBigIcons(const char *name, int priority) : mcUiBigIcons(name, priority)
 {
-	AddStyle("Regular", 1);
-	AddStyle("Controller", 0);
+	AddDisplayType("Regular", RENDER_ADDED);
+	AddDisplayType("Controller", RENDER_BLENDED);
 	Unknown78 = false;
 }
 

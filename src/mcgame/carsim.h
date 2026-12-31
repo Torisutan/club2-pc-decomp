@@ -41,7 +41,9 @@ public:
 	float Unknown334;
 };
 
-// A cheat.
+// Three cheats. NoDamage and CarWeapons are guesses.
+extern bool NoDamage;                                    // 0x006993D0
+extern bool CarWeapons;                                  // 0x006993D8
 extern bool InfiniteNitro;                               // 0x006993D9
 
 class carNitro {

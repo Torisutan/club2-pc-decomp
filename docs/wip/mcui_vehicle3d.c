@@ -1,5 +1,6 @@
-// Not exact. SetColor: retail adds the start of the range in both branches of Wrap, here after they meet. RenderIcon: the same code, but
-// registers and the order of some loads differ where the state is saved, and where the camera looks down at LookAtHeight.
+// Not exact. RenderIcon: 19 lines differ, all from the place where the camera looks down at LookAtHeight. The exe keeps the height on the
+// x87 stack and drops it (fstp st(0)) after the store of c.y, and stores c.z last. About 15 versions.
+// Set(d.x, d.y - lookAt, d.z, d.w) gives the right order of the stores, but fsubr and no fstp st(0).
 // The rest of the file is in src/mcui/vehicle3d.c.
 #include "mcui/vehicle3d.h"
 #include "core/output.h"
@@ -26,27 +27,6 @@
 #include "ui/master.h"
 #include "ui/string.h"
 
-// Goes round in the range. The name is ours.
-inline int Wrap(int a, int low, int high)
-{
-	if (high == low)
-		return low;
-	if (high < low)
-		return a;
-	if (a < low)
-		return (a - low) % (high - low + 1) + high + 1;
-	return (a - low) % (high - low + 1) + low;
-}
-
-// 0x004574E0
-void mcUiVehicle3d::SetColor(int color)
-{
-	color = Wrap(color, 0, GetColorCount() - 1);
-	if (color < 0)
-		color = 0;
-	Color = color;
-}
-
 inline void DrawModels(const mcUiVehicleModels *models)
 {
 	if (models->Body)
@@ -65,9 +45,9 @@ void mcUiVehicle3d::RenderIcon(int icon, float alpha, bool current)
 	bool lastZWrite = gfxRenderState::GetZWriteEnable();
 	bool lastZTest = gfxRenderState::GetZTestEnable();
 	gfxCullMode lastCull = gfxRenderState::GetCull();
-	bool lastLight = gfxRenderState::IsLightEnabled(1);
 	gfxViewport *lastViewport = gfxPipeline::m_Viewport;
 	bool lastLighting = gfxRenderState::GetLighting();
+	bool lastLight = gfxRenderState::IsLightEnabled(1);
 	Matrix44 lastCamera;
 	lastCamera = gfxRenderState::GetCamera();
 	uiRef<uiWidget> smoke;

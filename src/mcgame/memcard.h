@@ -64,6 +64,7 @@ public:
 	void SetName(const char *name);
 	const char *GetName() const { return Name; }
 	bool HasName() const { return Name[0] != 0; }
+	void ClearName() { Name[0] = 0; }
 	bool NeedsSave();
 
 	// These begin something that Update does.
@@ -76,6 +77,7 @@ public:
 	// For the cards of the consoles. Here both do nothing: false, merged with others at 0x004BD000.
 	bool Format();
 	bool Unknown4BD000();
+	bool Unknown4BB570();                                // true, merged with others at 0x004BB570. Perhaps whether there is a card
 
 	void Update();
 

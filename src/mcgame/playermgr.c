@@ -14,6 +14,13 @@
 
 mcPlayerManager *PLAYERMGR;
 
+// 0x00466F70
+void mcPlayerManager::Destroy()
+{
+	delete PLAYERMGR;
+	PLAYERMGR = 0;
+}
+
 // 0x00466F90
 void mcPlayerManager::Init()
 {

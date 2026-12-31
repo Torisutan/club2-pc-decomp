@@ -2,6 +2,7 @@
 #ifndef MCFE_USERNAMES_H
 #define MCFE_USERNAMES_H
 
+#include "mcfe/hub.h"
 #include "mcui/group.h"
 
 class mcFeUserNamesWidgets;
@@ -23,6 +24,8 @@ public:
 	virtual bool IsMoving();
 	virtual bool AcceptsInput();
 
+	unsigned int GetNameIndex() const { return NameIndex; }
+
 protected:
 	virtual void CreateWidgets();
 	virtual void DeleteWidgets();
@@ -35,8 +38,10 @@ private:
 	datRef<mcFeUserNamesWidgets> Items;                  // +0x60
 	bool ActivatesKeyboard;                              // +0x64, as soon as the heading stands still
 	bool Visible;                                        // +0x65
-	int Unknown68;
+	unsigned int NameIndex;                              // +0x68, a guess: of the name for mcFeInternet, but nothing sets it
 	int State;                                           // +0x6C
 };
+
+inline uiRef<mcFeUserNames> mcFEHub::GetUserNames() const { return Widgets->UserNames; }
 
 #endif

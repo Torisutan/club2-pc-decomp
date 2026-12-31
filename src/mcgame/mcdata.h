@@ -133,6 +133,8 @@ bool IsDropRace(int type);                               // 0x0053D730, TYPE_CTF
 extern char ProfileName[];                                // 0x006C2CB0, of the career. Our name, a guess.
 extern wchar_t PlayerName[];                              // of this machine, for the others in a network game. Our name.
 extern int LanguageID;
+// These are open even if the career has not come to them yet. Named after the parameters unlockraces to unlockabilities.
+extern bool AllRacesOpen, AllCitiesOpen, AllVehiclesOpen, AllCustomizationOpen, AllAbilitiesOpen;	// 0x006C2C66 to 0x006C2C6A
 extern bool AttractMode;
 extern bool DevProps, DevTraffic, DevAI, DevPeds, DevCpvs;	// 0x00663154 to 0x00663158, for Unknown161 to UseCpvs of every race
 extern bool KeepConditions;                               // 0x006957AD, the weather and the time of day for the next race, a guess
@@ -179,6 +181,8 @@ public:
 	static bool FindOtherRace(int city, int race, int &index);	// 0x0053D390
 
 	static void InitArgs();                              // the locked things and the language
+	static void OpenAll(bool open);                      // 0x00539FB0, our name
+	static bool IsAllOpen();                             // 0x00539FD0, our name
 	static void InitRace();                              // the first race, from the command line
 	static void InitHeap(const char *path, int heapSize, bool setRes, bool hierarchical, bool addExtension);
 	static void ShutdownHeap();

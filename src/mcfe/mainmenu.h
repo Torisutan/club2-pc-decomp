@@ -23,6 +23,9 @@ class mcSirenSound;
 class mcUiNavigator;
 class sndControl;
 
+// What the player can do on the internet, the values of the variable InternetRole. The names are ours.
+enum { INTERNET_LOGIN, INTERNET_LOGOUT, INTERNET_HOST, INTERNET_JOIN, INTERNET_QUICK_MATCH, INTERNET_JOIN_BY_NAME };
+
 class mcFeMainMenuWidgets : public datRefCount {
 public:
 	typedef mcUiFlowControl::SelectionGroup Group;

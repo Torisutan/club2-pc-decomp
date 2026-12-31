@@ -41,7 +41,11 @@ private:
 	int Width;                                           // +0x58
 	int Height;                                          // +0x5C
 	Vector4 Colors[NumColors];                           // +0x60
+
+protected:
 	bool ColorsTuned;                                    // +0xC0, the colors are in the tuning file
+
+private:
 	gfxTexture *TitleBar;                                // +0xC4
 	gfxTexture *TitleBarOutline;                         // +0xC8
 	gfxTexture *TitleBarLogo;                            // +0xCC

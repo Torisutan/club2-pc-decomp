@@ -40,7 +40,7 @@ protected:
 	uiRef<uiInput> Input;                // +0x50
 	sndControl *AcceptSound;             // +0x54
 	sndControl *CancelSound;             // +0x58
-	bool Unknown5C;                      // +0x5C
+	bool ShowsProfile;                   // +0x5C, the name of the career is at the edge of the screen
 };
 
 #endif

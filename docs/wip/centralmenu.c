@@ -28,6 +28,7 @@ inline int Lerp(float t, int a, int b)
 }
 
 // The register for j + first differs: the exe adds them again each time (14 instructions).
+// With the condition j + first < from->Count the test is that of the exe, but the sum gets a variable of its own. About 15 versions.
 // 0x00451440
 void mcUiCentralMenu::Slide(const Layout *from, const Layout *to, BlurFrame *result, float start, float length, float time, float delay,
 	int first, float alpha)
@@ -70,7 +71,7 @@ void mcUiCentralMenu::Slide(const Layout *from, const Layout *to, BlurFrame *res
 	Blend(from->Down, to->Down, result->Down, t, alpha);
 }
 
-// Two instructions are swapped: the exe drops the last float before it subtracts the distances.
+// Two instructions are swapped: the exe drops the last float before it subtracts the distances. About 15 versions.
 // 0x00452C70
 void mcUiCentralMenu::Blend(const Layout *from, const Layout *to, Layout *result, float t, int line)
 {
@@ -90,7 +91,8 @@ void mcUiCentralMenu::Blend(const Layout *from, const Layout *to, Layout *result
 	result->Lines[line].ShadowColor = to->Lines[line].ShadowColor;
 }
 
-// Two instructions are swapped in the loop that fills lines (add eax, 0x54 before add edx, 4).
+// Two instructions are swapped in the loop that fills lines (add eax, 0x54 before add edx, 4), and in the loop that draws them the store of
+// color.w comes too early. About 15 versions.
 // 0x004540F0
 void mcUiCentralMenu::DrawLayout(const Layout *layout, int first, int last, float alpha, int parts)
 {

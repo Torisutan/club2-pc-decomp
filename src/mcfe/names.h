@@ -16,6 +16,8 @@ namespace mcFeNames {
 	extern const char *SavegameSelect;   // 0x0066236C
 	extern const char *SavegameSelectList; // 0x00662370
 	extern const char *LanguageSelect;   // 0x00662374
+	extern const char *LanguageSelectList;	// 0x00662378
+	extern const char *LanguageSelectBigIcons;	// 0x0066237C
 	extern const char *MainMenu;         // 0x00662380
 	extern const char *CentralNavigator; // 0x00662388
 	extern const char *CentralMenu;      // 0x0066238C

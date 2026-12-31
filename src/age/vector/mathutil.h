@@ -111,6 +111,12 @@ inline float EaseIn(float t)
 	return 1.0f - (t > 0.0f ? t < 1.0f ? cosf(t * (PI / 2)) : 0.0f : 1.0f);
 }
 
+// From 0 to 1 and back while t goes from 0 to 1. Not inlined at 0x00445590.
+inline float EaseInOutAndBack(float t)
+{
+	return t > 0.0f && t < 1.0f ? (1.0f - cosf(t * (2 * PI))) * 0.5f : 0.0f;
+}
+
 // Where a is between low and high, from 0 to 1. The exe has a copy that is not inlined at 0x0046E810.
 inline float Ramp(float a, float low, float high)
 {

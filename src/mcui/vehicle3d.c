@@ -1,4 +1,4 @@
-// SetColor (0x004574E0) and RenderIcon (0x00458670) are in docs/wip/mcui_vehicle3d.c. match.py cannot tag the constructor of VehicleId
+// RenderIcon (0x00458670) is in docs/wip/mcui_vehicle3d.c. match.py cannot tag the constructor of VehicleId
 // (0x00457BB0), because it has an implicit copy constructor too, nor the templates of the standard library: their bytes were compared.
 #include "mcui/vehicle3d.h"
 #include "core/output.h"
@@ -56,6 +56,26 @@ int mcUiVehicle3d::GetColorCount()
 	if (Current >= 0 && IsCurrentLoaded())
 		return mcUiAsyncIo::Instance->GetColorCount(Vehicles[Current].Picture);
 	return 0;
+}
+
+// Goes round in the range. The name is ours.
+inline int Wrap(int a, int low, int high)
+{
+	if (high == low)
+		return low;
+	if (high < low)
+		return a;
+	return (a - low) % (high - low + 1) + (a < low ? high + 1 : low);
+}
+
+// 0x004574E0
+int mcUiVehicle3d::SetColor(int color)
+{
+	color = Wrap(color, 0, GetColorCount() - 1);
+	if (color < 0)
+		color = 0;
+	Color = color;
+	return color;
 }
 
 // 0x00457530

@@ -27,4 +27,6 @@ public:
 	static mcTurboBlur *Instance;
 };
 
+extern bool AlwaysTurboBlur;                             // 0x006C241C, a cheat: does not wait for bits of Unknown24
+
 #endif

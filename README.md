@@ -11,7 +11,7 @@ The project is at an early stage. The source does not link to a playable game.
 
 ## Progress
 
-Byte-identical: **37.2 %** of the code bytes, **45.9 %** of the functions (2026-12-31)
+Byte-identical: **39.3 %** of the code bytes, **47.8 %** of the functions (2026-12-31)
 
 | Folder | Functions | Bytes |
 |---|---:|---:|
@@ -39,13 +39,13 @@ Byte-identical: **37.2 %** of the code bytes, **45.9 %** of the functions (2026-
 | `src/mcai` | 55 | 4,432 |
 | `src/mcaudio` | 280 | 32,416 |
 | `src/mcbanger` | 114 | 14,960 |
-| `src/mcfe` | 434 | 125,280 |
-| `src/mcgame` | 909 | 172,224 |
+| `src/mcfe` | 574 | 159,616 |
+| `src/mcgame` | 910 | 172,256 |
 | `src/mchud` | 327 | 61,760 |
 | `src/mcraceed` | 98 | 26,720 |
-| `src/mcui` | 330 | 63,328 |
+| `src/mcui` | 385 | 74,032 |
 | `src/zlib` | 18 | 10,000 |
-| **Total** | **4,798** | **817,024** |
+| **Total** | **4,994** | **862,096** |
 
 Measured against all code before the C runtime: 10,452 functions, 2,195,824 bytes with padding. That still includes third-party code
 (GameSpy, DirectX), which is not separated yet. `src/age` is the engine (AGE, the Angel Game Engine), `src/mc*` the game, `src/zlib` the

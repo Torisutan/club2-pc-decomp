@@ -56,6 +56,7 @@ public:
 	bool FUN_0053c1d0(unsigned char &hookman);           // false if there is none to race against
 	bool FUN_0053bd20(int city, int index, bool);
 	bool IsRaceBeaten(int city, int index);              // 0x0053BBD0
+	int FUN_0053bcd0();                                  // how many races there are in all cities to count for the progress
 	int FUN_0053c270();                                  // +0x28 as a number, a byte. Not 0 after the career
 
 	mcProgressData &GetData(bool);                       // 0x0053BB00

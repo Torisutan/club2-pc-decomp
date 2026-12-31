@@ -33,6 +33,11 @@ public:
 	bool IsBusy();
 	void NewGame();                                      // forgets the progress
 	void ShowOptions();                                  // after they have changed
+	mcMemCard *GetCard() const { return Card; }
+
+	// Empty here. From the places that call them they begin and end the watch for a new card.
+	void Unknown4069C0(bool);                            // one of many at 0x004069C0
+	void Unknown5C3560();                                // one of many at 0x005C3560
 
 	// With showWarning a text says that the card is in use.
 	void Probe(bool alone);

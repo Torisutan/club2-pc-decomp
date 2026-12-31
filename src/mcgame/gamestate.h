@@ -75,4 +75,6 @@ private:
 	bool SwapEarly;                                      // +0x5C
 };
 
+extern float GameSpeed;                                 // 0x00692E94, a cheat: 0 or the factor for the time
+
 #endif

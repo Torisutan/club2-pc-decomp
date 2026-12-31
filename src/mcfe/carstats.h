@@ -15,7 +15,7 @@ public:
 
 	void SetFlowControl(const datRef<mcUiFlowControl> &flowControl);	// 0x0044A110
 	void SetVehicles(const uiRef<mcUiVehicle3d> &vehicles);	// 0x0044A150
-	void AddVehicle(const char *name, int vehicle);      // 0x004484F0
+	void AddVehicle(const char *name, int vehicle);
 	void AddLogo(const char *name);                      // 0x00448530, of a maker of cars or parts
 	void Show();                                         // 0x004486D0
 
@@ -24,7 +24,18 @@ public:
 	gfxTexture *GetLogo();                               // 0x004486A0, of the maker of the car, or 0
 
 private:
-	int Unknown58[0x170];
+	enum { MaxVehicles = 32 };
+
+	struct Vehicle {
+		const char *Name;                // +0x00
+		int Id;                          // +0x04, of mcUiVehicle3d
+		int Unknown08[5];
+	};
+
+	int Unknown58[51];
+	Vehicle Vehicles[MaxVehicles];                       // +0x124
+	int NumVehicles;                                     // +0x4A4
+	int Unknown4A8[92];
 };
 
 #endif

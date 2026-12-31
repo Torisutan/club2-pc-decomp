@@ -1,5 +1,6 @@
 // Not exact. DrawIcons: the same code, but in the case STATE_ENTER retail keeps isDone in bl and lastIsOut on the stack, here it is the other
-// way round, and the end of that case is merged at another place. The rest of the file is in src/mcui/iconbase.c.
+// way round, and the end of that case is merged at another place. With the last test once, after the switch, isDone is in bl, but then edi is
+// saved at the start of the function. About 15 versions. The rest of the file is in src/mcui/iconbase.c.
 #include "mcui/iconbase.h"
 #include "data/timemgr.h"
 #include "ui/master.h"
