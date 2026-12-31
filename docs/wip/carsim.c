@@ -259,8 +259,8 @@ void vehCarSim::UpdateInputs()
 			WheelFrontLeft->SteeringLimit = SteeringLimit;
 			WheelFrontRight->SteeringLimit = SteeringLimit;
 		} else {
-			WheelFrontLeft->SteeringLimit = gyro->RollSteeringLimit;
-			WheelFrontRight->SteeringLimit = gyro->RollSteeringLimit;
+			WheelFrontLeft->SteeringLimit = gyro->TwoWheelSteerLimit;
+			WheelFrontRight->SteeringLimit = gyro->TwoWheelSteerLimit;
 		}
 	}
 

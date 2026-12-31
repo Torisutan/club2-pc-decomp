@@ -55,15 +55,20 @@ private:
 	void FUN_005816c0(phInst *inst, phInertialCS *inertialCS, phCollider *collider, phImpact *impact);	// makes an instance active
 	bool FUN_00581790(phImpact *impact);
 	bool RemoveDoubleContacts(phImpact *impact);         // 0x005839B0
+	bool FUN_00583ab0(phImpact *impact, const Vector3 &impulse, const Vector3 &angImpulse, bool isA);	// where the contacts have to be
+	bool FUN_005818a0(phImpact *impact);
 	bool RemovePullingContacts(phImpact *impact);        // 0x00584730, returns whether there were none
 	void FUN_005847a0(phImpact *impact, bool useContacts);
 	void ApplyDamping(phArchetypeDamp *archetype, phCollider *collider);	// 0x00584A90
+public:
 	bool TryToBreak(phInstBreakable *inst, phImpact *impact, float impulse2);	// 0x00585080
+private:
 	void FUN_00585120(phImpact *impact, bool);
 	void FUN_00585970(phImpact *impact, bool);
 	void FUN_00586370(phInst *inst, phImpact *impact);
 	void FUN_00586a10(phImpact *impact);
 	void FUN_00586d00(phImpact *impact);
+	void FUN_00586eb0(phImpact *impact);                 // finds what the static objects in Collisions hit
 };
 
 extern phSimulator *PHSIM;

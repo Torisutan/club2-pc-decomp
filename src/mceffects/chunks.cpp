@@ -10,7 +10,7 @@
 #include "gfx/rstate.h"
 #include "gfx/texture.h"
 #include "gfx/vgl.h"
-#include "mclevel/lighting.h"
+#include "mclevel/glows.h"
 #include "vector/matrix34.h"
 
 mcChunkMgr *CHUNKMGR;                                    // 0x0069C868

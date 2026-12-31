@@ -44,6 +44,8 @@ public:
 		Draw(Shaders, 0);
 	}
 
+	void Draw(const gfxCPVChannel *cpv) { Draw(cpv, Shaders, 0); }	// not inlined at 0x00521FC0
+
 	int GetVertexCount() const;
 	Vector3 &GetVertex(Vector3 &position, int vertex) const;
 
@@ -77,6 +79,8 @@ extern void (*gfxModelBindHook)(int fvf);				// 0x0085AE5C
 // Loads a model of a folder, or returns the one that is loaded already. fvf: what a vertex has, as in Direct3D. Our names.
 gfxModel *gfxGetModel(const char *folder, const char *name, int, unsigned int fvf);	// 0x005F3D30
 gfxModel *gfxGetModel(const char *name, int, unsigned int fvf);	// 0x005F3E50, from the folder model
+extern int gfxModelHeap;                                // 0x0067552C, for the models that are read, our name
+
 void gfxReleaseModel(gfxModel *model);                   // 0x005F3DB0
 
 // Removes the models that are gone from the table of names. Our name.

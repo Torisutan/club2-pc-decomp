@@ -69,7 +69,6 @@ public:
 	void ApplyVariant(int variant, gfxModel *model);
 	void Draw(mcPedModel *model, int pass);
 
-	Vector3 Center;                                      // +0x20
 	mcPedModelData *Data;                                // +0x2C
 	gfxTexture *Texture;                                 // +0x30, that of the model
 	int NumVariants;                                     // +0x34, with other textures

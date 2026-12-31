@@ -53,6 +53,7 @@ public:
 	void Update();
 	void Hit(float force, bool scrape, bool addFiller, bool onRoof);
 	void SetVelocity(const Vector3 &velocity);
+	void SetExplode() { Explode = true; }
 	void SetPosition(const Vector3 &position);
 	bool IsPlaying();
 

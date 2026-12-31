@@ -15,6 +15,7 @@ class vehInput;
 class mcCarAero : public vehAero {
 public:
 	mcCarAero();
+	~mcCarAero();
 
 	virtual void Reset();
 	virtual void Update();
@@ -22,23 +23,25 @@ public:
 	virtual void SetInput(vehSim *carSim, vehInput *input);	// 0x004E5480
 
 	vehInput *Input;                                     // +0x3C
-	int Unknown40[2];
-	float DragSlipstream;
+	float DragSlipstream;                                // +0x40
+	float NormalDrag;                                    // +0x44, "Drag" in the file
+	float ExtraDrag;                                     // +0x48, a pickup changes it
 };
 
 class mcCarSplash : public vehSplash {
 public:
 	mcCarSplash();
+	~mcCarSplash();
 
 	virtual void Reset();
 	virtual void Update();
 	virtual void Activate();
 	virtual void FileIO(datParser &parser);
 
-	float Unknown328;
-	float Unknown32C;
-	float Unknown330;
-	float Unknown334;
+	float StartBuoyancy;                                 // +0x328, "Buoyancy" in the file. The car sinks slowly.
+	float MinBuoyancy;                                   // +0x32C
+	float SinkRate;                                      // +0x330
+	float Delay;                                         // +0x334, seconds before it can float again
 };
 
 // Three cheats. NoDamage and CarWeapons are guesses.
@@ -46,7 +49,7 @@ extern bool NoDamage;                                    // 0x006993D0
 extern bool CarWeapons;                                  // 0x006993D8
 extern bool InfiniteNitro;                               // 0x006993D9
 
-class carNitro {
+class carNitro : public datBase {
 public:
 	carNitro();
 	virtual ~carNitro();
@@ -62,14 +65,25 @@ public:
 	// The exe has a copy that is not inlined at 0x0046A380.
 	bool HasCharge() const { return (InfiniteNitro || Charges > 0) && !Active; }
 
-	int Unknown04;
-	short Unknown08;
+	void Start();                                        // 0x004D1F20
+
+	mcCar *Car;                                          // +0x04
+	short Player;                                        // +0x08, -1 for an opponent
 	short MaxCharges;                                    // +0x0A
-	short Unknown0C;
+	short NitrosMax;                                     // +0x0C, this and the next names are in FileIO
 	short Charges;                                       // +0x0E
-	int Unknown10[7];
+	float NitroBoostExp;                                 // +0x10
+	float NitroBoostAmount;                              // +0x14
+	float NitroBoostTime;                                // +0x18, in seconds
+	float NitroFOV;                                      // +0x1C
+	float FovOutTime;                                    // +0x20
+	float FovInTime;                                     // +0x24
+	float NormalFOV;                                     // +0x28, always 0
 	float FOV;                                           // +0x2C, as in carSSTurbo
-	int Unknown30[4];
+	float TimeLeft;                                      // +0x30, 1 at the start, 0 at the end
+	int Unknown34;
+	float FlameTime;                                     // +0x38
+	float FlameSize;                                     // +0x3C
 	bool Active;                                         // +0x40
 };
 
@@ -134,7 +148,7 @@ private:
 	void Start();
 };
 
-class carAIInfo {
+class carAIInfo : public datBase {
 public:
 	carAIInfo();
 	virtual ~carAIInfo();
@@ -148,7 +162,7 @@ public:
 	float HandbrakeSteerMultiplier;                      // +0x0C
 	float MaxBrakeDeceleration;                          // +0x10
 	float SteerScalar;                                   // +0x14
-	float Unknown18;
+	float SteerGamma;                                    // +0x18
 	float CarFrictionHandling;                           // +0x1C
 	float FrictionMultiplier;                            // +0x20
 	float SlidingFrictionFactor;                         // +0x24
@@ -188,6 +202,7 @@ public:
 	void ResetDamage();
 	void UpdateSlipstreamLock();
 	void UpdateLocks();                                  // from what the player has reached in the career
+	float GetBurnout() const { return Burnout; }	// our name
 	bool IsBike() const { return WheelCount == 2; }
 	void SetFrictionHandling(float friction) { Unknown160 = friction; }	// our name
 	mcCarAero *GetAero() const { return (mcCarAero *)Aero; }

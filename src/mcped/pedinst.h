@@ -15,7 +15,7 @@ public:
 	virtual int GetType() const { return 10; }
 	virtual bool Virtual18(phImpact *impact, phInst *other);
 	virtual float Virtual20() const { return 500.0f; }
-	virtual bool Break(phImpact *impact, int, phBreakResult &result);
+	virtual bool Break(phImpact *impact, phLevel *level, phBreakResult &result);
 	virtual void PutBack(phLevel *level);
 
 	void InitArchetype();                                // 0x00542CD0

@@ -20,7 +20,9 @@ public:
 	static void SetClampMax(float seconds) { ClampMax = seconds; }
 	static void SetClampMin(float seconds) { ClampMin = seconds; }
 	static float GetInvSeconds() { return InvSeconds; }
+	static float GetActualSeconds() { return ActualSeconds; }	// our name
 	static float GetTimeWarp() { return TimeWarp; }	// our name
+	static void SetTimeWarp(float warp) { TimeWarp = warp; }	// our name
 	static float GetElapsedTime() { return ElapsedTime; }
 	static void SetElapsedTime(float time) { ElapsedTime = time; }	// our name
 	static float GetUnwarpedSeconds() { return PrevUnwarpedSeconds; }	// our name

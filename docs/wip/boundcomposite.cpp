@@ -75,3 +75,89 @@ bool phBoundComposite::TestSegment(const phSegment *segment, phIntersection *int
 		intersection->Transform(Matrices[best]);
 	return hit;
 }
+
+// 8 variants. Differs only in the operand order of one product (min.y * m.b.z), twice.
+// 0x005A5E40
+void phBoundComposite::FUN_005a5e40()
+{
+	Min.Set(FLT_MAX, FLT_MAX, FLT_MAX);
+	Max.Set(-FLT_MAX, -FLT_MAX, -FLT_MAX);
+	for (int i = NumBounds - 1; i >= 0; i--) {
+		if (Bounds[i]) {
+			const Matrix34 &m = Matrices[i];
+			const Vector3 &min = Bounds[i]->Min;
+			const Vector3 &max = Bounds[i]->Max;
+			Min.x = ::Min(Min.x, ::Min(min.x * m.a.x, max.x * m.a.x) + ::Min(min.y * m.b.x, max.y * m.b.x)
+				+ ::Min(min.z * m.c.x, max.z * m.c.x) + m.d.x);
+			Min.y = ::Min(Min.y, ::Min(min.x * m.a.y, max.x * m.a.y) + ::Min(min.y * m.b.y, max.y * m.b.y)
+				+ ::Min(min.z * m.c.y, max.z * m.c.y) + m.d.y);
+			Min.z = ::Min(Min.z, ::Min(min.x * m.a.z, max.x * m.a.z) + ::Min(min.y * m.b.z, max.y * m.b.z)
+				+ ::Min(min.z * m.c.z, max.z * m.c.z) + m.d.z);
+			Max.x = ::Max(Max.x, ::Max(min.x * m.a.x, max.x * m.a.x) + ::Max(min.y * m.b.x, max.y * m.b.x)
+				+ ::Max(min.z * m.c.x, max.z * m.c.x) + m.d.x);
+			Max.y = ::Max(Max.y, ::Max(min.x * m.a.y, max.x * m.a.y) + ::Max(min.y * m.b.y, max.y * m.b.y)
+				+ ::Max(min.z * m.c.y, max.z * m.c.y) + m.d.y);
+			Max.z = ::Max(Max.z, ::Max(min.x * m.a.z, max.x * m.a.z) + ::Max(min.y * m.b.z, max.y * m.b.z)
+				+ ::Max(min.z * m.c.z, max.z * m.c.z) + m.d.z);
+		}
+	}
+	Offset.Average(Min, Max);
+	IsOffset = Offset.IsNonZero();
+	Unknown3C = sqrtf(::Max(Max.Mag2(), Min.Mag2()));
+	UpdateTolerance();
+}
+
+// 6 variants. Differs only in the order of the terms of two rows of the two Transform3x3 calls.
+// 0x005A6F80
+bool phBoundComposite::TestImpact(phImpact *impact)
+{
+	const phBound *boundB = impact->BoundB;
+	const Matrix34 *matrixA = impact->MatrixA;
+	Matrix34 lastMatrixA(impact->LastMatrixA);
+	int numOldContacts = impact->NumOldContacts;
+	bool isHit = false;
+	for (int i = NumBounds - 1; i >= 0; i--) {
+		phBound *bound = Bounds[i];
+		if (bound) {
+			Matrix34 matrix(Matrices[i]);
+			matrix.Dot(*matrixA);
+			Vector3 center(matrix.d);
+			if (bound->IsOffset) {
+				Vector3 offset;
+				matrix.Transform3x3(bound->Offset, offset);
+				center.Add(offset);
+			}
+			center.Subtract(impact->MatrixB->d);
+			if (boundB->IsOffset) {
+				Vector3 offset;
+				impact->MatrixB->Transform3x3(boundB->Offset, offset);
+				center.Subtract(offset);
+			}
+			float radius = bound->Radius + boundB->Radius;
+			if (center.Mag2() < radius * radius) {
+				impact->SetBoundA(bound);
+				impact->MatrixA = &matrix;
+				impact->LastMatrixA.Dot(LastMatrices[i], lastMatrixA);
+				bool isFlipped = impact->SortBounds();
+				int first = impact->NumOldContacts;
+				if (impact->BoundA->TestImpact(impact)) {
+					isHit = true;
+					if (isFlipped)
+						impact->Flip(first);
+					for (int j = impact->NumContacts - 1; j >= first; j--)
+						impact->Contacts[j].PartA = i;
+					if (impact->IsFull())
+						i = -1;
+					impact->StartContacts();
+				} else if (isFlipped) {
+					impact->Flip(first);
+				}
+			}
+		}
+	}
+	impact->SetBoundA(this);
+	impact->MatrixA = matrixA;
+	impact->LastMatrixA.Set(lastMatrixA);
+	impact->NumOldContacts = numOldContacts;
+	return isHit;
+}

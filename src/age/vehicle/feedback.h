@@ -28,7 +28,7 @@ public:
 
 	void SetDevice(const ioPad *device);                 // 0x004E5470, merged by LINK with vehAero::Init
 
-private:
+protected:
 	struct Motor {
 		const float *Forces[MaxEffects];
 		const int *Priorities[MaxEffects];

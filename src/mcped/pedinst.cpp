@@ -202,7 +202,7 @@ void mcPedStaticInst::UpdateRagdoll()
 }
 
 // 0x00543390
-bool mcPedStaticInst::Break(phImpact *impact, int, phBreakResult &result)
+bool mcPedStaticInst::Break(phImpact *impact, phLevel *level, phBreakResult &result)
 {
 	if (!RagdollActive) {
 		if (Ped->Brain.State == mcPedBrain::STATE_LYING) {

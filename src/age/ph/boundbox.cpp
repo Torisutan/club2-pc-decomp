@@ -2,6 +2,7 @@
 #include "ph/boundbox.h"
 #include "data/resource.h"
 #include "data/tokenizer.h"
+#include "ph/impact.h"
 #include "ph/intersection.h"
 #include "ph/materialmgr.h"
 #include "ph/mathinertia.h"
@@ -22,18 +23,18 @@ static const unsigned short FaceEdges[6][4] = {
 static const unsigned short VertexEdges[8][3] = {
 	{ 0, 3, 8 }, { 0, 9, 1 }, { 2, 1, 10 }, { 3, 2, 11 }, { 4, 8, 7 }, { 4, 5, 9 }, { 5, 6, 10 }, { 6, 7, 11 }
 };
-static const unsigned short EdgeEnds[12][2] = {
-	{ 0, 1 }, { 1, 2 }, { 2, 3 }, { 3, 0 }, { 4, 5 }, { 5, 6 }, { 6, 7 }, { 7, 4 }, { 0, 4 }, { 1, 5 }, { 2, 6 }, { 3, 7 }
+static const unsigned short EdgeFaces[12][2] = {
+	{ 2, 4 }, { 1, 4 }, { 3, 4 }, { 0, 4 }, { 2, 5 }, { 1, 5 }, { 3, 5 }, { 0, 5 }, { 0, 2 }, { 1, 2 }, { 1, 3 }, { 0, 3 }
 };
 
-// The edge between two vertices, -1 if there is none.
+// The edge between two faces, -1 if there is none.
 // 0x005A8010
-int FindEdge(int vertex1, int vertex2)
+int FindEdge(int face1, int face2)
 {
 	for (int i = 0; i < 12; i++) {
-		int end1 = EdgeEnds[i][0];
-		int end2 = EdgeEnds[i][1];
-		if ((end1 == vertex1 && end2 == vertex2) || (end1 == vertex2 && end2 == vertex1))
+		int a = EdgeFaces[i][0];
+		int b = EdgeFaces[i][1];
+		if ((a == face1 && b == face2) || (a == face2 && b == face1))
 			return i;
 	}
 	return -1;
@@ -175,6 +176,8 @@ Vector3 phBoundBox::ComputeAngInertia(float mass) const
 static int AxisUsed[3][3];
 static int AxisSign[3][3];
 static float AxisCosine[3][3];
+static Vector3 OtherAxes[3];             // the axes of one box in the space of the other
+static Vector3 OtherVertices[8];
 static unsigned char EdgePairs[12][12];  // for an edge of each box, what has already been tested with them
 
 // A vertex of one box touches a face of the other: its edges need no test with those of the face.
@@ -223,6 +226,45 @@ void MarkEdgeFace(int edge, int face)
 	EdgePairs[edge][FaceEdges[face][1]] |= 4;
 	EdgePairs[edge][FaceEdges[face][2]] |= 4;
 	EdgePairs[edge][FaceEdges[face][3]] |= 4;
+}
+
+// Sets the axes and the vertices of one box in the space of the other. The offset is that of its center.
+// 0x005A9760
+void SetOtherBox(const Vector3 &halfSize, const Vector3 &offset, bool isA)
+{
+	if (isA) {
+		OtherAxes[0].Set(AxisCosine[0][0], AxisCosine[0][1], AxisCosine[0][2]);
+		OtherAxes[1].Set(AxisCosine[1][0], AxisCosine[1][1], AxisCosine[1][2]);
+		OtherAxes[2].Set(AxisCosine[2][0], AxisCosine[2][1], AxisCosine[2][2]);
+	} else {
+		OtherAxes[0].Set(AxisCosine[0][0], AxisCosine[1][0], AxisCosine[2][0]);
+		OtherAxes[1].Set(AxisCosine[0][1], AxisCosine[1][1], AxisCosine[2][1]);
+		OtherAxes[2].Set(AxisCosine[0][2], AxisCosine[1][2], AxisCosine[2][2]);
+	}
+	Vector3 x, y, z;
+	x.Scale(OtherAxes[0], halfSize.x);
+	y.Scale(OtherAxes[1], halfSize.y);
+	z.Scale(OtherAxes[2], halfSize.z);
+	OtherVertices[0].Add(y, x);
+	OtherVertices[1].Subtract(y, x);
+	OtherVertices[2].Negate(OtherVertices[0]);
+	OtherVertices[3].Negate(OtherVertices[1]);
+	OtherVertices[0].Add(z);
+	OtherVertices[1].Add(z);
+	OtherVertices[2].Add(z);
+	OtherVertices[3].Add(z);
+	OtherVertices[4].Negate(OtherVertices[2]);
+	OtherVertices[5].Negate(OtherVertices[3]);
+	OtherVertices[6].Negate(OtherVertices[0]);
+	OtherVertices[7].Negate(OtherVertices[1]);
+	OtherVertices[0].Add(offset);
+	OtherVertices[1].Add(offset);
+	OtherVertices[2].Add(offset);
+	OtherVertices[3].Add(offset);
+	OtherVertices[4].Add(offset);
+	OtherVertices[5].Add(offset);
+	OtherVertices[6].Add(offset);
+	OtherVertices[7].Add(offset);
 }
 
 // The sign of the cosine of two axes, and 0 for the first one if they are almost at a right angle.
@@ -324,6 +366,70 @@ static const unsigned short QuadVertices[6][4] = {
 	{ 4, 0, 3, 7 }, { 2, 1, 5, 6 }, { 1, 0, 4, 5 }, { 7, 3, 2, 6 }, { 3, 0, 1, 2 }, { 5, 4, 7, 6 }
 };
 
+// 0x005ABAD0
+int phBoundBox::FindIntersections(const phSegment *segment, phIntersection *in, phIntersection *out) const
+{
+	const Vector3 &start = segment->StartPos;
+	const Vector3 &end = segment->EndPos;
+	Vector3 dir, normal1, normal2;
+	float t1, t2;
+	int side1, side2;
+	dir.Subtract(end, start);
+	int count = FUN_006112b0(start, dir, Min, Max, &t1, &t2, &normal1, &normal2, &side1, &side2);
+	if ((!in || segment->Flag == 3) && count > 0)
+		return 1;
+	if (count >= 1) {
+		Vector3 v;
+		v.Subtract(end, BoxVertices[QuadVertices[side1][0]]);
+		in->Depth = -v.Dot(normal1);
+		in->Normal.Set(normal1);
+		in->Position.AddScaled(start, dir, t1);
+		in->Index = side1;
+		in->IsFront = true;
+		in->Distance = t1;
+	}
+	if (count == 2) {
+		if (out) {
+			Vector3 v;
+			v.Subtract(start, BoxVertices[QuadVertices[side2][0]]);
+			out->Depth = -v.Dot(normal2);
+			out->Normal.Set(normal2);
+			out->Position.AddScaled(start, dir, t2);
+			out->Index = side2;
+			out->IsFront = false;
+			out->Distance = t2;
+		} else {
+			count = 1;
+		}
+	}
+	return count;
+}
+
+// 0x005ABCB0
+bool phBoundBox::TestPoint(const Vector3 &point, phIntersection *intersection) const
+{
+	Vector3 local(point);
+	if (IsOffset)
+		local.Subtract(Offset);
+	Vector3 halfSize;
+	halfSize.Subtract(Max, Min);
+	halfSize.Scale(0.5f);
+	for (int i = 0; i < 3; i++) {
+		if (local[i] > halfSize[i] || local[i] < -halfSize[i])
+			return false;
+	}
+	Vector3 depth;
+	depth.Abs(local);
+	depth.Negate();
+	depth.Add(halfSize);
+	int axis = FUN_0060fbc0(depth.x, depth.y, depth.z);
+	int side = axis * 2;
+	if (local[axis] < 0.0f)
+		side++;
+	intersection->Set(point, FaceNormals[side], 0.0f, depth[axis], side, false, 0);
+	return true;
+}
+
 // 0x005AD5A0
 bool phBoundBox::TestSegmentSlave(const phSegment *segment, phIntersection *intersection, int *side, float maxDistance) const
 {
@@ -368,7 +474,7 @@ phBoundBox::phBoundBox()
 	for (int i = 0; i < 6; i++) {
 		BoxPolygons[i].InitQuad(QuadVertices[i][0], QuadVertices[i][1], QuadVertices[i][2], QuadVertices[i][3], BoxVertices);
 		for (int j = 0; j < 4; j++)
-			BoxPolygons[i].Neighbors[j] = FaceEdges[i][j];
+			BoxPolygons[i].Edges[j] = FaceEdges[i][j];
 		BoxPolygons[i].Material = 0;
 	}
 	Offset.Zero();

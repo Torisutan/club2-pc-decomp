@@ -98,18 +98,18 @@ void aiOpponent::Update()
 				}
 			}
 		}
-		FUN_004c0630();
+		FindObstacles();
 
 		const Vector3 &position = car->Matrix.d;
-		FUN_004bbd10(position, Goal.Position, Goal.Direction, direction, LeftPath, RightPath);
+		FUN_004bbd10(position, Goal.Position, Goal.Direction, direction, Path, PathDirections);
 		for (int i = 0; i < NumPathPoints; i++)
-			LeftPath[i].Add(position);
+			Path[i].Add(position);
 		float speed = GetCornerSpeed(direction);
 		if (!Brain->IgnoresObstacles()) {
 			Vector3 old;
 			old.x = Goal.Position.x;
 			old.z = Goal.Position.z;
-			FUN_004c0b60();
+			AvoidObstacles();
 			float distance = Goal.Position.FlatDist(old);
 			speed = sqrtf(distance * (4.0f * MPH) + speed * speed);
 			FUN_004bbd10(position, Goal.Position, Goal.Direction, direction, 0, 0);

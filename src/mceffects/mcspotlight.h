@@ -43,6 +43,7 @@ public:
 	void Init(float width, float length, int, int, const char *name);	// 0x0050B150
 	void ResetLayers();                                  // 0x0050B190, to 4
 	void Add(const Matrix34 &matrix, int order);         // 0x0050B1A0, to the beams that are drawn
+	void SetOffset(const Matrix34 &offset) { Offset.Set(offset); }	// not inlined at 0x004C4150
 	void GetAim(Matrix34 &matrix);                       // 0x0050B250
 	void Draw();                                         // 0x0050B2F0
 

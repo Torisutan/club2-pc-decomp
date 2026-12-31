@@ -30,7 +30,7 @@
 #include "mcgame/options.h"
 #include "mclevel/cullable.h"
 #include "mclevel/level.h"
-#include "mclevel/lighting.h"
+#include "mclevel/glows.h"
 #include "mclevel/occluder.h"
 #include "mcraceed/raceeditor.h"
 #include "ph/archmgr.h"
@@ -201,7 +201,7 @@ void mcLayerCity::Load()
 		TextureArchive->InitStandard(path);
 	}
 
-	CreateCullDistances();
+	CreateNeonGlow();
 	datDisplayUsed("--- MC: Before LEVEL load ---");
 #line 345
 	NEW mcLevel;
@@ -235,10 +235,10 @@ void mcLayerCity::Load()
 	Warningf("***********************************");
 
 #line 401
-	NEW mcLighting;
+	NEW mcGlow;
 	mcSwPtx::Create();
-	LIGHTING->Init();
-	LIGHTING->LoadConditions(CurrentRace.GetCityName(), CurrentRace.GetTimeOfDayName(), CurrentRace.GetWeatherName());
+	GLOWS->Init();
+	GLOWS->LoadConditions(CurrentRace.GetCityName(), CurrentRace.GetTimeOfDayName(), CurrentRace.GetWeatherName());
 	LoadHeadlights();
 	LoadExplosions();
 #line 426
@@ -279,8 +279,8 @@ void mcLayerCity::Unload()
 		GLASSMGR->Destroy();
 	if (OCCLUDERS)
 		OCCLUDERS->Destroy();
-	if (LIGHTING)
-		LIGHTING->Free();
+	if (GLOWS)
+		GLOWS->Free();
 
 	delete Ground;
 	Ground = 0;
@@ -302,7 +302,7 @@ void mcLayerCity::Unload()
 	delete lvlTrackManagerList::Instance;
 	delete fxParticlesMgr::GetInstance();
 	delete LEVEL;
-	DestroyCullDistances();
+	DestroyNeonGlow();
 
 	if (TextureNames) {
 		TextureNames->FUN_00614d90();

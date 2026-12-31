@@ -3,6 +3,8 @@
 #define GFX_GEOMETRY_H
 
 class gfxCPVChannel;
+
+extern int gfxGeometryHeap;                             // 0x006754CC, our name
 class gfxModel;
 class Matrix34;
 class Matrix44;

@@ -20,6 +20,7 @@ public:
 	}
 	T &operator[](int index) { return Data[index]; }
 	int GetCount() const { return Count; }
+	int GetSize() const { return Size; }
 
 	void Clear() { delete[] Data; Data = 0; Count = 0; Size = 0; }
 

@@ -12,7 +12,7 @@ phInstBreakable::phInstBreakable()
 }
 
 // 0x00591410
-bool phInstBreakable::Break(phImpact *impact, int, phBreakResult &result)
+bool phInstBreakable::Break(phImpact *impact, phLevel *level, phBreakResult &result)
 {
 	result.Type = phBreakResult::SELF;
 	return true;

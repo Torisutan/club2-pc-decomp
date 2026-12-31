@@ -126,6 +126,15 @@ public:
 			return gfxClipped;
 		return gfxInside;
 	}
+	// Only the near side and those on the left and on the right. The exe has a copy that is not inlined at 0x00521020. Our name.
+	bool IsSphereOutside(const Vector4 &sphere)
+	{
+		Vector4 center(sphere.x, sphere.y, sphere.z, 1.0f);
+		float radius = sphere.w;
+		Vector4 nearSides;
+		nearSides.Dot(center, CullNear);
+		return nearSides.x > radius || nearSides.y > radius || nearSides.z > radius;
+	}
 	// The same, not inlined.
 	gfxCullStatus IsSphereVisible(const Vector4 &sphere, float &distance);
 	gfxCullStatus IsSphereVisible(const Vector4 &sphere);

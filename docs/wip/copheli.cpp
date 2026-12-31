@@ -107,7 +107,7 @@ void aiCopHelicopter::DrawLight()
 	vgl_VERTEX_VCT1(side, length, 0.0f);
 	vglEnd();
 	gfxRenderState::SetZWriteEnable(zWrite);
-	LIGHTING->DrawBeam(lightMatrix, GroundColor);
+	GLOWS->DrawBeam(lightMatrix, GroundColor);
 
 	Matrix34 cone;
 	cone.c = lightMatrix.c;

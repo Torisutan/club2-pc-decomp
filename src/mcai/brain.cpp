@@ -311,7 +311,7 @@ void aiBrain::EnterPersonality(int personality, float time, mcRacer *racer)
 bool aiBrain::WantsToUsePowerup()
 {
 	mcCarPickups *pickups = GetCar()->Pickups;
-	if (pickups->Powerup == mcCarPickups::NoPowerup || pickups->Unknown5C)
+	if (pickups->Powerup == mcCarPickups::NoPowerup || pickups->Active)
 		return false;
 	PowerupTime += datTimeManager::GetSeconds();
 	if (PowerupTime < PowerupDelay)

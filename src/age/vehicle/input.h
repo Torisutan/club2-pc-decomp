@@ -23,6 +23,7 @@ public:
 	void SetBrakes(float brakes) { Brakes = brakes; }
 	void SetHandbrake(float handbrake) { Handbrake = handbrake; }
 	void SetSteering(float steering) { Steering = steering; }
+	float GetSteering() const { return Steering; }
 	void SetPitch(float pitch) { Pitch = pitch; }
 	void SetRoll(float roll) { Roll = roll; }
 

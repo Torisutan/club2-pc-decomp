@@ -1,6 +1,7 @@
 #ifndef VEHICLE_AUTOMGR_H
 #define VEHICLE_AUTOMGR_H
 
+#include "core/output.h"
 #include "vehicle/manager.h"
 
 class vehAutoCar;
@@ -66,5 +67,25 @@ protected:
 	vehDriver **Drivers;
 	int MaxCars;
 };
+
+// 0x0056C1B0 for every type: LINK merges the identical functions. match.py cannot check a template, the bytes were compared by hand.
+template <class T> int vehAutoMgr::DelElement(T **list, int &count, T *element)
+{
+	int index = -1;
+	int i;
+	for (i = 0; i < count; i++) {
+		if (list[i] == element) {
+			index = i;
+			break;
+		}
+	}
+	if (index >= 0) {
+		for (i = index + 1; i < count; i++)
+			list[i - 1] = list[i];
+		count--;
+	} else
+		Warningf("vehAutoMgr::DelElement(list=0x%x, num=%d, element=0x%x)", list, count, element);
+	return index;
+}
 
 #endif

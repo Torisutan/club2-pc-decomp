@@ -34,6 +34,13 @@ public:
 		const Vector3 &position, Vector3 &force, Matrix34 &gradient);
 	bool TestHeldContact(phContactObject a, phContactObject b, int &held);
 	int AddHeldContact(phContactObject a, phContactObject b);
+	void AddHeldContact(const phImpact *impact)	// not inlined at 0x005809E0
+	{
+		phContactObject a, b;
+		b.Set(impact->ColliderB, impact->InstB);
+		a.Set(impact->ColliderA, impact->GetInstA(-1));
+		AddHeldContact(a, b);
+	}
 	void CalcImpact(phImpact *impact, int index, const Vector3 &velocityA, const Vector3 &velocityB);
 	void RemoveContacts(const phCollider *collider, const phInst *inst);
 	float GetCMSeconds() const;

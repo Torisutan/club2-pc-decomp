@@ -58,7 +58,7 @@ static Resource Resources[MaxResources];
 static int AdapterCount;
 static int GammaLevel;									// the brightness that the ramp of the screen was made for, 256 for all
 int gfxSkipPresent;									// 0x00859B30
-static int FrameCount;
+int gfxFrameCount;										// 0x0085A1CC, our name
 static int CurrentAdapter;
 static D3DGAMMARAMP GammaRamp;							// for the full brightness
 static bool HasHardwareVertices;						// the graphics card does at least a part of the work with vertices
@@ -74,10 +74,6 @@ void gfxSetPresentationParameters();
 #define SAFE_RELEASE(object) { if (object) { (object)->Release(); (object) = 0; } }
 
 static inline DWORD FloatBits(float value) { return *(DWORD *)&value; }
-
-// How large a pixel of gfxFrameTexture is.
-extern float gfxFrameTexelWidth;						// 0x0085AE4C
-extern float gfxFrameTexelHeight;						// 0x0085AE50
 
 // 0x005EF300
 bool gfxPipeline::Begin()
@@ -907,7 +903,7 @@ void gfxPipeline::EndFrame()
 		if (gfxCallFrameCallbacks)
 			gfxFrameCallbacks.Call(false, 0);
 		gfxUpdateScreenShot();
-		FrameCount++;
+		gfxFrameCount++;
 		m_Viewport = 0;
 	}
 }

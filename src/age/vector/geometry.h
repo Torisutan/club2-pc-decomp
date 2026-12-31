@@ -36,6 +36,9 @@ bool FUN_0060fc90(const Vector3 &point, const Vector3 &a, const Vector3 &b, cons
 bool FUN_0060fd60(const Vector3 &start, const Vector3 &end, const Vector3 &halfSize);
 bool FUN_00610040(float ax, float ay, float bx, float by, float *t,
 	float cx, float cy, float dx, float dy, float *s, bool oneSided);
+// A sphere against a polygon. Returns 0 for a corner, 1 for an edge, 2 for the inside, 3 if they do not touch. 0x0060DB90.
+int FUN_0060db90(const Vector3 &center, float radius, const Vector3 *vertices, int numVertices, const Vector3 &polygonNormal,
+	Vector3 &position, Vector3 &polygonPosition, int *index, Vector3 &normal, float *depth);
 int FindClosestPointSegToPoint(const Vector3 &start, const Vector3 &dir, const Vector3 &point, Vector3 *closest, float *t);
 float DistanceLineToLine(const Vector3 &a, const Vector3 &aDir, const Vector3 &b, const Vector3 &bDir, Vector3 *normal, float tolerance);
 float FUN_00610790(const Vector3 &start, const Vector3 &dir, const Vector3 &point);
@@ -47,6 +50,9 @@ bool FUN_00610f40(const Vector3 &start, const Vector3 &dir, const Vector3 &norma
 bool FUN_00611360(const Vector3 &start, const Vector3 &end, float radius, const Vector3 &boxMin, const Vector3 &boxMax);
 float FUN_00611450(const Vector3 &start, const Vector3 &dir, const Vector3 &point);
 bool FUN_006114c0(const Vector3 &a, const Vector3 &aDir, const Vector3 &b, const Vector3 &bDir, float *t1, float *t2);
+// If a box on its way touches another box, from above. 0x00610240, a guess.
+bool FUN_00610240(const Vector3 &aPosition, const Vector3 &aDirection, float aLength, float aWidth, const Vector3 &bPosition,
+	const Vector3 &bDirection, float bLength, float bWidth);
 int FindImpactEdgeToShaft(const Vector3 &start, const Vector3 &end, const Vector3 &edge0, const Vector3 &edge1, float radius,
 	int *type, Vector3 *normal, float *depth, Vector3 *point, float *t);
 

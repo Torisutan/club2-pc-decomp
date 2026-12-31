@@ -75,7 +75,7 @@ float GetSteering(const carAIInfo *info, bool scale, float speed, float angle, f
 	else if (steering > maxSteering)
 		steering = maxSteering;
 	if (scale && speed > 13.4112f)
-		steering = powf(steering, info->Unknown18);
+		steering = powf(steering, info->SteerGamma);
 	return Sign(angle) * steering;
 }
 

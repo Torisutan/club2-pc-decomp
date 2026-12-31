@@ -10,7 +10,7 @@
 #include "mcgame/mcresource.h"
 #include "mclevel/cullable.h"
 #include "mclevel/level.h"
-#include "mclevel/lighting.h"
+#include "mclevel/glows.h"
 #include "mcped/pedmgr.h"
 #include "ph/simulator.h"
 
@@ -46,8 +46,8 @@ void mcLayerConditions::Load()
 	PHSIM->Level->FUN_00479420();
 	if (CurrentRace.Weather == mcRaceConfig::WEATHER_RAIN)
 		PHSIM->Level->FUN_00479280();
-	LoadCullDistances();
-	LIGHTING->LoadConditions(CityNames[CurrentRace.City], TimeOfDayNames[CurrentRace.TimeOfDay], WeatherNames[CurrentRace.Weather]);
+	LoadNeonGlow();
+	GLOWS->LoadConditions(CityNames[CurrentRace.City], TimeOfDayNames[CurrentRace.TimeOfDay], WeatherNames[CurrentRace.Weather]);
 	if (PEDMGR) {
 		int density = 26;
 		if (CurrentRace.Weather == mcRaceConfig::WEATHER_RAIN)
@@ -67,8 +67,8 @@ void mcLayerConditions::Load()
 void mcLayerConditions::Unload()
 {
 	LEVEL->FreeConditions();
-	FreeCullDistances();
-	LIGHTING->FreeConditions();
+	FreeNeonGlow();
+	GLOWS->FreeConditions();
 	if (Resources) {
 		FreeAligned(Resources);
 		Resources = 0;

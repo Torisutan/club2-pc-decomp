@@ -1,0 +1,85 @@
+// The code is between envmap.cpp and pvs.cpp. See light.h for the names.
+#include "mclevel/light.h"
+
+#include <math.h>
+#include "data/random.h"
+#include "gfx/light.h"
+#include "gfx/rstate.h"
+#include "gfx/texture.h"
+#include "mclevel/glows.h"
+#include "vector/mathutil.h"
+#include "vector/matrix34.h"
+
+static gfxTexture *StarTexture;                          // 0x006C2724
+static gfxTexture *ConeTexture;                          // 0x006C2728
+static gfxTexture *GlowTexture;                          // 0x006C272C
+static gfxTexture *LightTexture;                         // 0x006C2730
+
+// 0x00522BC0
+void mcLight::InitTextures()
+{
+	if (!StarTexture)
+		StarTexture = gfxGetTexture("fx_glowstar", 1, 0);
+	if (!GlowTexture)
+		GlowTexture = gfxGetTexture("fx_glowstar", 1, 0);
+	if (!ConeTexture)
+		ConeTexture = gfxGetTexture("fx_glowcone", 1, 0);
+	if (!LightTexture)
+		LightTexture = gfxGetTexture("fxltglow", 1, 0);
+}
+
+// 0x00522C40
+void mcLight::FreeTextures()
+{
+	gfxReleaseTexture(LightTexture);
+	LightTexture = 0;
+	gfxReleaseTexture(ConeTexture);
+	ConeTexture = 0;
+	gfxReleaseTexture(GlowTexture);
+	GlowTexture = 0;
+	gfxReleaseTexture(StarTexture);
+	StarTexture = 0;
+}
+
+// 0x00522C90
+void mcLight::SetMatrix(const Matrix34 &matrix)
+{
+	Position.Dot(Type->Position, matrix);
+	Direction.Dot3x3(Type->Direction, matrix);
+}
+
+// 0x00523110
+void mcLight::DrawReflection(float roadY, float brightness)
+{
+	Matrix34 car;
+	car.Identity();
+	Matrix34 light;
+	light.Identity();
+	light.d = Position;
+	Vector4 color = Type->ReflectionColor;
+	color.w *= brightness;
+	GLOWS->AddRoadLights(0, car, 1, &light, 1.0f, 10.0f, roadY, color, false);
+}
+
+// 0x00523230
+void mcLight::TurnOffAll()
+{
+	gfxLight light;
+	light.Direction.Set(0.0f, 1.0f, 0.0f);
+	light.Diffuse.Zero();
+	light.Ambient.Zero();
+	for (int i = 0; i < 4; i++) {
+		gfxRenderState::SetLight(i, &light);
+		gfxRenderState::LightEnable(i, true);
+	}
+}
+
+// 0x005232C0
+mcLight::mcLight(const Matrix34 &matrix, mcLightType *type, mcLight *next, short cell)
+{
+	Next = next;
+	Type = type;
+	Cell = cell;
+	SetMatrix(matrix);
+	Flickers = LocalRandom.irand() % 50 == 0;
+}

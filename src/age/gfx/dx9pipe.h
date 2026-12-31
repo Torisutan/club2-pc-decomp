@@ -65,6 +65,11 @@ void gfxSetVertexShader(IDirect3DVertexShader9 *shader);	// does nothing if it i
 HRESULT gfxCreatePixelShader(const DWORD *function, IDirect3DPixelShader9 **result);
 HRESULT gfxSetPixelShader(IDirect3DPixelShader9 *shader);	// does nothing if it is the current one
 IDirect3DTexture9 *gfxGetLastFrameTexture();			// 0x005F00A0
+IDirect3DTexture9 *gfxGetFrameTexture();				// 0x005F0090
+
+// How large a pixel of the frame texture is.
+extern float gfxFrameTexelWidth;						// 0x0085AE4C
+extern float gfxFrameTexelHeight;						// 0x0085AE50
 
 // A corner of a rectangle on the screen.
 struct gfxScreenVertex {

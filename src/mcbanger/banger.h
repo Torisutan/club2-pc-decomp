@@ -154,7 +154,7 @@ public:
 	virtual bool Virtual18(phImpact *impact, phInst *other) { return true; }
 	virtual void Activated(phLevel *level);
 	virtual float Virtual20() const;
-	virtual bool Break(phImpact *impact, int, phBreakResult &result);
+	virtual bool Break(phImpact *impact, phLevel *level, phBreakResult &result);
 
 	void Init(const char *name, mcBangerType *type);
 	void Reset();                                        // puts it back where it was

@@ -45,7 +45,7 @@
 #include "mchud/popup.h"
 #include "mclevel/envmap.h"
 #include "mclevel/level.h"
-#include "mclevel/lighting.h"
+#include "mclevel/glows.h"
 #include "mclevel/occluder.h"
 #include "mclevel/pvs.h"
 #include "mcped/pedmgr.h"
@@ -386,7 +386,7 @@ void mcPlayer::Draw()
 	mcCarReflection::Begin(1);
 	GLASSMGR->Draw();
 	mcCarReflection::End();
-	LIGHTING->DrawGlows();
+	GLOWS->DrawGlows();
 	mcCarReflection::Begin(1);
 	if (Rain)
 		Rain->Draw();
@@ -401,7 +401,7 @@ void mcPlayer::Draw()
 	DrawExplosions();
 	DrawSparks();
 	if (CurrentRace.NumViews == 1)
-		LIGHTING->FUN_0051ddd0(0.0f, 0.05f, 0.0f, 0.0f, 50.0f, 5.0f);
+		GLOWS->DrawSun(0.0f, 0.05f, 0.0f, 0.0f, 50.0f, 5.0f);
 
 	RACEMGR->Race->DrawPickUps(Index);
 	for (int i = 0; i < RACERS->Count; i++)
@@ -469,7 +469,7 @@ void mcPlayer::Update()
 	}
 	if (Rain) {
 		Rain->Speed = Car->Sim->GetSpeed();
-		Rain->Update(&Car->GetModel()->Unknown95F0);
+		Rain->Update(&Car->GetModel()->GroundMatrix);
 	}
 	if (Car->Stuck && Car->Stuck->State == vehStuck::STATE_FLIP && Car->GetSim()->Mode == vehCarSim::MODE_DRIVE &&
 		!RACEMGR->Race->Players[CurrentRace.GetPlayer()].Finished && HandOfGod)

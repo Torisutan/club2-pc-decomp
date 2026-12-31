@@ -164,7 +164,7 @@ void mcPlayerFactory::MakeModel()
 	model->Init(Name, car->Sim->GetMatrix(), car->GetSim(), damage, highLods, bike);
 	model->Headlights[0]->ResetLayers();
 	model->Headlights[1]->ResetLayers();
-	mcCarReflection::CarTextures[Player] = model->GetType()->ReflectionTexture;
+	mcCarReflection::CarTextures[Player] = model->GetType()->HeadlightTexture;
 	model->Show();
 	if (CurrentRace.Players[Player].Car == CurrentRace.Players[Player].PaintedCar)
 		model->Paint = CurrentRace.Players[Player].Paint;
@@ -201,14 +201,14 @@ void mcPlayerFactory::MakeGyro()
 		mcBikeGyro *gyro = NEW mcBikeGyro;
 		gyro->Init(car->GetSim(), Name);
 		gyro->Input = car->Input;
-		gyro->Flags |= GYRO_FLAG_80000 | GYRO_FLAG_100000;
+		gyro->Flags |= GYRO_FLAG_TWO_WHEELS | GYRO_FLAG_WHEELIE;
 		car->Gyro = gyro;
 	} else {
 #line 436
 		mcCarGyro *gyro = NEW mcCarGyro;
 		gyro->Init(car->GetSim(), Name);
 		gyro->Input = car->Input;
-		gyro->Flags |= GYRO_FLAG_80000 | GYRO_FLAG_100000;
+		gyro->Flags |= GYRO_FLAG_TWO_WHEELS | GYRO_FLAG_WHEELIE;
 		car->Gyro = gyro;
 	}
 }

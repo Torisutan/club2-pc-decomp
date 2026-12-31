@@ -79,6 +79,7 @@ public:
 	void Transform3x3(Vector3 &v) const;	// not inlined at 0x00473DC0
 	void UnTransform(const Vector3 &in, Vector3 &out) const;	// also a later name, not inlined at 0x0057EC90
 	void UnTransform(Vector3 &v) const;	// not inlined at 0x005A4220
+	void UnTransform3x3(const Vector3 &in, Vector3 &out) const;
 	void Transform4(const Vector3 *in, Vector4 *out, int count) const;
 	void RotateX(float angle);
 	void RotateY(float angle);
@@ -152,10 +153,18 @@ inline void Matrix34::Transform3x3(const Vector3 &in, Vector3 &out) const
 
 inline void Matrix34::Transform3x3(Vector3 &v) const
 {
-	float x = a.x * v.x + b.x * v.y + c.x * v.z;
-	float y = a.y * v.x + b.y * v.y + c.y * v.z;
-	float z = a.z * v.x + b.z * v.y + c.z * v.z;
-	v.Set(x, y, z);
+	float x = v.x * a.x + v.y * b.x + v.z * c.x;
+	float y = v.x * a.y + v.y * b.y + v.z * c.y;
+	v.z = v.x * a.z + v.y * b.z + v.z * c.z;
+	v.x = x;
+	v.y = y;
+}
+
+inline void Matrix34::UnTransform3x3(const Vector3 &in, Vector3 &out) const
+{
+	out.x = in.Dot(a);
+	out.y = in.Dot(b);
+	out.z = in.Dot(c);
 }
 
 inline void Vector3::Dot3x3(const Matrix34 &m)

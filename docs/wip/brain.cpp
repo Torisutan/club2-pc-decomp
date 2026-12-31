@@ -17,7 +17,7 @@ int GetShootSide(const Vector3 &position, const Vector3 &velocity, const Vector3
 int aiBrain::GetShootDirection(mcRacer *racer)
 {
 	mcCarPickups *pickups = GetCar()->Pickups;
-	if (pickups->Powerup == mcCarPickups::NoPowerup || pickups->Unknown5C || PowerupTime < PowerupDelay)
+	if (pickups->Powerup == mcCarPickups::NoPowerup || pickups->Active || PowerupTime < PowerupDelay)
 		return 0;
 	mcPowerUp *powerup = POWERUPMGR->PowerUps[pickups->Powerup];
 	float chance = 0.05f;

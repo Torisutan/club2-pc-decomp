@@ -176,7 +176,7 @@ public:
 	virtual void SendTeamRequest();                      // +0x15C, this player wants to change his team
 	virtual void SendPlayerConfig(int car, int paint, int what);	// +0x160, of this machine; what is one of mcPlayerConfigPacket. Our name.
 	virtual void SendAmbientActivate(int index, int type, int variant, int rail, float position);	// +0x164
-	virtual void SendAmbientChangeLanes(int index, int fromRail, int toRail, float targetT);	// +0x168
+	virtual void SendAmbientChangeLanes(int index, unsigned short fromRail, unsigned short toRail, float targetT);	// +0x168
 	virtual void SendAmbientDeactivate(int index);       // +0x16C
 	virtual void SendHeartbeat(int peer);                // +0x170
 	virtual void AddFlagPoints(int points, int raceType) {}	// +0x174, a guess

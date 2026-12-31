@@ -48,6 +48,7 @@ public:
 	bool FindContacts();
 	void SetContactInsts();
 	void SetMaterials();
+	void FUN_005c3560();	// empty, the exe has one function for all of these. What it was for is not known.
 	void ApplyImpulses();
 	void ScaleImpulse(phImpactContact &contact, float speed, float maxSpeed) const;
 	// How far both objects move apart until Depth is gone. The matrices are the inverse masses. 0x00592730, our name.
@@ -58,6 +59,7 @@ public:
 	void RemoveContact(int index);
 	void StartContacts();
 	bool IsFull() const;
+	void SetUnknown08(bool on) { Unknown08 = on; }
 	bool ContactAdded();	// returns whether there is no room for another one
 	void SetContact(phImpactContact *contact, const Vector3 &positionA, const Vector3 &positionB, const Vector3 &normal, float depth,
 		int type, int indexA, int indexB, int partA, int partB) const;

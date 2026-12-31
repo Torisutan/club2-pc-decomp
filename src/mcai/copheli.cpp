@@ -18,7 +18,7 @@
 #include "mcgame/controlledambient.h"
 #include "mcgame/racebase.h"
 #include "mcgame/racer.h"
-#include "mclevel/lighting.h"
+#include "mclevel/glows.h"
 #include "ph/intersection.h"
 #include "ph/level.h"
 #include "snd_control/bank.h"

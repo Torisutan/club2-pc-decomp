@@ -27,6 +27,7 @@ public:
 	sndSound *Find(const char *name);
 	const char *GetName() { return Name; }
 	int GetSlot() const { return Slot; }
+	int GetUserCount() const { return UserCount; }
 
 private:
 	friend class sndBankMgr;

@@ -3,13 +3,15 @@
 #define GFX_CPV_H
 
 struct IDirect3DVertexBuffer9;
+class gfxModel;
 
 // The colours of one object.
 class gfxCPVChannel {
 public:
 	gfxCPVChannel();									// at what is used of the buffer
 
-	static gfxCPVChannel *Load(const char *dir, const char *name);
+	static gfxCPVChannel *Load(const char *dir, const char *name, const gfxModel *model);	// does not look at the model
+	void Release();										// 0x005F9A90
 
 	int Offset;											// in bytes
 };

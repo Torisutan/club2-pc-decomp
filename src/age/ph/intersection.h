@@ -3,7 +3,9 @@
 
 #include "vector/matrix34.h"
 
+class phBound;
 class phInst;
+class phPolygon;
 
 // The file name is ours. phSegment is in OpenMM2, code/midtown2/ph/phsegment.h (GPL-3.0), with the same layout.
 class phSegment {
@@ -30,6 +32,41 @@ public:
 	bool IsFront; // hit from the front
 	unsigned short Part;
 };
+
+// An edge or corner of one polygonal bound that goes through a polygon of another. The class in OpenMM2 has all this in phIntersection.
+// Our names.
+class phEdgeIntersection : public phIntersection {
+public:
+	int Edge;                            // +0x2C, of the bound, -1 for a corner
+	int Vertex1;                         // +0x30, -1 for a corner
+	int Vertex2;                         // +0x34
+	Vector3 StartPos;                    // +0x38
+	Vector3 EndPos;                      // +0x44
+	Vector3 EdgeNormal;                  // +0x50
+	const phPolygon *Polygon;            // +0x5C
+	const phBound *EdgeBound;            // +0x60
+	const phBound *PolygonBound;         // +0x64
+	float Unknown68;
+	int Unknown6C;
+	float Unknown70;
+	Vector3 Unknown74;
+	Vector3 Unknown80;
+	float Unknown8C;
+	bool IsVertex : 1;                   // +0x90
+	bool IsInterior : 1;                 // an edge between two polygons that were hit
+	bool Unknown90_2 : 1;
+	bool Unknown90_3 : 1;
+	bool NeedsH : 1;                     // the name of the methods that clear it
+	bool Unknown90_5 : 1;
+	bool Unknown90_6 : 1;
+	bool Unknown90_7 : 1;
+	bool Unknown91_0 : 1;
+};
+
+// Shared by the tests of polygonal bounds. Our names.
+enum { MaxIntersections = 64 };
+extern phEdgeIntersection IntersectionsA[MaxIntersections];	// 0x006CBCC8, the edges of A against the polygons of B
+extern phEdgeIntersection IntersectionsB[MaxIntersections];	// 0x006C97C8
 
 // Segments that are tested together: they all lie in one sphere. The names are ours.
 class phSegmentGroup {

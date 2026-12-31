@@ -17,6 +17,12 @@ inline unsigned int PackColor(const Vector3 &color)
 	return ((0xffffff00 | (unsigned char)(color.x * 255.0f)) << 8 | (unsigned char)(color.y * 255.0f)) << 8 | (unsigned char)(color.z * 255.0f);
 }
 
+// The exe has a copy that is not inlined at 0x00420C20.
+inline unsigned int PackColor(float red, float green, float blue)
+{
+	return ((0xffffff00 | (unsigned char)(red * 255.0f)) << 8 | (unsigned char)(green * 255.0f)) << 8 | (unsigned char)(blue * 255.0f);
+}
+
 // Each is 0 to 255.
 inline unsigned int PackColor(int red, int green, int blue, int alpha)
 {

@@ -51,7 +51,7 @@ void vehStuck::Init(vehSim *carSim, const char *name)
 }
 
 // 0x00570200
-void vehStuck::Impact(int part, int otherPart)
+void vehStuck::Impact(const phImpact *impact, const phInst *other)
 {
 	if (State == STATE_FREE) {
 		LastImpactPos = InertialCS->Matrix.d;

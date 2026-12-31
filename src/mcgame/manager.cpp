@@ -1148,7 +1148,7 @@ void mcNetManager::SendAmbientActivate(int index, int type, int variant, int rai
 }
 
 // 0x005379F0
-void mcNetManager::SendAmbientChangeLanes(int index, int fromRail, int toRail, float targetT)
+void mcNetManager::SendAmbientChangeLanes(int index, unsigned short fromRail, unsigned short toRail, float targetT)
 {
 	SendAmbientEvents(false);
 	mcAmbientEvent &event = Ambients->Events[NumAmbientEvents];

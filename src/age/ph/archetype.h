@@ -54,6 +54,8 @@ public:
 	void AddRef() { if (phConfig::IsRefCountingEnabled()) RefCount++; }
 	int Release(bool deleteThis = true);
 	int GetRefCount() const { return phConfig::IsRefCountingEnabled() ? RefCount : 1; }
+	phBound *GetBound() const { return Bound; }	// our name, as is the next
+	int GetIncludeFlags() const { return IncludeFlags; }
 
 	static void SetDefaultFolder(const char *folder) { strcpy(DefaultFolder, folder); }	// our name
 

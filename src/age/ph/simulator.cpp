@@ -154,6 +154,94 @@ void phSimulator::FUN_00580d40(phImpact *impact, int index, float share, bool us
 	}
 }
 
+// 0x00581010
+bool phSimulator::BreakInst(phImpact *impact, phInstBreakable *inst)
+{
+	phBreakResult result;
+	if (inst->Break(impact, Level, result)) {
+		int i, index;
+		switch (result.Type) {
+		case phBreakResult::SELF:
+			index = Level->Indices[inst->LevelIndex];
+			BrokenColliders[0] = Level->ActivateStatic(index);
+			if (!BrokenColliders[0]) {
+				NumBrokenColliders = 0;
+				return false;
+			}
+			NumBrokenColliders = 1;
+			break;
+		case phBreakResult::LOCAL_PARTS:
+			for (i = 0; i < NumBrokenColliders; i++)
+				BreakInsts[i]->Matrix.Dot(inst->Matrix);
+			// fall through
+		case phBreakResult::PARTS:
+			Level->DisableStatic(Level->Indices[inst->StartLevelIndex]);
+			NumBrokenColliders = result.Count < MaxBrokenColliders ? result.Count : MaxBrokenColliders;
+			for (i = 0; i < NumBrokenColliders; i++)
+				BrokenColliders[i] = Level->GetCollider(Level->AddActiveObject(BreakInsts[i], false));
+			break;
+		case phBreakResult::COLLIDER:
+			Level->DisableStatic(Level->Indices[inst->StartLevelIndex]);
+			NumBrokenColliders = result.Count < MaxBrokenColliders ? result.Count : MaxBrokenColliders;
+			for (i = 0; i < NumBrokenColliders; i++)
+				BrokenColliders[i] = BreakColliders[i];
+			break;
+		case phBreakResult::GONE:
+			Level->DisableStatic(Level->Indices[inst->StartLevelIndex]);
+			NumBrokenColliders = 0;
+			break;
+		default:
+			NumBrokenColliders = 0;
+			return false;
+		}
+		if (phContact::AreContactsEnabled())
+			ContactMgr->RemoveContacts(0, inst);
+		return true;
+	}
+	NumBrokenColliders = 0;
+	return false;
+}
+
+// 0x005811C0
+void phSimulator::FUN_005811c0(phInst *inst, const Vector3 &impulse, const Vector3 &position)
+{
+	if (NumBrokenColliders > 0) {
+		phArchetype *archetype = inst->GetArchetype();
+		phInertialCS ics;
+		ics.SetMatrix(BrokenColliders[0]->InertialCS->GetMatrix());
+		ics.Init(archetype->GetMass(), archetype->GetInvMass(), archetype->GetAngInertia(), archetype->GetInvAngInertia());
+		phCollider collider;
+		collider.Init(inst, &ics, 0);
+		// How the whole object would move.
+		Vector3 velocity(impulse);
+		velocity.Scale(archetype->GetInvMass());
+		Vector3 turn(position);
+		turn.Subtract(ics.Matrix.d);
+		turn.Cross(impulse);
+		Matrix34 transposed(inst->Matrix);
+		Matrix34 scaled;
+		scaled.a.Scale(transposed.a, archetype->GetInvAngInertia().x);
+		scaled.b.Scale(transposed.b, archetype->GetInvAngInertia().y);
+		scaled.c.Scale(transposed.c, archetype->GetInvAngInertia().z);
+		transposed.Transpose();
+		Matrix34 inverse;
+		inverse.Dot3x3(transposed, scaled);
+		inverse.Transform3x3(turn);
+		for (int i = 0; i < NumBrokenColliders; i++) {
+			Vector3 push(collider.InertialCS->Matrix.d);
+			push.Subtract(BrokenColliders[i]->InertialCS->Matrix.d);
+			push.Cross(turn);
+			push.Add(velocity);
+			push.Scale(BrokenColliders[i]->InertialCS->GetMass());
+			BrokenColliders[i]->AddImpulse(push);
+			Matrix34 inertia;
+			BrokenColliders[i]->InertialCS->GetInertiaMatrix(inertia);
+			inertia.Transform3x3(turn, push);
+			BrokenColliders[i]->AddAngImpulse(push);
+		}
+	}
+}
+
 // 0x005816C0
 void phSimulator::FUN_005816c0(phInst *inst, phInertialCS *inertialCS, phCollider *collider, phImpact *impact)
 {
@@ -433,4 +521,87 @@ void phSimulator::FUN_00586d00(phImpact *impact)
 		}
 	}
 	Unknown20 = 0;
+}
+
+// 0x00586EB0
+void phSimulator::FUN_00586eb0(phImpact *impact)
+{
+	for (int i = NumCollisions - 1; i >= 0; i--) {
+		int index = Collisions[i];
+		if (!Level->IsNotStatic(index)) {
+			phInst *inst = Level->GetStaticInst(index);
+			phBound *bound = inst->Archetype->Bound;
+			Vector3 center(inst->Matrix.d);
+			float radius = bound->GetOverhang();
+			int types = inst->Archetype->IncludeFlags;
+			if (Level->CullSphere(center, radius, types)) {
+				bool isGone = false;
+				int j;
+				for (j = Level->NumCulledActive - 1; j >= 0 && !isGone; j--) {
+					phCollider *collider = Level->GetCulledCollider(j);
+					if (collider->Sleep && (collider->Sleep->IsAsleep() || collider->Sleep->IsReady())) {
+						impact->Init(collider, inst, bound);
+						impact->Unknown08 = true;
+						if (impact->FindContacts()) {
+							FUN_00586c00(impact);
+							if (Level->IsNotStatic(index))
+								isGone = true;
+						}
+					}
+				}
+				for (j = Level->NumCulledInactive - 1; j >= 0 && !isGone; j--) {
+					phInst *other = Level->GetCulledInactiveInst(j);
+					impact->Init(inst, bound, other, other->Archetype->Bound);
+					if (impact->FindContacts()) {
+						int otherIndex = Level->GetCulledInactive(j);
+						phCollider *collider = Level->ActivateInactive(otherIndex);
+						impact->ReplaceInst(collider, other);
+						FUN_00586c00(impact);
+						if (Level->IsNotStatic(index))
+							isGone = true;
+					} else {
+						Level->GetCulledInactive(j);
+					}
+				}
+				for (j = Level->NumCulledStatic - 1; j >= 0 && !isGone; j--) {
+					phInst *other = Level->GetCulledStaticInst(j);
+					bool isNew = other != inst;
+					if (isNew) {
+						// Those that come later in the list test this one.
+						for (int k = i - 1; k >= 0; k--) {
+							if (Level->GetStaticInst(Collisions[k]) == other)
+								isNew = false;
+						}
+					}
+					if (isNew) {
+						impact->Init(inst, bound, other, other->Archetype->Bound);
+						if (impact->FindContacts()) {
+							FUN_00586c00(impact);
+							if (Level->IsNotStatic(index))
+								isGone = true;
+						}
+					}
+				}
+				// All fixed objects together are one impact.
+				impact->Reset();
+				impact->SetInstB(inst, bound);
+				for (j = Level->NumCulledFixed - 1; j >= 0 && !isGone && !impact->IsFull(); j--) {
+					phInst *other = Level->GetCulledFixedInst(j);
+					impact->SetInstA(other, other->Archetype->Bound);
+					bool isFlipped = impact->SortBounds();
+					int first = impact->NumOldContacts;
+					impact->FindContacts();
+					if (isFlipped)
+						impact->Flip(first);
+					impact->SetContactInsts();
+					impact->StartContacts();
+				}
+				if (impact->NumContacts > 0) {
+					impact->FUN_005c3560();
+					FUN_00586c00(impact);
+				}
+			}
+		}
+	}
+	NumCollisions = 0;
 }

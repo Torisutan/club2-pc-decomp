@@ -111,4 +111,6 @@ void gfxUpdateScreenShot();                             // 0x005F2400, our name.
 void gfxBeginFrameBlending();
 void gfxEndFrameBlending();
 
+extern int gfxFrameCount;                                // 0x0085A1CC, of dx9pipe.c, our name
+
 #endif

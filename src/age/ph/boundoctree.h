@@ -4,15 +4,22 @@
 
 #include "ph/bound.h"
 
+class phOctreeCell;
+class phQuadtreeCell;
+template <class Cell> class phPolytree;	// ph/polytree.h
+
 // A mesh whose polygons are sorted into a tree.
 class phBoundTree : public phBoundGeometry {
 public:
 	phBoundTree();                                       // 0x005CD1D0
 	phBoundTree(datResource &resource);                  // 0x005CD200
 	virtual ~phBoundTree();                              // 0x005CD1F0
-};
 
-class phOctreeCell;
+protected:
+	// The edges in the list against the polygons of another bound. Our name.
+	void TestListEdges(const phBoundPolygonal *bound, const Matrix34 &boundMatrix, const Vector3 &center, const Matrix34 &matrix,
+		phEdgeIntersection *intersections, int *count) const;	// 0x005BFCD0
+};
 
 class phBoundOctree : public phBoundTree {
 public:
@@ -33,10 +40,22 @@ public:
 	virtual bool SaveBinary_v110(datBaseTokenizer &tokenizer);	// 0x005C0C40
 	virtual bool SaveASCII_v110(datBaseTokenizer &tokenizer);	// 0x005C23E0
 
-	phOctreeCell *Root;                  // +0x8C
-};
+	bool TestBoundTerrainPoly(phImpact *impact, phEdgeIntersection *intersectionsA, int *countA, phEdgeIntersection *intersectionsB,
+		int *countB);                                    // 0x005C3180
 
-class phQuadtreeCell;
+private:
+	void LoadTree(datBaseTokenizer &tokenizer, int numCells, int numPolys, int maxHeight, int maxPerCell, float maxDuplication,
+		const Vector3 &min, const Vector3 &max);             // 0x005C2280
+	void FindParts(const Matrix34 &matrix, const Matrix34 &lastMatrix, const phBound *bound, const Matrix34 &treeMatrix,
+		const Vector3 &center);                              // 0x005C2570
+
+	// The corners of a small bound against the polygons in the list. Our name.
+	void TestSmallBound(const phBoundPolygonal *bound, const Matrix34 &matrix, const Matrix34 &lastMatrix, float margin,
+		bool useLast, phEdgeIntersection *intersections, int *count) const;	// 0x005C0C60
+
+public:
+	phPolytree<phOctreeCell> *Octree;    // +0x8C
+};
 
 class phBoundQuadtree : public phBoundTree {
 public:
@@ -57,7 +76,23 @@ public:
 	virtual bool SaveBinary_v110(datBaseTokenizer &tokenizer);	// 0x005BE070
 	virtual bool SaveASCII_v110(datBaseTokenizer &tokenizer);	// 0x005BF970
 
-	phQuadtreeCell *Root;                // +0x8C
+	bool TestBoundQuadtreePoly(phImpact *impact, phEdgeIntersection *intersectionsA, int *countA, phEdgeIntersection *intersectionsB,
+		int *countB);                                    // 0x005C0920
+
+private:
+	// The next two have our names.
+	void LoadTree(datBaseTokenizer &tokenizer, int numCells, int numPolys, int maxHeight, int maxPerCell, float maxDuplication,
+		const Vector3 &min, const Vector3 &max);             // 0x005BF790
+	// Polygons, edges and vertices that a bound can touch. The center is that of the bound in the space of the tree.
+	void FindParts(const Matrix34 &matrix, const Matrix34 &lastMatrix, const phBound *bound, const Matrix34 &treeMatrix,
+		const Vector3 &center);                              // 0x005BFB00
+
+	// The corners of a small bound against the polygons in the list. Our name.
+	void TestSmallBound(const phBoundPolygonal *bound, const Matrix34 &matrix, const Matrix34 &lastMatrix, float margin,
+		phEdgeIntersection *intersections, int *count, bool useLast) const;	// 0x005BE090
+
+public:
+	phPolytree<phQuadtreeCell> *Quadtree;	// +0x8C
 };
 
 #endif

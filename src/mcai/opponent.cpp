@@ -76,16 +76,16 @@ void aiOpponent::Reset()
 	Stuck->Reset();
 	Teleports = 0;
 	NewTeleports = 0;
-	Unknown2BC.Count = 0;
-	Unknown1F8.Count = 0;
+	InWay.Count = 0;
+	Nearby.Count = 0;
 	Velocity.Set(0.0f, 0.0f, 0.0f);
 	Speed = 0.0f;
 	Direction = Car->GetBackward();
 	Direction.Scale(-1.0f);
 	Goal.Clear();
 	for (int i = 0; i < NumPathPoints; i++) {
-		LeftPath[i].Zero();
-		RightPath[i].Zero();
+		Path[i].Zero();
+		PathDirections[i].Zero();
 	}
 	Brain->Reset();
 	if (!Enabled)
@@ -170,8 +170,8 @@ aiOpponent::aiOpponent()
 	Brain = 0;
 	Enabled = true;
 	Unknown60 = true;
-	Unknown1F8.Count = 0;
-	Unknown2BC.Count = 0;
+	Nearby.Count = 0;
+	InWay.Count = 0;
 	UseEarlyStart = 0.0f;
 	Goal.Clear();
 }

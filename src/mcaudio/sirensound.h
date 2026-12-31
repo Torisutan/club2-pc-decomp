@@ -33,6 +33,7 @@ public:
 
 	bool IsOn() const { return On; }
 	void SetOn(bool on) { On = on; }
+	void SetBroken() { Broken = true; }
 
 private:
 	enum { Long, Rapid, HiLow };

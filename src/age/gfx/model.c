@@ -163,7 +163,7 @@ struct CpvBlock {
 };
 
 // 0x005F2A80
-gfxCPVChannel *gfxCPVChannel::Load(const char *dir, const char *name)
+gfxCPVChannel *gfxCPVChannel::Load(const char *dir, const char *name, const gfxModel *)
 {
 	Stream *file = ASSETP->Open(dir, name, "xbcpv", false, true);
 	if (!file)

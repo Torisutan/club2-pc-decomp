@@ -87,3 +87,46 @@ void phConstrainedICS::ApplyRotationLimit()
 		}
 	}
 }
+
+// 10 variants. Differs only in the operand order of the products of torque.Cross(AngMomentum, AngVelocity) (18 instructions), as in the base class. Not tried: torque.Set(AngMomentum) and Cross(AngVelocity).
+// 0x00597700
+void phConstrainedICS::GetLocalAcceleration(const Vector3 &position, Vector3 &acceleration)
+{
+	Vector3 offset;
+	offset.Subtract(position, Matrix.d);
+	acceleration.Cross(AngVelocity, offset);
+	acceleration.Cross(AngVelocity, acceleration);	// sic, y and z are made from the new x
+	if (TranslationDOF > 0) {
+		Vector3 linear(Force);
+		linear.Scale(InvMass);
+		if (TranslationDOF == 1)
+			linear.Scale(TranslationDir, linear.Dot(TranslationDir));
+		else if (TranslationDOF == 2)
+			linear.SubtractScaled(TranslationDir, linear.Dot(TranslationDir));
+		acceleration.Add(linear);
+	}
+	Vector3 torque, turn;
+	if (RotationDOF == 1) {
+		torque.Set(Torque);
+		float x = torque.Dot(Matrix.a) * InvAngInertia.x;
+		float y = torque.Dot(Matrix.b) * InvAngInertia.y;
+		float z = torque.Dot(Matrix.c) * InvAngInertia.z;
+		turn.Scale(Matrix.a, x);
+		turn.AddScaled(Matrix.b, y);
+		turn.AddScaled(Matrix.c, z);
+		turn.Scale(RotationDir, turn.Dot(RotationDir));
+		turn.Cross(offset);
+		acceleration.Add(turn);
+	} else if (RotationDOF == 3) {
+		torque.Cross(AngMomentum, AngVelocity);
+		torque.Add(Torque);
+		float x = torque.Dot(Matrix.a) * InvAngInertia.x;
+		float y = torque.Dot(Matrix.b) * InvAngInertia.y;
+		float z = torque.Dot(Matrix.c) * InvAngInertia.z;
+		turn.Scale(Matrix.a, x);
+		turn.AddScaled(Matrix.b, y);
+		turn.AddScaled(Matrix.c, z);
+		turn.Cross(offset);
+		acceleration.Add(turn);
+	}
+}

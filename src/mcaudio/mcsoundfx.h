@@ -41,6 +41,7 @@ public:
 
 	int PickIndex();
 	void PickSound(const char *&name);
+	void PlayNext(int index) { PickMethod = PickInOrder; LastPick = index - 1; }	// the next sound to play
 
 	int PickMethod;            // +0x10
 	int LastPick;              // +0x14

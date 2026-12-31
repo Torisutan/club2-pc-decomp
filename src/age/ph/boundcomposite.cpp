@@ -118,6 +118,38 @@ bool phBoundComposite::IsPolygonal(int part) const
 	return false;
 }
 
+// 0x005A6930
+bool phBoundComposite::TestSphere(const Vector3 &center, float radius, Vector3 &position, Vector3 &normal, float &depth) const
+{
+	Vector3 bestPosition(0.0f, 0.0f, 0.0f);
+	Vector3 bestNormal(0.0f, 1.0f, 0.0f);
+	int best = 0;
+	bool isHit = false;
+	if (WholeBound)
+		return WholeBound->TestSphere(center, radius, position, normal, depth);
+	depth = -1.0f;
+	for (int i = NumBounds - 1; i >= 0; i--) {
+		if (Bounds[i]) {
+			Vector3 localCenter, partPosition, partNormal;
+			float partDepth;
+			Matrices[i].UnTransform(center, localCenter);
+			if (Bounds[i]->TestSphere(localCenter, radius, partPosition, partNormal, partDepth) && partDepth > depth) {
+				best = i;
+				bestPosition.Set(partPosition);
+				bestNormal.Set(partNormal);
+				depth = partDepth;
+				isHit = true;
+			}
+		}
+	}
+	if (isHit) {
+		Matrices[best].Transform(bestPosition, position);
+		Matrices[best].Transform3x3(bestNormal, normal);
+		ActiveBound = best;
+	}
+	return isHit;
+}
+
 // 0x005A6E90
 phMaterial *phBoundComposite::GetMaterialByIndex(int index) const
 {
@@ -165,6 +197,41 @@ int phBoundComposite::GetMaterialIndex(int index, int part) const
 phMaterial *phBoundComposite::GetPartMaterial(int part) const
 {
 	return Bounds[part]->GetPartMaterial(0);
+}
+
+// 0x005A6BA0
+bool phBoundComposite::TestHotdog(const Vector3 &center, const Vector3 &axis, float radius, float length, Vector3 &position, Vector3 &normal,
+	float &depth, bool isSweep) const
+{
+	if (WholeBound)
+		return WholeBound->TestHotdog(center, axis, radius, length, position, normal, depth, isSweep);
+	depth = -1.0f;
+	Vector3 bestPosition(0.0f, 0.0f, 0.0f);
+	Vector3 bestNormal(0.0f, 1.0f, 0.0f);
+	int best = 0;
+	bool isHit = false;
+	for (int i = NumBounds - 1; i >= 0; i--) {
+		if (Bounds[i]) {
+			Vector3 localCenter, localAxis, partPosition, partNormal;
+			float partDepth;
+			Matrices[i].UnTransform(center, localCenter);
+			Matrices[i].UnTransform3x3(axis, localAxis);
+			if (Bounds[i]->TestHotdog(localCenter, localAxis, radius, length, partPosition, partNormal, partDepth, isSweep)
+				&& partDepth > depth) {
+				best = i;
+				bestPosition.Set(partPosition);
+				bestNormal.Set(partNormal);
+				depth = partDepth;
+				isHit = true;
+			}
+		}
+	}
+	if (isHit) {
+		Matrices[best].Transform(bestPosition, position);
+		Matrices[best].Transform3x3(bestNormal, normal);
+		ActiveBound = best;
+	}
+	return isHit;
 }
 
 // 0x005A7340

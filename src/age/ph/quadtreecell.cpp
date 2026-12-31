@@ -5,8 +5,35 @@
 #include "data/tokenizer.h"
 #include "ph/bound.h"
 #include "ph/polygon.h"
+#include "vector/geometry.h"
+#include "vector/mathutil.h"
 #include <new.h>
 #include <string.h>
+
+// Never used.
+static phPolytreeArray<int> Unused;
+
+// 0x0059C760
+inline void phQuadtreeCell::GetChildBox(int child, Vector3 &childMin, Vector3 &childMax, const Vector3 &min, const Vector3 &max,
+	const Vector3 &center) const
+{
+	if (child & 1) {
+		childMin.x = center.x;
+		childMax.x = max.x;
+	} else {
+		childMin.x = min.x;
+		childMax.x = center.x;
+	}
+	childMax.y = max.y;
+	childMin.y = min.y;
+	if (child & 2) {
+		childMin.z = center.z;
+		childMax.z = max.z;
+	} else {
+		childMin.z = min.z;
+		childMax.z = center.z;
+	}
+}
 
 // 0x0059C880
 void phQuadtreeCell::CreateBuffers(int maxPolys, int maxEdges, int maxVerts)
@@ -93,6 +120,27 @@ void phQuadtreeCell::Split()
 	Children = NEW phQuadtreeCell[4];
 }
 
+// 0x0059CB70
+phQuadtreeCell *phQuadtreeCell::FindCell(const Vector3 &point)
+{
+	phQuadtreeCell *cell = this;
+	while (cell->IsParent()) {
+		Vector3 center;
+		center.x = (BoxMin[CurrentBox].x + BoxMax[CurrentBox].x) * 0.5f;
+		float distance = center.x - point.x;
+		int child = GetSignBit(distance);
+		center.z = (BoxMin[CurrentBox].z + BoxMax[CurrentBox].z) * 0.5f;
+		distance = center.z - point.z;
+		child += GetSignBit(distance) * 2;
+		int nextBox = 1 - CurrentBox;
+		GetChildBox(child, BoxMin[nextBox], BoxMax[nextBox], BoxMin[CurrentBox], BoxMax[CurrentBox], center);
+		CurrentBox = nextBox;
+		cell = &cell->Children[child];
+	}
+	CurrentCell = cell;
+	return cell;
+}
+
 // 0x0059CC90
 int phQuadtreeCell::CountCells() const
 {
@@ -105,6 +153,73 @@ int phQuadtreeCell::CountCells() const
 	return 1;
 }
 
+// 0x0059CCD0
+void phQuadtreeCell::CollectPolys(bool useBox) const
+{
+	Level++;
+	Vector3 center;
+	const Vector3 &min = LevelMin[Level];
+	const Vector3 &max = LevelMax[Level];
+	center.Average(min, max);
+	if (IsParent()) {
+		float radius2 = SphereRadius2;
+		float dx = SphereCenter.x - center.x;
+		float dz = SphereCenter.z - center.z;
+		int sideX = dx > 0.0f ? 1 : -1;
+		int sideZ = dz > 0.0f ? 1 : -1;
+		dx *= dx;
+		dz *= dz;
+		// How far the center is outside of the cell.
+		float outX = sideX == 1 ? SphereCenter.x - LevelMax[Level].x : LevelMin[Level].x - SphereCenter.x;
+		float outZ = sideZ == 1 ? SphereCenter.z - LevelMax[Level].z : LevelMin[Level].z - SphereCenter.z;
+		float outX2 = outX > 0.0f ? outX * outX : 0.0f;
+		float outZ2 = outZ > 0.0f ? outZ * outZ : 0.0f;
+		int inAll = dx + dz < radius2;
+		int inOtherX = dx + outZ2 < radius2;
+		int inOtherZ = outX2 + dz < radius2;
+		int inOwn = outX2 + outZ2 < radius2;
+
+		if (inAll) {
+			for (int i = 0; i < 4; i++) {
+				GetChildBox(i, LevelMin[Level + 1], LevelMax[Level + 1], LevelMin[Level], LevelMax[Level], center);
+				Children[i].CollectPolys(useBox);
+			}
+		} else {
+			if (inOtherX) {
+				int child = (1 - sideX) / 2 + sideZ + 1;
+				GetChildBox(child, LevelMin[Level + 1], LevelMax[Level + 1], LevelMin[Level], LevelMax[Level], center);
+				Children[child].CollectPolys(useBox);
+			}
+			if (inOtherZ) {
+				int child = (sideX + 1) / 2 - sideZ + 1;
+				GetChildBox(child, LevelMin[Level + 1], LevelMax[Level + 1], LevelMin[Level], LevelMax[Level], center);
+				Children[child].CollectPolys(useBox);
+			}
+			if (inOwn) {
+				int child = (sideX + 1) / 2 + sideZ + 1;
+				GetChildBox(child, LevelMin[Level + 1], LevelMax[Level + 1], LevelMin[Level], LevelMax[Level], center);
+				Children[child].CollectPolys(useBox);
+			}
+		}
+	} else {
+		for (int i = 0; NumPolysFound < MaxPolys && i < GetNumPolys(); i++) {
+			int index = PolyIndices[GetFirstPoly() + i];
+			if (!TestAndSetBit(PolyBits, index)) {
+				if (!useBox) {
+					Polys[NumPolysFound++] = index;
+				} else {
+					const Vector3 *vertices = CurrentBound->Vertices;
+					const phPolygon &polygon = CurrentBound->Polygons[index];
+					if (FUN_0060f380(vertices[polygon.GetVertexIndex(0)], vertices[polygon.GetVertexIndex(1)], vertices[polygon.GetVertexIndex(2)],
+						polygon.IsQuad() ? &vertices[polygon.Vertices[3]] : 0, polygon.Normal, SphereCenter, Box, Box.d))
+						Polys[NumPolysFound++] = index;
+				}
+			}
+		}
+	}
+	Level--;
+}
+
 // 0x0059D190
 void phQuadtreeCell::CollectEdges(int numEdges) const
 {
@@ -114,7 +229,7 @@ void phQuadtreeCell::CollectEdges(int numEdges) const
 	for (int i = 0; i < NumPolysFound; i++) {
 		const phPolygon &polygon = polygons[Polys[i]];
 		for (int j = polygon.GetNumVertices(); --j >= 0; ) {
-			unsigned short edge = polygon.Neighbors[j];
+			unsigned short edge = polygon.Edges[j];
 			if (!TestAndSetBit(EdgeBits, edge))
 				Edges[NumEdges++] = edge;
 		}
@@ -132,7 +247,7 @@ void phQuadtreeCell::CollectEdgesAndVerts(int numEdges, int numVerts) const
 	for (int i = 0; i < NumPolysFound; i++) {
 		const phPolygon &polygon = polygons[Polys[i]];
 		for (int j = polygon.GetNumVertices(); --j >= 0; ) {
-			unsigned short edge = polygon.Neighbors[j];
+			unsigned short edge = polygon.Edges[j];
 			if (!TestAndSetBit(EdgeBits, edge))
 				Edges[NumEdges++] = edge;
 			unsigned short vertex = polygon.Vertices[j];

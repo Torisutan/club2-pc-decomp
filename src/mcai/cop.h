@@ -64,11 +64,12 @@ public:
 	aiScanner Scanner;                                   // +0x438
 	int LightTime;                                       // +0x458, in milliseconds
 
-private:
 	void Idle();
-	void Wait();
 	void PatrolRoads();
 	void FUN_004b1370();                                 // drives its way, or goes after someone when it has none
+
+private:
+	void Wait();
 	void StartPatrol();
 	void ResetLights();
 	void Scan();

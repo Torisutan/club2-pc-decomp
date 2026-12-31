@@ -17,6 +17,7 @@ public:
 	void SetRotationLimit(float limit, const Matrix34 *start);	// 0x00596BB0, from its matrix now without a start
 
 	virtual void MoveICS();
+	virtual void GetLocalAcceleration(const Vector3 &position, Vector3 &acceleration);	// 0x00597700, not matched yet
 	float GetTurnedAngle(Quaternion &orient) const;	// sets orient, returns the angle from Start
 	bool CanPush(const phImpactContact &contact, bool isA, const Vector3 &push) const;	// false if it turns past the limit
 	void ApplyRotationLimit();

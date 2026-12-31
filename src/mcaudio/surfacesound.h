@@ -16,6 +16,11 @@ public:
 	virtual const char *GetDirName() { return "tune/audio"; }
 	virtual const char *GetClassName();
 
+	const char *GetDriveSample() const { return DriveSample[0] ? DriveSample : 0; }
+	float GetSkidVolume() const { return SkidVolume; }
+	const char *GetSkidSample() const { return SkidSample[0] ? SkidSample : 0; }
+	const char *GetOneShotSample() const { return OneShotSample[0] ? OneShotSample : 0; }
+
 	char DriveSample[NameSize];      // +0x0C
 	char SkidSample[NameSize];       // +0x2C
 	float SkidVolume;                // +0x4C

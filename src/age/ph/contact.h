@@ -9,6 +9,8 @@ class phContact;
 // One of the two objects of a contact.
 struct phContactObject {
 	phContactObject() { Collider = 0; Inst = 0; }
+	phContactObject(phCollider *collider) { Collider = collider; Inst = 0; }
+	phContactObject(phInst *inst) { Collider = 0; Inst = inst; }
 
 	void Set(const phContactObject &object) { Collider = object.Collider; Inst = object.Inst; }
 	void Set(phCollider *collider, phInst *inst) { Collider = collider; Inst = collider ? 0 : inst; }
@@ -46,6 +48,8 @@ public:
 
 	static bool AreContactsEnabled() { return ContactsEnabledFlag; }
 	static float GetSampleRatio() { return SampleRatio; }
+	static float GetInvSamples() { return InvSamples; }
+	static int GetNumSamples() { return NumSamples; }
 
 	static float LastSeconds;            // the time of the last step
 	static int Unknown6C9028;            // the simulator counts with it

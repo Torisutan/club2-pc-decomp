@@ -209,6 +209,7 @@ struct mcCheckpoint {
 	void SetRadius(float radius) { Radius = radius; Marker.Radius = radius; }
 	void SetUnknown100(float value) { Unknown100 = value; Marker.Unknown38 = value; }
 	void SetHeight(float height) { Height = height; Marker.Height = height; }
+	float GetHeight() const { return Height; }           // our name
 	void SetArrowHeight(float height) { ArrowHeight = height; }
 	void Draw(int player);
 
@@ -299,6 +300,7 @@ public:
 	void AddDrops(int racer, int count);
 	void UpdatePlaces();
 	int FindShortcuts(int source, int max, aiShortcut **shortcuts);
+	aiShortcut *GetShortcut(int index) { return index >= 0 && index < NumShortcuts ? &Shortcuts[index] : 0; }
 	aiShortcut *GetPathFindingShortcut(int index)
 	{
 		return index >= 0 && index < NumPathFindingShortcuts ? &PathFindingShortcuts[index] : 0;
@@ -376,7 +378,6 @@ public:
 	aiShortcut *PathFindingShortcuts;                    // +0x048
 	mcTriggerMgr Triggers;                               // +0x04C
 	mcPickUpManager PickUps;                             // +0x070
-	int Unknown080[2];
 	mcPlayerProgress Players[8];                         // +0x088
 	mcOpponentProgress *Opponents;                         // +0x4E8
 	mcRaceProgress **Racers;                             // +0x4EC, the players and the opponents

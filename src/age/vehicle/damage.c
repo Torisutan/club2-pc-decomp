@@ -16,3 +16,12 @@ void vehDamage::Reset()
 {
 	Enabled = true;
 }
+
+// LINK merged this with vehChassis::Init.
+// 0x00569AB0
+void vehDamage::Init(const char *name)
+{
+	SetName(name);
+	Unknown08 |= 1;
+	parFileIO::Load();
+}

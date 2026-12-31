@@ -53,6 +53,7 @@ private:
 	static Vector3 UnitVertices[8];      // our names, as are the others here
 	static Vector3 FaceNormals[6];
 	static Vector3 EdgeNormals[12];
+	static Vector3 VertexNormals[8];     // not of unit length
 	static phPolyPair EdgeVertices[12];
 };
 

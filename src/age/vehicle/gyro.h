@@ -17,6 +17,7 @@ public:
 	~vehGyro();
 
 	virtual void FileIO(datParser &parser);
+	virtual void AfterLoad();                            // empty; that it exists is a guess, for the jump in mcCarGyro::AfterLoad
 	virtual const char *GetDirName() { return "tune/vehicle"; }
 	virtual const char *GetClassName() { return "vehGyro"; }
 	virtual void Init(vehSim *carSim, const char *name);

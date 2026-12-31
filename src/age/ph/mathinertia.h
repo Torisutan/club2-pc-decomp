@@ -20,6 +20,8 @@ void ComputeBoxAngInertia(float mass, float x, float y, float z, Vector3 &angIne
 void ComputeBox(float density, float x, float y, float z, float &mass, Vector3 &angInertia);
 void ComputePolyhedron(float density, const Vector3 *vertices, const phPolygon *polygons, int numPolygons, const Vector3 &center,
 	float &mass, Vector3 &angInertia, Vector3 *offset, Matrix34 *axes);
+void ComputePolyhedronAngInertia(float mass, const Vector3 *vertices, const phPolygon *polygons, int numPolygons, const Vector3 &center,
+	Vector3 &angInertia, Vector3 *offset, Matrix34 *axes);
 
 // Adds a part with this matrix to an object. totalMatrix is the center of mass and the axes of the object so far, inverse gets the
 // inverse of it. 0x005D1070

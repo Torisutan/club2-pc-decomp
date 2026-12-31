@@ -12,6 +12,8 @@ public:
 	// The traffic has sounds for one listener only: further ones in the same frame are ignored.
 	void SetListener(const Vector3 &camera, const Vector3 &position, const Vector3 &velocity);	// 0x004F2C60
 
+	void Reset();                                        // 0x004F2D20
+
 	int NumListeners;                                    // +0x004
 };
 

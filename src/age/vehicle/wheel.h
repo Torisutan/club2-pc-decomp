@@ -31,6 +31,7 @@ public:
 	void CopyVars(const vehWheel *wheel);
 	void ComputeDwtdw(float torque, float *slope, float *limit, float *slipSlope);
 	float GetVisualDispVert();
+	float GetSuspensionDampCoef() const { return SuspensionDampCoef; }	// our name
 
 	vehSim *CarSim;
 	phInertialCS *InertialCS;

@@ -1,9 +1,26 @@
 #include "ph/mathinertia.h"
+#include "ph/phmath.h"
 #include "vector/geometry.h"
 #include "vector/matrix34.h"
 
 // Densities are relative to water, 1000 kg for a cubic meter.
 #define WATER_DENSITY 1000.0f
+
+// 0x005D0010
+float ComputeAcceleration(float time, float value, float velocity, float goal, float goalVelocity)
+{
+	float sum = velocity + goalVelocity;
+	if (sum != 0.0f) {
+		float distance = goal - value;
+		float needed = 2.0f * (distance / sum);
+		if (needed > 0.0f && needed < time) {
+			float energy = 0.5f * (goalVelocity * goalVelocity - velocity * velocity);
+			return energy / distance;
+		}
+	}
+	float half = time * 0.5f;
+	return 2.0f * (goal - value - half * velocity) / (half * half);
+}
 
 // 0x005D02D0
 void LimitAngInertia(Vector3 &angInertia)
@@ -82,4 +99,31 @@ void ComputeBox(float density, float x, float y, float z, float &mass, Vector3 &
 {
 	mass = ComputeBoxMass(density, x, y, z);
 	ComputeBoxAngInertia(mass, x, y, z, angInertia);
+}
+
+// Turns a triangle so that its first two corners do not have an angle above 90 degrees.
+// 0x005D05B0
+void FUN_005d05b0(Vector3 *vertices, float *values)
+{
+	while (!FUN_005ceae0(vertices)) {
+		Vector3 vertex(vertices[0]);
+		vertices[0].Set(vertices[1]);
+		vertices[1].Set(vertices[2]);
+		vertices[2].Set(vertex);
+		if (values) {
+			float value = values[0];
+			values[0] = values[1];
+			values[1] = values[2];
+			values[2] = value;
+		}
+	}
+}
+
+// 0x005D1840
+void ComputePolyhedronAngInertia(float mass, const Vector3 *vertices, const phPolygon *polygons, int numPolygons, const Vector3 &center,
+	Vector3 &angInertia, Vector3 *offset, Matrix34 *axes)
+{
+	float unitMass;
+	ComputePolyhedron(1.0f, vertices, polygons, numPolygons, center, unitMass, angInertia, offset, axes);
+	angInertia.Scale(mass / unitMass);
 }

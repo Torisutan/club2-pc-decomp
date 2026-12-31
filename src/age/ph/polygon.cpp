@@ -10,7 +10,7 @@ phPolygon::phPolygon()
 	if (!IsLoading) {
 		for (int i = 0; i < 4; i++) {
 			Vertices[i] = 0;
-			Neighbors[i] = 0;
+			Edges[i] = 0;
 		}
 		Normal.Set(0.0f, 0.0f, 1.0f);
 	}

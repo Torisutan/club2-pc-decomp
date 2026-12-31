@@ -9,7 +9,7 @@
 #include "gfx/rstate.h"
 #include "gfx/texture.h"
 #include "gfx/vgl.h"
-#include "mclevel/lighting.h"
+#include "mclevel/glows.h"
 #include "vector/matrix34.h"
 
 // 11 variants: one lea stands one instruction later than in the exe.
@@ -65,7 +65,7 @@ void mcTracers::DrawLines()
 			vglTexCoord2f(1.0f, 0.5f);
 			vgl_VERTEX_VCT1(0.0f, 0.0f, 1.0f);
 			vglEnd();
-			LIGHTING->FUN_0051cb30(matrix, Vector4(0.75f, 0.75f, 0.2f, 0.125f), 1.0f, false, 2, 0, 0, 0);
+			GLOWS->AddGlow(matrix, Vector4(0.75f, 0.75f, 0.2f, 0.125f), 1.0f, false, 2, 0, 0, 0);
 		}
 	}
 }

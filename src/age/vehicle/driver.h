@@ -4,7 +4,9 @@
 #include "data/fileio.h"
 #include "vector/matrix34.h"
 
+class phImpact;
 class phInertialCS;
+class phInst;
 class vehSim;
 
 // The driver on the seat, whose body follows the movements of the car. The class name is from the exe, and so are the names of the
@@ -22,8 +24,8 @@ public:
 	virtual void Reset();
 	virtual void Update();
 	virtual void Virtual28(int) {}
-	virtual void Virtual2C(const Vector3 &) {}	// of a bike after a blow that throws it over, the impulse
-	virtual bool Virtual30(int, int) { return false; }
+	virtual void Virtual2C(const Vector3 *) {}	// of a bike that falls over: the impulse of the blow, or 0
+	virtual bool Virtual30(phImpact *, phInst *) { return false; }	// a collision
 
 	void Init(vehSim *carSim, const char *name);
 

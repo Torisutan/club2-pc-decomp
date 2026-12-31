@@ -38,6 +38,11 @@ void vehGyro::Init(vehSim *carSim, const char *name)
 	Flags |= FLAG_LEAN | FLAG_DRIFT | FLAG_SPIN | FLAG_1;
 }
 
+// 0x005C3560
+void vehGyro::AfterLoad()
+{
+}
+
 // 0x00570770
 void vehGyro::Reset()
 {

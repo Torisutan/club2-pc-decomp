@@ -48,6 +48,11 @@ mcWaterSpray::mcWaterSpray()
 	Unknown1298 = 0;
 }
 
+// 0x005C3560
+mcWaterSpray::~mcWaterSpray()
+{
+}
+
 // 0x0050C910
 void LoadWaterSpray()
 {

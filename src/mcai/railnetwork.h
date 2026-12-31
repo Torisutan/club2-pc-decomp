@@ -22,14 +22,14 @@ struct aiShortLength {
 
 // A piece of a rail, from one node to another. A road has several of them, one after the other and side by side.
 struct aiRail {
-	enum { FLAG_FLAT = 2, FLAG_SIDEWALK = 8 };	// flat is a guess, the other one is for people, not for cars
+	enum { FLAG_FLAT = 2, FLAG_SIDEWALK = 8, FLAG_80 = 0x80 };	// flat is a guess, the other one is for people, not for cars
 
 	unsigned short StartNode;                            // +0x00
 	unsigned short EndNode;                              // +0x02
 	short Unknown04;
 	aiShortLength Occupied;                                      // +0x06, times 10, how much of the length the people on it take, a guess
 	short Length;                                        // +0x08, times 10
-	short Unknown0A;
+	short Width;                                         // +0x0A, times 10
 	unsigned short Left;                                 // +0x0C, the rails beside it, 0xffff for none, a guess
 	unsigned short Right;                                // +0x0E
 	unsigned short Road;                                 // +0x10
@@ -96,11 +96,20 @@ struct aiUnknown44 {
 	char Unknown45[0xF];
 };
 
-// Which of them belong together.
+// Which of them belong together: the control of the traffic lights of an intersection. StartRoundRobin and StartCrossTraffic are named
+// after the messages of the triggers.
 struct aiUnknown4C {
+	enum { MaxLights = 5 };	// a guess
+
+	void StartRoundRobin(float time, int light, int);    // 0x00502370
+	void StartCrossTraffic(float time, int light, int);  // 0x00502400
+
 	short Count;                                         // +0x00
-	short *Indices;                                      // +0x04, in Unknown44
-	char Unknown08[0x24];
+	unsigned short *Indices;                             // +0x04, in Unknown44
+	char Unknown08[0x16];
+	unsigned short Intersection;                         // +0x1E
+	short Unknown20;                                     // +0x20, -1 if there is no cross traffic
+	short CrossTraffic[MaxLights];                       // +0x22, for each light
 };
 
 // Something that moves on the roads. It is in the list of the piece of the grid where it is.
@@ -115,6 +124,11 @@ public:
 	virtual phInst *Virtual10() { return 0; }
 	virtual int Virtual14() = 0;
 
+	// If a car that drives this way comes closer than the margin. Gets the time until then too, from 0 to 1. A guess.
+	bool FUN_004fcd00(const Vector3 &from, const Vector3 &direction, float distance, const Vector3 &velocity, float margin, float *time);
+	// The corners after this time, as someone sees them who drives in this direction: near left, far left, near right, far right.
+	void FUN_004fcfb0(float time, const Vector3 &direction, float margin, Vector3 &nearLeft, Vector3 &farLeft, Vector3 &nearRight, Vector3 &farRight);
+
 	short Cell;                                          // +0x04, -1 in no list
 	aiObstacle *Previous;                                // +0x08
 	aiObstacle *Next;                                    // +0x0C
@@ -124,7 +138,11 @@ public:
 class aiObstacleGrid {
 public:
 	void Remove(aiObstacle *obstacle);                   // 0x004FB9A0
+	unsigned short GetCell(const Vector3 &position);     // 0x004FBA10, 0xffff outside
+	void GetNeighbors(unsigned short cell, aiObstacle **lists);	// 0x004FB380, the lists of the cell and those around it, 9
+	aiObstacle *GetFirst(unsigned short cell);           // 0x004FB360
 	void Update(aiObstacle *obstacle);                   // 0x004FBA30, moves it to another list if it has to
+	void FUN_004fb740(unsigned short cell, const Vector3 &direction, aiObstacle **lists);	// the lists around a car, up to 9
 	void Draw();                                         // empty
 	void FUN_004fba90();                                 // walks through all lists and does nothing
 };
@@ -133,6 +151,12 @@ class aiRouter {
 public:
 	float FindDistance(const aiRail *rail, const Vector3 &position); // 0x005006C0
 	unsigned short FindRail(const Vector3 &position, float maxDist); // 0x004FF440, 0xffff without one
+	// The first roads of the way from a place, or from one road, to another road. 0xffff without one. Our names.
+	bool FindFirstRoads(const Vector3 &position, unsigned short to, unsigned short &first, unsigned short &second, unsigned short &third);	// 0x004FF890
+	bool FindFirstRoads(const Vector3 &position, const Vector3 &direction, unsigned short to, unsigned short &first, unsigned short &second,
+		unsigned short &third);                              // 0x004FF8F0
+	bool FindNextRoads(unsigned short from, unsigned short to, unsigned short &first, unsigned short &second);	// 0x004FF170
+	unsigned short FindNextRoad(unsigned short from, unsigned short to);	// 0x004FF110
 	unsigned short FindRoad(const Vector3 &position, int, int, float maxDist);	// 0x004FF6B0, 0xffff without one. Our name.
 	bool FindNodes(const Vector3 &from, const Vector3 &to, unsigned short *nodes);	// 0x00500CB0, the way between two places, with 0xffff at the end. Our name.
 	bool FindNextRail(unsigned short from, const Vector3 &position, unsigned short *rail);	// 0x00500610, the way to the position, a guess
@@ -157,6 +181,7 @@ public:
 	void Draw();                                         // empty
 
 	void FUN_004fa7a0();                                 // after a change of the densities
+	void FUN_004fa7e0(int unknown);                      // 5 in a network game, else 4; calls the one above
 
 	aiRoad *GetRoad(int index);                          // 0x004F9E80
 	aiUnknown44 *FUN_004f9e90(int index);                // of Unknown44
@@ -165,9 +190,13 @@ public:
 	aiRail *GetRail(int index) { return &Rails[index]; }
 	aiRouter *GetRouter() { return Router; }
 	aiRail *GetRails(int node, unsigned short &count);   // 0x004F9EB0
+	aiRoad *FUN_004fa4c0(const aiRoad *road, const Vector3 &position, const aiRoad *other);	// the nearest neighbor, a guess
 	bool FUN_004fa360(const aiRoad *from, const aiRoad *to, int *index);	// if they are connected, a guess
 	void GetPosition(const aiRail *rail, float part, Vector3 &position);	// 0x004FAA80
+	void GetFlatPosition(const aiRail *rail, float part, Vector3 &position);	// 0x004FAB50, without the height, a guess
 	int FindRail(const Vector3 &position);               // 0x004F9EE0, less than 0 without one
+	float FUN_004faca0(int rail, const Vector3 &position);	// the part of the rail that is the nearest one, 0 to 1
+	void FUN_004fabf0(const aiRail *rail, float part, Vector3 &direction);	// where it goes there
 	float FUN_004fa0f0(int rail, const Vector3 &position);
 	void SetNumPlayers(int count);                       // 0x004FBAC0
 	void SetPlayer(int index, const Matrix34 &matrix, float speed);      // 0x004FBB20
@@ -182,13 +211,22 @@ public:
 		int index = node - Nodes;
 		return index >= 0 && index < NumNodes ? index : 0xffff;
 	}
+	int GetIndex(const aiRail *rail) const	// not inlined at 0x004E59F0
+	{
+		int index = rail - Rails;
+		return index >= 0 && index < NumRails ? index : 0xffff;
+	}
 
-	char Unknown04[0x24];
+	enum { FLAG_LEFT_LANES = 1 };                        // which side of the street the cars are on, a guess
+
+	char Unknown04[0x20];
+	unsigned char Flags;                                 // +0x24
+	char Unknown25[3];
 	short NumRoads;                                      // +0x28
 	aiRoad *Roads;                                       // +0x2C
 	short NumNodes;                                      // +0x30
 	aiRailNode *Nodes;                                   // +0x34
-	int Unknown38;
+	short NumRails;                                      // +0x38
 	aiRail *Rails;                                       // +0x3C
 	int Unknown40;
 	aiUnknown44 *Unknown44;                              // +0x44

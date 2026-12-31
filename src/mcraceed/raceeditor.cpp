@@ -106,7 +106,7 @@ bool RaceEditorOpen;                                     // 0x00692ED4
 
 // Whether this file made them. Our names.
 static bool OwnsRailNetwork;                             // 0x006956E0
-static bool OwnsCullDistances;                           // 0x006956E1
+static bool OwnsNeonGlow;                           // 0x006956E1
 
 float MapScaleX;                                  // 0x00692EDC, from the city to the texture of the map. Our names.
 float MapScaleZ;                                  // 0x00692ED0
@@ -264,9 +264,9 @@ void mcRaceEditor::Delete()
 // 0x0040C150
 void mcRaceEditor::Destroy()
 {
-	if (OwnsCullDistances) {
-		OwnsCullDistances = false;
-		DestroyCullDistances();
+	if (OwnsNeonGlow) {
+		OwnsNeonGlow = false;
+		DestroyNeonGlow();
 	}
 	delete Instance;
 	Instance = 0;
@@ -2451,9 +2451,9 @@ void mcRaceEditor::Update()
 // 0x00417E80
 void mcRaceEditor::Init()
 {
-	if (!CullDistances) {
-		CreateCullDistances();
-		OwnsCullDistances = true;
+	if (!NEONGLOW) {
+		CreateNeonGlow();
+		OwnsNeonGlow = true;
 	}
 	Load();
 	CreateMenu();

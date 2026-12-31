@@ -64,6 +64,8 @@ class mcParticleFogManager : public mcCullableManagerOf<mcParticleFogManager> {
 public:
 	mcParticleFogManager() : mcCullableManagerOf<mcParticleFogManager>(128, 7, 100.0f) {}
 	virtual mcCullableType *Get(const char *, const char *, const char *) { return 0; }
+	virtual void Begin(int) {}
+	virtual void End(int) {}
 };
 
 #endif

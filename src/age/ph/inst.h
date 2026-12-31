@@ -26,6 +26,7 @@ public:
 	virtual bool Virtual18(phImpact *impact, phInst *other) { return false; }	// after that
 	virtual void Activated(phLevel *) {}	// called once it is an active object
 
+	phArchetype *GetArchetype() const { return Archetype; }	// our name
 	const Vector3 &GetPosition() const { return Matrix.d; }
 	void SetMatrix(const Matrix34 &matrix) { Matrix.Set(matrix); }	// our name, not inlined at 0x0040AE50
 	void SetArchetype(phArchetype *archetype);
@@ -56,7 +57,7 @@ public:
 	virtual int GetType() const { return 1; }
 	virtual bool IsBreakable() const { return true; }
 	virtual float Virtual20() const { return 1.0f; }	// the impulse that breaks it, a guess
-	virtual bool Break(phImpact *impact, int, phBreakResult &result);
+	virtual bool Break(phImpact *impact, phLevel *level, phBreakResult &result);
 	virtual void PutBack(phLevel *level);
 
 	unsigned short StartLevelIndex;      // +0x40

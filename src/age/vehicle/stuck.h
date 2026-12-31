@@ -9,6 +9,9 @@ class vehSim;
 
 // Frees a car that hangs on something. Class, method and member names: vehStuck in OpenMM2, code/midtown2/veh/vehstuck.h (GPL-3.0),
 // but for the values of State.
+class phImpact;
+class phInst;
+
 class vehStuck : public parFileIO {
 public:
 	enum { STATE_FREE, STATE_IMPACT, STATE_PEGGED, STATE_ROLL, STATE_FLIP };
@@ -22,7 +25,7 @@ public:
 	virtual void Init(vehSim *carSim, const char *name);
 	virtual void Update();
 	virtual void Reset();
-	virtual void Impact(int part, int otherPart);
+	virtual void Impact(const phImpact *impact, const phInst *other);
 
 	int Pegged();
 

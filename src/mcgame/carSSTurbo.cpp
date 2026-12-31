@@ -78,8 +78,8 @@ void carSSTurbo::Start()
 	Active = true;
 	Charge = 1.0f;
 	Unknown34 = 0.0f;
-	if (Car->GetAudio()->Unknown068)
-		Car->GetAudio()->Unknown06C = 1;
+	if (Car->GetAudio()->BoostSound)
+		Car->GetAudio()->Boost = 1;
 }
 
 // 0x004D4260

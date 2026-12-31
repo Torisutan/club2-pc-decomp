@@ -5,6 +5,7 @@
 #include "ph/impact.h"
 #include "ph/intersection.h"
 #include "vector/geometry.h"
+#include "vector/mathutil.h"
 #include <float.h>
 
 // 0x005A2280
@@ -76,6 +77,53 @@ bool phBoundForceField::Update()
 			IsGrowing = false;
 		}
 		CalculateExtents();
+	}
+	return false;
+}
+
+// The force is the part of the sphere that the field covers, times ForceCoef over the square of the distance (type 0) or that
+// gets weaker to the edge (type 1).
+// 0x005A2660
+bool phBoundForceField::TestImpactSphere(phImpact *impact)
+{
+	if (Active) {
+		float radius = impact->BoundB->GetRadius();
+		Vector3 center, direction;
+		impact->BoundB->GetWorldOffset(*impact->MatrixB, center);
+		direction.Subtract(Position, center);
+		float distance2 = direction.Mag2();
+		if (distance2 > 0.0f) {
+			float radius2 = radius * radius;
+			distance2 = ::Max(distance2, radius2);
+			distance2 = ::Max(distance2, MinForceRadius * MinForceRadius);
+			Vector3 normal, position, impulse;
+			normal.Scale(direction, 1.0f / sqrtf(distance2));
+			position.Set(Position);
+			position.SubtractScaled(normal, Radius);
+			float force = 0.0f;
+			switch (ForceType) {
+			case 0:
+				force = ForceCoef / distance2 * radius2 * 3.14159265f;
+				break;
+			case 1: {
+				float fieldRadius2 = Radius * Radius;
+				if (distance2 > fieldRadius2) {
+					float t = distance2 - radius2 - fieldRadius2;
+					force = (radius2 - t * t / (distance2 * 4.0f)) * ForceCoef * 3.14159265f;
+				} else {
+					force = (1.0f - radius2 / distance2) * ForceCoef * radius2 * 3.14159265f;
+				}
+				force = ::Max(force, 0.0f);
+				break;
+			}
+			}
+			impulse.Scale(normal, force);
+			if (HasDirection)
+				impulse.Scale(normal.Dot(Direction));
+			impact->AddForceContact(position, position, normal, 0.0f, phImpactContact::POINT_FACE, 0, 0, impulse, true);
+			impact->HasImpulses = true;
+			return true;
+		}
 	}
 	return false;
 }
@@ -232,6 +280,61 @@ bool phBoundForceField::SaveBinary_v110(datBaseTokenizer &tokenizer)
 	tokenizer.Put(ForceType);
 	tokenizer.PutDelimiter("\n");
 	return true;
+}
+
+// 0x005A3800
+bool phBoundForceField::TestImpactHotdog(phImpact *impact)
+{
+	if (Active) {
+		const Matrix34 &matrix = *impact->MatrixB;
+		phBoundHotdog *hotdog = (phBoundHotdog *)impact->BoundB;
+		float radius = hotdog->GetHotdogRadius();
+		Vector3 impulse, ends[2];
+		ends[0].Set(matrix.d);
+		impulse.Scale(matrix.b, hotdog->GetLength() * 0.5f);
+		ends[1].Add(impulse, ends[0]);
+		ends[0].Subtract(impulse);
+		float force = 0.0f;
+		for (int i = 0; i < 2; i++) {
+			Vector3 direction;
+			direction.Subtract(Position, ends[i]);
+			float distance2 = direction.Mag2();
+			if (distance2 > 0.0f) {
+				float totalRadius = radius + Radius;
+				if (distance2 < totalRadius * totalRadius) {
+					float radius2 = radius * radius;
+					distance2 = ::Max(distance2, radius2);
+					distance2 = ::Max(distance2, MinForceRadius * MinForceRadius);
+					Vector3 normal, position;
+					normal.Scale(direction, 1.0f / sqrtf(distance2));
+					position.SubtractScaled(Position, normal, Radius);
+					switch (ForceType) {
+					case 0:
+						force = ForceCoef / distance2 * radius2 * 3.14159265f;
+						break;
+					case 1: {
+						float fieldRadius2 = Radius * Radius;
+						if (distance2 > fieldRadius2) {
+							float t = distance2 - radius2 - fieldRadius2;
+							force = (radius2 - t * t / (distance2 * 4.0f)) * ForceCoef * 3.14159265f;
+						} else {
+							force = (1.0f - radius2 / distance2) * ForceCoef * radius2 * 3.14159265f;
+						}
+						force = ::Max(force, 0.0f);
+						break;
+					}
+					}
+					impulse.Scale(normal, force);
+					if (HasDirection)
+						impulse.Scale(normal.Dot(Direction));
+					impact->AddForceContact(position, position, normal, 0.0f, phImpactContact::POINT_FACE, 0, i, impulse, true);
+				}
+			}
+		}
+		impact->HasImpulses = true;
+		return impact->NumContacts > impact->NumOldContacts;
+	}
+	return false;
 }
 
 // 0x005A35A0

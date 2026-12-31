@@ -9,6 +9,12 @@
 #include "vector/geometry.h"
 #include "vector/mathutil.h"
 
+// Our name.
+inline float Square(float x)
+{
+	return x * x;
+}
+
 // 0x005A0F00
 phBoundSphere::~phBoundSphere()
 {
@@ -155,6 +161,44 @@ bool phBoundSphere::SaveBinary_v110(datBaseTokenizer &tokenizer)
 	return true;
 }
 
+// 0x005A17E0
+int phBoundSphere::FindIntersections(const phSegment *segment, phIntersection *in, phIntersection *out) const
+{
+	float radius2 = Radius * Radius;
+	Vector3 start(segment->StartPos);
+	Vector3 end(segment->EndPos);
+	if (IsOffset) {
+		start.Subtract(Offset);
+		end.Subtract(Offset);
+	}
+	if (start.Mag2() < radius2 && end.Mag2() < radius2)
+		return 0;
+	Vector3 direction;
+	direction.Subtract(segment->EndPos, segment->StartPos);
+	float t1, t2;
+	int count = SegmentToSphereIntersections(start, direction, radius2, &t1, &t2);
+	if (!count)
+		return 0;
+	if (!in || segment->Flag == 3)
+		return 1;
+	direction.Scale(t1);
+	Vector3 position(segment->StartPos);
+	position.Add(direction);
+	Vector3 normal;
+	normal.Add(direction, start);
+	normal.Normalize();
+	in->Set(position, normal, t1, 0.0f, 0, true, 0);
+	if (count == 1 || !out)
+		return 1;
+	position.Subtract(segment->EndPos, segment->StartPos);
+	position.Scale(t2);
+	normal.Add(position, start);
+	normal.Normalize();
+	position.Add(segment->StartPos);
+	out->Set(position, normal, t2, 0.0f, 0, false, 0);
+	return 2;
+}
+
 // 0x005A1A80
 bool phBoundSphere::TestSegment(const phSegment *segment, phIntersection *intersection, float maxDistance) const
 {
@@ -180,6 +224,87 @@ bool phBoundSphere::TestSegment(const phSegment *segment, phIntersection *inters
 	normal.Add(direction, start);
 	normal.Normalize();
 	intersection->Set(position, normal, t1, 0.0f, 0, true, 0);
+	return true;
+}
+
+// 0x005A1D50
+bool phBoundSphere::TestHotdog(const Vector3 &center, const Vector3 &axis, float radius, float length, Vector3 &position, Vector3 &normal,
+	float &depth, bool isSweep) const
+{
+	Vector3 start(center);
+	if (IsOffset)
+		start.Subtract(Offset);
+	float t = FindTValueSegToOrigin(start, axis);
+	position.AddScaled(start, axis, t);
+	float distance2 = position.Mag2();
+	depth = distance2;
+	float reach = radius + Radius;
+	float reach2 = reach * reach;
+	if (distance2 > reach2)
+		return false;
+	if (distance2 > 0.0f) {
+		if (!isSweep) {
+			depth = sqrtf(distance2);
+			normal.Scale(position, 1.0f / depth);
+			depth = radius + Radius - depth;
+			position.SubtractScaled(normal, radius - depth);
+		} else {
+			if (!(length > 0.0f) || t <= 0.0f)
+				return false;
+			start.Set(axis);
+			float invLength = 1.0f / length;
+			start.Scale(invLength);
+			if (t >= 1.0f) {
+				float move = -start.Dot(position);
+				position.AddScaled(start, move);
+				depth = position.Mag2();
+				t += move * invLength;
+			}
+			float half2 = reach2 - depth;
+			float half = half2 > 1e-6f ? sqrtf(half2) : 0.0f;
+			depth = (1.0f - t) * length + half;
+			if (depth > length)
+				return false;
+			position.SubtractScaled(start, half);
+			normal.Normalize(position);
+			position.SubtractScaled(normal, radius);
+		}
+	} else {
+		if (!isSweep) {
+			switch (FUN_0060fbc0(axis.x, axis.y, axis.z)) {
+			case 2:
+				normal.Set(axis.z * axis.x, axis.y * axis.z, -Square(axis.x) - Square(axis.y));
+				break;
+			case 1:
+				normal.Set(axis.x * axis.y, -Square(axis.x) - Square(axis.z), axis.y * axis.z);
+				break;
+			case 0:
+				normal.Set(-Square(axis.y) - Square(axis.z), axis.x * axis.y, axis.z * axis.x);
+				break;
+			}
+			depth = normal.Mag2();
+			if (depth > 0.0f) {
+				normal.Scale(1.0f / sqrtf(depth));
+				depth = radius + Radius;
+			} else {
+				normal.Set(0.0f, 1.0f, 0.0f);
+				depth = radius + Radius;
+			}
+		} else {
+			normal.Set(axis);
+			if (length > 0.0f) {
+				normal.Scale(-1.0f / length);
+				depth = (1.0f - t) * length + radius + Radius;
+				if (depth > length)
+					return false;
+			} else {
+				return false;
+			}
+		}
+		position.AddScaled(normal, Radius);
+	}
+	if (IsOffset)
+		position.Add(Offset, position);
 	return true;
 }
 

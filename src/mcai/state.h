@@ -32,7 +32,7 @@ public:
 class aiState {
 public:
 	aiState(aiBrain *brain);                             // 0x004C2AA0
-	virtual ~aiState();                                  // 0x004C1590
+	virtual ~aiState() {}
 
 	virtual void Restart() {}
 	virtual void Enter();                                // 0x004C2AC0, clears AtEnd
@@ -64,9 +64,11 @@ public:
 	aiStateSteer(aiBrain *brain);                        // 0x004C2C20
 	virtual ~aiStateSteer();                             // 0x004C2AD0
 
-	virtual void Update();                               // 0x004C2CF0
+	virtual bool Update();                               // 0x004C2CF0, true if it has passed a sphere
 
 	void Clear(bool resetSource);                        // 0x004C2AF0
+	bool AddSphere();                                    // 0x004C2B60, the next one from the source
+	void RemoveSphere();                                 // 0x004C2BA0, the first one
 	void Start(bool resetSource);                        // 0x004C2CC0, and takes the first spheres
 
 	aiSteerSource *Source;                               // +0x10
@@ -74,10 +76,10 @@ public:
 	aiSteerSphere Spheres[MaxSpheres];                   // +0x18
 	bool HasLast;                                        // +0x6C
 	aiSteerSphere Last;                                  // +0x70
-	int Unknown8C;
-	float Unknown90;                                     // +0x90, -1
-	bool Unknown94;
-	Vector3 Unknown98;
+	float LastHeight;                                    // +0x8C, of the car when it passed the last one
+	float LastTime;                                      // +0x90, when that was, -1 before
+	bool HasResetPosition;                               // +0x94
+	Vector3 ResetPosition;                               // +0x98
 };
 
 class aiStateDrive : public aiStateSteer {
@@ -100,7 +102,14 @@ class aiStateRace : public aiStateDrive {
 public:
 	aiStateRace(aiBrain *brain);                         // 0x004C2650
 
-	float Unknown0AC;
+	virtual void Restart();                              // 0x004C2680
+	virtual bool GetGoal(Vector3 &position, Vector3 &direction, float &speed);
+	virtual bool GetSpheres(aiSteerSpheres &spheres, float &speed);
+	virtual const char *GetName();
+	virtual bool Update();                               // 0x004C26B0
+	bool UpdateRecoveryTeleport();                       // 0x004C27A0
+
+	float RecoveryTime;                                  // +0xAC, how long the car may take to the next sphere, less than 0 for not known
 	int Teleports;                                       // +0xB0, how often the car was put back on its route
 };
 
@@ -108,7 +117,12 @@ class aiStateShortcut : public aiState {
 public:
 	aiStateShortcut(aiBrain *brain, aiShortcut *shortcut);	// 0x004C1280
 
+	virtual void Restart();
+	virtual void Enter();
 	virtual bool GetGoal(Vector3 &position, Vector3 &direction, float &speed);
+	virtual bool GetSpheres(aiSteerSpheres &spheres, float &speed);
+	virtual const char *GetName();
+	void Advance();                                      // 0x004C1210, if the car is at the point
 	void FUN_004c11f0();                                 // to its end, a guess
 
 	aiShortcut *Shortcut;                                // +0x10
@@ -175,11 +189,16 @@ public:
 	};
 
 	aiStateAttack(aiBrain *brain);                       // 0x004C1550
+	virtual ~aiStateAttack();                            // 0x004C1590
 
+	virtual void Enter();                                // 0x004C15A0
 	virtual bool GetGoal(Vector3 &position, Vector3 &direction, float &speed);
+	virtual const char *GetName();
+	virtual bool IgnoresObstacles() { return true; }     // 0x004BB570
+	virtual bool IsOver();
 
-	bool Unknown10;                                      // +0x10
-	int Unknown14;
+	bool Over;                                           // +0x10
+	float Unknown14;                                     // +0x14, 5 to 15 for BLOCK
 };
 
 class aiStateBlock : public aiState {
@@ -187,15 +206,18 @@ public:
 	aiStateBlock(aiBrain *brain);                        // 0x004C1520
 
 	virtual bool GetGoal(Vector3 &position, Vector3 &direction, float &speed);
+	virtual const char *GetName();
 };
 
 class aiStateAvoidSST : public aiState {
 public:
 	aiStateAvoidSST(aiBrain *brain);                     // 0x004C13A0
 
+	virtual void Enter();
 	virtual bool GetGoal(Vector3 &position, Vector3 &direction, float &speed);
+	virtual const char *GetName();
 
-	int Unknown10;
+	bool First;                                          // +0x10, since it began
 };
 
 #endif

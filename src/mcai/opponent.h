@@ -29,15 +29,20 @@ public:
 	}
 	virtual int Virtual14() { return 7; }
 
+	void SetMatrix(const Matrix34 &matrix) { Matrix.Set(matrix); }	// merged by LINK with the one of phInst
+
 	Matrix34 Matrix;                                     // +0x10
 	Vector2 Size;                                        // +0x40
 	Vector3 Velocity;                                    // +0x48
 };
 
-// The obstacles near the way of an opponent. A guess, only the count is known here.
+// The obstacles near the way of an opponent.
 struct aiObstacleList {
+	enum { MaxObstacles = 24 };
+
 	int Count;                                           // +0x00
-	int Unknown04[48];
+	aiObstacle *Obstacles[MaxObstacles];                 // +0x04
+	float Times[MaxObstacles];                           // +0x64, when the car gets there
 };
 
 // Someone who races against the players, driven by the computer.
@@ -82,13 +87,13 @@ public:
 	float InitialSpeed;                                  // +0x0CC
 	int Teleports;                                       // +0x0D0, how often it was put back on its route
 	int NewTeleports;                                    // +0x0D4, since the last checkpoint
-	Vector3 LeftPath[NumPathPoints];                     // +0x0D8, the two sides of the way of the car, a guess
-	Vector3 RightPath[NumPathPoints];                    // +0x168
-	aiObstacleList Unknown1F8;                           // +0x1F8
-	aiObstacleList Unknown2BC;                           // +0x2BC
-	int Unknown380;
-	aiOpponentObstacle Unknown384;                       // +0x384
-	aiOpponentObstacle Unknown3D8;                       // +0x3D8
+	Vector3 Path[NumPathPoints];                         // +0x0D8, the way of the car to its goal
+	Vector3 PathDirections[NumPathPoints];               // +0x168
+	aiObstacleList Nearby;                               // +0x1F8
+	aiObstacleList InWay;                                // +0x2BC, those of them that the car has to drive around
+	bool HasTrailer;                                     // +0x380, InWay has the next two
+	aiOpponentObstacle Truck;                            // +0x384, a truck with a trailer that turns counts as two obstacles
+	aiOpponentObstacle Trailer;                          // +0x3D8
 
 	static float PassingMargin;
 	static float ObstructionMargin;
@@ -108,8 +113,15 @@ private:
 	float FUN_004b09b0(float radius, float distance);    // the speed now, to be slow enough at the turn
 	float GetCornerSpeed(const Vector3 &direction);
 	void UpdateStuck();
-	void FUN_004c0630();                                 // these two are after 0x004C0000
-	void FUN_004c0b60();
+
+	// These are in obstacles.cpp.
+	void FindObstacles();                                // 0x004C0630
+	void AvoidObstacles();                               // 0x004C0B60
+	int FindPathPoint(const Vector3 &position);
+	float GetPathDistance(const Vector3 &position);
+	bool SplitTruck(aiObstacle *obstacle, const Vector3 &direction, float time);
+	aiObstacle *FindObstacle(const Vector3 &from, const Vector3 &to, float margin, int except);
+	void FindWay(const Vector3 &position, const Vector3 &direction, int obstacle, const Vector3 &nearCorner, const Vector3 &farCorner, bool left, float cost);
 };
 
 #endif

@@ -130,10 +130,10 @@ void mcPedModelType::ApplyVariant(int variant, gfxModel *model)
 // 0x00542130
 mcPedModelManager::mcPedModelManager() : mcCullableManagerOf<mcPedModelManager>(8, 5, 100.0f)
 {
-	int count = LEVEL->Unknown41C[0];
+	int count = LEVEL->NumCells;
 #line 77 "pedmodel.cpp"
 	Unknown24 = NEW mcCullable *[count];
-	memset(Unknown24, 0, LEVEL->Unknown41C[0] * sizeof(mcCullable *));
+	memset(Unknown24, 0, LEVEL->NumCells * sizeof(mcCullable *));
 }
 
 // 0x005421D0

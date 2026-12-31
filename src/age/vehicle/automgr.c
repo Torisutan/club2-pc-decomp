@@ -16,7 +16,6 @@
 #include "transmission.h"
 #include "wheel.h"
 #include "core/new.h"
-#include "core/output.h"
 
 // 0x0056BC90
 vehAutoMgr::vehAutoMgr(int maxCars)
@@ -149,26 +148,6 @@ void vehAutoMgr::Add(vehAutoCar *car)
 		Inputs[InputCount++] = car->Input;
 	if (car->Driver)
 		Drivers[DriverCount++] = car->Driver;
-}
-
-// 0x0056C1B0 for every type: LINK merges the identical functions. match.py cannot check a template, the bytes were compared by hand.
-template <class T> int vehAutoMgr::DelElement(T **list, int &count, T *element)
-{
-	int index = -1;
-	int i;
-	for (i = 0; i < count; i++) {
-		if (list[i] == element) {
-			index = i;
-			break;
-		}
-	}
-	if (index >= 0) {
-		for (i = index + 1; i < count; i++)
-			list[i - 1] = list[i];
-		count--;
-	} else
-		Warningf("vehAutoMgr::DelElement(list=0x%x, num=%d, element=0x%x)", list, count, element);
-	return index;
 }
 
 // 0x0056C220

@@ -17,13 +17,14 @@ public:
 	virtual void Virtual08();
 	virtual bool IsOutside(int zone, const Vector2 &position);	// +0x0C, a guess
 	virtual void Virtual10();
-	virtual void Virtual14();
+	virtual bool Virtual14(int zone, const Vector2 &position);	// +0x14, if it is inside, a guess
 	virtual void Virtual18();
 	virtual bool IsVisible(const Vector2 &position);     // +0x1C, a guess
 
 	void Set(const Matrix34 &matrix);                    // 0x005030E0
 
-	char Unknown04[0x28];
+	Vector2 Position;                                    // +0x04
+	char Unknown0C[0x20];
 };
 
 // Finds the roads around the players on which someone can appear.

@@ -43,7 +43,7 @@ vehBound::vehBound(const vehBound &bound)
 	for (i = 0; i < NumVertices; i++)
 		Vertices[i].Set(bound.Vertices[i]);
 	for (i = 0; i < NumEdges; i++) {
-		Edges[i] = bound.Edges[i];
+		Edges[i].Set(bound.Edges[i]);
 		EdgeNormals[i] = bound.EdgeNormals[i];
 	}
 	for (i = 0; i < NumPolygons; i++)
@@ -76,14 +76,6 @@ void vehBound::SetFriction(float friction)
 void vehBound::SetElasticity(float elasticity)
 {
 	Material->SetElasticity(elasticity);
-}
-
-// 0x0056C9A0
-void phEdgeNormal::GetNormal(Vector3 &normal) const
-{
-	normal.x = ((unsigned short)Bits - 32768.0f) * (1.0f / 32768.0f);
-	normal.y = ((unsigned short)(Bits >> 16) - 32768.0f) * (1.0f / 32768.0f);
-	normal.z = ((unsigned short)(Bits >> 32) - 32768.0f) * (1.0f / 32768.0f);
 }
 
 // 0x0056CB70

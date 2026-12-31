@@ -31,6 +31,7 @@ public:
 	void AddSphere();
 	int GetCurrent() const;
 	bool Advance();
+	void FUN_005c3560();                                 // empty
 
 	aiRoad *GetRoad() const { return Type == TYPE_ROAD ? Road : 0; }
 	aiShortcut *GetShortcut() const { return Type == TYPE_SHORTCUT ? Shortcut : 0; }
@@ -81,8 +82,9 @@ public:
 	void AddSegment(const aiSteerSegment &segment);
 	void Start();
 	void FUN_004ac640(const Vector3 &position);
+	void FUN_005c3560();                                 // empty
 
-private:
+protected:
 	aiSteerSegment *GetCurrentSegment();
 	void AdvanceSegment();
 	void RemoveFirstIntersection();

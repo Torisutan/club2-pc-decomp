@@ -4,7 +4,7 @@
 #include "data/timemgr.h"
 #include "mcgame/carpickups.h"
 #include "mcgame/playermgr.h"
-#include "mcgame/powerupicons.h"
+#include "mcgame/powerupgfx.h"
 #include "mcgame/racestate.h"
 #include "mchud/hud.h"
 

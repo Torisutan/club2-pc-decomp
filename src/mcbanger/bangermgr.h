@@ -26,6 +26,7 @@ public:
 	void SetNumRaceBangers(int count);
 	mcRaceBanger *AddRaceBanger(int index, const Matrix34 &matrix, const char *type);
 	mcBangerType *FindBangerType(const char *name);
+	mcRaceBanger &GetRaceBanger(int index) { return RaceBangers[index]; }	// our name
 
 	int NumTypes;                                        // +0x04, in the file of the city
 	atArray<mcBangerType *> Types;                       // +0x08
