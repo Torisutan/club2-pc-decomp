@@ -1,6 +1,6 @@
 #include "playerinput.h"
 #include "engine.h"
-#include "sim.h"
+#include "chassis.h"
 #include "transmission.h"
 #include "data/replay.h"
 #include "data/timemgr.h"
@@ -40,7 +40,7 @@ void vehPlayerInput::Reset()
 }
 
 // 0x00568010
-void vehPlayerInput::SetCarSim(vehSim *carSim)
+void vehPlayerInput::SetCarSim(vehChassis *carSim)
 {
 	CarSim = carSim;
 }

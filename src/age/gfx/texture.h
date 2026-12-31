@@ -32,10 +32,11 @@ public:
 	int RefCount;                                        // +0x18
 	gfxTexture *Next;                                    // +0x1C
 
+	void SetName(const char *name);                      // 0x005FA060
 	void SetTexEnv(unsigned int texEnv);                 // 0x004E5470, merged by LINK with others like it
 };
 
-gfxTexture *gfxGetTexture(const char *name, int mipmaps, bool);
+gfxTexture *gfxGetTexture(const char *name, bool mipmaps, bool quiet);
 void gfxReleaseTexture(gfxTexture *texture);
 
 // Where gfxGetTexture looks for files. Returns the old folder. Our name.

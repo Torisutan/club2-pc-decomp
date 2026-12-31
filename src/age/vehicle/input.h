@@ -17,7 +17,14 @@ public:
 	virtual void Virtual28(const void *, const void *) {}
 	virtual void Virtual2C(int) {}
 	virtual int Virtual30() { return 0; }
-	virtual void SetPlayer(short player) { Player = player; }
+	virtual void SetPlayer(int player) { Player = player; }
+
+	void SetThrottle(float throttle) { Throttle = throttle; }
+	void SetBrakes(float brakes) { Brakes = brakes; }
+	void SetHandbrake(float handbrake) { Handbrake = handbrake; }
+	void SetSteering(float steering) { Steering = steering; }
+	void SetPitch(float pitch) { Pitch = pitch; }
+	void SetRoll(float roll) { Roll = roll; }
 
 	short Device;                                        // +0x0C, which of three methods of the player's class reads the controller
 	short Player;                                        // +0x0E
@@ -28,7 +35,7 @@ public:
 	float Pitch;                                         // +0x20
 	float Roll;                                          // +0x24
 	short Gear;                                          // +0x28
-	unsigned short Flags;                                // +0x2A
-};
+	short Flags;                                         // +0x2A
+	};
 
 #endif

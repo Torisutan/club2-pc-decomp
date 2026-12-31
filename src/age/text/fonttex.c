@@ -190,10 +190,10 @@ bool txtFontTex::Load(const char *name, bool verbose)
 	const char *oldFolder = gfxSetTextureFolder("fonts");
 	for (i = 0; i < NumTextures; i++) {
 		sprintf(file, "%s_%02d", name, i);
-		Textures[i] = gfxGetTexture(file, 1, false);
+		Textures[i] = gfxGetTexture(file, true, false);
 		if (Unknown204 || Unknown200 || Unknown208 || Unknown20C) {
 			strcat(file, "s");
-			ShadowTextures[i] = gfxGetTexture(file, 1, false);
+			ShadowTextures[i] = gfxGetTexture(file, true, false);
 		}
 	}
 	SetHalfPixel(HalfPixel);
@@ -249,7 +249,7 @@ void txtFontTex::Draw3D(const Vector3 &position, const wchar_t *text, bool persp
 	bool measureOnly, txtDrawBuffer *buffer)
 {
 	Vector4 screen;
-	gfxPipeline::m_Viewport->Transform(screen, Vector4(position.x, position.y, position.z, 1.0f));
+	gfxPipeline::m_Viewport->Project(screen, Vector4(position.x, position.y, position.z, 1.0f));
 	if (screen.w <= 0.0f || screen.w >= 1.0f)
 		return;
 	if (screen.x <= 0.0f || screen.x >= 4095.0f || screen.y <= 0.0f || screen.y >= 4095.0f || screen.z <= 0.0f)

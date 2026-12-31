@@ -57,6 +57,7 @@ public:
 
 	void Play();
 	void Stop();
+	void SetOnDemand() { Flags |= OnDemand; }
 	void SetGroup(sndVolumeGroup *group);
 	void AddStreams(sndBank *bank, bool looped);
 

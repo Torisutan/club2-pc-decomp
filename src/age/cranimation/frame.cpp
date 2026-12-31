@@ -81,7 +81,7 @@ static short BlendAngle(int weightA, int weightB, int a, int b)
 }
 
 // 0x005DDB60
-crAnimFrame &crAnimFrame::Copy(const crAnimFrame &frame)
+crAnimFrame &crAnimFrame::operator=(const crAnimFrame &frame)
 {
 	Count = frame.Count;
 	for (int i = 0; i < Count; i++)
@@ -205,9 +205,9 @@ crAnimFrame::crAnimFrame(datResource &resource)
 crAnimFrame &crAnimFrame::Blend(float weight, const crAnimFrame &a, const crAnimFrame &b)
 {
 	if (weight == 0.0f)
-		return Copy(a);
+		return *this = a;
 	if (weight == 1.0f)
-		return Copy(b);
+		return *this = b;
 
 	Count = a.Count;
 	int weightB = (int)(weight * 16384.0f);

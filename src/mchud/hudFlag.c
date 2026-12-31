@@ -11,13 +11,14 @@
 #include "mcgame/mcdata.h"
 #include "mcgame/playermgr.h"
 #include "mcgame/racemgr.h"
+#include "mcgame/racestate.h"
 
 // 0x0049EBC0
 void hudFlag::Init(int player, hudHud *hud, int anchor)
 {
 	hudElement::Init(player, hud, anchor, "flag");
 	Pickups = GetPlayer(player)->GetCar()->Pickups;
-	Texture = gfxGetTexture("hud_tac_suplumental", 0, false);
+	Texture = gfxGetTexture("hud_tac_suplumental", false, false);
 	if (Texture) {
 		Segment = &Shared->Detonator;
 		if (RACEMGR->Race) {
@@ -90,4 +91,41 @@ hudFlag::hudFlag()
 	Pickups = 0;
 	ScreenScale = 1.0f;
 	Opacity = 0.0f;
+}
+
+// 0x0049EC60
+void hudFlag::Draw()
+{
+	if (!Visible)
+		return;
+	const hudFlagShared *shared = Shared.operator->();
+	if (Pickups->HasFlag) {
+		Opacity += RACESTATE->GetSeconds();
+		if (Opacity > 1.0f)
+			Opacity = 1.0f;
+	} else if (Opacity > 0.0f) {
+		Opacity -= RACESTATE->GetSeconds();
+		if (Opacity < 0.0f)
+			Opacity = 0.0f;
+	}
+	if (Opacity > 0.0f) {
+		Vector4 color;
+		if (CurrentRace.Teams) {
+			if (GetPlayer(Player)->Team == 1)
+				color = shared->RedColor;
+			else
+				color = shared->BlueColor;
+		} else
+			color = shared->RegularColor;
+		color.w *= Opacity;
+		gfxRenderState::SetZTestEnable(false);
+		gfxRenderState::SetZWriteEnable(false);
+		gfxRenderState::SetAlphaBlend(true);
+		gfxRenderState::SetBlendSet(gfxBlendNormal, 0x80);
+		int width = (int)(Segment->Width * ScreenScale);
+		int height = (int)(Segment->Height * ScreenScale);
+		gfxRenderState::SetTexture(Texture);
+		gfxDrawRect(X, Y, X + width, Y + height, Segment->X, Segment->Y + Segment->Height, Segment->X + Segment->Width, Segment->Y,
+			PackColor(color.x, color.y, color.z, color.w), 0, 0, 0.0f);
+	}
 }

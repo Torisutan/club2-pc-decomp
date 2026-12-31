@@ -8,6 +8,7 @@ public:
 	static void Destroy();                               // 0x00503A90
 
 	void Update();
+	void Draw();                                         // 0x00503180
 };
 
 extern mcSwPtx *SWPTX;

@@ -97,7 +97,11 @@ private:
 	bool IsSameSurface(int channel, int type, int magnitude, int period);
 
 	char Unknown0000[0x2000];                            // +0x0000
+
+public:
 	bool Airborne[MaxChannels];                          // +0x2000
+
+private:
 	ioForce Unknown2004;                                 // +0x2004
 	ioConditionForce Condition;                          // +0x2054
 	ioConstantForce Constant;                            // +0x20A4

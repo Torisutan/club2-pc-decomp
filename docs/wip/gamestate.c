@@ -79,10 +79,10 @@ void mcGameState::LoadRace(bool newRace)
 	if (next->Unknown039 && CurrentRace.Unknown159)
 		race = true;
 	if (!race && CurrentRace.RaceType == 1) {
-		if (CurrentRace.Unknown338 != next->Unknown338)
+		if (CurrentRace.NumHookmen != next->NumHookmen)
 			race = true;
 		else
-			for (i = 0; i < CurrentRace.Unknown338; i++) {
+			for (i = 0; i < CurrentRace.NumHookmen; i++) {
 				if (CurrentRace.Unknown33C[i] != next->Unknown33C[i])
 					race = true;
 			}
@@ -97,7 +97,7 @@ void mcGameState::LoadRace(bool newRace)
 			const mcRaceConfig::Player &nextPlayer = next->Players[i];
 			if (player.Unknown00 != nextPlayer.Unknown00)
 				race = true;
-			if (player.Unknown24 != nextPlayer.Unknown24)
+			if (player.Paint != nextPlayer.Paint)
 				race = true;
 		}
 	}

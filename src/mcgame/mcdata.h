@@ -4,6 +4,7 @@
 #ifndef MCGAME_MCDATA_H
 #define MCGAME_MCDATA_H
 
+#include <wchar.h>
 #include "data/base.h"
 
 // What to race, and where.
@@ -11,18 +12,25 @@ class mcRaceConfig {
 public:
 	enum { CITY_LA, CITY_PARIS, CITY_TOKYO, CITY_NONE = 13 };
 	enum { WEATHER_RAIN = 2 };
-	enum { MaxPlayers = 8 };
+	enum { MaxPlayers = 8, MaxHookmen = 11 };
+	enum { TYPE_HOOKMEN = 1, TYPE_CTF = 10, TYPE_DETONATE = 11, TYPE_LOSE_COPS = 12 };
 
 	struct Player {
+		int GetFeedbackType();                       // 0x00540780, 0 off, 1 on
+		int GetMirrorType();                         // 0x005407A0, 0 always, 1 never, 2 not without opponents
+		int FUN_005407b0();                          // 0 if the map around the player turns with the car
+		int FUN_00540790();                          // not 0 for mcPlayerCamera::Unknown40
+		int FUN_005407c0();                          // not 0 to hide the names of the cars behind something, a guess
 		int FUN_005407d0();                          // not 0 for a speedometer in km/h
 
 		int Car;
-		char Unknown04[0x10];
-		int Color;                                   // +0x14
+		int PaintedCar;                              // +0x04, the car that Paint is for
+		char Unknown08[0xC];
+		int Controller;                              // +0x14, -1 without one
 		int Unknown18;                               // +0x18, less than 0 without a controller
 		int View;                                    // +0x1C, less than 0 without one
 		int Unknown20;                               // +0x20, the same for the camera and the full screen effects
-		bool Unknown24;
+		unsigned char Paint;                         // +0x24
 		int Team;                                    // +0x28, 1 or 2, 0 for the default
 		int Unknown2C;
 	};
@@ -30,7 +38,10 @@ public:
 	const char *GetCityName() const;
 	const char *GetTimeOfDayName() const;
 	const char *GetWeatherName() const;
+	int GetNumPlayers() const { return NumPlayers; }
+	bool IsDropRace() const { return RaceType == TYPE_CTF || RaceType == TYPE_DETONATE; }
 	int GetPlayer() const { return Unknown159 ? Unknown15C : 0; }
+	int FUN_0053acb0(int index);                         // the car of an opponent, 33 if the race chooses it
 	void SetMovieName(const char *name);
 	void ChooseLoadingScreen();
 	void Print();
@@ -39,12 +50,13 @@ public:
 	int TimeOfDay;                                       // +0x004
 	int Weather;                                         // +0x008
 	int AmbientDensity;                                  // +0x00C
-	int Unknown010;                                      // +0x010
+	int PedestrianDensity;                               // +0x010
 	int Unknown014;                                      // +0x014
 	int RaceType;                                        // +0x018
-	int Unknown01C;
+	int Difficulty;                                      // +0x01C, a guess
 	int Teams;                                           // +0x020, not 0 for a race between two teams
-	char Unknown024[0x14];
+	char Unknown024[0x10];
+	int MaxOpponents;                                    // +0x034
 	bool Unknown038;                                     // +0x038
 	bool Unknown039;                                     // +0x039
 	int NumPlayers;                                      // +0x03C
@@ -65,10 +77,12 @@ public:
 	bool UseResources;                                   // +0x166
 	int Unknown168;                                      // +0x168
 	Player Players[MaxPlayers];                          // +0x16C
-	char Unknown2EC[0x2C];
+	int Unknown2EC[11];                                  // +0x2EC, for FUN_0053acb0
 	char MovieName[0x20];                                // +0x318
-	int Unknown338;                                      // +0x338
-	int Unknown33C[33];                                  // +0x33C
+	int NumHookmen;                                      // +0x338
+	int Unknown33C[MaxHookmen];                          // +0x33C
+	int Unknown368[MaxHookmen];                          // +0x368, two races for each hookman, or -1
+	int Unknown394[MaxHookmen];                          // +0x394
 	bool Unknown3C0;                                     // +0x3C0
 	bool Unknown3C1;                                     // +0x3C1
 };
@@ -76,9 +90,17 @@ public:
 extern mcRaceConfig NextRace;
 extern mcRaceConfig CurrentRace;
 
-enum { MODE_CAREER = 2, MODE_FRONTEND = 3 };
+enum { MODE_1 = 1, MODE_CAREER = 2, MODE_FRONTEND = 3 };
 extern int GameMode;
 
+// The settings as a part of what fits on a road; -1 for the one that leaves it to the race. Our names.
+float GetAmbientDensity(int density);                    // 0x0053D4A0
+float GetPedestrianDensity(int density);                 // 0x0053D580
+float PercentToFraction(float percent);                  // 0x0053D460, 1 for 100 and more
+bool IsDropRace(int type);                               // 0x0053D730, TYPE_CTF or TYPE_DETONATE
+
+extern char ProfileName[];                                // 0x006C2CB0, of the career. Our name, a guess.
+extern wchar_t PlayerName[];                              // of this machine, for the others in a network game. Our name.
 extern int LanguageID;
 extern bool AttractMode;
 
@@ -99,6 +121,15 @@ class mcConfig {
 public:
 	// Replaces the command line and keeps a copy of it.
 	static void SetArgs(const char *args);
+	// The numbers of what the text files name. LookupCity, LookupCar and LookupRaceType are in the messages of the exe.
+	static int LookupCity(const char *name);             // 0x0053CFE0
+	static int LookupCar(const char *name);              // 0x0053D030
+	static int LookupRaceType(const char *name);         // 0x0053D120
+	static bool LookupHookman(int city, const char *name, int &index);	// 0x0053D230
+
+	static bool LookupRace(int city, const char *name, int &index);	// 0x0053D1C0, our name
+	static bool FindHookman(int city, int race, int &index);	// 0x0053D2A0, whose race it is. Our name.
+
 	static void InitArgs();                              // the locked things and the language
 	static void InitRace();                              // the first race, from the command line
 	static void InitHeap(const char *path, int heapSize, bool setRes, bool hierarchical, bool addExtension);

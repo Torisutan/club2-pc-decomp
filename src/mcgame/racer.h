@@ -17,7 +17,7 @@ public:
 	mcRacer();
 	virtual ~mcRacer();
 
-	virtual const Matrix34 &GetMatrix();
+	virtual const Matrix34 &GetObstacleMatrix() { return GetMatrix(); }	// 0x00468B50
 	virtual const Vector3 &GetVelocity();
 	virtual float GetSize(Vector2 &size);
 	virtual void Reset();
@@ -26,6 +26,7 @@ public:
 	int GetMode();
 	void SetMode(int mode);
 
+	const Matrix34 &GetMatrix();
 	mcCar *GetCar() const { return Car; }
 
 	mcCar *Car;                                          // +0x10

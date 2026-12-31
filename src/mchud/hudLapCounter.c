@@ -136,6 +136,90 @@ hudLapCounter::~hudLapCounter()
 	txtFreeFontTex(Font);
 }
 
+// 0x004A35F0
+void hudLapCounter::Draw()
+{
+	USES_UNICODE;
+	if (!Visible || !Race)
+		return;
+	switch (Race->Type) {
+	case 0:
+	case 1:
+	case 2:
+	case 3:
+	case 10:
+	case 11:
+		return;
+	}
+	const hudLapCounterSharedNumViewports *shared = SharedNumViewports.operator->();
+	if (NumLaps > 1) {
+		int minutes, seconds, hundredths;
+		SetFormat();
+		Format.Color = PackColor(Shared->RegularColor);
+		Format.SetScale(shared->DescScale, shared->DescScale);
+		Format.SetPosition(0, 0);
+		const wchar_t *title = STRINGTABLE.Get("Lap")->Text;
+		Font->Draw(X, Y, title, &Format, false, 0);
+		int width = 0;
+		int height = 0;
+		Font->Measure(width, height, title, 1.0f, 1.0f, &Format);
+		char text[40];
+		formatf(text, sizeof(text), "%d/%d", Lap, NumLaps);
+		const wchar_t *wide = UNICODE_COPY(text);
+		Format.SetPosition(0, 0);
+		Format.SetScale(shared->MainScale, shared->MainScale);
+		Font->Draw(X, Y + height, wide, &Format, false, 0);
+
+		SetFormat();
+		int y = SecondY;
+		Format.SetScale(shared->DescScale, shared->DescScale);
+		Format.SetPosition(0, 0);
+		title = STRINGTABLE.Get("CurrentLap")->Text;
+		Font->Draw(SecondX, y, title, &Format, false, 0);
+		Font->Measure(width, height, title, 1.0f, 1.0f, &Format);
+		if (LapTime > 0.0f) {
+			minutes = (int)(LapTime / 60.0f);
+			seconds = (int)LapTime % 60;
+			hundredths = (int)(LapTime * 100.0f) % 100;
+			if (minutes > 99) {
+				minutes = 99;
+				seconds = 59;
+				hundredths = 99;
+			}
+			formatf(text, sizeof(text), "%i:%02i:%02i", minutes, seconds, hundredths);
+			wide = UNICODE_COPY(text);
+		} else
+			wide = UNICODE_COPY("0.00\n");
+		Format.SetPosition(0, 0);
+		Format.SetScale(shared->MainScale, shared->MainScale);
+		Font->Draw(SecondX, y + height, wide, &Format, false, 0);
+		Font->Measure(width, height, wide, 1.0f, 1.0f, &Format);
+		if (NewBest) {
+			NewBest = false;
+			if (LastLap > 0) {
+				hudSplashMgr *splash = GetPlayer(Player)->GetHud()->GetSplash();
+				minutes = (int)(BestTime / 60.0f);
+				seconds = (int)BestTime % 60;
+				hundredths = (int)(BestTime * 100.0f) % 100;
+				if (minutes > 99) {
+					minutes = 99;
+					seconds = 59;
+					hundredths = 99;
+				}
+				formatf(text, sizeof(text), " %i:%02i:%02i", minutes, seconds, hundredths);
+				wchar_t message[64];
+				wide = UNICODE_COPY(text);
+				const wchar_t *format = UNICODE_COPY("%s %s");
+				const txtStringData *bestLap = STRINGTABLE.Get("Best Lap:");
+				swprintf(message, format, bestLap->Text, wide);
+				splash->SetText(12, message);
+				if (!splash->IsActive(12))
+					splash->Start(12);
+			}
+		}
+	}
+}
+
 // 0x004A3A40
 void hudLapCounter::PositionChanged()
 {

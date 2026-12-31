@@ -57,7 +57,7 @@ public:
 
 // Loads a texture, or a movie if there is none with this name, into client. Returns the movie or 0. quiet: no warning if there is
 // neither. copy: the movie does not run together with others of the same name.
-gfxTextureMovie *gfxGetTextureMovie(gfxTexture **client, const char *name, int mipmaps, bool quiet, bool copy);
+gfxTextureMovie *gfxGetTextureMovie(gfxTexture **client, const char *name, bool mipmaps, bool quiet, bool copy);
 
 void gfxPruneTextureMovies();
 void gfxSetTextureMovieFolder(const char *folder);

@@ -105,7 +105,7 @@ void swPtxPool::Draw(int)
 	int count, inBatch;
 	int drawn = 0;
 	gfxRenderState::SetBlendSet(gfxBlendNormal, 128);
-	FUN_005ee950(Texture);
+	gfxRenderState::SetTexture(Texture);
 	FUN_0057c200(Columns);
 	gfxRenderState::SetBlendSet(gfxBlendNormal, 128);
 	drawn = 0;

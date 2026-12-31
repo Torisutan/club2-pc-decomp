@@ -8,9 +8,9 @@ im=E.Image(E.CFG['exe']); f=[int(x,16) for x in open(E.ROOT/'docs/evidence/funct
 def lab(m):
     v=int(m[0],16)
     if 0x62d000<=v<0x662000:
-        t=bytes(im.mem[v-E.BASE:][:40]).split(b'\0')[0]
+        t=bytes(im.mem[v-E.BASE:v-E.BASE+40]).split(b'\0')[0]
         if len(t)>2 and all(31<c<127 or c in(9,10) for c in t): return repr(t.decode())
-        return m[0]+'{%g}'%struct.unpack('<f',bytes(im.mem[v-E.BASE:][:4]))[0]
+        return m[0]+'{%g}'%struct.unpack('<f',bytes(im.mem[v-E.BASE:v-E.BASE+4]))[0]
     return m[0]
 for a in sys.argv[1:]:
     a=int(a,16); b=f[bisect.bisect_right(f,a)]

@@ -14,6 +14,8 @@ typedef DWORD D3DCOLOR;
 #define D3DCLEAR_TARGET 0x00000001
 #define D3DCLEAR_ZBUFFER 0x00000002
 #define D3DCLEAR_STENCIL 0x00000004
+#define D3DPRESENT_INTERVAL_ONE 0x00000001
+#define D3DPRESENT_INTERVAL_IMMEDIATE 0x80000000
 
 #define D3DUSAGE_DEPTHSTENCIL 0x00000002
 #define D3DUSAGE_RENDERTARGET 0x00000001
@@ -167,6 +169,28 @@ enum D3DSAMPLERSTATETYPE {
 	D3DSAMP_FORCE_DWORD = 0x7fffffff
 };
 
+enum D3DTEXTUREOP {
+	D3DTOP_DISABLE = 1,
+	D3DTOP_SELECTARG1 = 2,
+	D3DTOP_SELECTARG2 = 3,
+	D3DTOP_MODULATE = 4,
+	D3DTOP_FORCE_DWORD = 0x7fffffff
+};
+
+enum D3DTEXTUREADDRESS { D3DTADDRESS_WRAP = 1, D3DTADDRESS_MIRROR = 2, D3DTADDRESS_CLAMP = 3, D3DTADDRESS_FORCE_DWORD = 0x7fffffff };
+enum D3DTEXTURETRANSFORMFLAGS { D3DTTFF_DISABLE = 0, D3DTTFF_PROJECTED = 256, D3DTTFF_FORCE_DWORD = 0x7fffffff };
+enum D3DSHADEMODE { D3DSHADE_FLAT = 1, D3DSHADE_GOURAUD = 2, D3DSHADE_FORCE_DWORD = 0x7fffffff };
+
+#define D3DTA_DIFFUSE 0
+#define D3DTA_CURRENT 1
+#define D3DTA_TEXTURE 2
+#define D3DTA_TFACTOR 3
+
+#define D3DCOLORWRITEENABLE_RED 1
+#define D3DCOLORWRITEENABLE_GREEN 2
+#define D3DCOLORWRITEENABLE_BLUE 4
+#define D3DCOLORWRITEENABLE_ALPHA 8
+
 struct D3DVECTOR { float x, y, z; };
 struct D3DCOLORVALUE { float r, g, b, a; };
 struct D3DMATRIX { float m[4][4]; };
@@ -215,6 +239,66 @@ struct D3DPRESENT_PARAMETERS {
 	UINT PresentationInterval;
 };
 
+#pragma pack(push, 4)
+struct D3DADAPTER_IDENTIFIER9 {
+	char Driver[512];
+	char Description[512];
+	char DeviceName[32];
+	LARGE_INTEGER DriverVersion;
+	DWORD VendorId;
+	DWORD DeviceId;
+	DWORD SubSysId;
+	DWORD Revision;
+	GUID DeviceIdentifier;
+	DWORD WHQLLevel;
+};
+#pragma pack(pop)
+
+struct D3DVSHADERCAPS2_0 { DWORD Caps; INT DynamicFlowControlDepth, NumTemps, StaticFlowControlDepth; };
+struct D3DPSHADERCAPS2_0 { DWORD Caps; INT DynamicFlowControlDepth, NumTemps, StaticFlowControlDepth, NumInstructionSlots; };
+
+struct D3DCAPS9 {
+	D3DDEVTYPE DeviceType;
+	UINT AdapterOrdinal;
+	DWORD Caps, Caps2, Caps3;
+	DWORD PresentationIntervals;
+	DWORD CursorCaps;
+	DWORD DevCaps;
+	DWORD PrimitiveMiscCaps, RasterCaps, ZCmpCaps, SrcBlendCaps, DestBlendCaps, AlphaCmpCaps, ShadeCaps, TextureCaps;
+	DWORD TextureFilterCaps, CubeTextureFilterCaps, VolumeTextureFilterCaps;
+	DWORD TextureAddressCaps, VolumeTextureAddressCaps;
+	DWORD LineCaps;
+	DWORD MaxTextureWidth, MaxTextureHeight, MaxVolumeExtent;
+	DWORD MaxTextureRepeat, MaxTextureAspectRatio, MaxAnisotropy;
+	float MaxVertexW;
+	float GuardBandLeft, GuardBandTop, GuardBandRight, GuardBandBottom;
+	float ExtentsAdjust;
+	DWORD StencilCaps;
+	DWORD FVFCaps;
+	DWORD TextureOpCaps;
+	DWORD MaxTextureBlendStages, MaxSimultaneousTextures;
+	DWORD VertexProcessingCaps;
+	DWORD MaxActiveLights, MaxUserClipPlanes, MaxVertexBlendMatrices, MaxVertexBlendMatrixIndex;
+	float MaxPointSize;
+	DWORD MaxPrimitiveCount, MaxVertexIndex;
+	DWORD MaxStreams, MaxStreamStride;
+	DWORD VertexShaderVersion, MaxVertexShaderConst;
+	DWORD PixelShaderVersion;
+	float PixelShader1xMaxValue;
+	DWORD DevCaps2;
+	float MaxNpatchTessellationLevel;
+	DWORD Reserved5;
+	UINT MasterAdapterOrdinal, AdapterOrdinalInGroup, NumberOfAdaptersInGroup;
+	DWORD DeclTypes;
+	DWORD NumSimultaneousRTs;
+	DWORD StretchRectFilterCaps;
+	D3DVSHADERCAPS2_0 VS20Caps;
+	D3DPSHADERCAPS2_0 PS20Caps;
+	DWORD VertexTextureFilterCaps;
+	DWORD MaxVShaderInstructionsExecuted, MaxPShaderInstructionsExecuted;
+	DWORD MaxVertexShader30InstructionSlots, MaxPixelShader30InstructionSlots;
+};
+
 struct D3DVERTEXELEMENT9 {
 	WORD Stream;
 	WORD Offset;
@@ -237,12 +321,10 @@ struct IDirect3DVertexBuffer9;
 struct IDirect3DIndexBuffer9;
 struct IDirect3DTexture9;
 struct IDirect3DBaseTexture9;
-struct D3DADAPTER_IDENTIFIER9;
 struct D3DDEVICE_CREATION_PARAMETERS;
 struct D3DCLIPSTATUS9;
 struct D3DVERTEXBUFFER_DESC;
 struct D3DINDEXBUFFER_DESC;
-struct D3DCAPS9;
 
 DECLARE_INTERFACE_(IDirect3D9, IUnknown)
 {

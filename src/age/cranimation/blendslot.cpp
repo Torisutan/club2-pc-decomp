@@ -78,13 +78,13 @@ void crBlenderSlot::Blend(crAnimFrame &frame)
 		Animation->GetFrame(temp, Phase);
 		frame.Blend(weight, frame, temp, FirstBone, LastBone);
 	} else if (Frame) {
-		temp.Copy(*Frame);
+		temp = *Frame;
 		frame.Blend(Weight, frame, temp, FirstBone, LastBone);
 	} else if (Blender) {
 		if (Weight == 1.0f && !Unknown30 && !Unknown31 && FirstBone == 0 && LastBone == -1)
 			Blender->Blend(&frame);
 		else {
-			temp.Copy(frame);
+			temp = frame;
 			Blender->Blend(&temp);
 			frame.Blend(Weight, frame, temp, FirstBone, LastBone);
 		}

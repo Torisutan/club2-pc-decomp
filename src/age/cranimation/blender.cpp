@@ -50,7 +50,7 @@ void crBlender::Blend(crAnimFrame *frame)
 {
 	if (Blending) {
 		if (frame)
-			frame->Copy(Frame);
+			*frame = Frame;
 		return;
 	}
 	Blending = true;
@@ -72,7 +72,7 @@ void crBlender::Blend(crAnimFrame *frame)
 	} else {
 		for (int i = first; i < SlotCount; i++)
 			Slots[i].Blend(*frame);
-		Frame.Copy(*frame);
+		Frame = *frame;
 	}
 	Blending = false;
 }

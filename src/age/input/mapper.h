@@ -24,7 +24,7 @@ struct ioValue {
 
 	bool IsDown() const { return (Value ^ Invert) > Threshold; }
 	bool WasDown() const { return (LastValue ^ Invert) > Threshold; }
-	int IsPressed() const { return IsDown() && !WasDown(); }
+	bool IsPressed() const { return IsDown() && !WasDown(); }
 	float GetAxis(float deadZone) const;                                  // from -1 to 1
 
 	void Clear() { Value = LastValue = Frame = Invert = 0; }

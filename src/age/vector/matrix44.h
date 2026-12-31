@@ -10,8 +10,19 @@ class Matrix44 {
 public:
 	Vector4 a, b, c, d;
 
+	Matrix44() {}
+	// The exe has a copy that is not inlined at 0x00457670.
+	Matrix44 &operator=(const Matrix44 &m) { a.Set(m.a); b.Set(m.b); c.Set(m.c); d.Set(m.d); return *this; }
+
 	void Identity();
 	void Zero();
+	void MakeScale(float x, float y, float z)	// our name
+	{
+		a.Set(x, 0.0f, 0.0f, 0.0f);
+		b.Set(0.0f, y, 0.0f, 0.0f);
+		c.Set(0.0f, 0.0f, z, 0.0f);
+		d.Set(0.0f, 0.0f, 0.0f, 1.0f);
+	}
 	void Set(const Matrix44 &m);
 	void Transpose();
 	void FromMatrix34(const Matrix34 &m);
@@ -24,5 +35,7 @@ public:
 	Matrix44 &MakeRotX(float angle);
 	Matrix44 &MakeRotY(float angle);
 };
+
+extern const Matrix44 M44_IDENTITY;                      // 0x006796F0, our name
 
 #endif

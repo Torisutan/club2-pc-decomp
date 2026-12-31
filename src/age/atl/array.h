@@ -21,6 +21,8 @@ public:
 	T &operator[](int index) { return Data[index]; }
 	int GetCount() const { return Count; }
 
+	void Clear() { delete[] Data; Data = 0; Count = 0; Size = 0; }
+
 	T &Last() { return Data[Count - 1]; }
 
 	void SetCount(int count)
@@ -50,8 +52,10 @@ template <class T> inline T &atArray<T>::Append()
 
 template <class T> inline T *atArray<T>::Resize(int size)
 {
+	T *data = 0;
+	if (size > 0)
 #line 119 "../../../age/src\\atl/array.h"
-	T *data = size > 0 ? NEW T[size] : 0;
+		data = NEW T[size];
 	int count = size < Count ? size : Count;
 	for (int i = 0; i < count; i++)
 		data[i] = Data[i];
@@ -64,7 +68,7 @@ template <class T> inline T *atArray<T>::Resize(int size)
 
 template <class T> void atArray<T>::Copy(const atArray<T> &array)
 {
-	Count = Size = array.Count;
+	Size = Count = array.Count;
 #line 257 "../../../age/src\\atl/array.h"
 	Data = NEW T[Count];
 	for (int i = 0; i < Count; i++)

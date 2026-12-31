@@ -38,6 +38,8 @@ public:
 	T *operator->() const { return Widget; }
 	T &operator*() const { return *Widget; }
 	operator T *() const { return Widget; }
+	// A reference to any kind of widget goes where one to a widget is wanted, without a new one. The exe passes the address of the member.
+	operator const uiRef<uiWidget> &() const { return *(const uiRef<uiWidget> *)this; }
 
 private:
 	T *Widget;

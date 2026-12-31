@@ -1,0 +1,147 @@
+// Not exact: functions of src/age/vehicle/trailerjoint.c. Names and credits as there.
+#include "vehicle/trailerjoint.h"
+#include "data/timemgr.h"
+#include "vector/mathutil.h"
+
+// 0x005715A0: the same steps; the terms of two sums come in another order, and retail keeps two or three
+// more copies on the FPU stack in `mass` and before atan2f.
+// 0x005715A0
+void dgTrailerJoint::DoJointTorque(const Matrix34 &matrix1, const Matrix34 &transpose1, const Matrix34 &matrix2,
+	const Matrix34 &transpose2, float &lean, float &leanVelocity, Vector3 &leanAxis, float &roll, float &rollVelocity)
+{
+	Vector3 axis;
+	axis.Zero();
+
+	// Where the second one points, seen from the first one.
+	Vector3 direction;
+	direction.Dot3x3(matrix2.c, transpose1);
+	Vector3 torque;
+	torque.Zero();
+	if (fabsf(direction.z) < cosf(FreeLean)) {
+		if (direction.z >= 1.0f)
+			lean = 0.0f;
+		else if (direction.z <= -1.0f)
+			lean = PI;
+		else
+			lean = acosf(direction.z);
+		if (lean > 0.00001f) {
+			axis.Set(direction.y, -direction.x, 0.0f);
+			axis.Normalize();
+		} else
+			axis.Set(1.0f, 0.0f, 0.0f);
+		leanAxis.Dot3x3(axis, matrix1);
+
+		Vector3 velocity;
+		velocity.Subtract(ICS2->AngVelocity, ICS1->AngVelocity);
+		leanVelocity = -velocity.Dot(leanAxis);
+		rollVelocity = -velocity.Dot(matrix2.c);
+		Vector3 leaning = velocity + matrix2.c * rollVelocity;
+
+		float distance1 = Offset1.Mag();
+		float distance2 = Offset2.Mag();
+		float arm1 = distance1 > 0.0f ? distance1 : 1.0f;
+		float arm2 = distance2 > 0.0f ? distance2 : 1.0f;
+		float mass = arm1 * arm2 / (ICS1->InvMass * distance2 + ICS2->InvMass * distance1);
+		float spring = 40.0f / PI * mass;
+		float damping = 10.0f * mass;
+		Vector3 along;
+		if (leaning.Mag2() > 1e-12f) {
+			along.Set(leaning);
+			along.Normalize();
+		} else
+			along.Zero();
+		torque = leanAxis * (LeanFriction1 * lean * spring) - along * (damping * LeanFriction2);
+	}
+
+	if (fabsf(roll) > FreeRoll && (RollFriction1 != 0.0f || RollFriction2 != 0.0f || RollFriction3 != 0.0f)) {
+		Vector3 local;
+		local.Dot3x3(leanAxis, transpose2);
+		Vector3 side = direction % axis;
+		roll = atan2f(local.Dot(side), local.Dot(axis));
+		float inertia = 1.0f / (ICS2->InvAngInertia.z + ICS1->InvAngInertia.z);
+		float spring = 40.0f / PI * inertia;
+		float damping = Unknown006C521C * inertia;
+		float friction = 10.0f * inertia;
+		float sign = rollVelocity > 0.00001f ? 1.0f : rollVelocity < -0.00001f ? -1.0f : 0.0f;
+		torque += matrix2.c * (damping * rollVelocity * RollFriction3 + sign * friction * RollFriction2 + spring * roll * RollFriction1);
+	}
+	ICS1->AddTorque(-torque);
+	ICS2->AddTorque(torque);
+}
+
+// 0x00571BB0: the same steps; the first Scale of `torque` is stored a little earlier in retail, and the terms
+// of velocity1 and velocity2 are added in another order.
+// 0x00571BB0
+void dgTrailerJoint::DoJointLimits(float lean, const Vector3 &leanAxis, float roll, const Vector3 &rollAxis, Vector3 &force,
+	const Matrix34 &massMatrix, const Matrix34 &invInertia1, const Matrix34 &invInertia2, const Matrix34 &arm1, const Matrix34 &arm2)
+{
+	Matrix34 response, product, turn, transposed;
+	response.d.Zero();
+	product.d.Zero();
+	response.Dot3x3(invInertia1, arm1);
+	product.Dot3x3(invInertia2, arm2);
+	response.a.Add(product.a);
+	response.b.Add(product.b);
+	response.c.Add(product.c);
+	product.Dot3x3(response, massMatrix);
+	turn.Set3x3(response);
+	transposed.Transpose(response);
+	response.Dot3x3Transpose(product, transposed);
+	response.a.Add(invInertia1.a);
+	response.a.Add(invInertia2.a);
+	response.b.Add(invInertia1.b);
+	response.b.Add(invInertia2.b);
+	response.c.Add(invInertia1.c);
+	response.c.Add(invInertia2.c);
+
+	// How fast the two would turn against each other after this frame.
+	float seconds = datTimeManager::GetSeconds();
+	float invSeconds = datTimeManager::GetInvSeconds();
+	Vector3 impulse, torque, angImpulse1, angImpulse2, arm, velocity1, velocity2, velocity;
+	impulse.Scale(force, seconds);
+	ICS1->FUN_00594bc0(invSeconds, torque);
+	angImpulse1.Scale(torque, seconds);
+	ICS2->FUN_00594bc0(invSeconds, torque);
+	angImpulse2.Scale(torque, seconds);
+	arm.Subtract(PremultipliedOffset, ICS1->Matrix.d);
+	angImpulse1.Add(arm % impulse);
+	arm.Subtract(PremultipliedOffset, ICS2->Matrix.d);
+	angImpulse2.Subtract(arm % impulse);
+	velocity1.Dot3x3(angImpulse1, invInertia1);
+	velocity2.Dot3x3(angImpulse2, invInertia2);
+	velocity.Subtract(velocity1, velocity2);
+
+	Vector3 push;
+	if (lean != 0.0f) {
+		float speed = velocity.Dot(leanAxis);
+		if (speed > 0.0f)
+			lean += speed;
+		Vector3 pushed;
+		pushed.Dot3x3(leanAxis, response);
+		float scale = pushed.Dot(leanAxis);
+		if (scale != 0.0f)
+			scale = lean / scale;
+		push = leanAxis * (scale * (LeanElasticity + 1.0f));
+	} else
+		push.Zero();
+	if (roll != 0.0f) {
+		float speed = velocity.Dot(rollAxis);
+		if ((roll > 0.0f && speed > 0.0f) || (roll <= 0.0f && speed < 0.0f))
+			roll += speed;
+		Vector3 pushed;
+		pushed.Dot3x3(rollAxis, response);
+		float scale = pushed.Dot(rollAxis);
+		if (scale != 0.0f)
+			scale = roll / scale;
+		push += rollAxis * (scale * (RollElasticity + 1.0f));
+	}
+	ICS1->AddAngImpulse(-push);
+	ICS2->AddAngImpulse(push);
+
+	Vector3 acceleration;
+	acceleration.Dot3x3(push, turn);
+	acceleration.Scale(invSeconds);
+	Vector3 extra;
+	extra.Dot3x3(acceleration, massMatrix);
+	force.Add(extra);
+}

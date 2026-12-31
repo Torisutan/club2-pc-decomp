@@ -4,6 +4,7 @@
 #define MCLEVEL_LEVEL_H
 
 #include "data/base.h"
+#include "mclevel/skyhat.h"
 #include "vector/vector3.h"
 
 // A part of the city.
@@ -12,6 +13,9 @@ struct mcHood {
 	int NumParts;                                        // +0x04, a guess
 	int Unknown08[3];
 };
+
+class mcEnvMap;
+class mcPVS;
 
 class mcLevel : public datBase {
 public:
@@ -22,6 +26,7 @@ public:
 	void Reset();
 	void Update();
 	void SetFrameRate(int rate);
+	void DrawView(const Matrix34 &camera);               // 0x00517C60
 
 	void LoadCpvs();
 	void FreeCpvs();
@@ -32,12 +37,16 @@ public:
 	char Unknown008[0x200];
 	int NumHoods;                                        // +0x208
 	mcHood *Hoods;                                       // +0x20C
-	char Unknown210[0x1C4];
+	mcPVS *Pvs;                                          // +0x210
+	char Unknown214[0xC8];
+	mcSkyhat Skyhat;                                     // +0x2DC
+	char Unknown3BC[0x18];
 	int View;                                            // +0x3D4, the one that is drawn now
 	char Unknown3D8[0x2C];
 	Vector3 Min;                                         // +0x404
 	Vector3 Max;                                         // +0x410
-	int Unknown41C[6];
+	int Unknown41C[5];
+	mcEnvMap *EnvMap;                                    // +0x430
 };
 
 extern mcLevel *LEVEL;

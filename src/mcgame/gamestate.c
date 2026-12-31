@@ -30,6 +30,7 @@
 #include "mcgame/racemgr.h"
 #include "mcgame/racestate.h"
 #include "mcgame/replaymgr.h"
+#include "mchud/popup.h"
 #include "memory/allocator.h"
 #include "text/stringtable.h"
 #include <stdlib.h>
@@ -259,7 +260,7 @@ void mcGameState::DoPauseSimulation()
 	}
 	StepReplay = false;
 	SimulationPaused = true;
-	if (PAUSEMENU->ReplayPanel->Unknown487 && State == STATE_REPLAY)
+	if (PAUSEMENU->Popup->Active && State == STATE_REPLAY)
 		mcReplay::PausedByMenu = 1;
 }
 
@@ -672,7 +673,7 @@ void mcGameState::EnterGameState()
 
 	if (LoadingIconActive && !KeepLoadingIcon) {
 		StopLoadingIcon(true);
-		mcRace *race = RACEMGR->Race;
+		mcRaceBase *race = RACEMGR->Race;
 		if (race->GetName() && GameMode == MODE_CAREER && GAMESTATE->State != STATE_REPLAY) {
 			int text = mcLayer::TEXT_NONE;
 			if (stricmp(race->GetName(), "Tutorial") == 0)
@@ -704,7 +705,7 @@ void mcGameState::EnterGameState()
 		}
 	}
 	mcConfig::CreateRenderTargets();
-	RACESTATE->SetState(mcRaceState::STATE_LOADED);
+	RACESTATE->SetState(mcRaceState::STATE_BEFORE_COUNTDOWN);
 	GAME->Start();
 }
 
@@ -714,7 +715,7 @@ void mcGameState::EnterReplay()
 	datShiplist::SetSection(":REPLAY");
 	LoadRace(false);
 	State = STATE_REPLAY;
-	RACESTATE->SetState(mcRaceState::STATE_LOADED);
+	RACESTATE->SetState(mcRaceState::STATE_BEFORE_COUNTDOWN);
 	REPLAYMGR->StartPlayback();
 	GAME->Reset(true);
 	if (!CurrentRace.Unknown039)

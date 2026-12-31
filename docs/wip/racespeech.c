@@ -19,7 +19,7 @@ void mcRaceSpeech::Update()
 	if (Paused || Quiet || !raceMgr)
 		return;
 
-	mcRace *race = raceMgr->Race;
+	mcRaceBase *race = raceMgr->Race;
 	if (BackupLeft && !Speaking) {
 		if (Play(PoliceLines[BackupKind][POLICE_REQUEST_BACKUP], 4.0f, false, -1))
 			BackupLeft = false;
@@ -132,7 +132,7 @@ void mcRaceSpeech::Follow(int, int opponent)
 		Opponent = opponent;
 		OpponentOnBike = OPPONENTMGR->Opponents[opponent].GetCar()->GetSim()->IsBike();
 		mcSpeechPair *lines;
-		if (PROGRESSMGR->IsRaceBeaten(CurrentRace.City, CurrentRace.Unknown33C[22 + opponent]) && Lines[opponent][LINE_WELCOME_BACK].HasPlaylist())
+		if (PROGRESSMGR->IsRaceBeaten(CurrentRace.City, CurrentRace.Unknown394[opponent]) && Lines[opponent][LINE_WELCOME_BACK].HasPlaylist())
 			lines = &Lines[opponent][LINE_WELCOME_BACK];
 		else
 			lines = &Lines[opponent][LINE_START_FOLLOW];

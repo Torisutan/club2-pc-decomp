@@ -115,9 +115,9 @@ mcPlayerManager::mcPlayerManager()
 
 			bool hasView = CurrentRace.Players[i].Unknown20 != -1;
 			const char *carName = CarNames[CurrentRace.Players[i].Car];
-			int color = CurrentRace.Players[i].Color;
+			int controller = CurrentRace.Players[i].Controller;
 #line 121 "playermgr.c"
-			Players[i] = NEW mcPlayer(i, carName, color, hasView);
+			Players[i] = NEW mcPlayer(i, carName, controller, hasView);
 
 			int team = NextRace.Players[i].Team;
 			if (!CurrentRace.Unknown159 || !team) {

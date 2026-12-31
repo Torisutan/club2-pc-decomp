@@ -15,6 +15,9 @@ public:
 
 	void Call(void *data);
 
+	bool IsSet() const { return Type != None; }          // our name
+	void SetParameter(void *parameter) { Parameter = parameter; }	// our name
+
 	bool operator==(const datCallback &callback) const { return Function == callback.Function && Object == callback.Object; }
 
 private:
@@ -32,6 +35,9 @@ private:
 	void *Parameter;                                     // +0x08
 	int Type;                                            // +0x0C
 };
+
+// Does nothing. 0x00860608
+extern datCallback NullCallback;
 
 // A list of callbacks without duplicates. The names of the class and its members are ours.
 class datCallbackArray {

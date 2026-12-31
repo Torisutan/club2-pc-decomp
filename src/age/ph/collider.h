@@ -37,6 +37,7 @@ public:
 	void SetVelocity(const Vector3 &velocity);
 	void SetAngVelocity(const Vector3 &velocity);
 	void AddForce(const Vector3 &force) { Force.Add(force); }
+	void AddAcceleration(const Vector3 &acceleration) { Force.AddScaled(acceleration, Mass); }
 	void AddTorque(const Vector3 &torque) { Torque.Add(torque); }
 	void AddImpulse(const Vector3 &impulse) { Impulse.Add(impulse); }
 	void AddAngImpulse(const Vector3 &impulse) { AngImpulse.Add(impulse); }
@@ -51,6 +52,7 @@ public:
 	void GetLocalFilteredVelocity(const Vector3 &position, Vector3 &velocity);
 	void FUN_0058fe60(const Vector3 &force, const Vector3 &position); // adds to UnknownAC and UnknownB8
 	void FUN_00594780(); // clears all forces and pushes
+	void FUN_00594bc0(float invSeconds, Vector3 &torque) const; // the torques, with the impulses as torques for this time
 	void FUN_00594c20(float seconds, Vector3 &impulse) const; // the forces for this time, and the impulses
 	void GetFilteredVelocity(Vector3 &velocity) const;
 	void FUN_00594db0(float time);
@@ -102,6 +104,7 @@ public:
 	void InitInertia();
 	void UpdateInst();
 	void SaveLast();
+	void SetLastMatrix(const Matrix34 &matrix) { LastMatrix.Set(matrix); }	// our name
 	void FUN_00591890(float seconds);
 	void FUN_00591cc0();
 	void GetLastMatrix(Matrix34 &matrix, const phCollider *other) const;

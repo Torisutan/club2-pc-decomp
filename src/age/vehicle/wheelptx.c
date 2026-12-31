@@ -68,9 +68,9 @@ void vehWheelPtx::Init(vehSim *carSim, const char *texName)
 	CarSim = carSim;
 	gfxTexture *texture;
 	if (texName)
-		texture = gfxGetTexture(texName, 1, false);
+		texture = gfxGetTexture(texName, true, false);
 	else
-		texture = gfxGetTexture(TexName, 1, false);
+		texture = gfxGetTexture(TexName, true, false);
 	if (texture) {
 		Particles.Init(MaxParticles, (int)(texture->Width / 32.0f), (int)(texture->Height / 32.0f), 4, 0);
 		Particles.DrawMask = 1;

@@ -22,7 +22,7 @@ else:
             while h not in heads and h-4 in im.relocs and h-4>=0x62D000: h-=4
             vt[v].append((h,(a-h)//4))
         elif 0x401000<=a<0x62D000 and 0x62D000<=v<0x700000:
-            t=bytes(im.mem[v-E.BASE:][:60]).split(b'\0')[0]
+            t=bytes(im.mem[v-E.BASE:v-E.BASE+60]).split(b'\0')[0]
             if len(t)>2 and all(31<c<127 or c in(9,10) for c in t): strs[fn(a)].append(t.decode())
     pickle.dump((im,call,vt,strs),open(cache,'wb'))
 names=collections.defaultdict(list)

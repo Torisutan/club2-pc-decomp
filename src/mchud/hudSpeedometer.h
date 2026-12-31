@@ -3,6 +3,7 @@
 #define MCHUD_HUDSPEEDOMETER_H
 
 // The file that makes this class reached the header through "..", its allocation lines show that path.
+#undef DATASINGLETON_FILE
 #define DATASINGLETON_FILE "..\\mchud/datasingleton.h"
 #include "mchud/datasingleton.h"
 #include "mchud/hudElement.h"

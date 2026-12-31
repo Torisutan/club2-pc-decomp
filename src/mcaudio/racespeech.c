@@ -326,7 +326,7 @@ float mcRaceSpeech::RaceBrief()
 				return size * (1.0f / 5000.0f) + 0.5f;
 		}
 	} else if (BurnoutLines) {
-		bool burnout = BurnoutLines[0].GetCount() && PLAYERMGR->IsValid(0) && PLAYERMGR->GetPlayer(0)->GetCar()->GetSim()->Unknown18C > 0.5f;
+		bool burnout = BurnoutLines[0].GetCount() && PLAYERMGR->IsValid(0) && PLAYERMGR->GetPlayer(0)->GetCar()->GetSim()->Burnout > 0.5f;
 		bool hook = BurnoutLines[1].GetCount() != 0;
 		if ((burnout || hook) && !(LocalRandom.frand() > 0.1f)) {
 			if (burnout && LocalRandom.frand() > 0.5f)
@@ -394,7 +394,7 @@ void mcRaceSpeech::GetResult(int *place, float *winnerTime, bool *arrested, floa
 	*opponentPlace = 100;
 	*arrested = false;
 
-	mcRace *race = RACEMGR->Race;
+	mcRaceBase *race = RACEMGR->Race;
 	if (race) {
 		float times[20];
 		int places[20];
@@ -486,8 +486,8 @@ mcRaceSpeech::~mcRaceSpeech()
 // 0x00533860
 void mcRaceSpeech::PlayerCheckpoint(int player)
 {
-	mcRace *race = RACEMGR->Race;
-	if (Opponent >= 0 && race && race->Unknown00C) {
+	mcRaceBase *race = RACEMGR->Race;
+	if (Opponent >= 0 && race && race->NumOpponents) {
 		mcRaceProgress *progress = &race->Players[player];
 		mcRaceProgress *opponent = race->Opponents;
 		int left = race->NumCheckpoints - progress->Checkpoints - 1;
@@ -530,7 +530,7 @@ void mcRaceSpeech::PlayerCheckpoint(int player)
 void mcRaceSpeech::OpponentCheckpoint(int opponent)
 {
 	if (opponent == Opponent && Lines.GetCount()) {
-		mcRace *race = RACEMGR->Race;
+		mcRaceBase *race = RACEMGR->Race;
 		if (race && !LastCheckpoint) {
 			OpponentCheckpoints = race->Opponents[opponent].Checkpoints;
 			OpponentTime = datTimeManager::GetElapsedTime();
@@ -634,7 +634,7 @@ void mcRaceSpeech::PlayerDamagedOut(int)
 void mcRaceSpeech::OpponentDamagedOut(int opponent)
 {
 	if (Lines.GetCount()) {
-		mcRace *race = RACEMGR->Race;
+		mcRaceBase *race = RACEMGR->Race;
 		if (opponent == Opponent)
 			Say(&Lines[opponent][LINE_HOOK_DAMAGE_OUT], 1.0f);
 		else if (race && IsBike(race->OpponentInfo[opponent].Car))
@@ -744,7 +744,7 @@ void mcRaceSpeech::LeaveRace()
 // 0x00534230
 void mcRaceSpeech::OpponentWon()
 {
-	mcRace *race = RACEMGR->Race;
+	mcRaceBase *race = RACEMGR->Race;
 	RaceOver = true;
 	if (Opponent >= 0) {
 		const char *name = race->FUN_004857f0(0);

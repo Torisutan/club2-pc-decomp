@@ -7,6 +7,7 @@
 #include "data/parser.h"
 #include "gfx/color.h"
 #include "gfx/draw.h"
+#include "gfx/rstate.h"
 #include "gfx/texture.h"
 #include "text/language.h"
 #include "vector/mathutil.h"
@@ -189,8 +190,8 @@ void uiImage::Draw()
 		if (texture) {
 			int width = DisplayWidth == -1 ? texture->Width : DisplayWidth;
 			int height = DisplayHeight == -1 ? texture->Height : DisplayHeight;
-			FUN_005ee950(texture);
-			FUN_005ef720(X, Y, X + width, Y + height, 0, texture->Height, texture->Width, 0, PackColor(BlendColor), 1, 0, 0);
+			gfxRenderState::SetTexture(texture);
+			gfxDrawRect(X, Y, X + width, Y + height, 0, texture->Height, texture->Width, 0, PackColor(BlendColor), 1, 0, 0);
 		}
 	}
 }
@@ -256,7 +257,7 @@ bool uiImage::LoadData(const char *name)
 	FreeData();
 	char path[256];
 	MakePath(path, sizeof(path), Folder->Get(), name);
-	gfxTexture *texture = gfxGetTexture(path, 0, true);
+	gfxTexture *texture = gfxGetTexture(path, false, true);
 	if (texture) {
 		Frames.push_back(texture);
 		return true;
@@ -265,11 +266,11 @@ bool uiImage::LoadData(const char *name)
 	char frame[256];
 	int number = 1;
 	formatf(frame, sizeof(frame), "%s-%04d", path, 0);
-	texture = gfxGetTexture(frame, 0, true);
+	texture = gfxGetTexture(frame, false, true);
 	if (texture)
 		Frames.push_back(texture);
 	formatf(frame, sizeof(frame), "%s-%04d", path, 1);
-	while ((texture = gfxGetTexture(frame, 0, true)) != 0) {
+	while ((texture = gfxGetTexture(frame, false, true)) != 0) {
 		Frames.push_back(texture);
 		number++;
 		formatf(frame, sizeof(frame), "%s-%04d", path, number);

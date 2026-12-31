@@ -38,11 +38,12 @@ struct aiRoad {
 
 	enum { TYPE_ROAD, TYPE_INTERSECTION, TYPE_FREEWAY = 3 };
 
-	enum { FLAG_VISITED = 1 };
+	enum { FLAG_VISITED = 1, FLAG_CLOSED = 2, FLAG_4 = 4 };	// a guess
 
 	bool HasRails() const;                               // 0x00500290
 	void SetFlag(int flag);                              // 0x00500500
 	void ClearFlag(int flag);                            // 0x00500530
+	void SetTrafficDensity(float density);               // 0x005002D0
 
 	const char *Name;                                    // +0x00
 	unsigned char Unknown04;
@@ -54,7 +55,9 @@ struct aiRoad {
 	Vector2 Direction;                                   // +0x14
 	float LeftRadius;                                    // +0x1C
 	float RightRadius;                                   // +0x20
-	int Unknown24[4];
+	float TrafficDensity;                                // +0x24
+	int Unknown28[2];
+	float PedestrianDensity;                             // +0x30
 	unsigned short *Rails;                               // +0x34
 	unsigned short *Neighbors;                           // +0x38
 	int Unknown3C[3];
@@ -66,7 +69,7 @@ public:
 	aiObstacle();                                        // 0x004FCCD0
 	virtual ~aiObstacle();                               // 0x004FCCF0
 
-	virtual const Matrix34 &GetMatrix() = 0;
+	virtual const Matrix34 &GetObstacleMatrix() = 0;
 	virtual const Vector3 &GetVelocity() = 0;
 	virtual float GetSize(Vector2 &size) = 0;
 	virtual int Virtual10() { return 0; }
@@ -83,6 +86,7 @@ public:
 	void Remove(aiObstacle *obstacle);                   // 0x004FB9A0
 	void Update(aiObstacle *obstacle);                   // 0x004FBA30, moves it to another list if it has to
 	void Draw();                                         // empty
+	void FUN_004fba90();                                 // walks through all lists and does nothing
 };
 
 class aiRouter {
@@ -101,6 +105,8 @@ public:
 	void Update();
 	void Reset();
 	void Draw();                                         // empty
+
+	void FUN_004fa7a0();                                 // after a change of the densities
 
 	aiRoad *GetRoad(int index);                          // 0x004F9E80
 	aiRailNode *GetNode(int index) { return &Nodes[index]; }
@@ -136,5 +142,6 @@ public:
 };
 
 extern aiRailNetwork *RAILNETWORK;
+extern bool Unknown0069C7D4;                             // true from the countdown on
 
 #endif

@@ -12,6 +12,7 @@ public:
 
 	void Update();
 	void Reset();
+	void Draw();                                         // 0x00503FA0
 
 	char Unknown00000[0x10274];
 };

@@ -14,7 +14,7 @@ lvlTrackManagerList *lvlTrackManagerList::Instance;
 // 0x005786A0
 void lvlLoadTrackTextures()
 {
-	Textures[lvlTrackTire] = gfxGetTexture(TextureNames[lvlTrackTire], 1, false);
+	Textures[lvlTrackTire] = gfxGetTexture(TextureNames[lvlTrackTire], true, false);
 	Textures[lvlTrackNone] = 0;
 }
 

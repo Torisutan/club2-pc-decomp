@@ -1,10 +1,10 @@
 #include "text/drawbuffer.h"
 #include "core/new.h"
+#include "gfx/pipeline.h"
+#include "gfx/rstate.h"
 #include "vector/vector4.h"
 #include <string.h>
 
-void FUN_005ee950(gfxTexture *texture);	// selects the texture
-void FUN_005ef900(const Vector4 &position, const txtGlyphRect *rects, const txtGlyphTexels *texels, int count, unsigned int color, bool halfPixel);
 
 // #line gives an allocation its original line number, which the exe holds.
 
@@ -36,8 +36,8 @@ void txtDrawBuffer::Draw(float x, float y, unsigned int color)
 	position.z = 0.0f;
 	position.w = 1.0f;
 	for (txtDrawBatch *batch = First; batch; batch = batch->Next) {
-		FUN_005ee950(batch->Texture);
-		FUN_005ef900(position, batch->Rects, batch->Texels, batch->Count, color, HalfPixel);
+		gfxRenderState::SetTexture(batch->Texture);
+		gfxPipeline::BlitText(position, &batch->Rects->X, &batch->Texels->X, batch->Count, color, HalfPixel);
 	}
 }
 

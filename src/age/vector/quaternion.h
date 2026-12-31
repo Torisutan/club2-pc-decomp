@@ -23,7 +23,15 @@ public:
 	float Mag2() const { return ::Mag2(x, y, z, w); }
 	float InvMag() const { float mag2 = Mag2(); return mag2 != 0.0f ? 1.0f / sqrtf(mag2) : 0.0f; }
 
-	float Angle(const Quaternion &q) const;
+	void Negate() { x = -x; y = -y; z = -z; w = -w; }
+	float Dot(const Quaternion &q) const { return x * q.x + y * q.y + z * q.z + w * q.w; }
+	float Angle(const Quaternion &q) const	// not inlined at 0x00468720
+	{
+		float cosine = Dot(q);
+		if (cosine <= -1.0f || cosine >= 1.0f)
+			return 0.0f;
+		return 2.0f * acosf(fabsf(cosine));
+	}
 	void Normalize();
 	void Slerp(float t, const Quaternion &p, const Quaternion &q);
 	void FromRotation(const Vector3 &axis, float angle);

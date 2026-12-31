@@ -8,7 +8,7 @@
 #include "text/format.h"
 #include "vector/vector4.h"
 
-class mcRace;
+class mcRaceBase;
 class txtFontTex;
 
 class mcHudTimerShared : public hudShared {
@@ -59,7 +59,7 @@ private:
 	txtFontTex *Font;                    // +0x74
 	bool ExtraTime;                      // +0x78, there was some a moment ago
 	float ExtraTimeAge;                  // +0x7C
-	mcRace *Race;                        // +0x80
+	mcRaceBase *Race;                    // +0x80
 };
 
 #endif

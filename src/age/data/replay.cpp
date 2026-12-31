@@ -85,7 +85,7 @@ void datReplay::RecordByte(unsigned char value)
 
 // Our name.
 // 0x00614710
-void datReplay::RecordShort(int value)
+void datReplay::RecordShort(short value)
 {
 	RecordByte(value >> 8);
 	RecordByte(value);

@@ -66,6 +66,7 @@ public:
 	bool ListSaves(int, int);
 	int GetTheMostRecentlyPlayedSavegame();
 	void SetName(const char *name);
+	bool HasName() const { return Name[0] != 0; }
 	bool NeedsSave();
 
 	// These begin something that Update does.

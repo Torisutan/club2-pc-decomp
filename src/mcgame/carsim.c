@@ -2,9 +2,17 @@
 #include "mcgame/carsim.h"
 #include "core/new.h"
 #include "data/parser.h"
+#include "data/timemgr.h"
+#include "mcgame/car.h"
+#include "mcgame/cardamage.h"
+#include "mcgame/progressmanager.h"
 #include "ph/archetype.h"
 #include "ph/bound.h"
 #include "vector/mathutil.h"
+#include "vehicle/bound.h"
+#include "vehicle/engine.h"
+#include "vehicle/gyro.h"
+#include "vehicle/stuck.h"
 #include "vehicle/transmission.h"
 #include "vehicle/wheel.h"
 
@@ -23,12 +31,12 @@ vehCarSim::vehCarSim()
 	AIInfo = 0;
 	Nitro = 0;
 	SSTurbo = 0;
-	Racer = 0;
-	Unknown18C = 0.0f;
-	Unknown185 = false;
-	Unknown1A0 = 0.0f;
-	Unknown1C8 = 0;
-	Assists = 0;
+	Damage = 0;
+	Burnout = 0.0f;
+	BurnoutState = 0;
+	IsBurningOut = 0;
+	InputFlags = 0;
+	Locked = 0;
 	CenterOfMassY = 0.0f;
 	CenterOfMassZ = 0.0f;
 	SteeringLimit = 0.0f;
@@ -168,11 +176,67 @@ void vehCarSim::SetCenterOfMass(const Vector3 &center)
 	CenterOfMass = center;
 }
 
+// 0x004D2AD0
+void vehCarSim::Update()
+{
+	float up = GetInst()->Matrix.b.y;
+	if (up < 0.0f)
+		up = 0.0f;
+	float friction = (BoundFriction - 1.0f) * up + 1.0f;
+	((vehBound *)GetBound())->SetFriction(friction);
+	float elasticity = (BoundElasticity - 0.25f) * up + 0.25f;
+	((vehBound *)GetBound())->SetElasticity(elasticity);
+
+	Vector3 center;
+	center.Set(CenterOfMass);
+	float rate = CenterOfMassY * 2.0f;
+	Approach(center.y, CenterOfMassY, rate, datTimeManager::GetSeconds());
+	SetCenterOfMass(center);
+
+	vehStuck *stuck = Damage->Car->Stuck;
+	if (!OnGround() && (!stuck || stuck->State == vehStuck::STATE_FREE))
+		AirTime += datTimeManager::GetSeconds();
+	else if (AirTime > 0.0f)
+		AirTime = -1.0f;
+	else
+		AirTime = 0.0f;
+	if (AirTime == -1.0f)
+		Transmission->GearTime = 0.0f;
+
+	vehGyro *gyro = Damage->Car->Gyro;
+	if (!Fluid->IsActive() && !gyro->RollSign && !gyro->PitchSign && (AirTime > 0.25f || GetInst()->Matrix.b.y < 0.0f))
+		Aero->Scale = AeroDampFactor;
+	else if (Aero->Scale != 1.0f)
+		Approach(Aero->Scale, 1.0f, 2.0f, datTimeManager::GetSeconds());
+
+	vehChassis::Update();
+	if (Nitro)
+		Nitro->Update();
+	if (SSTurbo)
+		SSTurbo->Update();
+}
+
+// 0x004D2CC0
+void vehCarSim::ResetDamage()
+{
+	Damage->Reset();
+}
+
 // 0x004D2CD0
 void vehCarSim::SetGroundEffect(float effect)
 {
 	for (int i = 0; i < WheelCount; i++)
 		Wheels[i].GroundEffect = effect;
+}
+
+// 0x004D2D00
+void vehCarSim::UpdateSlipstreamLock()
+{
+	mcProgress &progress = PROGRESSMGR->Progress;
+	if (progress.IsSlipstreamUnlocked(false))
+		Locked &= ~LOCKED_SLIPSTREAM;
+	else
+		Locked |= LOCKED_SLIPSTREAM;
 }
 
 // 0x004D2D40
@@ -213,14 +277,14 @@ void vehCarSim::Reset()
 		Nitro->Reset();
 	if (SSTurbo)
 		SSTurbo->Reset();
-	Unknown154 = 0;
-	Unknown1B4 = 0.0f;
+	WheelSpeed = 0.0f;
+	StandstillBrake = 0.0f;
 	Mode = MODE_DRIVE;
 	Direction.Set(0.0f, 0.0f, 1.0f);
-	Unknown18C = 0.0f;
-	Unknown185 = false;
-	Unknown1A0 = 0.0f;
-	Unknown1C8 = 0;
+	Burnout = 0.0f;
+	BurnoutState = 0;
+	IsBurningOut = 0;
+	InputFlags = 0;
 
 	Vector3 center;
 	center.x = 0.0f;
@@ -235,4 +299,27 @@ void vehCarSim::Reset()
 	AirTime = 0.0f;
 	Aero->Scale = 1.0f;
 	ProbeFlags |= 1;
+}
+
+// 0x004D3F50
+void vehCarSim::UpdateLocks()
+{
+	mcProgress &progress = PROGRESSMGR->Progress;
+	UpdateSlipstreamLock();
+	if (progress.IsBurnoutUnlocked(false))
+		Locked &= ~LOCKED_BURNOUT;
+	else
+		Locked |= LOCKED_BURNOUT;
+	if (progress.FUN_0053fd50(false))
+		Locked &= ~LOCKED_UNKNOWN2;
+	else
+		Locked |= LOCKED_UNKNOWN2;
+	if (progress.IsGyroUnlocked(false))
+		Locked &= ~LOCKED_GYRO;
+	else
+		Locked |= LOCKED_GYRO;
+	if (progress.IsBoostUnlocked())
+		Locked &= ~LOCKED_BOOST;
+	else
+		Locked |= LOCKED_BOOST;
 }

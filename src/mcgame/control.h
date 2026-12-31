@@ -72,6 +72,8 @@ enum { MaxInputDevices = 6 };
 extern int SelectedDevice;
 // The joystick or wheel that the player has selected.
 extern int SelectedStick;
+// 0 manual, 1 automatic, as in vehTransmission.
+extern int SelectedTransmissionMode;
 
 extern mcInputDevice InputDevices[MaxInputDevices];
 
@@ -85,7 +87,7 @@ public:
 	bool LoadMap();
 	bool SaveMap();
 	float GetValue(int action);
-	int IsPressed(int action);
+	bool IsPressed(int action);
 	void ApplyBindings();
 	void SetStick(int stick);
 	bool IsGasOnBrakeAxis();

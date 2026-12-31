@@ -55,7 +55,7 @@ void binkPlayer::Draw(int x, int y)
 {
 	if (Texture) {
 		gfxRenderState::SetTexture(Texture);
-		FUN_005ef720(x, y, x + Bink->Width, y + Bink->Height, 0, 0, Bink->Width, Bink->Height, 0xFFFFFFFF, 0, 0, 0);
+		gfxDrawRect(x, y, x + Bink->Width, y + Bink->Height, 0, 0, Bink->Width, Bink->Height, 0xFFFFFFFF, 0, 0, 0);
 	}
 }
 

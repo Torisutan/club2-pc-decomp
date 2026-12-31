@@ -88,9 +88,11 @@ public:
 	bool PhaseReady(int phase);
 	void SetPhase(int phase);
 
+	int GetMyIndex() const { return MyIndex; }
 	bool IsActive() const { return MyIndex >= 0; }
 	bool IsValid(int peer) const { return (ValidMask & (1 << peer)) != 0; }
 	int GetPhase() const { return Phase; }
+	bool GetUnknown68() const { return Unknown68; }
 
 protected:
 	bool HostPhaseGo(int phase);
@@ -109,7 +111,7 @@ protected:
 	unsigned int Time;                   // +0x5C
 	unsigned int LastTime;               // +0x60
 	unsigned int PublicIP;               // +0x64
-	int Unknown68;                       // +0x68
+	bool Unknown68;                      // +0x68, points for the player's rank, a guess
 	unsigned int NetworkCheckTime;       // +0x6C
 	bool NetworkAvailable;               // +0x70
 	int Phase;                           // +0x74

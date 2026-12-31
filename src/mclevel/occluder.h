@@ -8,6 +8,8 @@ public:
 	mcOccluderSystem();
 
 	void Destroy();                                      // 0x00520040, deletes this
+	void SetView(int view);                              // 0x005D8860, merged by LINK with sndSfx::SetVoice
+	void Update(const Vector3 &position, const Vector3 &direction, int view, const Matrix34 &camera);	// 0x0051FCC0
 	bool LoadDataset(const char *city, const char *path);
 
 	int Unknown0000[2];

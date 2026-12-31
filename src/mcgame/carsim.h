@@ -6,8 +6,9 @@
 #include "vehicle/splash.h"
 
 class mcCar;
-class mcRacer;
+class mcCarDamage;
 class mcSlipstreamEffect;
+class vehInput;
 
 // The parts that the game adds to a car. carSSTurbo is the name of a file of the exe. The other class names are ours, and only the
 // members that vehCarSim needs are here.
@@ -18,8 +19,10 @@ public:
 	virtual void Reset();
 	virtual void Update();
 	virtual void FileIO(datParser &parser);
+	virtual void SetInput(vehSim *carSim, vehInput *input);	// 0x004E5480
 
-	Vector3 Unknown3C;
+	vehInput *Input;                                     // +0x3C
+	int Unknown40[2];
 	float DragSlipstream;
 };
 
@@ -38,43 +41,100 @@ public:
 	float Unknown334;
 };
 
+// A cheat.
+extern bool InfiniteNitro;                               // 0x006993D9
+
 class carNitro {
 public:
+	carNitro();
 	virtual ~carNitro();
 
+	void Init(int player, mcCar *car, const char *name); // 0x004CEBA0
 	void Reset();
 	void Update();
+	void Stop();                                         // 0x004D1F10
+	void Activate();                                     // 0x004D1FB0, if there is some left
 	void FileIO(datParser &parser);
+	// The exe has a copy that is not inlined at 0x0046A380.
+	bool HasCharge() const { return (InfiniteNitro || Charges > 0) && !Active; }
 
-	int Unknown04[15];
+	int Unknown04;
+	short Unknown08;
+	short MaxCharges;                                    // +0x0A
+	short Unknown0C;
+	short Charges;                                       // +0x0E
+	int Unknown10[12];
 	bool Active;                                         // +0x40
 };
 
-class carSSTurbo {
+// The turbo that a car charges in the slipstream of another one. FileIO names the settings.
+class carSSTurbo : public datBase {
 public:
-	virtual ~carSSTurbo();
+	carSSTurbo();
+	~carSSTurbo();
 
+	void Init(int player, mcCar *car, const char *name);
 	void Reset();
 	void Update();
+	bool CanActivate();
+	void Activate();                                     // if it is charged
+	void Stop();
 	void FileIO(datParser &parser);
 
-	int Unknown04[25];
+	mcCar *Car;                                          // +0x04
+	int Player;                                          // +0x08, -1 for an opponent
+	float TurboBoostExp;                                 // +0x0C
+	float TurboBoostAmount;                              // +0x10
+	float TurboRegenTime;                                // +0x14
+	float TurboUseTime;                                  // +0x18
+	float TurboFalloffTime;                              // +0x1C
+	float ChargedFalloffTime;                            // +0x20
+	int Unknown24;                                       // +0x24
+	float TurboFOV;                                      // +0x28
+	float FovOutTime;                                    // +0x2C
+	float FovInTime;                                     // +0x30
+	float Unknown34;                                     // +0x34, 0 when the turbo starts
+	float NormalFOV;                                     // +0x38, always 0
+	float FOV;                                           // +0x3C, goes to TurboFOV and back
+	float MinSpeed;                                      // +0x40, in miles per hour
+	float MaxSpeed;                                      // +0x44
+	float LoseChargeSpeed;                               // +0x48, below it the charge goes away faster
+	float EnvelopeD1;                                    // +0x4C, the length of the slipstream
+	float EnvelopeD2;                                    // +0x50, half its width at the car
+	float EnvelopeD3;                                    // +0x54, and at its end
+	float BlurOffTime;                                   // +0x58
+	float BlurStartAmount;                               // +0x5C
+	float Blur;                                          // +0x60, 1 for none
+	bool Unknown64;                                      // +0x64
 	float Charge;                                        // +0x68, from driving behind another car: 0 to 1
-	int Unknown6C;
+	int Unknown6C;                                       // +0x6C
 	bool Active;                                         // +0x70
-	int Unknown74[5];
+	bool Charged;                                        // +0x71, was full and can be used
+	float FullTime;                                      // +0x74, how long the charge stays full without a slipstream
+	float StayFullTime;                                  // +0x78
+	float FlameTime;                                     // +0x7C
+	float FlameSize;                                     // +0x80
+	bool AlwaysCharge;                                   // +0x84
 	mcSlipstreamEffect *Effect;                          // +0x88
-	int Unknown8C;
+	float Draft;                                         // +0x8C, the strength of the slipstream that the car is in
 	mcCar *Follower;                                     // +0x90
 	mcCar *Leader;                                       // +0x94
-	bool Unknown98;                                      // +0x98
+	bool ShowBlur;                                       // +0x98
+
+private:
+	float GetDraft(mcCar *leader);
+	bool FindLeader(float &draft, mcCar *&leader);
+	void Start();
 };
 
 class carAIInfo {
 public:
+	carAIInfo();
 	virtual ~carAIInfo();
 
 	void FileIO(datParser &parser);
+
+	int Unknown04[9];
 };
 
 // The car of the game: a vehChassis with nitro, slipstream turbo, burnouts and wipeouts. GetClassName has the class name, FileIO names
@@ -82,6 +142,11 @@ public:
 class vehCarSim : public vehChassis {
 public:
 	enum { MODE_DRIVE, MODE_UNKNOWN1, MODE_UNKNOWN2, MODE_NEUTRAL, MODE_WIPEOUT };
+	enum { LOCKED_GYRO = 1, LOCKED_UNKNOWN2 = 2, LOCKED_BURNOUT = 4, LOCKED_BOOST = 8, LOCKED_SLIPSTREAM = 0x10 };
+
+	// InputFlags: these replace what the driver does. GROUND_EFFECT goes with the wheels.
+	enum { INPUT_NO_BRAKES = 1, INPUT_FULL_BRAKES = 2, INPUT_NO_THROTTLE = 4, INPUT_FULL_THROTTLE = 8, INPUT_FULL_LEFT = 0x10,
+		INPUT_FULL_RIGHT = 0x20, INPUT_SWAP_STEERING = 0x40, INPUT_GROUND_EFFECT = 0x80 };
 
 	vehCarSim();
 	~vehCarSim();
@@ -103,9 +168,13 @@ public:
 	void SetCenterOfMass(const Vector3 &center);
 	void SetGroundEffect(float effect);
 	void PlaceOnGround();
+	void ResetDamage();
+	void UpdateSlipstreamLock();
+	void UpdateLocks();                                  // from what the player has reached in the career
 	bool IsBike() const { return WheelCount == 2; }
+	mcCarAero *GetAero() const { return (mcCarAero *)Aero; }
 
-	int Unknown154;
+	float WheelSpeed;                                    // +0x154, of the driven wheels, positive forwards
 	float HillHorsepowerFactor;                          // +0x158
 	float CarFrictionHandlingWipeout;
 	float Unknown160;
@@ -117,27 +186,27 @@ public:
 	float SSSValue;                                      // +0x178, what the steering is multiplied with
 	float SSSThreshold;                                  // at this speed and above
 	int Unknown180;
-	unsigned char Assists;                               // +0x184
-	bool Unknown185;
+	unsigned char Locked;                                // +0x184, what the player can not use yet
+	unsigned char BurnoutState;                          // +0x185, 1 when it is at its full strength; 2 prevents it
 	float BurnoutThresholdSpeed;                         // +0x188
-	float Unknown18C;
+	float Burnout;                                       // +0x18C, 0 to 1
 	float BurnoutIncreaseSpeed;
 	float BurnoutDecreaseSpeed;
 	float BurnoutDamageAmount;
 	float BurnoutBoostSpeed;
-	float Unknown1A0;
+	int IsBurningOut;                                    // +0x1A0
 	float CenterOfMassZ;
 	float CenterOfMassY;                                 // +0x1A8
 	float SteeringLimit;
 	float AirTime;                                       // +0x1B0, -1 in the frame of the landing
-	float Unknown1B4;
+	float StandstillBrake;                               // +0x1B4, grows while the car rolls slowly without throttle
 	int Mode;                                            // +0x1B8
 	Vector3 Direction;                                   // +0x1BC, where the car points after a wipeout
-	int Unknown1C8;
+	int InputFlags;                                      // +0x1C8
 	carAIInfo *AIInfo;                                   // +0x1CC
 	carNitro *Nitro;
 	carSSTurbo *SSTurbo;
-	mcRacer *Racer;                                      // +0x1D8, who drives it
+	mcCarDamage *Damage;                                 // +0x1D8
 };
 
 #endif

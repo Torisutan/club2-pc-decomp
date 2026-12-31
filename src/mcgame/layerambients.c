@@ -64,7 +64,7 @@ void mcLayerAmbients::Load()
 
 	RAGDOLLMGR->InitTypes(5);
 	RAGDOLLMGR->Init(12, 1, 0, 0, 10, 9);
-	Texture = gfxGetTexture("fx_smoke_particle", 1, false);
+	Texture = gfxGetTexture("fx_smoke_particle", true, false);
 
 	char bank[64];
 	formatf(bank, sizeof(bank), "%c_ambient", CityNames[CurrentRace.City][0]);
@@ -76,7 +76,7 @@ void mcLayerAmbients::Load()
 	else
 		Displayf("Not Loading City %s Trains - Since its Network Mode", CityNames[CurrentRace.City]);
 
-	if (CurrentRace.Unknown164 && CurrentRace.Unknown010) {
+	if (CurrentRace.Unknown164 && CurrentRace.PedestrianDensity) {
 #line 190
 		NEW mcPedMgr;
 		PEDMGR->Load();

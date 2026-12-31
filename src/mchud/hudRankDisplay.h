@@ -8,7 +8,7 @@
 #include "text/format.h"
 #include "vector/vector4.h"
 
-class mcRace;
+class mcRaceBase;
 class txtFontTex;
 
 class hudRankDisplayShared : public hudShared {
@@ -54,7 +54,7 @@ private:
 	txtFormat Format;                    // +0x34
 	txtFontTex *Font;                    // +0x74
 	int NumRacers;                       // +0x78, less than 0 before the first draw
-	mcRace *Race;                        // +0x7C
+	mcRaceBase *Race;                    // +0x7C
 };
 
 #endif

@@ -95,7 +95,7 @@ void mcLayer::DisplayLoadingScreen(char text, bool nextRace)
 			formatf(name, sizeof(name), "ui_loadscreen_tokyo_0%d", number);
 		Displayf("Loading screen name: %s", name);
 	} else if (strlen(race->LoadingScreen)) {
-		if (!strncmp(race->LoadingScreen, "moses_first_follow_ls", 15) || race->Unknown338 > 1)
+		if (!strncmp(race->LoadingScreen, "moses_first_follow_ls", 15) || race->NumHookmen > 1)
 			formatf(name, sizeof(name), "%s", race->LoadingScreen);
 		else
 			formatf(name, sizeof(name), "%s", race->LoadingScreen);

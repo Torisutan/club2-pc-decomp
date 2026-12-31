@@ -1,8 +1,9 @@
 #ifndef VECTOR_VECTOR4_H
 #define VECTOR_VECTOR4_H
 
+#include "vector/vector3.h"
+
 class Matrix44;
-class Vector3;
 
 class Vector4 {
 public:
@@ -10,9 +11,11 @@ public:
 
 	Vector4() {}
 	Vector4(float X, float Y, float Z, float W) : x(X), y(Y), z(Z), w(W) {}
+	Vector4(const Vector4 &v) : x(v.x), y(v.y), z(v.z), w(v.w) {}
 
 	void Set(float X, float Y, float Z, float W) { x = X; y = Y; z = Z; w = W; }
 	void Set(const Vector4 &v) { x = v.x; y = v.y; z = v.z; w = v.w; }
+	void Set(const Vector3 &v, float W) { x = v.x; y = v.y; z = v.z; w = W; }
 	void Set(float s) { x = y = z = w = s; }
 	void Zero() { x = y = z = w = 0.0f; }
 	bool IsEqual(const Vector4 &v) const { return x == v.x && y == v.y && z == v.z && w == v.w; }

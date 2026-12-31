@@ -5,6 +5,7 @@
 #include "gfx/pipeline.h"
 #include "gfx/texture.h"
 #include "gfx/viewport.h"
+#include "mcgame/playermgr.h"
 
 // 0x004A1200
 void hudDamage::Init(int player, hudHud *hud, int anchor)
@@ -16,7 +17,7 @@ void hudDamage::Init(int player, hudHud *hud, int anchor)
 	char file[100];
 	formatf(file, sizeof(file), "damagemeter_views_%d", views);
 	SharedNumViewports->LoadOnce(file);
-	Texture = gfxGetTexture("hud_damage_ring", 0, false);
+	Texture = gfxGetTexture("hud_damage_ring", false, false);
 	if (Texture) {
 		Viewport = gfxPipeline::CreateViewport();
 		Viewport->SetScreenOrtho();
@@ -113,4 +114,3 @@ void hudDamageSharedNumViewports::FileIO(datParser &parser)
 	hudShared::FileIO(parser);
 	parser.AddValue("Scaling", &Scaling);
 }
-

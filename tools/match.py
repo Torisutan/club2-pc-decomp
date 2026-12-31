@@ -32,7 +32,8 @@ def load_exe():
     def read(va, size):
         for _, start, rawsize, raw in sections:
             if start <= va - base and va - base + size <= start + rawsize:
-                return data[raw + va - base - start:][:size]
+                at = raw + va - base - start
+                return data[at:at + size]
         sys.exit(f"0x{va:08X}: not in the exe")
     return read
 

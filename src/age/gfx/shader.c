@@ -66,12 +66,12 @@ void gfxShaderLoader::LoadTextures(gfxShader *shader)
 {
 	const char *name = shader->Name0;
 	if (name) {
-		gfxGetTextureMovie(&shader->Texture0, name, 1, false, false);
+		gfxGetTextureMovie(&shader->Texture0, name, true, false, false);
 		FUN_00614ab0(name);
 	}
 	name = shader->Name1;
 	if (name) {
-		gfxGetTextureMovie(&shader->Texture1, name, 1, false, false);
+		gfxGetTextureMovie(&shader->Texture1, name, true, false, false);
 		FUN_00614ab0(name);
 	}
 }

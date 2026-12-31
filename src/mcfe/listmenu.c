@@ -42,15 +42,15 @@ void mcFeListMenu::Init()
 mcFeHostListMenu::mcFeHostListMenu(const char *name, int priority) : mcFeListMenu(name, 7, 50, priority, true, "navigator_largest", false)
 {
 	Textures[TextureNone] = 0;
-	Textures[TexturePingError] = gfxGetTexture("ui_ping_error", 1, false);
-	Textures[TexturePingUnknown] = gfxGetTexture("ui_ping_unknown", 1, false);
-	Textures[TexturePingPending] = gfxGetTexture("ui_ping_pending", 1, false);
-	Textures[TexturePing0] = gfxGetTexture("ui_ping_0", 1, false);
-	Textures[TexturePing1] = gfxGetTexture("ui_ping_1", 1, false);
-	Textures[TexturePing2] = gfxGetTexture("ui_ping_2", 1, false);
-	Textures[TexturePing3] = gfxGetTexture("ui_ping_3", 1, false);
-	Textures[TexturePing4] = gfxGetTexture("ui_ping_4", 1, false);
-	Textures[TexturePadlock] = gfxGetTexture("ui_padlock", 1, false);
+	Textures[TexturePingError] = gfxGetTexture("ui_ping_error", true, false);
+	Textures[TexturePingUnknown] = gfxGetTexture("ui_ping_unknown", true, false);
+	Textures[TexturePingPending] = gfxGetTexture("ui_ping_pending", true, false);
+	Textures[TexturePing0] = gfxGetTexture("ui_ping_0", true, false);
+	Textures[TexturePing1] = gfxGetTexture("ui_ping_1", true, false);
+	Textures[TexturePing2] = gfxGetTexture("ui_ping_2", true, false);
+	Textures[TexturePing3] = gfxGetTexture("ui_ping_3", true, false);
+	Textures[TexturePing4] = gfxGetTexture("ui_ping_4", true, false);
+	Textures[TexturePadlock] = gfxGetTexture("ui_padlock", true, false);
 	SetImageColumn(0);
 	SetImageColumn(1);
 	SetTextColumn(2, 16);

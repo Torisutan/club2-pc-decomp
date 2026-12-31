@@ -2,6 +2,8 @@
 #ifndef GFX_VGL_H
 #define GFX_VGL_H
 
+#include "gfx/color.h"
+
 class gfxTexture;
 struct IDirect3DVertexBuffer9;
 
@@ -50,9 +52,30 @@ struct vglColorNormalVertex {
 
 extern int vglCount;
 
+// A vertex with the current color and texture coordinates. vglVertex points to this one for the vertices of the default format, but
+// most of the game calls it directly. The name follows the others. The exe has a copy that is not inlined at 0x0045CAA0.
+inline void vgl_VERTEX_VCT1(float x, float y, float z)
+{
+	vglBufferVertex *vertex = vglCurrentVertex;
+	vertex->x = x;
+	vertex->y = y;
+	vertex->z = z;
+	vertex->Color = vglCurrentColor;
+	vertex->s = vglCurrentS;
+	vertex->t = vglCurrentT;
+	vglCurrentVertex++;
+}
+
 inline void vglTexCoord2f(float s, float t) { vglCurrentS = s; vglCurrentT = t; }
+inline void vglVertex2i(int x, int y) { vgl_VERTEX_VCT1((float)x, (float)y, 0.0f); }
 inline void vglVertex3f(float x, float y, float z) { vglVertex(x, y, z); }
 
 inline void vglColor(unsigned int color) { vglCurrentColor = color; }
+inline void vglColor3f(float red, float green, float blue)
+{
+	vglCurrentColor = ((0xffffff00 | (unsigned char)(red * 255.0f)) << 8 | (unsigned char)(green * 255.0f)) << 8 | (unsigned char)(blue * 255.0f);
+}
+inline void vglColor4f(float red, float green, float blue, float alpha) { vglCurrentColor = PackColor(red, green, blue, alpha); }
+inline void vglColor(const Vector4 &color) { vglColor4f(color.x, color.y, color.z, color.w); }	// not inlined at 0x0045F900
 
 #endif

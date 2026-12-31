@@ -8,6 +8,14 @@ class mcProgress {
 public:
 	int GetLastCity(int);                                // 0x0053EA50
 
+	// What the player can do with the car. With true only what the first of two rules says; the parameter is unknown.
+	bool IsBoostUnlocked();                              // 0x0053FD30
+	bool FUN_0053fd50(bool);
+	bool IsSlipstreamUnlocked(bool);                     // 0x0053FDA0
+	bool IsBurnoutUnlocked(bool);                        // 0x0053FDF0
+	unsigned __int64 GetUnlockedCars();                  // 0x0053FED0, a bit for each car
+	bool IsGyroUnlocked(bool);                           // 0x0053FE40
+
 	int Unknown00;
 };
 
@@ -25,6 +33,9 @@ public:
 	static void Create();
 	static void Destroy();
 
+	enum { RESULT_WON, RESULT_LOST };                    // our names
+
+	void ReportRaceResult(int result);                   // 0x0053C8E0, there are results up to 3
 	void SetupNextCareerRace();
 	void FUN_0053bde0();
 	bool FUN_0053bd20(int city, int index, bool);

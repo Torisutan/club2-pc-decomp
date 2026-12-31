@@ -1,10 +1,16 @@
 #include "mchud/hudSSTurbo.h"
 #include "core/output.h"
 #include "data/parser.h"
+#include "gfx/color.h"
+#include "gfx/draw.h"
+#include "gfx/rstate.h"
 #include "gfx/texture.h"
 #include "mcaudio/mcaudiomgr.h"
 #include "mcaudio/mcvolumegroup.h"
+#include "mcgame/carsim.h"
+#include "mcgame/playermgr.h"
 #include "snd_control/control.h"
+#include "vector/mathutil.h"
 
 // 0x004A0790
 void hudSSTurbo::Init(int player, hudHud *hud, int anchor)
@@ -16,7 +22,7 @@ void hudSSTurbo::Init(int player, hudHud *hud, int anchor)
 	char file[100];
 	formatf(file, sizeof(file), "slipstreamturbo_views_%d", views);
 	SharedNumViewports->LoadOnce(file);
-	Texture = gfxGetTexture("hud_turbo_nitrobars", 0, false);
+	Texture = gfxGetTexture("hud_turbo_nitrobars", false, false);
 	if (Texture) {
 #line 65
 		MeterSound = NEW sndControl("HUD:sst_meter");
@@ -127,3 +133,90 @@ void hudSSTurboSharedNumViewports::FileIO(datParser &parser)
 	parser.AddValue("Scaling", &Scaling);
 }
 
+// 0x004A08B0
+void hudSSTurbo::Draw()
+{
+	vehCarSim *sim = GetPlayer(Player)->GetCar()->GetSim();
+	carSSTurbo *turbo = sim->SSTurbo;
+	const hudSSTurboSharedNumViewports *shared = SharedNumViewports.operator->();
+	float amount, blink;
+	int height;
+	const Vector4 *regular, *highlight;
+	if (sim->Burnout == 0.0f) {
+		amount = turbo->Charge;
+		height = (int)(Tex->BarHeight * amount);
+		if (turbo->CanActivate()) {
+			float speed = 1.0f - (turbo->FullTime > 0.0f ? turbo->FullTime / turbo->StayFullTime : 0.0f);
+			if (speed < 0.1f)
+				speed = 0.1f;
+			float lastBlink = cosf(BlinkAngle);
+			BlinkAngle += speed;
+			blink = cosf(BlinkAngle);
+			if ((lastBlink < 0.0f && blink > 0.0f) || (lastBlink > 0.0f && blink < 0.0f)) {
+				FullSound->Stop();
+				FullSound->Play();
+			}
+			if (blink < 0.0f)
+				blink = -blink;
+		} else {
+			if (FullSound->IsPlaying())
+				FullSound->Stop();
+			BlinkAngle = 0.0f;
+			blink = 1.0f;
+		}
+		if (amount > 0.1f && amount < 1.0f) {
+			if (!MeterSound->IsPlaying())
+				MeterSound->Play();
+			if (LastTurbo > amount)
+				MeterSound->SetVolume(amount * 0.5f);
+			else
+				MeterSound->SetVolume(amount);
+			MeterSound->SetFrequency(amount * 2.0f + 1.0f);
+		} else if (MeterSound->IsPlaying())
+			MeterSound->Stop();
+		LastTurbo = amount;
+		regular = &Shared->RegularTurboColor;
+		highlight = &Shared->HighlightTurboColor;
+	} else {
+		amount = sim->Burnout;
+		height = (int)(Tex->BarHeight * amount);
+		blink = 1.0f;
+		regular = &Shared->RegularBurnoutColor;
+		highlight = &Shared->HighlightBurnoutColor;
+		MeterSound->Stop();
+	}
+	if (!Visible)
+		return;
+
+	float highlightAmount;
+	if (amount < Shared->LowerHighlightThreshold)
+		highlightAmount = 0.0f;
+	else {
+		float range = Shared->UpperHighlightThreshold - Shared->LowerHighlightThreshold;
+		if (range <= 0.0f)
+			highlightAmount = 1.0f;
+		else
+			highlightAmount = Min(1.0f, (amount - Shared->LowerHighlightThreshold) / range);
+	}
+	Vector4 color, highlightColor;
+	color.Scale(*regular, 1.0f - highlightAmount);
+	highlightColor.Scale(*highlight, highlightAmount);
+	color.Add(highlightColor);
+	color.w *= blink;
+
+	gfxRenderState::SetZTestEnable(false);
+	gfxRenderState::SetZWriteEnable(false);
+	gfxRenderState::SetLighting(false);
+	gfxRenderState::SetAlphaBlend(true);
+	gfxRenderState::SetBlendSet(gfxBlendNormal, 0x80);
+	gfxRenderState::SetColorWrite(true, true);
+	gfxRenderState::SetTexture(Texture);
+	gfxDrawRect(X, Y, (int)(Tex->Width * shared->Scaling + X), (int)(Tex->Height * shared->Scaling + Y),
+		Tex->BackgroundX, Tex->BackgroundY + Tex->Height, Tex->BackgroundX + Tex->Width, Tex->BackgroundY,
+		PackColor(1.0f, 1.0f, 1.0f, color.w), 0, 0, 0.0f);
+	float y = Y;
+	gfxDrawRect(X, (int)((Tex->BarHeight + Tex->BarBottom - height) * shared->Scaling + y),
+		(int)(Tex->Width * shared->Scaling + X), (int)((Tex->BarHeight + Tex->BarBottom) * shared->Scaling + y),
+		Tex->BarX, Tex->BarY + Tex->BarBottom + height, Tex->BarX + Tex->Width, Tex->BarY + Tex->BarBottom,
+		PackColor(color), 0, 0, 0.0f);
+}

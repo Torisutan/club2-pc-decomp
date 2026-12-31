@@ -59,19 +59,19 @@ void hudSplashMgr::Init(int player)
 	}
 	// Loads the textures of all languages.
 	gfxTexture *texture;
-	texture = gfxGetTexture("msg_go", 0, false);
+	texture = gfxGetTexture("msg_go", false, false);
 	if (texture)
 		gfxReleaseTexture(texture);
-	texture = gfxGetTexture("msg_go_ge", 0, false);
+	texture = gfxGetTexture("msg_go_ge", false, false);
 	if (texture)
 		gfxReleaseTexture(texture);
-	texture = gfxGetTexture("msg_go_fr", 0, false);
+	texture = gfxGetTexture("msg_go_fr", false, false);
 	if (texture)
 		gfxReleaseTexture(texture);
-	texture = gfxGetTexture("msg_go_it", 0, false);
+	texture = gfxGetTexture("msg_go_it", false, false);
 	if (texture)
 		gfxReleaseTexture(texture);
-	texture = gfxGetTexture("msg_go_es", 0, false);
+	texture = gfxGetTexture("msg_go_es", false, false);
 	if (texture)
 		gfxReleaseTexture(texture);
 #line 82
@@ -291,7 +291,7 @@ hudSplashImage::hudSplashImage(int player, const char *textureName, const char *
 	: hudSplash(player, name, anim, sound, 0)
 {
 	Texture = 0;
-	Texture = gfxGetTexture(textureName, 0, false);
+	Texture = gfxGetTexture(textureName, false, false);
 	if (Texture)
 		SetReady(true);
 }
@@ -310,8 +310,8 @@ void hudSplashImage::Draw(int offsetY)
 	if (Active) {
 		float halfWidth = Texture->Width * Scale * 0.5f;
 		float halfHeight = Texture->Height * Scale * 0.5f;
-		FUN_005ee950(Texture);
-		FUN_005ef720((int)(X - halfWidth), (int)(Y - halfHeight) + offsetY, (int)(X + halfWidth), (int)(Y + halfHeight) + offsetY,
+		gfxRenderState::SetTexture(Texture);
+		gfxDrawRect((int)(X - halfWidth), (int)(Y - halfHeight) + offsetY, (int)(X + halfWidth), (int)(Y + halfHeight) + offsetY,
 			0, Texture->Height, Texture->Width, 0, PackColor(BlendColor), 0, 0, 0);
 	}
 }

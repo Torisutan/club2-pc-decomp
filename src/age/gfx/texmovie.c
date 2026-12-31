@@ -230,7 +230,7 @@ gfxTextureMovie::gfxTextureMovie(const gfxTextureMovie &movie)
 }
 
 // 0x005F2040
-gfxTextureMovie *gfxGetTextureMovie(gfxTexture **client, const char *name, int mipmaps, bool quiet, bool copy)
+gfxTextureMovie *gfxGetTextureMovie(gfxTexture **client, const char *name, bool mipmaps, bool quiet, bool copy)
 {
 	char textureName[128];
 	FUN_006149c0(textureName, name);

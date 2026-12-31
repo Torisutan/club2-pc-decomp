@@ -16,6 +16,7 @@
 #include "mcgame/pausemenu.h"
 #include "mcgame/progressmanager.h"
 #include "mcgame/racemgr.h"
+#include "mchud/popup.h"
 #include "snd_control/bank.h"
 #include "text/stringdata.h"
 #include "text/stringtable.h"
@@ -557,7 +558,7 @@ void mcMusic::Update()
 	if (Control && !Control->IsPaused() && Control->GetVolume() > 0.0001f) {
 		if (Playlist) {
 			if (!Control->IsPlaying()) {
-				if (SongStarted && !PAUSEMENU->Unknown54->Unknown487) {
+				if (SongStarted && !PAUSEMENU->Unknown54->Active) {
 					if (PlaylistNumber < 0)
 						NextSong(true);
 					else
@@ -937,7 +938,7 @@ void mcMusic::LoadRace()
 	RaceOverPlaylist = 0;
 
 	int city = CurrentRace.City;
-	mcRace *race = RACEMGR->Race;
+	mcRaceBase *race = RACEMGR->Race;
 	int opponents = race->FUN_004857c0();
 	char name[64];
 	switch (race->Type) {

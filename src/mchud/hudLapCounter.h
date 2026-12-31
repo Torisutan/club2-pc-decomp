@@ -8,7 +8,7 @@
 #include "text/format.h"
 #include "vector/vector4.h"
 
-class mcRace;
+class mcRaceBase;
 class txtFontTex;
 
 class hudLapCounterShared : public hudShared {
@@ -47,6 +47,9 @@ public:
 	virtual void Update();
 	virtual void PositionChanged();
 	virtual void Init(int player, hudHud *hud, int anchor);
+
+	int GetNumLaps() const { return NumLaps; }
+	float GetBestTime() const { return BestTime; }
 	virtual void ResetFormat();
 
 private:
@@ -68,7 +71,7 @@ private:
 	float BestTime;                      // +0x98
 	float LapStart;                      // +0x9C
 	bool NewBest;                        // +0xA0
-	mcRace *Race;                        // +0xA4
+	mcRaceBase *Race;                    // +0xA4
 };
 
 #endif

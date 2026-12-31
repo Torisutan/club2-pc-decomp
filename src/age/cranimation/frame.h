@@ -15,7 +15,7 @@ public:
 	crAnimFrame();
 	crAnimFrame(datResource &resource);
 	~crAnimFrame();
-	crAnimFrame &Copy(const crAnimFrame &frame);
+	crAnimFrame &operator=(const crAnimFrame &frame);
 
 	void Init(int count);
 	void Zero();
@@ -41,6 +41,8 @@ class crTempAnimFrame : public crAnimFrame {
 public:
 	crTempAnimFrame(int count, short *values);
 	~crTempAnimFrame();
+
+	crTempAnimFrame &operator=(const crAnimFrame &frame) { crAnimFrame::operator=(frame); return *this; }	// a guess
 };
 
 #endif

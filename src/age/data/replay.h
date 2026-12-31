@@ -11,7 +11,7 @@ public:
 	static int GetShort();
 	static int GetInt();
 	static void RecordByte(unsigned char value);
-	static void RecordShort(int value);
+	static void RecordShort(short value);
 	static void RecordInt(int value);
 	static bool IsPlaying() { return File && Playback; }		// our name
 	static float GetFloat() { int value = GetInt(); return *(float *)&value; }		// our name

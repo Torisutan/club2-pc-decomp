@@ -11,3 +11,9 @@ hudShared::hudShared()
 hudShared::~hudShared()
 {
 }
+
+// Empty, like others at this address. The mirror's classes call it, so it is not inline.
+// 0x005C3560
+void hudShared::AfterLoad()
+{
+}

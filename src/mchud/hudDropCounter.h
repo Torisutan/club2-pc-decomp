@@ -8,7 +8,7 @@
 #include "text/format.h"
 #include "vector/vector4.h"
 
-class mcRace;
+class mcRaceBase;
 class txtFontTex;
 
 class hudDropCounterShared : public hudShared {
@@ -50,7 +50,7 @@ private:
 	DataSingleton<hudDropCounterSharedNumViewports> SharedNumViewports; // +0x31
 	txtFormat Format;                    // +0x34
 	txtFontTex *Font;                    // +0x74
-	mcRace *Race;                        // +0x78
+	mcRaceBase *Race;                    // +0x78
 };
 
 #endif

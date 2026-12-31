@@ -8,4 +8,22 @@ void LoadCullDistances();
 void FreeCullDistances();
 void DestroyCullDistances();                             // 0x00516EA0
 
+class mcCullableType;
+
+// Something that is drawn where it can be seen. The type has a list of all that are shown.
+class mcCullable {
+public:
+	mcCullable();
+	virtual ~mcCullable();
+
+	void Show();                                         // 0x005178D0
+	void Hide();                                         // 0x005178E0
+
+	bool Unknown04;                                      // +0x04
+	bool Unknown05;                                      // +0x05
+	mcCullableType *Type;                                // +0x08
+	mcCullable *Previous;                                // +0x0C
+	mcCullable *Next;                                    // +0x10
+};
+
 #endif

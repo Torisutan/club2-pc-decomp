@@ -10,6 +10,7 @@ void LoadSparks();
 void FreeSparks();
 void UpdateSparks();
 void ResetSparks();
+void DrawSparks();                                       // 0x00508250
 void StopSparks();
 
 void LoadLightning();
@@ -28,11 +29,13 @@ void FreePickups();
 
 void LoadHeadlights();
 void FreeHeadlights();
+void DrawHeadlights();                                   // 0x0050B920
 
 void LoadExplosions();
 void FreeExplosions();
 void InitExplosions();
 void UpdateExplosions();
 void ResetExplosions();
+void DrawExplosions();                                   // 0x00509820
 
 #endif

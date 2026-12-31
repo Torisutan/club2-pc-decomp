@@ -15,6 +15,7 @@ public:
 	Matrix34 &operator=(const Matrix34 &m) { Set(m); return *this; }
 
 	void Set(const Matrix34 &m) { a.Set(m.a); b.Set(m.b); c.Set(m.c); d.Set(m.d); }
+	void Set3x3(const Matrix34 &m) { a.Set(m.a); b.Set(m.b); c.Set(m.c); }	// not inlined at 0x0040ADC0
 	void Identity3x3()
 	{
 		a.Set(1.0f, 0.0f, 0.0f);
@@ -71,6 +72,7 @@ public:
 	void Print(const char *caption) const;
 	// Transform and Transform3x3 are the names of later versions of the engine. They are not inlined at 0x0046E8F0 and 0x00473D60.
 	void Transform(const Vector3 &in, Vector3 &out) const;
+	void Transform(Vector3 &v) const;	// not inlined at 0x0046E950
 	void Transform3x3(const Vector3 &in, Vector3 &out) const;
 	void UnTransform(const Vector3 &in, Vector3 &out) const;	// also a later name, not inlined at 0x0057EC90
 	void Transform4(const Vector3 *in, Vector4 *out, int count) const;
@@ -107,6 +109,15 @@ inline void Matrix34::Transform(const Vector3 &in, Vector3 &out) const
 	out.x = in.x * a.x + in.y * b.x + in.z * c.x + d.x;
 	out.y = in.x * a.y + in.y * b.y + in.z * c.y + d.y;
 	out.z = in.x * a.z + in.y * b.z + in.z * c.z + d.z;
+}
+
+inline void Matrix34::Transform(Vector3 &v) const
+{
+	float x = v.x * a.x + v.y * b.x + v.z * c.x + d.x;
+	float y = v.x * a.y + v.y * b.y + v.z * c.y + d.y;
+	v.z = v.x * a.z + v.y * b.z + v.z * c.z + d.z;
+	v.x = x;
+	v.y = y;
 }
 
 inline void Matrix34::Transform3x3(const Vector3 &in, Vector3 &out) const
@@ -158,6 +169,6 @@ inline void Vector3::DotTranspose(const Vector3 &v, const Matrix34 &m)
 	z = tx * m.c.x + ty * m.c.y + tz * m.c.z;
 }
 
-extern const Matrix34 M34_IDENTITY;	// our name
+extern const Matrix34 M34_IDENTITY;                      // 0x00679684, our name
 
 #endif

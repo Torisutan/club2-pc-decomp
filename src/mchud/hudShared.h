@@ -10,6 +10,7 @@ public:
 	hudShared();
 	~hudShared();
 
+	virtual void AfterLoad();
 	virtual const char *GetDirName();
 
 	void LoadOnce(const char *name)

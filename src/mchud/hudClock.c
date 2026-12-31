@@ -75,9 +75,50 @@ mcHudClock::~mcHudClock()
 	txtFreeFontTex(Font);
 }
 
+// 0x004A43E0
+void mcHudClock::Draw()
+{
+	USES_UNICODE;
+	if (!Visible)
+		return;
+	if (Race && !Race->Timed && Race->Type != 0 && Race->Type != 1 && Race->Type != 2 && Race->Type != 3) {
+		mcPlayerProgress *progress = &Race->Players[Player];
+		const mcHudClockSharedNumViewports *shared = SharedNumViewports.operator->();
+		Time = RACESTATE->GetTime();
+		if (progress->Finished)
+			Time = progress->Time;
+		int minutes = (int)(Time / 60.0f);
+		int seconds = (int)Time % 60;
+		int hundredths = (int)(Time * 100.0f) % 100;
+		if (Time < 1.0e-8f) {
+			minutes = 0;
+			seconds = 0;
+			hundredths = 0;
+		} else if (minutes > 99) {
+			minutes = 99;
+			seconds = 59;
+			hundredths = 99;
+		}
+		SetFormat();
+		Format.SetFixedWidth(false);
+		Format.SetAlign(txtFormat::CENTER);
+		Format.Color = PackColor(Shared->RegularColor);
+		Format.SetScale(shared->MainScale, shared->MainScale);
+		Format.SetPosition(0, 0);
+		char text[40];
+		formatf(text, sizeof(text), "%i:%02i:%02i", minutes, seconds, hundredths);
+		const wchar_t *wide = UNICODE_COPY(text);
+		Font->Draw(X, Y, wide, &Format, false, 0);
+	}
+}
+
 // 0x004A4830
 void mcHudClockSharedNumViewports::FileIO(datParser &parser)
 {
 	hudShared::FileIO(parser);
 	parser.AddValue("MainScale", &MainScale);
 }
+
+// The copy that is not expanded of the inline function in text/fonttex.h; it is among the functions of another file, tagged here so that it is checked.
+// 0x0044F940
+// txtFontTex::Draw(int x, int y, const wchar_t *text, txtFormat *format, bool measureOnly, txtDrawBuffer *buffer)

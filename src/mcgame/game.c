@@ -77,7 +77,6 @@ bool DrawNothing;                                        // set by -drawnothing
 static const char *TextureMovieFolder = "texture_x";
 
 // Each belongs to one other file: pausemenu.cpp, carmodel.c, handofgod.cpp, CameraMan.cpp and MovieDirector.cpp.
-extern bool Unknown0069C7D4;
 extern bool Unknown006629EC;
 extern bool Unknown00662DB8;
 extern bool Unknown00696858;
@@ -129,7 +128,7 @@ void mcGame::Init()
 	CreateResourceLoader();
 	mcBangerManager::Create();
 	mcForceFieldMgr::Create();
-	mcRaceState::Create();
+	mcRaceStateDerived::Create();
 	FUN_0040e270();
 	txtFontTex::MissingMode = 0;
 	txtStringTable::MissingMode = txtStringTable::MISSING_SILENT;
@@ -182,18 +181,19 @@ void mcGame::Draw()
 			gfxRenderState::SetZTestEnable(false);
 			gfxRenderState::SetZWriteEnable(false);
 			gfxRenderState::SetBlendSet(gfxBlendNormal, 0x80);
-			FUN_005ee950(0);
+			gfxRenderState::SetTexture(0);
 
-			Vector4 color = transition->FilterColor;
+			Vector4 color;
+			color = transition->FilterColor;
 			if (time > transition->FadeTime1) {
 				color.w *= 1.0f - (time - transition->FadeTime1) / (transition->FadeTime2 - transition->FadeTime1);
 				FUN_005c3560(0, 1.0f);
 				if (GAMESTATE->SimulationPaused) {
 					GAMESTATE->Post(mcGameStateBase::REQUEST_RESUME_SIMULATION);
 					float delay = AUDIOMGR->RaceIntro();
-					if (delay > RACESTATE->Unknown18) {
-						RACESTATE->Unknown18 = delay;
-						RACESTATE->Time = -(RACESTATE->Unknown1C + RACESTATE->Unknown18);
+					if (delay > RACESTATE->BeforeCountdownLength) {
+						RACESTATE->BeforeCountdownLength = delay;
+						RACESTATE->Time = -(RACESTATE->CountdownLength + RACESTATE->BeforeCountdownLength);
 					}
 				}
 			} else if (!GAMESTATE->SimulationPaused) {
@@ -202,7 +202,7 @@ void mcGame::Draw()
 
 			gfxViewport *viewport = gfxPipeline::m_Viewport;
 			gfxPipeline::SetViewport(gfxPipeline::VP);
-			FUN_005ef720(0, 0, gfxPipeline::m_iWidth, gfxPipeline::m_iHeight, 0, 0, 0, 0, PackColor(color.x, color.y, color.z, color.w), 0, 0, 0);
+			gfxDrawRect(0, 0, gfxPipeline::m_iWidth, gfxPipeline::m_iHeight, 0, 0, 0, 0, PackColor(color.x, color.y, color.z, color.w), 0, 0, 0);
 			gfxPipeline::SetViewport(viewport);
 		} else if (time > transition->FadeTime2) {
 			TransitionActive = false;
@@ -225,7 +225,7 @@ void mcGame::Draw()
 	OPPONENTMGR->Draw();
 	if (!GAMESTATE->SimulationPaused)
 		PHLEVEL->VirtualC4();
-	if (RACESTATE->Unknown14 && RACESTATE->State == mcRaceState::STATE_FINISHED)
+	if (RACESTATE->Saving && RACESTATE->State == mcRaceState::STATE_SAVE_TO_MEM_CARD)
 		RACEMGR->Race->FUN_004869f0();
 
 	if (TransitionStarting)
@@ -263,7 +263,7 @@ void mcGame::Update()
 		if (PEDMGR)
 			PEDMGR->Update();
 		OPPONENTMGR->Update();
-		aiCopManager::Update();
+		aiCopMgr::Update();
 		LEVEL->Update();
 		fxParticlesMgr::GetInstance()->Update();
 		SWPTX->Update();
@@ -318,7 +318,7 @@ void mcGame::Reset(bool replay)
 	if (OPPONENTMGR)
 		OPPONENTMGR->Reset();
 	Unknown00662DB8 = Unknown006629EC = !replay;
-	aiCopManager::Reset();
+	aiCopMgr::Reset();
 	if (RAILNETWORK)
 		RAILNETWORK->Reset();
 	if (mcBangerManager::Get())

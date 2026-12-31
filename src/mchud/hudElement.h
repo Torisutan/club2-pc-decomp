@@ -25,6 +25,7 @@ public:
 	virtual void PositionChanged() {}
 
 	void SetReady(bool ready);
+	bool IsVisible() const { return Visible; }
 
 protected:
 	void UpdatePosition();

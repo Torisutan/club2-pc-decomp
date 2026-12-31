@@ -27,6 +27,7 @@ mcInputDevice InputDevices[MaxInputDevices];
 
 int SelectedDevice = mcInputDevice::KEYBOARD;
 int SelectedStick = -1;
+int SelectedTransmissionMode = 1;
 
 struct mcActionName {
 	int Action;
@@ -506,7 +507,7 @@ float mcControl::GetValue(int action)
 }
 
 // 0x00467EC0
-int mcControl::IsPressed(int action)
+bool mcControl::IsPressed(int action)
 {
 	return Values[action].IsPressed();
 }

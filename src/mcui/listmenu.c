@@ -8,6 +8,7 @@
 #include "gfx/color.h"
 #include "gfx/draw.h"
 #include "gfx/pipeline.h"
+#include "gfx/rstate.h"
 #include "gfx/texture.h"
 #include "gfx/viewport.h"
 #include "input/mouse.h"
@@ -306,8 +307,8 @@ void mcUiListMenu::DrawTexture(Cell *cell, Vector4 color, mcUiListColumn *column
 				left = x + column->Width - width - 1;
 				break;
 			}
-			FUN_005ee950(texture);
-			FUN_005ef720(left, top, left + width, top + height, 0, height, width, 0, PackColor(color), 1, 0, 0);
+			gfxRenderState::SetTexture(texture);
+			gfxDrawRect(left, top, left + width, top + height, 0, height, width, 0, PackColor(color), 1, 0, 0);
 		}
 	}
 }

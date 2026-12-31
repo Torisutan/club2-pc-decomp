@@ -28,7 +28,7 @@ struct mcCarState {
 
 class mcPlayer : public mcRacer {
 public:
-	mcPlayer(int index, const char *carName, int color, bool hasView);
+	mcPlayer(int index, const char *carName, int controller, bool hasView);
 	virtual ~mcPlayer();
 
 	virtual int Virtual14() { return 0; }
@@ -71,5 +71,8 @@ public:
 };
 
 mcPlayer *GetPlayer(int index);
+
+// The game was already paused when the player began to write a message. Our name.
+extern bool PausedBeforeKeyboard;                        // 0x00696760
 
 #endif

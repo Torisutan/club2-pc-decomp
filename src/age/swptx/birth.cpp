@@ -247,7 +247,7 @@ swPtxBirthRule::swPtxBirthRule()
 void swPtxBirthRule::SetTexture(const char *name, unsigned short columns, unsigned short rows)
 {
 	if (*name)
-		Texture = gfxGetTexture(name, 1, false);
+		Texture = gfxGetTexture(name, true, false);
 	else
 		Texture = 0;
 	Columns = (unsigned char)columns;

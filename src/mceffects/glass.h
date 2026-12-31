@@ -8,6 +8,7 @@ public:
 	mcGlassMgr();
 
 	void Destroy();
+	void Draw();                                         // 0x00511A60
 
 	void *First;                                         // +0x00
 };

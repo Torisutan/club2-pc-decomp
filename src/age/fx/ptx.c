@@ -216,7 +216,7 @@ void fxParticles::Cull()
 		gfxRenderState::SetLighting(false);
 	}
 
-	if (CullRadius > 0.0001f && !gfxPipeline::m_Viewport->SphereVisible(CullCenter.x, CullCenter.y, CullCenter.z, CullRadius, 0))
+	if (CullRadius > 0.0001f && !gfxPipeline::m_Viewport->IsSphereVisible(CullCenter.x, CullCenter.y, CullCenter.z, CullRadius, 0))
 		return;
 
 	VisibleFrames = 30;

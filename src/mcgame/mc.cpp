@@ -181,8 +181,8 @@ int Main()
 // 0x004014C0
 void LoadLoadingIcons()
 {
-	LogoTexture = gfxGetTexture("ui_mc2load_logo", 1, false);
-	NowLoadingTexture = gfxGetTexture("ui_mc2load_nowloading", 1, false);
+	LogoTexture = gfxGetTexture("ui_mc2load_logo", true, false);
+	NowLoadingTexture = gfxGetTexture("ui_mc2load_nowloading", true, false);
 }
 
 // 0x004014F0
@@ -220,8 +220,8 @@ void DrawLoadingIcon()
 	int y = top + 21;
 	int offset = (int)(height * 40.0f);
 	if (texture) {
-		FUN_005ee950(texture);
-		FUN_005ef720(gfxPipeline::m_iWidth / 2 - texture->Width, y - offset, gfxPipeline::m_iWidth / 2 + texture->Width, y + offset,
+		gfxRenderState::SetTexture(texture);
+		gfxDrawRect(gfxPipeline::m_iWidth / 2 - texture->Width, y - offset, gfxPipeline::m_iWidth / 2 + texture->Width, y + offset,
 			0, texture->Height, texture->Width, 0, LoadingIconAlpha << 24 | 0xFFFFFF, 0, 0, 0);
 	}
 	gfxPipeline::EndFrame();

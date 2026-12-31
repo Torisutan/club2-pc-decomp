@@ -6,4 +6,7 @@ void fxBeginBillboards(int count);
 void fxEndBillboards();
 int fxRoundToShort(float value);
 
+// Gets the axes of the camera, before a view is drawn.
+void FUN_0057bca0();
+
 #endif

@@ -4,7 +4,9 @@
 
 class gfxBitmap;
 class gfxImage;
+class gfxTexture;
 class gfxViewport;
+class Vector4;
 
 class gfxPipeline {
 public:
@@ -22,8 +24,14 @@ public:
 	static void EndFrame();
 	static void Clear(unsigned int flags, unsigned int color, float z, unsigned int stencil);
 	static void Manage();
-	static void ClearRect(int x, int y, int width, int height, unsigned int color, unsigned int stencil);	// our name
+	static void ClearRect(int x, int y, int width, int height, unsigned int color, float z);
 	static void CopyBitmap(int x, int y, gfxBitmap *bitmap);
+	// Rectangles of the texture, each with the place of its left top corner on the screen (x, y) and what it shows (x, y, width, height
+	// in pixels). BlitText takes places in 1/16 pixel, with the width and height; smooth: leaves out the edge.
+	static void Blit2D(const Vector4 &position, const unsigned short *places, const unsigned char *texels, int count, unsigned int color);
+	static void BlitText(const Vector4 &position, const short *places, const unsigned char *texels, int count, unsigned int color, bool smooth);
+	// 0 for the screen. The last parameter is not used.
+	static bool SetRenderTarget(const gfxTexture *target, const gfxTexture *depth, int);
 	static gfxViewport *CreateViewport();
 	static void SetViewport(gfxViewport *viewport);
 
@@ -35,20 +43,39 @@ public:
 
 	static int m_iWidth;
 	static int m_iHeight;
+	static int m_iScreenWidth;                           // our name, without a render target
+	static int m_iScreenHeight;                          // our name
+	static int m_ColorDepth;                             // bits
+	static int m_ZDepth;                                 // bits
 	static int RefreshRate;                              // our name
 	static int FrameInterval;                            // our name, screen refreshes per frame
 	static unsigned int Flags;                           // our name
 	static unsigned int ClearColor;                      // our name
 	static gfxViewport *VP;
+	static gfxViewport *OrthoVP;
 	static gfxViewport *m_Viewport;
 	static bool Unknown0085AE84;
+
+private:
+	static void ForceSetViewport(gfxViewport *viewport);
+
+	static float m_fWidth;
+	static float m_fHeight;
+	static const gfxTexture *m_RenderTarget;
+	static const gfxTexture *m_DepthTarget;              // our name
 };
 
 // True if there is no hardware for transform and lighting. Name from fireboyd78.
 extern bool useSoftware;
 
+// True if the game is not full screen. Name from fireboyd78.
+extern bool inWindow;
+
 // The number of the icon of the window. Name from fireboyd78.
 extern int iconId;
+
+// How wide a pixel is, compared with its height. 0x0067502C, our name.
+extern float gfxPixelAspect;
 
 // EndFrame calls gfxFrameCallbacks. Our name.
 extern bool gfxCallFrameCallbacks;

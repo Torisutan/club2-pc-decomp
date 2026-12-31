@@ -3,7 +3,7 @@
 
 #include "input.h"
 
-class vehSim;
+class vehChassis;
 
 // The controller of a player, with a fixed layout of the buttons. The input class of the game replaces the three methods for the devices
 // with its own. The names are ours.
@@ -25,9 +25,9 @@ public:
 	virtual void Playback();
 	virtual void Record();
 
-	void SetCarSim(vehSim *carSim);
+	void SetCarSim(vehChassis *carSim);
 
-	vehSim *CarSim;                                      // +0x2C
+	vehChassis *CarSim;                                  // +0x2C
 	bool OnePedal;                                       // +0x30, one axis for the throttle and the brakes
 	bool PedalOnLeftStick;                               // +0x31
 	float ThrottleTime;                                  // +0x34, since the throttle went down

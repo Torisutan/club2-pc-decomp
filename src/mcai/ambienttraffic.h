@@ -4,6 +4,8 @@
 
 #include "data/base.h"
 
+class mcRaceBase;
+
 class aiAmbientTraffic : public datBase {
 public:
 	static void Create();
@@ -12,6 +14,10 @@ public:
 	void Load(const char *city, int);
 	void Reset();
 	void Update();
+	void FUN_004e63d0(int);                              // 5 in a network game, else 4
+
+	void SetNumRaceVehicles(int count);                  // 0x004E90C0
+	void AddRaceVehicles(mcRaceBase *race);              // 0x004E9120
 
 	// Both let go of the vehicles that belong to a race.
 	void FUN_004e7f30();

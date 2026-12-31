@@ -4,6 +4,42 @@
 
 #include "net/peermanager.h"
 
+struct mcCarState;
+struct mcInputState;
+
+// How far the car of another player may be from what its machine says. Between the two limits the car goes a part of the way. The part
+// is a polynomial of the error. All names are ours.
+struct mcNetCorrection {
+	float GetPart(float error) const { return (error * Quadratic + Linear) * error + Constant; }
+
+	bool Smooth;                                         // +0x00
+	bool Snap;                                           // +0x01
+	float SnapLimit;                                     // +0x04
+	float SmoothLimit;                                   // +0x08
+	float Constant;                                      // +0x0C
+	float Linear;                                        // +0x10
+	float Quadratic;                                     // +0x14
+};
+
+struct mcNetSettings {
+	int Unknown00[3];
+	mcNetCorrection Position;                            // +0x0C
+	mcNetCorrection Velocity;                            // +0x24
+	bool SmoothRotation;                                 // +0x3C
+	bool SnapRotation;                                   // +0x3D
+	float RotationSmoothLimit;                           // +0x40, an angle
+	float RotationSnapLimit;                             // +0x44
+	float RotationConstant;                              // +0x48
+	float RotationLinear;                                // +0x4C
+	float RotationQuadratic;                             // +0x50
+};
+
+struct mcNetPlayer {
+	int Unknown00[11];
+	const mcNetSettings *Settings;                       // +0x2C
+	int Unknown30[2];
+};
+
 class mcNetManager : public netPeerManager {
 public:
 	enum { PHASE_LOADED = 3, PHASE_READY = 5 };          // our names
@@ -11,9 +47,59 @@ public:
 	static mcNetManager *Create();
 	static void Destroy();
 
+	virtual void VirtualCC();
+	virtual void VirtualD0();
+	virtual void VirtualD4();
+	virtual void VirtualD8();
+	virtual void VirtualDC();
+	virtual void VirtualE0();
+	virtual void VirtualE4();
+	virtual void VirtualE8();
+	virtual void VirtualEC();
+	virtual void VirtualF0();
+	virtual void VirtualF4();
+	virtual void VirtualF8();
+	virtual void VirtualFC();
+	virtual void Virtual100();
+	virtual void Virtual104();
+	virtual void SendCarState(int player, const mcCarState &state, const mcInputState &input);	// +0x108
+	virtual void Virtual10C();
+	virtual void Virtual110();
+	virtual void Virtual114();
+	virtual void Virtual118();
+	virtual void Virtual11C();
+	virtual void Virtual120();
+	virtual void Virtual124();
+	virtual void Virtual128();
+	virtual void Virtual12C();
+	virtual void Virtual130();
+	virtual void Virtual134();
+	virtual void SendChat(int length, int player, const char *text);	// +0x138, player -1 for all
+	virtual void Virtual13C();
+	virtual void Virtual140();
+	virtual void Virtual144();
+	virtual void SendPause();                            // +0x148
+	virtual void SendResume();                           // +0x14C
+	virtual void Virtual150();
+	virtual void Virtual154();
+	virtual void SendRaceState(int state);               // +0x158, from the host to everyone
+
+	virtual void Virtual15C();
+	virtual void Virtual160();
+	virtual void Virtual164();
+	virtual void Virtual168();
+	virtual void Virtual16C();
+	virtual void Virtual170();
+	virtual void Virtual174();
+	virtual void AddHookmanPoints(int points);           // +0x178, for a race against a hookman, a guess
+	virtual void AddRacePoints(int points);              // +0x17C, for the other races, a guess
+
 	void WaitForSync(int phase);
 
-	char UnknownC0[0x229];
+	int UnknownC0[2];
+	mcNetPlayer Players[8];                              // +0xC8
+	char Unknown288[0x60];
+	bool PointsDone;                                     // +0x2E8, no points for this race any more
 	bool LoadingScreenAnimates;                          // +0x2E9
 };
 

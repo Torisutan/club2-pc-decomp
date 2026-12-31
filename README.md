@@ -11,18 +11,18 @@ The project is at an early stage. The source does not link to a playable game.
 
 ## Progress
 
-Byte-identical: **18.6 %** of the code bytes, **28.8 %** of the functions (2026-12-31)
+Byte-identical: **22.8 %** of the code bytes, **33.0 %** of the functions (2026-12-31)
 
 | Folder | Functions | Bytes |
 |---|---:|---:|
 | `src/age/agesnd` | 158 | 19,680 |
 | `src/age/atl` | 3 | 304 |
-| `src/age/cam` | 55 | 7,136 |
+| `src/age/cam` | 56 | 7,248 |
 | `src/age/core` | 51 | 4,208 |
 | `src/age/cranimation` | 103 | 13,200 |
 | `src/age/data` | 267 | 28,496 |
 | `src/age/fx` | 35 | 5,344 |
-| `src/age/gfx` | 97 | 16,352 |
+| `src/age/gfx` | 172 | 26,400 |
 | `src/age/input` | 119 | 22,736 |
 | `src/age/memory` | 38 | 4,400 |
 | `src/age/model` | 5 | 656 |
@@ -34,16 +34,16 @@ Byte-identical: **18.6 %** of the code bytes, **28.8 %** of the functions (2026-
 | `src/age/text` | 48 | 8,848 |
 | `src/age/ui` | 215 | 23,520 |
 | `src/age/vector` | 130 | 23,648 |
-| `src/age/vehicle` | 198 | 32,688 |
+| `src/age/vehicle` | 207 | 34,032 |
 | `src/age/zipfile` | 39 | 5,824 |
-| `src/mcai` | 52 | 4,288 |
+| `src/mcai` | 55 | 4,432 |
 | `src/mcaudio` | 280 | 32,416 |
 | `src/mcfe` | 37 | 4,128 |
-| `src/mcgame` | 282 | 36,432 |
-| `src/mchud` | 167 | 20,896 |
+| `src/mcgame` | 471 | 76,640 |
+| `src/mchud` | 327 | 61,760 |
 | `src/mcui` | 41 | 7,120 |
 | `src/zlib` | 18 | 10,000 |
-| **Total** | **3,014** | **408,592** |
+| **Total** | **3,451** | **501,312** |
 
 Measured against all code before the C runtime: 10,451 functions, 2,195,824 bytes with padding. That still includes third-party code
 (GameSpy, DirectX), which is not separated yet. `src/age` is the engine (AGE, the Angel Game Engine), `src/mc*` the game, `src/zlib` the

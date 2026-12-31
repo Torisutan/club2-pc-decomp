@@ -2,9 +2,14 @@
 #include "mchud/hudGear.h"
 #include "core/output.h"
 #include "data/parser.h"
+#include "data/unicode.h"
+#include "gfx/color.h"
+#include "gfx/draw.h"
+#include "gfx/rstate.h"
 #include "gfx/texture.h"
 #include "mcgame/playermgr.h"
 #include "text/fonttex.h"
+#include "text/format.h"
 #include "vehicle/engine.h"
 #include "vehicle/sim.h"
 #include "vehicle/transmission.h"
@@ -23,7 +28,7 @@ void hudGear::Init(int player, hudHud *hud, int anchor)
 	Font = txtGetFontTex("criminal", false);
 	if (Font) {
 		Font->SetHalfPixel(true);
-		Texture = gfxGetTexture("hud_tac_suplumental", 0, false);
+		Texture = gfxGetTexture("hud_tac_suplumental", false, false);
 		if (Texture)
 			SetReady(true);
 	}
@@ -99,3 +104,38 @@ void hudGearSharedNumViewports::FileIO(datParser &parser)
 	parser.AddValue("Scaling", &Scaling);
 }
 
+// 0x004A1E40
+void hudGear::Draw()
+{
+	USES_UNICODE;
+	if (!Visible)
+		return;
+	const hudGearShared *shared = Shared.operator->();
+	const hudGearSharedNumViewports *sharedNumViewports = SharedNumViewports.operator->();
+	int gear = GetPlayer(Player)->GetCar()->Sim->Transmission->CurrentGear;
+	txtFormat format;
+	char text[10];
+	Gear = gear;
+	if (Gear == vehTransmission::GEAR_REVERSE)
+		formatf(text, sizeof(text), "r");
+	else if (Gear == vehTransmission::GEAR_NEUTRAL)
+		formatf(text, sizeof(text), "n");
+	else
+		formatf(text, sizeof(text), "%i", Gear - 1);
+	gfxRenderState::SetZTestEnable(false);
+	gfxRenderState::SetZWriteEnable(false);
+	gfxRenderState::SetAlphaBlend(true);
+	gfxRenderState::SetBlendSet(gfxBlendNormal, 0x80);
+	if (Engine->CurrentRPM >= Engine->OptRPM && Engine->Transmission->CurrentGear >= vehTransmission::GEAR_FIRST) {
+		gfxRenderState::SetTexture(Texture);
+		gfxDrawRect(X, Y, (int)(shared->Tex.RedLineWidth * sharedNumViewports->Scaling + X),
+			(int)(shared->Tex.RedLineHeight * sharedNumViewports->Scaling + Y),
+			shared->Tex.RedLineX, shared->Tex.RedLineY + shared->Tex.RedLineHeight, shared->Tex.RedLineX + shared->Tex.RedLineWidth,
+			shared->Tex.RedLineY, 0xFFFFFFFF, 0, 0, 0.0f);
+		format.Color = PackColor(shared->InvertedColor);
+	} else
+		format.Color = PackColor(shared->RegularColor);
+	format.SetFixedWidth(true);
+	Font->Draw(shared->TextOffsetX * sharedNumViewports->Scaling + X, shared->TextOffsetY * sharedNumViewports->Scaling + Y,
+		UNICODE_COPY(text), sharedNumViewports->Scaling, sharedNumViewports->Scaling, &format, false, 0);
+}

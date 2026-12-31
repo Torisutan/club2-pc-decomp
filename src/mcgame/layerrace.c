@@ -126,7 +126,7 @@ void mcLayerRace::Load()
 	FUN_005c3560();
 
 	datShiplist::SetSection(":RL_COPMGR");
-	aiCopManager::Init();
+	aiCopMgr::Init();
 
 	datShiplist::SetSection(":RL_HANDOFGOD");
 	LoadHandOfGod();
@@ -136,8 +136,8 @@ void mcLayerRace::Load()
 	RACEMGR->Load();
 
 	datShiplist::SetSection(":RL_POWERUPS");
-	mcPickupMgr::Create();
-	PICKUPMGR->Load("weapons");
+	mcPowerUpMgr::Create();
+	POWERUPMGR->Load("weapons");
 
 	datShiplist::SetSection(":RL_CARICON");
 	LoadCarModelIcons();
@@ -213,7 +213,7 @@ void mcLayerRace::Unload()
 	DestroyOpponentIcon();
 	FreeCarModelIcons();
 	FreeCarShadows();
-	mcPickupMgr::Destroy();
+	mcPowerUpMgr::Destroy();
 	TRAFFIC->FUN_004e6540();
 	if (PEDMGR)
 		PEDMGR->ReleaseRace();

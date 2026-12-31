@@ -21,7 +21,7 @@ void hudTachometer::Init(int player, hudHud *hud, int anchor)
 	SharedNumViewports->LoadOnce(file);
 	Engine = GetPlayer(player)->GetCar()->Sim->Engine;
 	float maxRpm = Engine->MaxRPM;
-	Texture = gfxGetTexture("hud_tac_suplumental", 0, false);
+	Texture = gfxGetTexture("hud_tac_suplumental", false, false);
 	if (Texture) {
 		const char *name;
 		if (maxRpm <= 7000.0f)
@@ -32,7 +32,7 @@ void hudTachometer::Init(int player, hudHud *hud, int anchor)
 			name = "hud_tac_3";
 		else
 			name = "hud_tac_4";
-		Dial = gfxGetTexture(name, 0, false);
+		Dial = gfxGetTexture(name, false, false);
 		if (Dial) {
 			Viewport = gfxPipeline::CreateViewport();
 			Viewport->SetScreenOrtho();
@@ -128,4 +128,3 @@ void hudTachometerSharedNumViewports::FileIO(datParser &parser)
 	hudShared::FileIO(parser);
 	parser.AddValue("Scaling", &Scaling);
 }
-

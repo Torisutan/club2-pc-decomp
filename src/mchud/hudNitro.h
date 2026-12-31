@@ -60,8 +60,8 @@ public:
 	void Init(int player, hudHud *hud, int anchor);
 
 private:
-	signed char LastMax;                 // +0x30, less than 0 before the first draw
-	signed char LastCount;               // +0x31
+	signed char UsedHeight;              // +0x30, what is left of the bar of a bottle that was just used, less than 0 before the first draw
+	signed char LastCount;               // +0x31, bottles on the screen
 	DataSingleton<hudNitroShared> Shared;                  // +0x32
 	DataSingleton<hudNitroSharedNumViewports> SharedNumViewports;                  // +0x33
 	gfxTexture *Texture;                 // +0x34

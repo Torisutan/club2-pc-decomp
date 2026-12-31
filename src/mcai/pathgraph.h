@@ -5,7 +5,7 @@
 
 class Vector3;
 class datBaseTokenizer;
-class mcRace;
+class mcRaceBase;
 struct aiRoad;
 
 // A way on from a point of the graph.
@@ -40,7 +40,7 @@ public:
 	~aiPathGraph();
 
 	void Init(int numPoints);
-	bool Load(datBaseTokenizer &tokenizer, mcRace *race);
+	bool Load(datBaseTokenizer &tokenizer, mcRaceBase *race);
 	void Clear();
 	void Clear(int numPoints);
 	void Shutdown();
@@ -59,7 +59,7 @@ public:
 	unsigned short GetStartIndex() const { return NumPoints; }
 	unsigned short GetEndIndex() const { return NumPoints + 1; }
 
-	mcRace *Race;                                        // +0x00
+	mcRaceBase *Race;                                    // +0x00
 	unsigned short MaxPoints;                            // +0x04
 	unsigned short NumPoints;                            // +0x06, there are two more: the start and the end
 	short LapShortcut;                                   // +0x08, between the last point and the first one

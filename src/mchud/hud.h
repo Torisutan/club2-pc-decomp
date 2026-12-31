@@ -27,7 +27,19 @@ class mcHudTimer;
 // Everything that is drawn over the view of one player.
 class hudHud : public parFileIO {
 public:
-	enum { ANCHOR_NONE = 8, NumAnchors };
+	// Where the elements are. The names are those of the tuning file.
+	enum {
+		ANCHOR_SPEEDOMETER,
+		ANCHOR_LOCAL_MAP,
+		ANCHOR_GLOBAL_MAP,
+		ANCHOR_REAR_VIEW_MIRROR,
+		ANCHOR_LEFT_STATS,
+		ANCHOR_RIGHT_STATS,
+		ANCHOR_CHAT,
+		ANCHOR_NOTIFY,
+		ANCHOR_NONE,                                     // "origin"
+		NumAnchors
+	};
 
 	hudHud();
 	~hudHud();
@@ -42,11 +54,15 @@ public:
 	void Reset();
 	void Update();
 	void Draw();
-	void SetVisible(bool visible);
+	void SetVisible(bool visible) { Visible = visible; }
+	bool IsVisible() const { return Visible; }
+	void SetElementsVisible(bool visible);               // all but the splash messages and the global map
 	void SetChatActive(bool active);
 	bool IsChatActive();
 	void GetAnchor(int anchor, int &x, int &y);
+	hudLapCounter *GetLapCounter() const { return LapCounter; }
 	hudSplashMgr *GetSplash() const { return Splash; }
+	hudMapGlobal *GetGlobalMap() const { return GlobalMap; }
 
 	// "tune/hud/dynamic-hires" for a large screen.
 	static const char *GetTuneDirName();
@@ -96,6 +112,8 @@ private:
 	bool Visible;                                        // +0x5C
 	bool ChatActive;                                     // +0x5D
 	AnchorPoint Anchors[NumAnchors];                     // +0x60
+
+	static const char *AnchorNames[NumAnchors];
 };
 
 #endif

@@ -6,7 +6,7 @@
 #include "vector/matrix44.h"
 
 // The exe has a copy that is not inlined at 0x005DE260.
-inline void Convert(Matrix44 &out, const Matrix34 &m)
+inline Matrix44 &Convert(Matrix44 &out, const Matrix34 &m)
 {
 	out.a.x = m.a.x;
 	out.a.y = m.a.y;
@@ -24,6 +24,7 @@ inline void Convert(Matrix44 &out, const Matrix34 &m)
 	out.d.y = m.d.y;
 	out.d.z = m.d.z;
 	out.d.w = 1.0f;
+	return out;
 }
 
 #endif

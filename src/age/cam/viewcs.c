@@ -83,6 +83,16 @@ void camViewCS::Update()
 		Type = TransitionNone;
 }
 
+// 0x0057C390
+void camViewCS::SetView()
+{
+	gfxRenderState::SetCamera(Current->Camera);
+	if (UseGlobalClip)
+		Viewport->Perspective(Current->GetFOV(), 0.0f, GetClipNear(), GetClipFar());
+	else
+		Viewport->Perspective(Current->GetFOV(), 0.0f, Current->GetNear(), Current->GetFar());
+}
+
 // 0x0057C400
 void camViewCS::Reset()
 {

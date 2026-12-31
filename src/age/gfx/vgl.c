@@ -75,18 +75,9 @@ void vgl_VERTEX_VNCT1(float x, float y, float z)
 	vglCurrentColorNormalVertex++;
 }
 
+// Inline in vgl.h; its address is taken here.
 // 0x0045CAA0
-inline void vgl_VERTEX_VCT1(float x, float y, float z)
-{
-	vglBufferVertex *vertex = vglCurrentVertex;
-	vertex->x = x;
-	vertex->y = y;
-	vertex->z = z;
-	vertex->Color = vglCurrentColor;
-	vertex->s = vglCurrentS;
-	vertex->t = vglCurrentT;
-	vglCurrentVertex++;
-}
+void vgl_VERTEX_VCT1(float x, float y, float z);
 
 // 0x005FAE50
 void vglKill()

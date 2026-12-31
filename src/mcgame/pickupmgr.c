@@ -2,7 +2,7 @@
 
 // LINK merged this with vehChassis::Init.
 // 0x00569AB0
-void mcPickupMgr::Load(const char *name)
+void mcPowerUpMgr::Load(const char *name)
 {
 	SetName(name);
 	Unknown08 |= 1;

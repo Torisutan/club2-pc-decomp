@@ -10,6 +10,8 @@ public:
 
 	void Reset();
 
+	static gfxMaterial FlatWhite;                        // 0x00858500
+
 	Vector4 Diffuse;                                     // +0x00
 	Vector4 Ambient;                                     // +0x10
 	Vector4 Specular;                                    // +0x20

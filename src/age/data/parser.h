@@ -35,6 +35,7 @@ public:
 
 	datParser *AddParser(const char *name, datCallback *callback = 0);
 	void AddValue(const char *name, bool *value, int count = 1) { AddRecord(datParserRecord::Bool, name, value, count, 0); }
+	void AddValue(const char *name, unsigned char *value, int count = 1) { AddRecord(datParserRecord::UnsignedChar, name, value, count, 0); }
 	void AddValue(const char *name, short *value, int count = 1) { AddRecord(datParserRecord::Short, name, value, count, 0); }
 	void AddValue(const char *name, int *value, int count = 1) { AddRecord(datParserRecord::Int, name, value, count, 0); }
 	void AddValue(const char *name, float *value, int count = 1, datCallback *callback = 0) { AddRecord(datParserRecord::Float, name, value, count, callback); }

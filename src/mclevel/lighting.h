@@ -13,6 +13,8 @@ public:
 	void Free();                                         // 0x0051A350
 	void LoadConditions(const char *city, const char *timeOfDay, const char *weather);
 	void FreeConditions();
+	void DrawGlows();                                    // 0x0051E4C0
+	void FUN_0051ddd0(float, float, float, float, float, float);
 
 	char Unknown0000C[0x112F8];
 };

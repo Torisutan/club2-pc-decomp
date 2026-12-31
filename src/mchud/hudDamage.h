@@ -67,6 +67,9 @@ public:
 	void Init(int player, hudHud *hud, int anchor);
 
 private:
+	// center: moves the middle of the ring to the origin. position: from there to the screen.
+	void DrawPiece(float angle, Vector4 color, bool damaged, const Matrix34 &center, const Matrix34 &position);
+
 	DataSingleton<hudDamageShared> Shared;                 // +0x30
 	DataSingleton<hudDamageSharedNumViewports> SharedNumViewports;                 // +0x31
 	gfxViewport *Viewport;               // +0x34
