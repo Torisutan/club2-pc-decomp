@@ -1406,7 +1406,7 @@ void mcRaceEditor::TestRace()
 	int car = menu->TestCar->GetSelectedItem().Option->Value;
 	NextRace.Players[0].Car = car;
 	NextRace.Players[0].PaintedCar = car;
-	NextRace.Difficulty = 0;
+	NextRace.WeaponMode = 0;
 	NextRace.NumDrops = 0;
 	NextRace.Unknown02C = false;
 	NextRace.TimeLimit = 0;

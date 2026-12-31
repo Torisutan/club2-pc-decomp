@@ -308,7 +308,7 @@ void mcNetManagerDerived::UpdateSendInterval()
 int mcNetManagerDerived::HandleRequestJoin(netRequestJoinPacket *packet, const netAddress &from)
 {
 	mcRequestJoinPacket *request = static_cast<mcRequestJoinPacket *>(packet);
-	int peer = mcNetManager::HandleRequestJoin(packet, from);
+	int peer = netPeerManager::HandleRequestJoin(packet, from);
 	if (peer != -1) {
 		mcRaceConfig::Player &player = NextRace.Players[peer];
 		unsigned char car = request->Car;
@@ -542,6 +542,8 @@ void mcNetManagerDerived::HandleReturnFlag(mcReturnFlagPacket *packet, int peer)
 	}
 	if (MyIndex == 0) {
 		mcReturnFlagPacket relay;
+		relay.Command = MCNET_RETURN_FLAG;
+		relay.Size = sizeof(relay);
 		relay.Player = packet->Player;
 		relay.HoldTime = packet->HoldTime;
 		relay.Delivered = packet->Delivered;
@@ -685,6 +687,8 @@ void mcNetManagerDerived::HandleChat(mcChatPacket *packet, int peer)
 	}
 	if (MyIndex == 0) {
 		mcChatPacket relay;
+		relay.Command = MCNET_CHAT;
+		relay.Size = sizeof(relay);
 		relay.Player = peer;
 		relay.To = packet->To;
 		relay.Length = packet->Length;
@@ -780,7 +784,7 @@ void mcNetManagerDerived::HandlePickup(mcPickupPacket *packet, int peer)
 }
 
 // 0x00408670
-bool mcNetManagerDerived::RequestJoin(const wchar_t *name, const char *password, int unknown3, int unknown4, int unknown5)
+bool mcNetManagerDerived::RequestJoin(const wchar_t *name, const char *password, unsigned __int64 unknown3, int unknown5)
 {
 	mcRequestJoinPacket packet;
 	packet.Version = GetVersion();

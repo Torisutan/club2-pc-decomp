@@ -10,7 +10,7 @@ enum { MaxPacketSize = 512 };
 class netIO {
 public:
 	static void Init(unsigned short port, unsigned short broadcastPort);
-	static bool Open();
+	static bool Open(int);
 	static void Close();
 	static int Recv(netAddress *from, void *data, unsigned int size);
 	static int Send(const netAddress *to, const void *data, unsigned int size);

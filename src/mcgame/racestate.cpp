@@ -54,7 +54,7 @@ void mcRaceStateDerived::SkipFlythrough()
 		RACEMGR->Race->SkipFlythrough();
 		OPPONENTMGR->FUN_004aa000();
 		if (PEDMGR)
-			PEDMGR->FUN_00540eb0();
+			PEDMGR->SkipStart();
 	}
 }
 
@@ -249,7 +249,7 @@ void mcRaceStateDerived::EnterRacing()
 	if (CurrentRace.Unknown159)
 		race->Players[CurrentRace.Unknown15C].SetName(CurrentRace.Unknown15C);
 	if (PEDMGR)
-		PEDMGR->FUN_00540e50();
+		PEDMGR->StartRace();
 }
 
 // 0x00573CA0

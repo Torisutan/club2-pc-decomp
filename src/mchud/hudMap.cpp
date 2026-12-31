@@ -10,6 +10,7 @@
 #include "gfx/texture.h"
 #include "gfx/vgl.h"
 #include "gfx/viewport.h"
+#include "mcai/manager.h"
 #include "mcgame/carmodel.h"
 #include "mcgame/carpickups.h"
 #include "mcgame/carsim.h"
@@ -118,12 +119,10 @@ void hudMap::DrawIcon(const Vector4 &color, const Matrix34 &matrix, float zoom, 
 	gfxRenderState::SetBlendSet(blendSet, 0x80);
 }
 
-bool FUN_004aa760(mcRacer *racer);                       // a cop is after the racer
-
 // 0x004A6660
 bool hudMap::IsChasedByCops()
 {
-	return FUN_004aa760(GetPlayer(Player));
+	return aiCopMgr::IsPursued(GetPlayer(Player));
 }
 
 // 0x004A6680

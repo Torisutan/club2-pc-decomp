@@ -54,7 +54,6 @@
 
 #include <algorithm>
 
-extern bool FromConfigurator;                            // set by -fromconfigurator
 int FUN_004af3a0();                                      // always 0; probably the language of a console
 
 int mcFEHub::FilterRaceIndex;
@@ -202,7 +201,7 @@ void mcFEHub::HostLanGame()
 	NETMGR->SetRanked(false);
 	NETMGR->Host(name, maxPlayers, 0, 0, 0);
 	NETMGR->SetPhase(1);
-	NETMGR->Unknown2A1 = true;
+	NETMGR->AnswersQueries = true;
 	LanGameHosted();
 }
 
@@ -461,8 +460,8 @@ void mcFEHub::SetConditions()
 			NextRace.Unknown162 = false;
 		if (widgets->Pedestrians->GetInteger() == 0)
 			NextRace.Unknown164 = false;
-		NextRace.Unknown014 = widgets->Cops->GetInteger();
-		NextRace.Difficulty = widgets->PowerUpsMode->GetInteger();
+		NextRace.Cops = widgets->Cops->GetInteger();
+		NextRace.WeaponMode = widgets->PowerUpsMode->GetInteger();
 		NextRace.TimeLimit = widgets->TimeLimit->GetInteger();
 		NextRace.AllowedCars = widgets->AllowedCars->GetInteger();
 		if (widgets->ArcadeRaceType->GetInteger() != ARCADE_BATTLE) {
@@ -503,9 +502,9 @@ void mcFEHub::SetupRace()
 	NextRace.Unknown15C = -1;
 	NextRace.Unknown039 = false;
 	if ((selection == SELECTION_ARCADE || selection == SELECTION_NETWORK) && widgets->ArcadeRaceType->GetInteger() == ARCADE_BATTLE)
-		NextRace.Difficulty = 1;
+		NextRace.WeaponMode = 1;
 	else
-		NextRace.Difficulty = 0;
+		NextRace.WeaponMode = 0;
 	NextRace.Teams = 0;
 	NextRace.NumDrops = 3;
 	NextRace.Unknown02C = true;
@@ -513,7 +512,7 @@ void mcFEHub::SetupRace()
 	int i;
 	for (i = 0; i < mcRaceConfig::MaxPlayers; i++)
 		NextRace.Players[i].Team = 0;
-	NextRace.Unknown014 = 1;
+	NextRace.Cops = 1;
 	NextRace.AllowedCars = 0;
 	NextRace.AmbientDensity = 4;
 	NextRace.PedestrianDensity = 4;
@@ -544,7 +543,7 @@ void mcFEHub::HostInternetGame()
 	NETMGR->SetPublicIP(mcFeInternet::GetPublicIP());
 	NETMGR->SetRanked(true);
 	NETMGR->Host(name, maxPlayers, 0, 0, 0);
-	NETMGR->Unknown2A1 = false;
+	NETMGR->AnswersQueries = false;
 	NETMGR->SetPhase(1);
 	CreateMatch();
 }

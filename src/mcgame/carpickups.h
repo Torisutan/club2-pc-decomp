@@ -35,7 +35,9 @@ public:
 	float FlagDelay;                                     // +0x2C, until another car can take the flag
 	bool FlagRace;                                       // +0x30, the type of the race is 10
 	int Powerup;                                         // +0x34, waiting to be used
-	int Unknown38[11];
+	int Unknown38[9];
+	int Unknown5C;                                       // +0x5C, not 0 while one is in use, a guess
+	int Unknown60;
 };
 
 #endif

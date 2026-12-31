@@ -7,6 +7,7 @@
 #include "data/timemgr.h"
 #include "data/unicode.h"
 #include "mcai/ambienttraffic.h"
+#include "mcai/hookman.h"
 #include "mcai/manager.h"
 #include "mcai/pathgraph.h"
 #include "mcaudio/mcaudiomgr.h"
@@ -116,7 +117,7 @@ void mcRaceHookmen::ShowMessage(int player, aiOpponent *opponent, int message)
 		if (!opponent)
 			return;
 		swprintf(text, UNICODE_COPY("%s %s"), Messages[message]->GetText(),
-			UNICODE_COPY(CityData[CurrentRace.City].HookmanNames[opponent->Unknown58->Hookman]));
+			UNICODE_COPY(CityData[CurrentRace.City].HookmanNames[opponent->Brain->Hookman]));
 	}
 	int index;
 	if (message == MESSAGE_CATCH_UP || message == MESSAGE_COUNTDOWN)
@@ -224,7 +225,7 @@ void mcRaceHookmen::PostLoad()
 {
 	for (int i = 0; i < NumOpponents; i++) {
 		if (FollowRaces[i].NumOpponents == 1) {
-			aiUnknown58 *driver = OPPONENTMGR->GetOpponent(i)->Unknown58;
+			aiHookman *driver = (aiHookman *)OPPONENTMGR->GetOpponent(i)->Brain;
 			driver->SetFollowLimits(FollowRaces[i].FollowMaxDistance, FollowRaces[i].FollowCountdown);
 		}
 	}
@@ -371,7 +372,7 @@ void mcRaceHookmen::Unknown14()
 		}
 		Unknown04Data = true;
 	} else if (NoCruiseRaces)
-		OPPONENTMGR->GetOpponent(0)->Unknown58->Unknown3D8 = true;
+		((aiHookman *)OPPONENTMGR->GetOpponent(0)->Brain)->OnlyFollow = true;
 	mcRaceBase::Unknown14();
 }
 
@@ -388,9 +389,9 @@ void mcRaceHookmen::Unknown18()
 	mcPlayer *player = PLAYERMGR->GetPlayer(0);
 	for (int i = 0; i < NumOpponents; i++) {
 		aiOpponent *opponent = OPPONENTMGR->GetOpponent(i);
-		aiUnknown58 *driver = opponent->Unknown58;
-		if (driver->Unknown08 == 2) {
-			if (driver->Virtual28() && player->GetCar()->GetPosition().FlatDist2(opponent->GetCar()->GetPosition()) < 28.0f * 28.0f)
+		aiHookman *driver = (aiHookman *)opponent->Brain;
+		if (driver->Type == aiBrain::TYPE_HOOKMAN) {
+			if (driver->HasEscaped() && player->GetCar()->GetPosition().FlatDist2(opponent->GetCar()->GetPosition()) < 28.0f * 28.0f)
 				completed = true;
 			if (driver->Lost)
 				lost = opponent;
@@ -425,7 +426,7 @@ void mcRaceHookmen::Unknown18()
 						player->GetCar()->GetSim()->Nitro->Reset();
 						player->GetCar()->GetSim()->ResetDamage();
 						player->Reset();
-						lost->Unknown58->FUN_004afac0();
+						((aiHookman *)lost->Brain)->Cruise();
 						PROGRESSMGR->SelectHookman(lost->Index);
 						mcBangerManager::Get()->Reset();
 						player->StartHandOfGod();
@@ -436,7 +437,7 @@ void mcRaceHookmen::Unknown18()
 				player->GetCar()->GetSim()->ResetDamage();
 				player->StartHandOfGod();
 				ShowMessage(0, lost, MESSAGE_LOST);
-				lost->Unknown58->FUN_004afac0();
+				((aiHookman *)lost->Brain)->Cruise();
 			}
 		} else if (followed && !FollowShown && player->GetCar()->GetSim()->Mode != vehCarSim::MODE_UNKNOWN2) {
 			FollowShown = true;

@@ -25,6 +25,7 @@ public:
 	virtual void Activated(phLevel *) {}	// called once it is an active object
 
 	const Vector3 &GetPosition() const { return Matrix.d; }
+	void SetMatrix(const Matrix34 &matrix) { Matrix.Set(matrix); }	// our name, not inlined at 0x0040AE50
 	void SetArchetype(phArchetype *archetype);
 	void SetFlags(unsigned short flags, bool on);
 	bool HasOwnMatrix() const;

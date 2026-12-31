@@ -11,7 +11,7 @@ class Vector4;
 class gfxPipeline {
 public:
 	enum { CLEAR_COLOR = 1, CLEAR_Z = 2, CLEAR_ALL = 3 };		// our names
-	enum { FLAG_QUIT = 1, FLAG_INACTIVE = 2, FLAG_KEEP_RUNNING = 0x10 };	// our names
+	enum { FLAG_QUIT = 1, FLAG_INACTIVE = 2, FLAG_UNKNOWN8 = 8, FLAG_KEEP_RUNNING = 0x10 };	// our names
 
 	static void SetRes(int width, int height, int depth, int zDepth, bool unknown);
 	static bool BeginGfx();
@@ -37,6 +37,14 @@ public:
 	static gfxViewport *CreateViewport();
 	static void SetViewport(gfxViewport *viewport);
 
+	// The brightness of the screen goes from one value to the other, 1 for the full one, in the given time.
+	static void StartFade(float from, float to, float seconds);
+	static void UpdateFade();				// our name
+
+	// A picture of the screen, height 0 for all of it. Readback fills it; x and y are not used, and 0 for the size is the whole screen.
+	static gfxImage *CreateReadbackImage(int height);
+	static void Readback(gfxImage *image, int x, int y, int width, int height);
+
 	static void SetFrameInterval(int interval)		// our name
 	{
 		if (FrameInterval != interval)
@@ -57,14 +65,22 @@ public:
 	static gfxViewport *OrthoVP;
 	static gfxViewport *m_Viewport;
 	static bool Unknown0085AE84;
+	static float FadeLevel;                              // our name, 0x0085ADFC
 
 private:
+	static void gfxWindowCreate(const char *title);
 	static void ForceSetViewport(gfxViewport *viewport);
 
+	static int m_X;                                      // where the window is, -1 for the middle
+	static int m_Y;
 	static float m_fWidth;
 	static float m_fHeight;
 	static const gfxTexture *m_RenderTarget;
 	static const gfxTexture *m_DepthTarget;              // our name
+	static float FadeSpeed;
+	static float EndFadeLevel;                           // our name, EndFadeColor in Midtown Madness 2
+	static float StartFadeLevel;                         // our name, the same
+	static float FadeValue;                              // 0 to 1
 };
 
 // True if there is no hardware for transform and lighting. Name from fireboyd78.
@@ -89,5 +105,10 @@ void gfxGetModeSize(int adapter, int mode, int &width, int &height, int &depth);
 bool gfxSetMode(int mode);                              // 0x005F12A0, false if it does not work. The last one is used again then
 
 void RequestScreenShot(const char *name);               // 0x005F2390, writes the next frame to a file
+void gfxUpdateScreenShot();                             // 0x005F2400, our name. Does it
+
+// Begins and ends the frame blending: frames are drawn to a texture, which can be mixed with the one of the frame before.
+void gfxBeginFrameBlending();
+void gfxEndFrameBlending();
 
 #endif

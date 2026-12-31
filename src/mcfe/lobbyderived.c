@@ -26,7 +26,7 @@ void mcLobbyDerived::Destroy()
 }
 
 // 0x00426890
-void mcLobbyDerived::HandleCreateStagingRoom(void *peer, int success, int result, void *room)
+void mcLobbyDerived::HandleCreateStagingRoom(void *peer, int success, int result, int room)
 {
 	mcLobby::HandleCreateStagingRoom(peer, success, result, room);
 	if (success) {

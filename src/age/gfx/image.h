@@ -41,6 +41,11 @@ public:
 		return 0;
 	}
 
+	// Our names.
+	unsigned short GetWidth() const { return Width; }
+	unsigned short GetHeight() const { return Height; }
+	unsigned int GetTexEnv() const { return TexEnv; }
+
 	void SetOrder(unsigned char order, bool mipmaps);
 	void Halve();
 	void GenerateMipmaps();

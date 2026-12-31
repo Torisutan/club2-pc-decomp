@@ -11,7 +11,7 @@ public:
 	virtual ~mcLobbyDerived() {}
 
 	virtual void HandleListingGames(void *peer, int success, const char *name, SBServer server, int staging, int message, int progress);
-	virtual void HandleCreateStagingRoom(void *peer, int success, int result, void *room);
+	virtual void HandleCreateStagingRoom(void *peer, int success, int result, int room);
 	virtual void HandleQRServerKey(void *peer, int key, qr2_buffer_t buffer);
 	virtual void HandleQRPlayerKey(void *peer, int key, int index, qr2_buffer_t buffer);
 	virtual void HandleQRTeamKey(void *peer, int key, int index, qr2_buffer_t buffer);

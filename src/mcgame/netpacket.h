@@ -64,12 +64,17 @@ struct mcPlayerPacket : public netPacket {
 };
 
 struct mcPlayerAndInputPacket : public netPacket {
+	mcPlayerAndInputPacket() : netPacket(MCNET_PLAYER_AND_INPUT, sizeof(netPacket)) { Size = sizeof(*this); }
+
 	mcInputState Input;                                  // +0x1C
 	mcCarState State;                                    // +0x28
 };
 
 struct mcRaceConfigPacket : public netPacket {
+	mcRaceConfigPacket() { Command = MCNET_RACE_CONFIG; Size = sizeof(*this); Teams = 0; }
+
 	int GetTeam(unsigned char player) const { return (Teams >> (player * 2)) & 3; }
+	void SetTeam(unsigned char player, int team) { Teams |= team << (player * 2); }
 
 	unsigned char Reason;                                // +0x1C, a CONFIG of mcNetManager
 	unsigned char Mode;                                  // +0x1D, GameMode
@@ -80,18 +85,12 @@ struct mcRaceConfigPacket : public netPacket {
 	unsigned char Unknown038;                            // +0x22
 	unsigned char NumPlayers;                            // +0x23
 	unsigned char TeamMode;                              // +0x24, Teams there
-	unsigned char Difficulty;                            // +0x25
+	unsigned char WeaponMode;                            // +0x25
 	unsigned char NumDrops;                              // +0x26
 	unsigned char TimeLimit;                             // +0x27
 	bool Unknown160;                                     // +0x28
 	unsigned char Unknown030;                            // +0x29
-	unsigned char Unknown161 : 1;                        // +0x2A
-	unsigned char Unknown162 : 1;
-	unsigned char Unknown163 : 1;
-	unsigned char Unknown164 : 1;
-	unsigned char UseCpvs : 1;
-	unsigned char Unknown039 : 1;
-	unsigned char Unknown02C : 1;
+	unsigned char Flags;                                 // +0x2A
 	unsigned short Teams;                                // +0x2C, two bits for each player
 	char RaceName[64];                                   // +0x2E
 	unsigned char Cars[mcRaceConfig::MaxPlayers];        // +0x6E
@@ -141,7 +140,7 @@ struct mcCheckpointPacket : public netPacket {
 
 // This and the four after it are for the bomb of Detonate as well.
 struct mcResetFlagPacket : public netPacket {
-	mcResetFlagPacket() { Command = MCNET_RESET_FLAG; Size = sizeof(*this); }
+	mcResetFlagPacket() { Route = 0; Command = MCNET_RESET_FLAG; Size = sizeof(*this); }
 
 	unsigned char Route;                                 // +0x1C
 	unsigned char Unknown1D;                             // +0x1D, what SendResetFlag gets, or 255
@@ -150,7 +149,7 @@ struct mcResetFlagPacket : public netPacket {
 };
 
 struct mcPickupFlagPacket : public netPacket {
-	mcPickupFlagPacket() { Command = MCNET_PICKUP_FLAG; Size = sizeof(*this); }
+	mcPickupFlagPacket() { Refused = 0; Command = MCNET_PICKUP_FLAG; Size = sizeof(*this); }
 
 	unsigned char Player;                                // +0x1C
 	unsigned char Refused;                               // +0x1D
@@ -159,8 +158,6 @@ struct mcPickupFlagPacket : public netPacket {
 };
 
 struct mcReturnFlagPacket : public netPacket {
-	mcReturnFlagPacket() { Command = MCNET_RETURN_FLAG; Size = sizeof(*this); }
-
 	signed char Player;                                  // +0x1C, less than 0 for nobody
 	unsigned char Delivered;                             // +0x1D
 	float HoldTime;                                      // +0x20
@@ -218,6 +215,7 @@ struct mcAmbientEvent {
 			unsigned short VehicleType;                  // +0x06
 			unsigned short Rail;                         // +0x08
 			unsigned char Variant;                       // +0x0A
+			unsigned char Unknown0B;                     // +0x0B, 0
 			float Position;                              // +0x0C
 		} Activate;
 		struct {
@@ -270,8 +268,6 @@ struct mcPickupPacket : public netPacket {
 struct mcChatPacket : public netPacket {
 	enum { MaxText = 41 };
 
-	mcChatPacket() { Command = MCNET_CHAT; Size = sizeof(*this); }
-
 	unsigned char Player;                                // +0x1C
 	signed char To;                                      // +0x1D, -1 for all
 	unsigned char Length;                                // +0x1E
@@ -279,12 +275,62 @@ struct mcChatPacket : public netPacket {
 };
 
 struct mcCustomRacePacket : public netPacket {
+	mcCustomRacePacket() { Command = MCNET_CUSTOM_RACE; Size = sizeof(*this); }
+
 	mcEditorRace Race;                                   // +0x1C
 };
 
 struct mcTeamRequestPacket : public netPacket {
+	mcTeamRequestPacket() : netPacket(MCNET_TEAM_REQUEST, sizeof(*this)) {}
+
 	unsigned char Team;                                  // +0x1C
 	int Request;                                         // +0x20, mcNetManager::TeamRequest of the sender
+};
+
+struct mcHeartbeatPacket : public netPacket {
+	mcHeartbeatPacket() { Command = MCNET_HEARTBEAT; Size = sizeof(*this); }
+
+	unsigned int Clock;                                  // +0x1C
+	unsigned int Echo;                                   // +0x20, the Clock of the heartbeat that this one answers, or 0
+	unsigned int StartClock;                             // +0x24
+};
+
+// From the host to the two that shall find a way to each other. The names of the first two members follow the SDK of GameSpy.
+struct mcNatStartPacket : public netPacket {
+	mcNatStartPacket()
+	{
+		Command = MCNET_NAT_START;
+		Size = sizeof(*this);
+		Cookie = 0;
+		PublicIPs[0] = PublicIPs[1] = 0;
+		LocalIPs[0] = LocalIPs[1] = 0;
+		Ports[0] = Ports[1] = 0;
+	}
+
+	int Cookie;                                          // +0x1C
+	unsigned char Peers[2];                              // +0x20
+	unsigned int PublicIPs[2];                           // +0x24
+	unsigned int LocalIPs[2];                            // +0x2C
+	unsigned short Ports[2];                             // +0x34
+};
+
+struct mcNatStopPacket : public netPacket {
+	mcNatStopPacket() { Command = MCNET_NAT_STOP; Size = sizeof(*this); Peer = 0; }
+
+	unsigned char Peer;                                  // +0x1C
+};
+
+struct mcNatResultPacket : public netPacket {
+	enum { SUCCESS = 1, INIT_TIMEOUT, PING_TIMEOUT, DEADBEAT_PARTNER, UNKNOWN_ERROR };
+
+	mcNatResultPacket() { Command = MCNET_NAT_RESULT; Size = sizeof(*this); Result = Unknown1D = 0; }
+
+	unsigned char Result;                                // +0x1C
+	unsigned char Unknown1D;                             // +0x1D
+	int Cookie;                                          // +0x20
+	unsigned int ValidMask;                              // +0x24
+	unsigned int IP;                                     // +0x28, where the other one was found
+	unsigned short Port;                                 // +0x2C
 };
 
 #endif

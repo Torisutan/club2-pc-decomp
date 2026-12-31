@@ -101,7 +101,7 @@ void mcFeNetworkWaitForPlayersScreen::HandleHostInfo(netPacket *packet, const ne
 	StateTime = datTimeManager::GetElapsedTime();
 	NETMGR->SetPublicIP(0);
 	NETMGR->SetRanked(false);
-	NETMGR->Join(from, name, 0, 0, 0, 0);
+	NETMGR->Join(from, name, 0, 0, 0);
 }
 
 // 0x004217A0

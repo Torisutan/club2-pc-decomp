@@ -29,7 +29,6 @@
 
 int ExceptMain();
 extern bool HashAutoRecompute;
-extern bool FromConfigurator;                            // set by -fromconfigurator
 extern HWND hwndMain;
 extern bool Unknown006CE211;                             // next to the one of phConfig; nothing reads it
 int FUN_004af3a0();                                      // always 0; probably the language of a console

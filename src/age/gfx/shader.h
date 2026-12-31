@@ -11,6 +11,10 @@ public:
 	gfxShader(const char *name);
 	~gfxShader();
 
+	// Before and after a part of a model is drawn. The parameter is not used.
+	bool Begin(int pass);
+	void End();
+
 	// While a model loads these are the names of the textures.
 	union {
 		gfxTexture *Texture0;                            // +0x00
@@ -34,5 +38,10 @@ public:
 	virtual int GetDrawOrder(gfxShader *shader);
 	virtual void SetMaterial(gfxShader *shader, gfxMaterial *material);
 };
+
+// These are in shaderpass.c. The two functions take the place of what Begin and End do; 0 for none.
+extern void (*gfxBeginShader)(gfxMaterial *material, gfxTexture *texture0, gfxTexture *texture1);	// 0x0085B34C
+extern void (*gfxEndShader)(gfxMaterial *material, gfxTexture *texture0, gfxTexture *texture1);	// 0x0085B350
+extern bool gfxDisableNextStage;						// 0x00675534
 
 #endif

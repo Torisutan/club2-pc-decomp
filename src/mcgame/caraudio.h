@@ -14,6 +14,7 @@ public:
 	void Init(mcCar *car, const char *name, mcVolumeGroup *group);	// 0x004D6F70
 	void FUN_004d65b0();                                 // loads the bank of the engine, a guess
 	void SetHorn(bool on);                               // 0x004D6830
+	void SetSiren(bool on);                              // 0x004D6870
 
 	char Unknown00C[0x5C];
 	int Unknown068;                                      // +0x68, probably the sound of the boosts

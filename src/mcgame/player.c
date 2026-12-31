@@ -298,7 +298,7 @@ void mcPlayer::DrawPosition()
 {
 	char text[128];
 	formatf(text, sizeof(text), " %3.1fx %3.1fy %3.1fz %3.1fo, %s", Position.x, Position.y, Position.z, Position.w, "SANW-MC2RECOVER:27Jul2009_17.14.40");
-	FUN_005f9e70(PositionTextX, gfxPipeline::m_iHeight - PositionTextY, text, -1);
+	gfxDrawFont(PositionTextX, gfxPipeline::m_iHeight - PositionTextY, text, -1);
 }
 
 // 0x004690F0

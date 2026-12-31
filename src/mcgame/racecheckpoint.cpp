@@ -411,7 +411,7 @@ void mcRaceCheckpoint::Unknown14()
 void mcRaceCheckpoint::PostLoad()
 {
 	mcRaceConfig race = CurrentRace;
-	if (race.Difficulty && PickUps.GetCount() == 0) {
+	if (race.WeaponMode && PickUps.GetCount() == 0) {
 		bool boost = BoostUnlocked || CurrentRace.Unknown159;
 		PickUps.Virtual1C(NumCheckpoints, Checkpoints, boost);
 	}

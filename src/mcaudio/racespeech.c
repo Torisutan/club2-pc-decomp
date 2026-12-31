@@ -719,9 +719,9 @@ void mcRaceSpeech::PlayerWon()
 			Play(WinLines, 0.0f, false, -1);
 		else {
 			mcSpeechPair *lines;
-			if (OPPONENTMGR->Unknown04 > 1)
+			if (OPPONENTMGR->NumCompetitors > 1)
 				lines = &Lines[Opponent][LINE_WIN_MULTIPLE];
-			else if (OPPONENTMGR->Unknown04)
+			else if (OPPONENTMGR->NumCompetitors)
 				lines = &Lines[Opponent][LINE_WIN_SINGLE];
 			else
 				lines = &Lines[Opponent][LINE_WIN_BIG];

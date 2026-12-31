@@ -20,6 +20,7 @@ public:
 
 	static gfxTexturePalette *Create(int bitsPerPixel, int colors);
 
+	void AddRef() { RefCount++; }
 	int Release()
 	{
 		if (--RefCount)

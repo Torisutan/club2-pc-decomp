@@ -92,9 +92,15 @@ public:
 
 	static void SetCamera(const Matrix44 &camera);			// 0x005EE900
 	static void SetCamera(const Matrix34 &camera);			// 0x005EE930, mc2hook
+	static const Matrix44 &GetWorld() { return sm_World; }
 	static const Matrix44 &GetCamera() { return sm_Camera; }
 	static const Matrix44 &GetView() { return sm_View; }
 	static const Matrix44 &GetFullComposite() { return sm_FullComposite; }
+
+	// These are up to date. Our names.
+	static const Matrix44 &GetComposite() { Update(); return sm_Composite; }
+	static const Matrix44 &GetCompositeTranspose() { Update(); return sm_CompositeTranspose; }
+	static const Matrix44 &GetModelview() { Update(); return sm_Modelview; }
 
 	static void Regenerate();								// makes the products of the matrices
 	static void Update() { if (m_Touched) Regenerate(); }	// our name

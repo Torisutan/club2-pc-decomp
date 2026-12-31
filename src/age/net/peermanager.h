@@ -30,7 +30,7 @@ public:
 	virtual void Reset();                                                                       // +0x04
 	virtual void RemovePeer(int peer);                                                          // +0x08
 	virtual int GetVersion();                                                                   // +0x0C
-	virtual void Join(const netAddress &host, const wchar_t *name, int unknown3, int unknown4, int unknown5, const char *password);
+	virtual void Join(const netAddress &host, const wchar_t *name, unsigned __int64 unknown3, int unknown5, const char *password);
 	virtual bool SendRel(netPacket *packet, unsigned int mask);                                 // +0x14
 	virtual int GetJoinFlags() { return 0; }                                                    // +0x18, for the welcome packet
 	virtual void PhaseStarted(int phase);                                                       // +0x1C
@@ -43,7 +43,7 @@ public:
 	virtual void AddPeer(int peer, const netAddress &from, const netAddress &address);          // +0x38
 	virtual bool HandleWelcome(netWelcomePacket *packet, const netAddress &from);               // +0x3C
 	virtual bool SendRefusal(const netAddress &address, int reason);                            // +0x40
-	virtual bool RequestJoin(const wchar_t *name, const char *password, int unknown3, int unknown4, int unknown5);
+	virtual bool RequestJoin(const wchar_t *name, const char *password, unsigned __int64 unknown3, int unknown5);
 	virtual bool SendAck(int peer, unsigned int sequence);                                      // +0x48
 	virtual void SendNewJoin(int peer);                                                         // +0x4C
 	virtual void PeerJoined(int peer);                                                          // +0x50
@@ -59,7 +59,7 @@ public:
 	virtual void SetPeerName(int peer, const wchar_t *name);                                    // +0x78
 	virtual void Virtual7C(int, int, int) { }
 	virtual void Virtual80(int) { }
-	virtual void Virtual84() { }
+	virtual void UpdateConnections() { }                                                        // +0x84, our name
 	virtual bool NeedsEncryption(int command);                                                  // +0x88
 	virtual bool Virtual8C(int command);
 	virtual const char *GetPacketName(int command);                                             // +0x90

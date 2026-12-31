@@ -20,6 +20,7 @@ public:
 
 	void Load(gfxImage *image);
 
+	void AddRef() { RefCount++; }
 	int Release()
 	{
 		if (--RefCount)

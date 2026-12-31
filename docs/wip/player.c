@@ -17,7 +17,7 @@ void mcPlayer::UpdateRemote()
 {
 	if (CurrentRace.Unknown15C == Index)
 		return;
-	const mcNetSettings *settings = NETMGR->Players[Index].Settings;
+	const mcNetSettings *settings = NETMGR->Players[Index].Smoothing.Settings;
 	if (!StateValid)
 		return;
 

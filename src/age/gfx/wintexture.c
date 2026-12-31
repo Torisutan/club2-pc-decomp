@@ -1,0 +1,113 @@
+// The file name is in the exe. Names: gfxTexture, Create, Load, SetName, SetTexEnv, KillAll and sm_First in the Midtown Madness 2 linker
+// map (wintexture.obj). The others are ours.
+#include "gfx/texture.h"
+#include "gfx/mipchain.h"
+#include "gfx/texpal.h"
+#include "core/new.h"
+#include "data/hash.h"
+#include "data/resource.h"
+#include "data/string.h"
+#include "vector/mathutil.h"
+#include <new.h>
+
+// #line gives an allocation its original line number, which the exe holds.
+
+extern int CurrentHeap;
+extern HashTable TexHash;
+
+static void PlaceTexture(datResource &resource);
+
+static datResourceType TextureType(MAKE_MAGIC('T', 'E', 'X', '0'), PlaceTexture);
+
+// Textures with mipmaps are drawn with them. Our name.
+extern bool gfxUseMipmaps;								// 0x006754FC
+
+gfxTexture *gfxTexture::sm_First;
+
+// 0x005F9EC0
+gfxTexture::gfxTexture(gfxMipChain *mipChain)
+{
+	Name = 0;
+	RefCount = 1;
+	Next = sm_First;
+	MipChain = mipChain;
+	MipChain->AddRef();
+	Palette = 0;
+	Unknown00 = 0;
+	sm_First = this;
+}
+
+// 0x005FA030
+void gfxTexture::Load(gfxImage *image)
+{
+	if (Palette)
+		Palette->SetColors((const gfxPaletteColor *)image->PaletteData);
+	MipChain->Load(image);
+}
+
+// LINK merged it with other functions like it.
+// 0x004E5470
+void gfxTexture::SetTexEnv(unsigned int texEnv)
+{
+	TexEnv = texEnv;
+}
+
+// 0x005FA060
+void gfxTexture::SetName(const char *name)
+{
+	delete[] Name;
+#line 257
+	Name = StringDuplicate(name, __FILE__, __LINE__);
+}
+
+// 0x005FA090
+static void PlaceTexture(datResource &resource)
+{
+	new (resource.Data) gfxTexture(resource);
+}
+
+// 0x005FA0B0
+gfxTexture::~gfxTexture()
+{
+	if (Palette)
+		Palette->Release();
+	MipChain->Release();
+	if (Name)
+		TexHash.Delete(Name);
+	delete[] Name;
+	gfxTexture **link = &sm_First;
+	while (*link && *link != this)
+		link = &(*link)->Next;
+	*link = Next;
+}
+
+// 0x005FA2B0
+gfxTexture *gfxCreateRenderTarget(int width, int height, unsigned int flags, int)
+{
+	int heap = CurrentHeap;
+	CurrentHeap = gfxImageHeap;
+	gfxImage::gfxImageFormat type;
+	if (flags & gfxTargetDepth)
+		type = flags & gfxTarget16 ? gfxImage::Depth16 : flags & gfxTarget32 ? gfxImage::Depth32 : gfxImage::Depth24;
+	else
+		type = flags & gfxTarget16 ? gfxImage::RGBA5551 : flags & gfxTarget32 ? gfxImage::RGBA8888 : gfxImage::RGB888;
+	gfxMipChain *mipChain = gfxMipChain::CreateRenderTarget(width, height, type);
+	gfxTexture *texture = 0;
+	if (mipChain) {
+#line 226
+		texture = NEW gfxTexture(mipChain);
+		mipChain->Release();
+		texture->Width = width;
+		texture->Height = height;
+		texture->TexEnv = gfxTexEnvSmooth | gfxTexEnvAlpha | gfxTexEnvClamp;
+	}
+	CurrentHeap = heap;
+	return texture;
+}
+
+// 0x005FA380
+void gfxTexture::KillAll()
+{
+	while (sm_First)
+		sm_First->Release();
+}

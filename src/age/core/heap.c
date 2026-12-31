@@ -34,7 +34,7 @@ void InitHeap(const char *path, int heapSize, bool setRes, bool hierarchical, bo
 }
 
 // 0x005774B0
-void InitArchives()
+void InitArchives(const char *archive)
 {
 	if (datArgParser::Get("archive"))
 		zipAutoInit();

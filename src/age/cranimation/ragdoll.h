@@ -23,6 +23,7 @@ public:
 	void SetInst(phInst *inst);
 	phBoundComposite *GetBound() const;
 	int GetNumBounds() const { return GetBound()->Unknown4C; }
+	void Activate(crSkeleton *skeleton, phInst *inst, bool);	// 0x0057E860
 	void Deactivate(crSkeleton *skeleton, bool disable);
 	void Update(const crSkeleton &skeleton);
 	void SaveMatrices();

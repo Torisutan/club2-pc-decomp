@@ -18,6 +18,8 @@ class mcCarModelType {
 public:
 	char Unknown0000[0x3784];
 	gfxTexture *ReflectionTexture;                       // +0x3784
+	int Unknown3788[0x6D];
+	int NumPaints;                                       // +0x393C, a guess
 };
 
 class mcCarModel : public vehModel, public mcCullable {
@@ -34,7 +36,9 @@ public:
 	void SetHeadlights(bool on);                         // 0x004C4BF0
 	void FUN_004c5030(int color, int, const wchar_t *name, bool, bool, bool always);	// draws the name of the driver above the car
 
+	void SetLights(int lights, bool on);                 // 0x004C4BC0, a bit for each
 	bool IsLightOn(int light) const { return LightFlags >> light & 1; }
+	mcSpotlightBeam *GetHeadlight(int index) const { return Headlights[index]; }
 	mcCarModelType *GetType() const { return (mcCarModelType *)Type; }
 
 	bool Unknown20;                                      // +0x20

@@ -3,7 +3,7 @@
 // netIO::Open: retail keeps port in the stack (loads its two bytes from there) and the 2 of AF_INET in ebp, ours keeps 0 in a register;
 // the inet_addr and the bind branches are laid out the other way round, too. The moving limit of the loop is in retail as well.
 // 0x005E6F50
-bool netIO::Open()
+bool netIO::Open(int)
 {
 	InitWinSock();
 	Socket = socket(AF_INET, SOCK_DGRAM, 0);

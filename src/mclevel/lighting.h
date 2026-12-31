@@ -3,6 +3,8 @@
 #define MCLEVEL_LIGHTING_H
 
 #include "data/fileio.h"
+#include "vector/matrix34.h"
+#include "vector/vector4.h"
 
 // The light, fog and glow of a city at one time of day.
 class mcLighting : public parFileIO {
@@ -14,6 +16,7 @@ public:
 	void LoadConditions(const char *city, const char *timeOfDay, const char *weather);
 	void FreeConditions();
 	void DrawGlows();                                    // 0x0051E4C0
+	void DrawBeam(const Matrix34 &matrix, Vector4 color);	// 0x0051C3F0, the light of a helicopter on what it hits, a guess
 	void FUN_0051ddd0(float, float, float, float, float, float);
 
 	char Unknown0000C[0x112F8];

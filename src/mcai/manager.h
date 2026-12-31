@@ -10,13 +10,17 @@ struct mcAutoCopNode;
 
 class aiOpponentManager {
 public:
-	static void Create();
+	aiOpponentManager();
+	~aiOpponentManager();
+
+	static aiOpponentManager *Create();
 	static void Destroy();
 
 	void Init(bool useResources);
 	void Shutdown();
 	void Update();
 	void Reset();
+	bool FUN_004a9ff0(int) { return true; }              // nobody calls it
 	void Draw();
 	void FUN_004aa000();                                 // calls Virtual14 of what each opponent does
 
@@ -24,31 +28,70 @@ public:
 	aiOpponent *GetOpponent(int index) { return &Opponents[index]; }
 
 	int NumOpponents;                                    // +0x00
-	int Unknown04;
+	int NumCompetitors;                                  // +0x04, those who take part
 	aiOpponent *Opponents;                               // +0x08
+	int UpdateIndex;                                     // +0x0C, whose turn it is to look for the way
 };
 
 extern aiOpponentManager *OPPONENTMGR;
 
 // How many cops are after a player. Our name.
 struct aiPursuit {
+	aiPursuit() : Racer(0), Level(0) {}
+
+	void Clear() { Racer = 0; Level = 0; }
+
 	mcRacer *Racer;
-	int Unknown04;
+	int Level;                                           // what he did, see aiCopMgr::GetLevel
 };
+
+struct aiSighting;
 
 class aiCopMgr {
 public:
 	static void Init();
 	static void Update();
 	static void Reset();
-	static void Draw();                                  // 0x004AA920
+	static void Draw();
 	static bool AddCop(aiCop *cop);
+	static bool RemoveCop(aiCop *cop);
+	static int GetNumCops() { return NumCops; }
+	static aiCop *GetCop(int index) { return Cops[index]; }
 	static bool AddCop(aiCopHelicopter *helicopter);
 	static bool AddRespawnImmuneArea(mcAutoCopNode *area);
-	static aiPursuit *FindPursuit(mcRacer *racer);       // 0x004AA640, 0 without one
-	static int CountPursuers(aiPursuit *pursuit);        // 0x004AA670, those whose cars still run
-	static int CountPursuers(const mcRacer *racer);      // 0x004AA7E0, the police cars after it that still run
 	static void FUN_004aa950();                          // draws something else of the cops, after the reflections
+
+	static void ClearPursuits();
+	static void AddPursuit(const aiPursuit *pursuit);
+	static aiPursuit *FindPursuit(mcRacer *racer);       // 0 without one
+	static int CountPursuers(aiPursuit *pursuit);        // those that attack
+	static int CountPursuers(const mcRacer *racer);      // those that chase or attack
+	static bool IsPursued(const mcRacer *racer);
+	static int GetPursuerIndex(const aiPursuit *pursuit, const aiCop *cop);	// among those that attack
+	static bool HasRoom(const aiPursuit *pursuit);       // for another cop
+	static void CallCops(aiCop *caller, aiPursuit *pursuit);
+	static mcCar *GetCar(const aiPursuit *pursuit);      // 0 without one
+	static int GetLevel(const aiSighting *sighting);     // 0 for nothing wrong, up to 4
+	static bool IsRespawnAllowed(const Vector3 &position);
+	static mcAutoCopNode *FindRespawnImmuneArea(const Vector3 &position, float &radius);
+
+private:
+	enum { MaxCops = 16, MaxHelicopters = 4, MaxAreas = 2, MaxPursuits = 16 };
+
+	static int CountAll(const aiPursuit *pursuit);       // on their way as well
+
+	static aiCopHelicopter *Helicopters[MaxHelicopters];
+	static aiCop *Cops[MaxCops];
+	static int NumAreas;
+	static mcAutoCopNode *Areas[MaxAreas];
+	static int NumCops;
+	static int NumPursuits;
+	static int NumHelicopters;
+	static aiPursuit Pursuits[MaxPursuits];
+
+	static int MaxPursuers;
+	static float WrongWaySpeed;                          // these two in miles per hour
+	static float SpeedLimit;
 };
 
 #endif

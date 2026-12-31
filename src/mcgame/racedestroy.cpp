@@ -1,6 +1,7 @@
 // The file name and the names are ours.
 #include "mcgame/racedestroy.h"
 
+#include "mcai/brain.h"
 #include "mcai/manager.h"
 #include "mcgame/car.h"
 #include "mcgame/cardamage.h"
@@ -46,7 +47,7 @@ void mcRaceDestroy::Unknown14()
 				}
 				LastDamage[j] = damage->GetDamage();
 			}
-			if (opponent->Unknown58->Virtual28())
+			if (opponent->Brain->HasEscaped())
 				lost = true;
 			if (Destroyed[j])
 				car->GetModel()->Unknown965C = false;
@@ -83,7 +84,7 @@ void mcRaceDestroy::Reset()
 		mcCar *car = opponent->GetCar();
 		car->Unknown7E = true;
 		car->GetDamage()->ImpactThreshold = 0.0f;
-		opponent->Unknown58->Hookman = -1;
+		opponent->Brain->Hookman = -1;
 	}
 }
 

@@ -28,6 +28,7 @@ public:
 
 	const Matrix34 &GetMatrix();
 	mcCar *GetCar() const { return Car; }
+	const Vector3 &GetPosition() { return GetObstacleMatrix().d; }	// our name
 
 	mcCar *Car;                                          // +0x10
 	Vector4 StartPosition;                               // +0x14, w is the heading

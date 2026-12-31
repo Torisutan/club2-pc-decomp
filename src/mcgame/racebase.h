@@ -145,15 +145,15 @@ struct mcRaceOpponent {
 
 	signed char Car;                                     // +0x00
 	signed char Kind;                                    // +0x01
-	bool Enabled;                                        // +0x02, not with DisabledAtStart
-	bool RespawnCop;                                     // +0x03
-	bool AttackPlayersOnly;                              // +0x04
-	bool CopBehaveRam;                                   // +0x05
-	bool CopBehaveNudge;                                 // +0x06
-	bool CopBehaveBlock;                                 // +0x07
-	bool CopBehaveAlongside;                             // +0x08
+	char Enabled;                                        // +0x02, not with DisabledAtStart
+	char RespawnCop;                                     // +0x03
+	char AttackPlayersOnly;                              // +0x04
+	char CopBehaveRam;                                   // +0x05
+	char CopBehaveNudge;                                 // +0x06
+	char CopBehaveBlock;                                 // +0x07
+	char CopBehaveAlongside;                             // +0x08
 	signed char Unknown09;
-	bool Competitor;                                     // +0x0A, takes part. Not with NonCompetitorAI.
+	char Competitor;                                     // +0x0A, takes part. Not with NonCompetitorAI.
 	float ThrottleLimit;                                 // +0x0C
 	float InitialSpeed;                                  // +0x10
 	float RubberBandMinDist;                             // +0x14
@@ -185,6 +185,7 @@ struct mcAutoCopNode {
 	~mcAutoCopNode();                                    // empty, merged with others at 0x005C3560
 
 	void SetRadius(float radius) { Radius2 = radius * radius; }
+	bool IsInside(const Vector3 &position) const { return Radius2 > Position.FlatDist2(position); }	// our name
 
 	Vector3 Position;                                    // +0x00
 	float Radius2;                                       // +0x0C

@@ -5,7 +5,7 @@
 
 // heapSize is in megabytes. The heap becomes the current one.
 void InitHeap(const char *path, int heapSize, bool setRes, bool hierarchical, bool addExtension);
-void InitArchives();
+void InitArchives(const char *archive);
 void ShutdownArchives();
 void ShutdownHeap();
 

@@ -1,95 +1,115 @@
-// The file name is opponent.cpp. aiOpponent and Init are in its messages; the other names are ours, the same as in mcaudio/mcgame.h.
-// Only what other files use is declared.
+// The file name is opponent.cpp. aiOpponent and Init are in its messages, the names of the settings in FileIO. The other names are ours,
+// some of them the same as in mcaudio/mcgame.h.
 #ifndef MCAI_OPPONENT_H
 #define MCAI_OPPONENT_H
 
+#include "data/fileio.h"
+#include "mcai/drivegoal.h"
 #include "mcgame/racer.h"
 
-class aiDriver {
+class aiBrain;
+class aiCarStuck;
+struct mcRaceOpponent;
+
+// A place on the road that opponents keep away from, a guess: an obstacle that is not a car.
+class aiOpponentObstacle : public aiObstacle {
 public:
-	virtual ~aiDriver();
-
-	int Unknown04[2];
-};
-
-// The way that an opponent still has to go. Our name, a guess.
-class aiUnknown10 {
-public:
-	bool FUN_004acf50();                                 // whether nothing of it is left
-};
-
-// Our name.
-class aiUnknown39C {
-public:
-	float GetTeleports() const { return (float)Teleports; }
-
-	int Unknown00[44];
-	int Teleports;                                       // +0xB0, how often the car was put back on its route
-};
-
-// What an opponent does. For a cop, Virtual24 says whether the lights on the roof are on.
-class aiUnknown58 {
-public:
-	virtual ~aiUnknown58();
-	virtual void Virtual04();
-	virtual void Virtual08();
-	virtual void Virtual0C();
-	virtual void Virtual10();
-	virtual void Virtual14();
-	virtual void Virtual18();
-	virtual void Virtual1C();
-	virtual void Virtual20();
-	virtual int Virtual24();
-	virtual bool Virtual28();                            // the players lose the race to destroy all opponents if it is true for one
-	bool FUN_004afa30();                                 // the player follows, or is about to
-	bool FUN_004afa50();
-	bool FUN_004afa60();                                 // the player is too far behind and has only some time to catch up
-	void FUN_004afac0();                                 // drives around again
-
-	void SetFollowLimits(float maxDistance, float countdown)
+	aiOpponentObstacle()
 	{
-		FollowMaxDist2 = maxDistance * maxDistance;
-		FollowCountdown = countdown;
+		Matrix.Identity();
+		Size.Zero();
 	}
 
-	int Unknown04;
-	int Unknown08;                                       // +0x08
-	int Unknown0C;
-	aiUnknown10 *Unknown10;                              // +0x10
-	int Unknown14;
-	signed char Hookman;                                 // +0x18, a number in the city, less than 0 for others
-	int Unknown1C;
-	float DistanceToPlayer;                              // +0x20, how much closer to the finish than the last player, a guess
-	int Unknown24[222];
-	aiUnknown39C *Unknown39C;                            // +0x39C
-	int Unknown3A0[14];
+	virtual const Matrix34 &GetObstacleMatrix() { return Matrix; }
+	virtual const Vector3 &GetVelocity() { return Velocity; }
+	virtual float GetSize(Vector2 &size)
+	{
+		size = Size;
+		return sqrtf(Size.y + Size.x);
+	}
+	virtual int Virtual14() { return 7; }
 
-	// From here on only for a hookman who drives around in the city. The names are ours.
-	bool Unknown3D8;                                     // +0x3D8, set when there is only the race to follow him
-	float CatchUpTime;                                   // +0x3DC, that the player still has
-	int Unknown3E0;
-	int FollowState;                                     // +0x3E4, 0 while nobody follows
-	bool Lost;                                           // +0x3E8, the player was too far away for too long
-	int Unknown3EC[2];
-	float FollowMaxDist2;                                // +0x3F4
-	float FollowCountdown;                               // +0x3F8
+	Matrix34 Matrix;                                     // +0x10
+	Vector2 Size;                                        // +0x40
+	Vector3 Velocity;                                    // +0x48
+};
+
+// The obstacles near the way of an opponent. A guess, only the count is known here.
+struct aiObstacleList {
+	int Count;                                           // +0x00
+	int Unknown04[48];
 };
 
 // Someone who races against the players, driven by the computer.
-class aiOpponent : public aiDriver, public mcRacer {
+class aiOpponent : public parFileIO, public mcRacer {
 public:
-	enum { KIND_COP = 3 };
+	enum { KIND_RACE, KIND_OPPONENT, KIND_HOOKMAN, KIND_COP, KIND_CTF, KIND_DETONATE };
+	enum { NumPathPoints = 12 };
+
+	aiOpponent();
+	virtual ~aiOpponent();
+
+	virtual void FileIO(datParser &parser);
+	virtual const char *GetDirName() { return "tune/ai"; }
+	virtual const char *GetClassName() { return "global"; }
+
+	virtual int Virtual14() { return 1; }
+	virtual void Reset();
+
+	bool Init(int index, const char *name, const mcRaceOpponent *data, int paint, bool useResources);
+	void Update();
+	void UpdateBeforeStart();
+	void Respawn();                                      // with a repaired car
+	float GetInitialSpeed() const { return InitialSpeed; }
+
 
 	int Unknown40[4];
-	short Index;                                         // +0x50, a guess
-	int Unknown54;
-	aiUnknown58 *Unknown58;                              // +0x58
-	int Unknown5C[2];
-	int Kind;                                            // +0x64
-	int Unknown68[26];
-	int Teleports;                                       // +0xD0, how often it was put back on its route
-	int NewTeleports;                                    // +0xD4, since the last checkpoint
-	int UnknownD8[213];
+	short Index;                                         // +0x050
+	bool Enabled;                                        // +0x052, not with DisabledAtStart
+	aiCarStuck *Stuck;                                   // +0x054
+	aiBrain *Brain;                                      // +0x058
+	float UseEarlyStart;                                 // +0x05C
+	bool Unknown60;                                      // +0x060, stays on the road, a guess
+	int Kind;                                            // +0x064
+	float Radius;                                        // +0x068, of the bound of the car
+	float Radius2;                                       // +0x06C
+	float HalfWidth;                                     // +0x070
+	float HalfLength;                                    // +0x074
+	aiDriveGoal Goal;                                    // +0x078
+	Vector3 Velocity;                                    // +0x0B0
+	float Speed;                                         // +0x0BC
+	Vector3 Direction;                                   // +0x0C0, where the car drives, without height
+	float InitialSpeed;                                  // +0x0CC
+	int Teleports;                                       // +0x0D0, how often it was put back on its route
+	int NewTeleports;                                    // +0x0D4, since the last checkpoint
+	Vector3 LeftPath[NumPathPoints];                     // +0x0D8, the two sides of the way of the car, a guess
+	Vector3 RightPath[NumPathPoints];                    // +0x168
+	aiObstacleList Unknown1F8;                           // +0x1F8
+	aiObstacleList Unknown2BC;                           // +0x2BC
+	int Unknown380;
+	aiOpponentObstacle Unknown384;                       // +0x384
+	aiOpponentObstacle Unknown3D8;                       // +0x3D8
+
+	static float PassingMargin;
+	static float ObstructionMargin;
+	static int MaxRecursion;
+	static float MinTurnSpeed;                           // these three in miles per hour
+	static float MaxTurnSpeed;
+	static float MaxLinearSpeed;
+
+private:
+	void ApplyFriction();
+	void UpdateInput();
+	void CountTeleports();
+	void UpdateBrain();
+	void TurnInPlace();
+	float GetTurnSpeed(float radius);                    // how fast the car can drive a circle
+	void BackToLine();
+	float FUN_004b09b0(float radius, float distance);    // the speed now, to be slow enough at the turn
+	float GetCornerSpeed(const Vector3 &direction);
+	void UpdateStuck();
+	void FUN_004c0630();                                 // these two are after 0x004C0000
+	void FUN_004c0b60();
 };
 
 #endif

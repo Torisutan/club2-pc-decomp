@@ -258,7 +258,7 @@ void netPeerManager::SendNewJoin(int peer)
 }
 
 // 0x005E41F0
-void netPeerManager::Join(const netAddress &host, const wchar_t *name, int unknown3, int unknown4, int unknown5, const char *password)
+void netPeerManager::Join(const netAddress &host, const wchar_t *name, unsigned __int64 unknown3, int unknown5, const char *password)
 {
 	MyIndex = -1;
 	PeerLimit = MaxPeers;
@@ -267,7 +267,7 @@ void netPeerManager::Join(const netAddress &host, const wchar_t *name, int unkno
 	Peers[0].ConnectedMask = 1;
 	Phase = 1;
 	StartingPhase = 0;
-	RequestJoin(name, password, unknown3, unknown4, unknown5);
+	RequestJoin(name, password, unknown3, unknown5);
 }
 
 // 0x005E4260
@@ -305,7 +305,7 @@ void netPeerManager::HandleHostInfo(netPacket *packet, const netAddress &from)
 	if (MyIndex < 0) {
 		const wchar_t *name = UNICODE_COPY("somebody");
 		if (!(ValidMask & 1))
-			Join(from, name, 0, 0, 0, 0);
+			Join(from, name, 0, 0, 0);
 	}
 }
 
@@ -789,7 +789,7 @@ bool netPeerManager::Send(netPacket *packet, unsigned int mask)
 }
 
 // 0x005E58F0
-bool netPeerManager::RequestJoin(const wchar_t *name, const char *password, int unknown3, int unknown4, int unknown5)
+bool netPeerManager::RequestJoin(const wchar_t *name, const char *password, unsigned __int64 unknown3, int unknown5)
 {
 	netRequestJoinPacket packet;
 	packet.Command = PEER_REQUEST_JOIN;
@@ -940,7 +940,7 @@ void netPeerManager::Update()
 	UpdateNetworkAvailable();
 	UpdateIncoming();
 	UpdatePhase();
-	Virtual84();
+	UpdateConnections();
 	UpdateOutgoing();
 	UpdateTraffic();
 }

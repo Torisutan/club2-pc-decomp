@@ -20,6 +20,7 @@ public:
 	mcCar();
 	virtual ~mcCar();
 
+	const Vector3 &GetBackward() const { return Matrix.c; }	// our name
 	vehFeedback *GetFeedback() { return Feedback; }
 	vehCarSim *GetSim() const { return (vehCarSim *)Sim; }
 	mcInput *GetInput() const { return (mcInput *)Input; }

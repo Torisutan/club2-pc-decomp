@@ -8,6 +8,7 @@
 #include "gfx/texture.h"
 #include "gfx/vgl.h"
 #include "gfx/viewport.h"
+#include "mcai/brain.h"
 #include "mcai/manager.h"
 #include "mcgame/carmodel.h"
 #include "mcgame/mcdata.h"
@@ -195,7 +196,7 @@ void hudRearViewMirror::DrawOpponents(const Matrix44 &camera, const Matrix34 &pl
 		matrix = opponent->Car->Matrix;
 		int kind;
 		if (opponent->Kind == aiOpponent::KIND_COP) {
-			if (opponent->Unknown58->Virtual24())
+			if (opponent->Brain->GetTarget())
 				kind = opponent->Car->GetModel()->IsLightOn(10) ? LIGHTS_COP1 : LIGHTS_COP2;
 			else
 				kind = LIGHTS_CAR;

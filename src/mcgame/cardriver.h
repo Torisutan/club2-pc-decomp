@@ -20,6 +20,11 @@ public:
 
 	void Init(vehCarSim *carSim, vehInput *input, const char *name, const char *type, const char *character, bool unknown);	// 0x004D9220
 	void SetPaint(int paint);                            // 0x004D8F60
+	void ChangePaint(int paint)                          // our name
+	{
+		Paint = paint;
+		SetPaint(paint);
+	}
 
 	int Unknown0D8[3];
 	crSkeleton *Skeleton;                                // +0x0E4

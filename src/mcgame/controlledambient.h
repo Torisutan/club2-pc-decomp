@@ -43,4 +43,27 @@ public:
 	int PathType;                                        // +0xB0
 };
 
+// Where something is on its way.
+class mcControlledPath {
+public:
+	mcControlledPath();                                  // 0x004F32F0
+
+	void Init(const mcControlledAmbient *ambient);       // 0x004F3280
+	void Reset();                                        // 0x004F32A0
+	const Vector3 &GetStart() const;                     // 0x004F32C0
+	float GetHeightOffset() const;                       // 0x004F32D0
+	float GetSpeed() const;                              // 0x004F32E0
+	void Next();                                         // 0x004F3310
+	const Vector3 &GetTarget() const;                    // 0x004F3390, the next node
+	bool IsAtEnd() const;                                // 0x004F33B0
+	void GoToNearest(const Vector3 &position);           // 0x004F33D0
+
+	const mcControlledAmbient *Ambient;                  // +0x00
+	int Node;                                            // +0x04
+	int NextNode;                                        // +0x08
+	bool Backwards;                                      // +0x0C
+	int Unknown10;
+	int PathType;                                        // +0x14
+};
+
 #endif

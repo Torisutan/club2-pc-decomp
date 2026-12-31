@@ -57,6 +57,7 @@ public:
 	void Refill();                                       // 0x004D1F00
 	void Stop();                                         // 0x004D1F10
 	void Activate();                                     // 0x004D1FB0, if there is some left
+	bool CanActivate();                                  // 0x004D1F70, if the player has reached it in the career
 	void FileIO(datParser &parser);
 	// The exe has a copy that is not inlined at 0x0046A380.
 	bool HasCharge() const { return (InfiniteNitro || Charges > 0) && !Active; }
@@ -138,8 +139,18 @@ public:
 	virtual ~carAIInfo();
 
 	void FileIO(datParser &parser);
+	float GetHandbrakeEarlyTime() const { return HandbrakeEarlyTime; }	// our name
 
-	int Unknown04[9];
+	// The names are in the files of the races (mcRaceBase::LoadCarAiInfo).
+	float TurnConst;                                     // +0x04
+	float HandbrakeEarlyTime;                            // +0x08
+	float HandbrakeSteerMultiplier;                      // +0x0C
+	float MaxBrakeDeceleration;                          // +0x10
+	float SteerScalar;                                   // +0x14
+	float Unknown18;
+	float CarFrictionHandling;                           // +0x1C
+	float FrictionMultiplier;                            // +0x20
+	float SlidingFrictionFactor;                         // +0x24
 };
 
 // The car of the game: a vehChassis with nitro, slipstream turbo, burnouts and wipeouts. GetClassName has the class name, FileIO names
@@ -177,6 +188,7 @@ public:
 	void UpdateSlipstreamLock();
 	void UpdateLocks();                                  // from what the player has reached in the career
 	bool IsBike() const { return WheelCount == 2; }
+	void SetFrictionHandling(float friction) { Unknown160 = friction; }	// our name
 	mcCarAero *GetAero() const { return (mcCarAero *)Aero; }
 
 	float WheelSpeed;                                    // +0x154, of the driven wheels, positive forwards

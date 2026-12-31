@@ -10,6 +10,8 @@ public:
 
 	float GetMilliseconds() const { return (Ticks() - StartTime) * QuickTicksToMilliseconds; }
 
+	static float ToMilliseconds(unsigned int ticks) { return ticks * QuickTicksToMilliseconds; }	// our name
+
 	static unsigned int QuickTicks();
 	static unsigned int Ticks();
 	static void Sleep(int milliseconds);

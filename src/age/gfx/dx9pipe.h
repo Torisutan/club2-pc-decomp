@@ -6,6 +6,8 @@
 #include "gfx/d3d9.h"
 
 extern IDirect3DDevice9 *lpD3DDevice;
+extern bool gfxHardwareOnly;							// 0x00858710, the graphics card does all the work with vertices
+extern int gfxHasPixelShaders;							// 0x0085A9A0, version 1.1 or higher
 
 // These work like the methods of the device. What is in D3DPOOL_DEFAULT is made again after the device was lost, so *result must stay
 // where it is until gfxReleaseResource.
@@ -78,7 +80,7 @@ struct gfxDisplayMode {
 	int Width;
 	int Height;
 	int Depth;                                           // bits
-	int Unknown0C;
+	int Format;                                          // D3DFORMAT
 };
 
 // A graphics card.

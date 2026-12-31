@@ -57,7 +57,7 @@ void mcNetManagerDerived::HandleRaceConfig(mcRaceConfigPacket *packet, int peer)
 	NextRace.Unknown039 = packet->Unknown039;
 	NextRace.Unknown02C = packet->Unknown02C;
 	NextRace.Teams = packet->TeamMode;
-	NextRace.Difficulty = packet->Difficulty;
+	NextRace.WeaponMode = packet->WeaponMode;
 	NextRace.NumDrops = packet->NumDrops;
 	NextRace.TimeLimit = packet->TimeLimit;
 	NextRace.Unknown160 = packet->Unknown160;

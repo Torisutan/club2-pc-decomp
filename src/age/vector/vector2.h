@@ -14,6 +14,7 @@ public:
 	void Set(const Vector2 &v) { x = v.x; y = v.y; }
 	void Zero() { x = y = 0.0f; }
 	void Subtract(const Vector2 &v) { x -= v.x; y -= v.y; }
+	void Subtract(const Vector2 &a, const Vector2 &b) { x = a.x - b.x; y = a.y - b.y; }
 	void Average(const Vector2 &a, const Vector2 &b) { x = (a.x + b.x) * 0.5f; y = (a.y + b.y) * 0.5f; }
 	float Dist2(const Vector2 &v) const
 	{
@@ -28,7 +29,9 @@ public:
 	void Add(const Vector2 &a, const Vector2 &b) { x = a.x + b.x; y = a.y + b.y; }
 	void AddScaled(const Vector2 &v, float s) { x += v.x * s; y += v.y * s; }
 	void AddScaled(const Vector2 &a, const Vector2 &b, float s) { x = a.x + b.x * s; y = a.y + b.y * s; }
+	float Dot(const Vector2 &v) const { return x * v.x + y * v.y; }
 	float Mag2() const { return x * x + y * y; }
+	float Mag() const { return sqrtf(Mag2()); }
 	// 0 for no vector.
 	float InvMag() const
 	{

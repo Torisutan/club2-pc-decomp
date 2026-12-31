@@ -9,6 +9,7 @@
 
 #include "ph/bound.h"
 
+class crSkeleton;
 class crSkeletonData;
 
 // Bones that go with a part, and where they are on it.
@@ -46,6 +47,7 @@ public:
 	~crRagdollType();
 
 	bool Load(const crSkeletonData *skeleton, const char *name);
+	void FUN_0057ee00(const crSkeleton &skeleton);       // the bones in the pose for which the parts were made, a guess
 	void Unload();
 	void SetName(const char *name);
 	void AddRef() { RefCount++; }

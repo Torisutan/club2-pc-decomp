@@ -25,6 +25,9 @@ typedef struct qr2_keybuffer_s *qr2_keybuffer_t;
 void qr2_keybuffer_add(qr2_keybuffer_t keybuffer, int keyid);	// 0x00555E10
 void qr2_buffer_add(qr2_buffer_t outbuf, const char *value);	// 0x00555E40
 void qr2_buffer_add_int(qr2_buffer_t outbuf, int value);	// 0x00556E50
+void qr2_register_key(int keyid, const char *key);       // 0x005571A0
+
+extern const char *qr2_registered_key_list[];            // 0x006739B8
 
 #ifdef __cplusplus
 }

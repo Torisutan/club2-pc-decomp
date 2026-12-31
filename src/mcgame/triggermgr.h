@@ -19,6 +19,7 @@ public:
 	virtual void Draw();
 
 	void FUN_00515430();
+	void FUN_005155c0(int player);                       // when a car is put back on the road
 	void OpponentLapDone(int opponent, int lapsLeft);    // 0x00515730
 	void SetNumAmbients(int count);                      // 0x00515700, more vehicles that can set off a trigger, a guess
 

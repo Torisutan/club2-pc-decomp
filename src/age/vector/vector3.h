@@ -115,6 +115,7 @@ public:
 	float InvMag() const { float mag2 = Mag2(); return mag2 != 0.0f ? 1.0f / sqrtf(mag2) : 0.0f; }
 	void Normalize() { Scale(InvMag()); }
 	void Normalize(const Vector3 &v) { Scale(v, v.InvMag()); }
+	bool IsZero() const { return x == 0.0f && y == 0.0f && z == 0.0f; }	// not inlined at 0x004D7E70
 	bool IsNonZero() const { return x != 0.0f || y != 0.0f || z != 0.0f; }
 	// Our name. FLT_MAX stands for infinity. The exe has a copy that is not inlined at 0x0058E700.
 	void Invert(const Vector3 &v)

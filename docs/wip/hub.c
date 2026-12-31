@@ -79,8 +79,8 @@ void mcFEHub::WriteSettings()
 	widgets->Weather->SetInteger(NextRace.Weather);
 	widgets->Traffic->SetInteger(NextRace.AmbientDensity);
 	widgets->Pedestrians->SetInteger(NextRace.PedestrianDensity);
-	widgets->Cops->SetInteger(NextRace.Unknown014);
-	widgets->PowerUpsMode->SetInteger(NextRace.Difficulty);
+	widgets->Cops->SetInteger(NextRace.Cops);
+	widgets->PowerUpsMode->SetInteger(NextRace.WeaponMode);
 	widgets->AllowedCars->SetInteger(NextRace.AllowedCars);
 	widgets->TimeLimit->SetInteger(NextRace.TimeLimit);
 	widgets->AIOpponentsOnOff->SetInteger(NextRace.Unknown163);

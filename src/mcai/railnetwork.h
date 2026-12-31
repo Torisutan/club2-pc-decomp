@@ -7,7 +7,9 @@
 #include "vector/vector2.h"
 #include "vector/vector3.h"
 
+class FeedRoadManager;
 class Matrix34;
+class phInst;
 
 // A piece of a rail, from one node to another. A road has several of them, one after the other and side by side.
 struct aiRail {
@@ -15,7 +17,8 @@ struct aiRail {
 
 	unsigned short StartNode;                            // +0x00
 	unsigned short EndNode;                              // +0x02
-	int Unknown04;
+	short Unknown04;
+	short Occupied;                                      // +0x06, times 10, how much of the length the people on it take, a guess
 	short Length;                                        // +0x08, times 10
 	int Unknown0C;
 	unsigned short Road;                                 // +0x10
@@ -50,6 +53,8 @@ struct aiRoad {
 	void ClearFlag(int flag);                            // 0x00500530
 	void SetTrafficDensity(float density);               // 0x005002D0
 	int FindLongestRail();                               // 0x004FFDC0, 0xffff without one
+	int FUN_004fff90(const Vector3 &position, Vector3 &from, Vector3 &to, float &distance);	// the piece of the middle line that is near
+	int FUN_00500580(const Vector3 &position);           // on which part of the road, 1 or 2 is where cars do not belong, a guess
 
 	const char *Name;                                    // +0x00
 	unsigned char Unknown04;
@@ -96,7 +101,7 @@ public:
 	virtual const Matrix34 &GetObstacleMatrix() = 0;
 	virtual const Vector3 &GetVelocity() = 0;
 	virtual float GetSize(Vector2 &size) = 0;
-	virtual int Virtual10() { return 0; }
+	virtual phInst *Virtual10() { return 0; }
 	virtual int Virtual14() = 0;
 
 	short Cell;                                          // +0x04, -1 in no list
@@ -117,6 +122,10 @@ class aiRouter {
 public:
 	float FindDistance(const aiRail *rail, const Vector3 &position); // 0x005006C0
 	unsigned short FindRail(const Vector3 &position, float maxDist); // 0x004FF440, 0xffff without one
+	unsigned short RunningOnRail(const Vector3 &position, float maxDist);	// 0x004FF2E0, a railroad near the position, a guess
+	int FindRoads(const Vector3 &position, unsigned short *roads, int maxRoads);	// 0x00500820, returns how many. Our name.
+
+	Vector3 Min;                                         // +0x00, the corner of the map
 };
 
 // The roads of a city, as the traffic sees them.
@@ -124,6 +133,8 @@ class aiRailNetwork : public datBase {
 public:
 	aiRailNetwork();
 	virtual ~aiRailNetwork();
+
+	static aiRailNetwork *Get();                         // our name
 
 	bool Load(const char *city, bool overrides, bool);   // 0x004FCC90
 	void LoadTrafficControls();
@@ -140,12 +151,13 @@ public:
 	aiRail *GetRail(int index) { return &Rails[index]; }
 	aiRail *GetRails(int node, unsigned short &count);   // 0x004F9EB0
 	bool FUN_004fa360(const aiRoad *from, const aiRoad *to, int *index);	// if they are connected, a guess
+	void GetPosition(const aiRail *rail, float part, Vector3 &position);	// 0x004FAA80
 	int FindRail(const Vector3 &position);               // 0x004F9EE0, less than 0 without one
 	float FUN_004fa0f0(int rail, const Vector3 &position);
 	void SetNumPlayers(int count);                       // 0x004FBAC0
 	void SetPlayer(int index, const Matrix34 &matrix, float speed);      // 0x004FBB20
 
-	unsigned short GetIndex(const aiRoad *road) const
+	unsigned short GetIndex(const aiRoad *road) const	// not inlined at 0x004AAA80
 	{
 		int index = road - Roads;
 		return index >= 0 && index < NumRoads ? index : 0xffff;
@@ -171,10 +183,13 @@ public:
 	int Unknown54;
 	aiObstacleGrid *Obstacles;                           // +0x58
 	aiRouter *Router;                                    // +0x5C
-	int Unknown60[4];
+	FeedRoadManager *FeedRoads;                          // +0x60
+	int Unknown64[3];
 };
 
 extern aiRailNetwork *RAILNETWORK;
+
+inline aiRailNetwork *aiRailNetwork::Get() { return RAILNETWORK; }
 extern bool Unknown0069C7D4;                             // true from the countdown on
 
 #endif

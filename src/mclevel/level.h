@@ -44,6 +44,8 @@ public:
 	bool FUN_00518000();
 	void FindLights(const Vector3 &position, mcLight **lights, int count);	// 0x00519040
 
+	Vector4 GetLight(const Vector3 &position, float, int);	// 0x005198F0, from the lights around there, a guess
+
 	void LoadCpvs();
 	void FreeCpvs();
 	void LoadConditions();

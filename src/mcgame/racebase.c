@@ -17,6 +17,7 @@
 #include "gfx/pipeline.h"
 #include "gfx/rstate.h"
 #include "mcai/ambienttraffic.h"
+#include "mcai/brain.h"
 #include "mcai/copheli.h"
 #include "mcai/manager.h"
 #include "mcai/pathgraph.h"
@@ -524,7 +525,7 @@ void mcRaceBase::DrawNames(int player)
 			if (OPPONENTMGR->GetOpponent(i)->GetCar()->GetModel()->Unknown965C) {
 				aiOpponent *opponent = OPPONENTMGR->GetOpponent(i);
 				int color;
-				if (opponent->Unknown58->Hookman != -1)
+				if (opponent->Brain->Hookman != -1)
 					color = 2;
 				else
 					color = opponent->Team == 1;
@@ -873,7 +874,7 @@ int mcRaceBase::FUN_004857c0()
 {
 	int count = 0;
 	for (int i = 0; i < OPPONENTMGR->GetNumOpponents(); i++) {
-		if (OPPONENTMGR->GetOpponent(i)->Unknown58->Hookman != -1)
+		if (OPPONENTMGR->GetOpponent(i)->Brain->Hookman != -1)
 			count++;
 	}
 	return count;
@@ -886,7 +887,7 @@ const char *mcRaceBase::FUN_004857f0(int index)
 	if (ActualHookman)
 		return ActualHookman;
 	for (int i = 0; i < OPPONENTMGR->GetNumOpponents(); i++) {
-		int hookman = OPPONENTMGR->GetOpponent(i)->Unknown58->Hookman;
+		int hookman = OPPONENTMGR->GetOpponent(i)->Brain->Hookman;
 		if (hookman != -1) {
 			if (count == 0)
 				return CityData[CurrentRace.City].HookmanNames[hookman];
@@ -1767,7 +1768,7 @@ bool mcRaceBase::LoadOpponents(datBaseTokenizer &tokenizer)
 				OpponentInfo[i].RubberBandBehindMaxDist = tokenizer.GetFloat();
 			tokenizer.MatchIToken("}");
 		}
-		if (CurrentRace.Difficulty) {
+		if (CurrentRace.WeaponMode) {
 			OpponentInfo[i].Personality[mcRaceOpponent::PERSONALITY_7] = -5;
 			OpponentInfo[i].Personality[mcRaceOpponent::PERSONALITY_8] = -5;
 			OpponentInfo[i].Personality[mcRaceOpponent::PERSONALITY_5] = -4;
@@ -1780,7 +1781,7 @@ bool mcRaceBase::LoadOpponents(datBaseTokenizer &tokenizer)
 		tokenizer.MatchToken("}");
 		OpponentInfo[i].LoadPreRacePath(tokenizer);
 		tokenizer.MatchToken("}");
-		if (CurrentRace.Unknown014 == 0 && OpponentInfo[i].Kind == mcRaceOpponent::KIND_COP) {
+		if (CurrentRace.Cops == 0 && OpponentInfo[i].Kind == mcRaceOpponent::KIND_COP) {
 			delete OpponentInfo[i].Route;
 			OpponentInfo[i].Route = 0;
 			i--;

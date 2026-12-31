@@ -92,6 +92,8 @@ public:
 	virtual void SetAngInertia(const Vector3 &angInertia);
 	virtual void SetGravityScale(float gravityFactor) { GravityFactor = gravityFactor; }
 
+	void CalcAngInertia() { SetAngInertia(Bound->ComputeAngInertia(Mass)); }	// our name, not inlined at 0x004D7FC0
+
 	float Mass;                          // +0x1C
 	float InvMass;                       // +0x20
 	Vector3 AngInertia;                  // +0x24

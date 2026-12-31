@@ -162,10 +162,10 @@ public:
 	// Our name. The states are bits here.
 	void SetCullSphere(const Vector3 &center, float radius, int types)
 	{
-		CullCenter = center;
+		CullCenter.Set(center);
+		CullRadius = radius;
 		CullTypes = types;
 		Unknown58 = 1;
-		CullRadius = radius;
 	}
 
 	bool IsNotStatic(int index) const;

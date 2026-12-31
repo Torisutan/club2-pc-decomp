@@ -7,12 +7,16 @@
 #include <wchar.h>
 #include "data/base.h"
 
+class datBaseTokenizer;
+
 // What to race, and where.
 class mcRaceConfig {
 public:
 	enum { CITY_LA, CITY_PARIS, CITY_TOKYO, CITY_NONE = 13 };
 	enum { WEATHER_RAIN = 2 };
-	enum { MaxPlayers = 8, MaxHookmen = 11 };
+	enum { MaxPlayers = 8, MaxHookmen = 11, MaxHoods = 16, MaxOpponentCars = 11 };
+	enum { WEAPONS_NONE, WEAPONS_PLAYER };
+	enum { LAYOUT_SINGLE, LAYOUT_SIDEBYSIDE, LAYOUT_TOPANDBOTTOM, LAYOUT_QUAD };
 	// The files call them roam, find_hook, hookman_cruise, follow, cp_unordered, cp_unordered_time_local, cp_unordered_time_global, cp_ordered,
 	// cp_ordered_time_local, cp_ordered_time_global, capture_the_flag, bomb_tag, lose_the_cops and destroy.
 	enum {
@@ -60,6 +64,8 @@ public:
 		bool Unknown2C;                              // +0x2C, bit 0 of the flags of a player who joins
 	};
 
+	mcRaceConfig();                                      // 0x0053AF30
+
 	const char *GetCityName() const;
 	const char *GetTimeOfDayName() const;
 	const char *GetWeatherName() const;
@@ -69,22 +75,34 @@ public:
 	void FUN_0053ac90(int index, int car);               // sets it
 	int FUN_0053acb0(int index);                         // the car of an opponent, 33 if the race chooses it
 	void SetHookman(int index, int hookman, int cruiseRace, int followRace);	// 0x0053AB70
+	// By the names of the files and the command line. Our names, after the messages.
+	void SetTOD(const char *name);
+	void SetRaceType(const char *name);
+	void SetWeather(const char *name);
+	void SetCity(const char *name);
+	void SetWeaponMode(const char *name);
+	void SetTeamMode(const char *name);
+	void SetLayout(const char *name);
+	void SetHood(const char *name, bool open);
 	void SetRace(int city, int race);                    // 0x0053B160
 	void SetRaceName(const char *name);                  // 0x0053AC70
 	void SetLoadingScreen(const char *name);             // 0x0053ACC0
 	void SetMovieName(const char *name);                 // 0x0053ACE0
-	void ChooseLoadingScreen();
+	void ChooseLoadingScreen();                          // of NextRace
+	void AdjustViews();                                  // NumViews and Layout, for the players
 	void Print();
+	bool Load(datBaseTokenizer &tokenizer);
+	bool LoadRaceInfo();                                 // from tune/race
 
 	int City;                                            // +0x000
 	int TimeOfDay;                                       // +0x004
 	int Weather;                                         // +0x008
 	int AmbientDensity;                                  // +0x00C
 	int PedestrianDensity;                               // +0x010
-	int Unknown014;                                      // +0x014
+	int Cops;                                            // +0x014, not 0 if there are any
 	int RaceType;                                        // +0x018
-	int Difficulty;                                      // +0x01C, a guess
-	int Teams;                                           // +0x020, not 0 for a race between two teams
+	int WeaponMode;                                      // +0x01C, index of WeaponModeNames: whether there are power-ups
+	int Teams;                                           // +0x020, index of TeamModeNames: not 0 for a race between two teams
 	int NumDrops;                                        // +0x024, of the flag or the bomb, to win; 0 for no limit
 	int TimeLimit;                                       // +0x028, in minutes, for the same races
 	bool Unknown02C;                                     // +0x02C
@@ -95,7 +113,7 @@ public:
 	int NumPlayers;                                      // +0x03C
 	int NumViews;                                        // +0x040
 	int Layout;                                          // +0x044
-	bool Unknown048[16];                                 // +0x048
+	bool Hoods[MaxHoods];                                // +0x048, the parts of the city that are open, by -hood and -nohood
 	char RaceName[0x80];                                 // +0x058
 	char LoadingScreen[0x80];                            // +0x0D8
 	bool Unknown158;                                     // +0x158
@@ -112,7 +130,7 @@ public:
 	bool Unknown168;                                     // +0x168
 	bool FlythroughScreenShot;                           // +0x169, takes one of the start of the race and quits, a guess
 	Player Players[MaxPlayers];                          // +0x16C
-	int Unknown2EC[11];                                  // +0x2EC, for FUN_0053acb0
+	int OpponentCars[MaxOpponentCars];                   // +0x2EC, for FUN_0053acb0
 	char MovieName[0x20];                                // +0x318
 	int NumHookmen;                                      // +0x338
 	int Hookmen[MaxHookmen];                             // +0x33C, their numbers in the city
@@ -140,11 +158,14 @@ extern char ProfileName[];                                // 0x006C2CB0, of the 
 extern wchar_t PlayerName[];                              // of this machine, for the others in a network game. Our name.
 extern int LanguageID;
 // Where the game is sold. Named after mcConfig::AutoDetectSku, a name in the exe; only 0 is ever set. The values have our names, after the product codes.
+extern bool FromConfigurator;                             // 0x006C2C64, set by -fromconfigurator
 extern int Sku;                                           // 0x006C2C58
 enum { SKU_USA, SKU_EUROPE1, SKU_EUROPE2, SKU_JAPAN };
 // These are open even if the career has not come to them yet. Named after the parameters unlockraces to unlockabilities.
 extern bool AllRacesOpen, AllCitiesOpen, AllVehiclesOpen, AllCustomizationOpen, AllAbilitiesOpen;	// 0x006C2C66 to 0x006C2C6A
+extern bool DifficultyOpen;                               // 0x006C2C6B, by -unlockinsanity or -unlockdifficulty. Our name.
 extern bool AttractMode;
+extern bool AutoProgress, CycleGameFrontEnd;              // 0x006C3248 and 0x006C3249, by -autoprogress and -cyclegamefe. Our names.
 extern bool DevProps, DevTraffic, DevAI, DevPeds, DevCpvs;	// 0x00663154 to 0x00663158, for Unknown161 to UseCpvs of every race
 extern bool KeepConditions;                               // 0x006957AD, the weather and the time of day for the next race, a guess
 
@@ -167,6 +188,11 @@ extern const char *CarNames[];
 extern const char *TimeOfDayNames[];
 extern const char *WeatherNames[];
 extern const char *RaceTypeNames[];                      // 0x00663300
+extern const char *GameModeNames[];                      // 0x00663160, cruise, arcade, adventure, frontend, raceeditor; our name
+extern const char *TeamModeNames[];                      // 0x006632E0, melee, cooperative, opposing_balanced, opposing_unbalanced
+extern const char *WeaponModeNames[];                    // 0x006632F0, none, player, instant, smash
+extern const char *LayoutNames[];                        // 0x00663338, single, side-by-side, top-and-bottom, quad
+extern const char *CopNames[];                           // 0x006632B0, no, yes
 
 inline const char *mcRaceConfig::GetCityName() const { return CityNames[City]; }
 inline const char *mcRaceConfig::GetTimeOfDayName() const { return TimeOfDayNames[TimeOfDay]; }
@@ -196,6 +222,9 @@ public:
 	static bool FindOtherRace(int city, int race, int &index);	// 0x0053D390
 	static bool FindFollowRace(int city, int race, int &follow);	// 0x0053D3F0, the race of TYPE_FOLLOW that leads to a hookman's race
 
+	static const char *GetProductCode();                 // our name
+	static void AutoDetectSku();
+	static void SetMode(const char *name);               // sets GameMode
 	static void InitArgs();                              // the locked things and the language
 	static void OpenAll(bool open);                      // 0x00539FB0, our name
 	static bool IsAllOpen();                             // 0x00539FD0, our name

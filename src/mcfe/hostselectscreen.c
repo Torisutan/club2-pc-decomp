@@ -143,7 +143,7 @@ void mcFeHostSelectScreen::JoinMatch(int match, const char *password)
 			Displayf("Attempting to join host at %s", address.GetString(text));
 			NETMGR->SetPublicIP(mcFeInternet::GetPublicIP());
 			NETMGR->SetRanked(true);
-			NETMGR->Join(address, PlayerName, 0, 0, 0, password);
+			NETMGR->Join(address, PlayerName, 0, 0, password);
 			State = StateJoining;
 			Items->List->SetInput(0);
 			JoinTime = datTimeManager::GetElapsedTime();
