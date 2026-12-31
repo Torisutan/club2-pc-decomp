@@ -24,8 +24,7 @@ addr	name	source
 00406510	mcMemCard::Update	message
 00406c00	mcNetManagerDerived::ReceivePacket	fireboyd78
 00406c10	mcNetManagerDerived::HandleGameSpyPacket?	fireboyd78
-00406d20	mcNetManagerDerived::DisplayMessage	fireboyd78
-00406d89	mcNetManagerDerived::DisplayMessage	message
+00406d20	mcNetManagerDerived::DisplayMessage	message
 004074b0	mcNetManagerDerived::HandleHostInfo	message
 00407510	mcNetManagerDerived::HandleInput	message
 00407570	mcNetManagerDerived::HandlePlayer	message
@@ -162,6 +161,7 @@ addr	name	source
 0046b310	vehInput::GetClassName	exe
 0046c4d0	mcPlayerFactory::MakeFeedback	message
 0046df80	camTrackCS::GetClassName	exe
+0046e140	camTrackCS::FileIO	fireboyd78
 0046e560	mcWipeoutCS::GetClassName	exe
 0046ec50	camPointCS::GetClassName	exe
 0046f850	camPovCS::GetClassName	exe
@@ -187,7 +187,9 @@ addr	name	source
 0048e800	mcRaceDetonate::ResetCarsLocal	message
 00491ce0	mcPowerUpMgr::GetClassName	exe
 00494ae0	mcCP::GetClassName	exe
+00498870	mcPopupMgr::GetClassName	exe
 00498e30	j_nullsub_1	fireboyd78
+00498e80	hudChat::GetClassName	exe
 004992c0	hudChatShared::GetClassName	exe
 004994b0	hudHud::GetClassName	exe
 0049c3f0	hudSplashMgr::GetClassName	exe
@@ -369,6 +371,7 @@ addr	name	source
 00563170	uiText::GetClassName	exe
 00563260	nullsub_13	fireboyd78
 00563ac0	uiDynamicText::GetClassName	exe
+005640a0	uiTranslatedText::GetClassName	exe
 005644a0	uiTable::GetClassName	exe
 00565060	uiImageBase::GetClassName	exe
 005658f0	uiImage::GetClassName	exe
@@ -834,8 +837,11 @@ addr	name	source
 0061b7f1	_getenv	crt
 0061b954	_fclose	crt
 0061b9aa	_fgets	crt
+0061ba01	__fsopen	crt
 0061ba01	__wfsopen	crt
+0061ba3e	_fprintf	crt
 0061ba3e	_fwprintf	crt
+0061ba70	_fputc	crt
 0061ba70	_putc	crt
 0061ba94	__flush	crt
 0061baf1	_fflush	crt
@@ -1448,8 +1454,8 @@ addr	name	source
 0086d29c	?ageExternalDebugHandler@@3P6AXXZA	fireboyd78
 0086d7e0	__winmajor	fireboyd78
 0086d7e4	__winminor	fireboyd78
-0086d7e8	___argv	fireboyd78
-0086d7ec	___argc	fireboyd78
+0086d7e8	___argc	fireboyd78
+0086d7ec	___argv	fireboyd78
 0086d82c	TlsIndex	fireboyd78
 0086da54	__crtheap	fireboyd78
 0086edc4	__acmdln	fireboyd78

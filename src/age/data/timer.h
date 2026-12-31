@@ -1,6 +1,7 @@
 #ifndef DATA_TIMER_H
 #define DATA_TIMER_H
 
+// Names: Midtown Madness 2 linker map (timer.obj).
 class Timer {
 public:
 	Timer();
@@ -14,6 +15,11 @@ public:
 	static float TicksToSeconds;
 
 private:
+	static float CpuSpeed;                               // in MHz
+	static float TicksToMilliseconds;
+	static float QuickTicksToMilliseconds;
+	static float QuickTicksToMicroseconds;               // our name
+
 	unsigned int StartTime;
 };
 

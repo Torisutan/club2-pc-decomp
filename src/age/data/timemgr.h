@@ -13,7 +13,15 @@ public:
 	static void RealTime(float sampleRate);
 	static void FixedFrame(float rate, unsigned int samples);
 	static float GetSeconds() { return Seconds; }
+	// The part of the frame that is left, with a timer that was started at its beginning. Our name.
+	static float GetTimeLeft(const Timer &timer) { return (GetSeconds() - timer.Time()) / Seconds; }
+	static void SetClampMax(float seconds) { ClampMax = seconds; }
+	static void SetClampMin(float seconds) { ClampMin = seconds; }
 	static float GetInvSeconds() { return InvSeconds; }
+	static float GetElapsedTime() { return ElapsedTime; }
+	static float GetUnwarpedSeconds() { return PrevUnwarpedSeconds; }	// our name
+
+	static unsigned int GetFrameCount() { return FrameCount; }	// our name
 
 private:
 	static float Seconds;

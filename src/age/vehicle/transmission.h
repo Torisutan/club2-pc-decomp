@@ -6,6 +6,7 @@
 class datParser;
 class vehDrivetrain;
 class vehEngine;
+class vehSim;
 
 class vehTransmission : public datBase {
 public:
@@ -19,6 +20,7 @@ public:
 	virtual void Update();
 	virtual void FileIO(datParser &parser);
 
+	void Init(vehSim *carSim); // empty, merged with others at 0x004069C0. Our name.
 	void ComputeConstants();
 	int Upshift();
 	int Downshift();

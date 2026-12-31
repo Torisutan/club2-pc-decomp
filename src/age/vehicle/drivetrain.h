@@ -4,7 +4,7 @@
 #include "data/base.h"
 
 class datParser;
-class vehCarSim;
+class vehSim;
 class vehEngine;
 class vehTransmission;
 class vehWheel;
@@ -16,7 +16,7 @@ public:
 	vehDrivetrain();
 	~vehDrivetrain();
 
-	void Init(vehCarSim *carSim, vehTransmission *transmission, vehEngine *engine);
+	void Init(vehSim *carSim, vehTransmission *transmission, vehEngine *engine);
 	void Reset();
 	void Attach();
 	void Detach();
@@ -24,7 +24,7 @@ public:
 	void Update();
 	void FileIO(datParser &parser);
 
-	vehCarSim *CarSim;
+	vehSim *CarSim;
 	vehEngine *Engine;
 	vehTransmission *Transmission;
 	int WheelCount;

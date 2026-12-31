@@ -13,6 +13,7 @@ import bisect, collections, json, pathlib, re, struct, sys, urllib.parse, urllib
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 CFG = json.loads((ROOT / "local.json").read_text())
 BASE, TEXT, TEXT_END, DATA = 0x400000, 0x401000, 0x62D000, 0x662000
+CRT = 0x619170  # the C runtime starts here
 CHANGED, CHANGED_END, SHIFT = 0x404A90, 0x404BB0, 0x30  # EnterState in mc2.exe, and how much longer it is in the target
 
 
@@ -56,13 +57,21 @@ def starts(image, known):
     """
     def begins(va):
         before = image.mem[va - 3 - BASE:va - BASE]
-        return TEXT < va < TEXT_END and va % 16 == 0 and (before[2] in (0x90, 0xCC, 0xC3) or before[0] == 0xC2)
+        return TEXT < va < TEXT_END and va % 16 == 0 and (
+            before[2] in (0x90, 0xCC, 0xC3) or before[0] == 0xC2 or image.mem[va - 5 - BASE] == 0xE9  # jmp: a call at the end
+            and TEXT <= va + struct.unpack_from("<i", image.mem, va - 4 - BASE)[0] < TEXT_END)
+
+    def stored(at):  # mov dword ptr [address], function
+        return image.mem[at - 6 - BASE:at - 4 - BASE] == b"\xC7\x05"
 
     pointers = {image.dword(at) for at in image.relocs
-                if not TEXT <= at < TEXT_END or not {at - 4, at + 4} & image.relocs}
+                if not TEXT <= at < TEXT_END or stored(at) or not {at - 4, at + 4} & image.relocs}
     calls = {at + 5 + struct.unpack_from("<i", image.mem, at + 1 - BASE)[0]
              for at in range(TEXT, TEXT_END - 5) if image.mem[at - BASE] in (0xE8, 0xE9)}
-    return sorted(known | {va for va in pointers | calls if begins(va)})
+    # A pointer in the data (a vtable) proves a start by itself: jump tables are in the code, and before it there can be one, or a jump
+    data = {image.dword(at) for at in image.relocs if not TEXT <= at < TEXT_END}
+    known = {va for va in known if va % 16 == 0 or va >= CRT or va in pointers | calls}  # Ghidra has a few in the middle of a function
+    return sorted(known | {va for va in pointers | calls if begins(va)} | {va for va in data if TEXT < va < CRT and va % 16 == 0})
 
 
 def to_target(new, old):
@@ -90,7 +99,8 @@ def community():
     """(address in mc2.exe, name, source)"""
     ref = ROOT / "docs/reference"
     for va, name in re.findall(r'MakeName\(0x([0-9A-Fa-f]+), "([^"]+)"\)', (ref / "web/mc2_symbols.idc").read_text()):
-        yield int(va, 16), name, "fireboyd78"
+        # The list has these two the wrong way round: __setargv (0x00619305) stores the count at 0x0086D7E8.
+        yield int(va, 16), {"___argc": "___argv", "___argv": "___argc"}.get(name, name), "fireboyd78"
     for path in sorted((ref / "mc2hook/mc2hook/mc2hook").rglob("*")):
         if path.suffix not in (".h", ".cpp") or not {"age", "mcgame"} & set(path.parts):
             continue
@@ -135,7 +145,7 @@ def message_names(image, funcs):
 def crt(image):
     text = bytes(image.mem[TEXT - BASE:TEXT_END - BASE])
     lib = (pathlib.Path(CFG["vc7"]) / "lib/libc.lib").read_bytes()
-    at, found = 8, {}
+    at, found = 8, collections.defaultdict(set)  # fprintf and fwprintf differ only in what they call: both names count
     while at + 60 <= len(lib):
         size = int(lib[at + 48:at + 58])
         obj = lib[at + 60:at + 60 + size]
@@ -168,7 +178,7 @@ def crt(image):
                     hits.append(pos - before)
                 pos = text.find(anchor, pos + 1)
             if len(hits) == 1:
-                found[TEXT + hits[0]] = raw.rstrip(b"\0").decode()
+                found[TEXT + hits[0]].add(raw.rstrip(b"\0").decode())
     return found
 
 
@@ -176,7 +186,7 @@ def main():
     target = pathlib.Path(CFG["exe"])
     image, old = Image(target), Image(target.with_name("mc2.exe"))
     funcs, crt_names, convert = starts(image, ghidra_starts(target.name)), crt(image), to_target(image, old)
-    names, lost, known = {(va, name): "crt" for va, name in crt_names.items()}, 0, set(funcs)
+    names, lost, known = {(va, name): "crt" for va, all_names in crt_names.items() for name in all_names}, 0, set(funcs)
     names |= {(va, name): "exe" for va, name in class_names(image, funcs)}
     names |= {(va, name): "message" for va, name in message_names(image, funcs)}
     for va, name, source in community():

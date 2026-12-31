@@ -30,6 +30,7 @@ public:
 	HashTable(int size, bool fixed = false, int stringSize = 32, bool addToList = true, bool noHeapSwitch = false);
 	~HashTable();
 
+	void Init(int size) { Fixed = false; InitCommon(size); }	// our name
 	void MakePermanent();
 	bool GetFirstEntry(HashPosition &position);
 	bool GetNextEntry(HashPosition &position);

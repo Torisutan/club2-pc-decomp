@@ -26,6 +26,15 @@ public:
 	bool CheckToken(const char *expected, bool consume = true);
 	bool CheckIToken(const char *expected, bool consume = true);
 	int GetTokenToChar(char *buffer, int size, char end);
+	// The next line that is not empty. Our name. The compiler's own copy is at 0x0047C950.
+	int GetLine(char *buffer, int size)
+	{
+		int length;
+		do
+			length = GetTokenToChar(buffer, size, '\n');
+		while (length == 0);
+		return length;
+	}
 	void SkipToEndOfLine();
 
 	virtual int GetByte() = 0;
@@ -74,12 +83,13 @@ public:
 
 	static int CommentChar;
 
+	const char *Name;                    // +0x04
+
 protected:
 	enum { MaxPushedBack = 128 };
 
 	void SkipComment();
 
-	const char *Name;                    // +0x04
 	int Line;                            // +0x08
 	Stream *File;                        // +0x0C
 	int CurrentChar;                     // +0x10

@@ -11,27 +11,49 @@ The project is at an early stage. The source does not link to a playable game.
 
 ## Progress
 
-Byte-identical: **2.7 %** of the code bytes, **4.1 %** of the functions (2026-12-30)
+Byte-identical: **18.6 %** of the code bytes, **28.8 %** of the functions (2026-12-31)
 
 | Folder | Functions | Bytes |
 |---|---:|---:|
-| `src/age/core` | 5 | 160 |
-| `src/age/data` | 214 | 20,752 |
-| `src/age/model` | 4 | 624 |
+| `src/age/agesnd` | 158 | 19,680 |
+| `src/age/atl` | 3 | 304 |
+| `src/age/cam` | 55 | 7,136 |
+| `src/age/core` | 51 | 4,208 |
+| `src/age/cranimation` | 103 | 13,200 |
+| `src/age/data` | 267 | 28,496 |
+| `src/age/fx` | 35 | 5,344 |
+| `src/age/gfx` | 97 | 16,352 |
+| `src/age/input` | 119 | 22,736 |
+| `src/age/memory` | 38 | 4,400 |
+| `src/age/model` | 5 | 656 |
+| `src/age/net` | 93 | 20,544 |
 | `src/age/parse` | 2 | 896 |
-| `src/age/text` | 9 | 880 |
-| `src/age/vector` | 128 | 23,536 |
-| `src/age/vehicle` | 62 | 11,936 |
-| **Total** | **424** | **58,784** |
+| `src/age/ph` | 286 | 31,440 |
+| `src/age/snd_control` | 158 | 12,976 |
+| `src/age/swptx` | 37 | 10,416 |
+| `src/age/text` | 48 | 8,848 |
+| `src/age/ui` | 215 | 23,520 |
+| `src/age/vector` | 130 | 23,648 |
+| `src/age/vehicle` | 198 | 32,688 |
+| `src/age/zipfile` | 39 | 5,824 |
+| `src/mcai` | 52 | 4,288 |
+| `src/mcaudio` | 280 | 32,416 |
+| `src/mcfe` | 37 | 4,128 |
+| `src/mcgame` | 282 | 36,432 |
+| `src/mchud` | 167 | 20,896 |
+| `src/mcui` | 41 | 7,120 |
+| `src/zlib` | 18 | 10,000 |
+| **Total** | **3,014** | **408,592** |
 
-Measured against all code before the C runtime: 10,393 functions, 2,195,824 bytes with padding. That still includes third-party code
-(GameSpy, zlib, DirectX), which is not separated yet. All of it is engine code (AGE, the Angel Game Engine) so far. Functions that LINK merged count once.
+Measured against all code before the C runtime: 10,451 functions, 2,195,824 bytes with padding. That still includes third-party code
+(GameSpy, DirectX), which is not separated yet. `src/age` is the engine (AGE, the Angel Game Engine), `src/mc*` the game, `src/zlib` the
+zlib 1.1.3 sources the game was built with. Functions that LINK merged count once.
 
 ## Layout
 
 | Path | What |
 |---|---|
-| `src/age/` | the reconstruction; every function here is byte-identical |
+| `src/` | the reconstruction; every function here is byte-identical |
 | `docs/wip/` | functions that are close, but not identical yet |
 | `docs/evidence/` | function addresses, and names with their source |
 | `tools/` | compile, compare, disassemble |
@@ -54,6 +76,9 @@ It compiles `src/` with `/O2 /Ob1 /Gy` and compares the bytes and the address op
 - [OpenMM2](https://github.com/xshxdex98/OpenMM2) (GPL-3.0) and the linker map of the Midtown Madness 2 beta: names from the previous engine generation
 - [mc2hook](https://github.com/Dummiesman/mc2hook) (MIT): names and class layouts
 - Fireboyd78: a list of about 1,000 names for `mc2.exe`
+- zlib by Jean-loup Gailly and Mark Adler, in `src/zlib`, under its own license
+- `src/age/net/md5c.c` is derived from the RSA Data Security, Inc. MD5 Message-Digest Algorithm; `desc.c` next to it is the DES code of RSAREF 2.0. Both keep their notices
+- [OpenMC2](https://github.com/OpenMC2/OpenMC2) (GPL-3.0, LRFLEW): parts of `src/mcgame/game.c`
 
 ## License
 

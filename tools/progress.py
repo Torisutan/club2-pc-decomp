@@ -1,0 +1,76 @@
+"""How much is exact, and what is open.
+
+  python -I tools/progress.py          runs match.py, prints the table for README.md
+  python -I tools/progress.py --open   lists the source files named in the exe: where each starts, functions, bytes, how many functions have a tag in src/
+"""
+import bisect
+import collections
+import pathlib
+import re
+import struct
+import subprocess
+import sys
+
+sys.path.insert(0, str(pathlib.Path(__file__).parent))
+import match
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+CRT = 0x619170
+STARTS = [int(line.split("\t")[0], 16) for line in (ROOT / "docs/evidence/functions.tsv").read_text().splitlines()[1:]]
+
+
+def size(va):
+    return STARTS[bisect.bisect_right(STARTS, va)] - va
+
+
+def tags(path):
+    return {int(m[1], 16) for m in match.TAG.finditer(path.read_text(encoding="utf-8"))}
+
+
+def table():
+    run = subprocess.run([sys.executable, "-I", str(ROOT / "tools/match.py")], capture_output=True, text=True, cwd=ROOT)
+    exact = {int(va, 16) for va in re.findall(r"^0x([0-9A-F]{8}) .*?: EXACT", run.stdout, re.M)}
+    folders, seen = collections.defaultdict(list), set()
+    for path in match.sources():
+        parts = path.relative_to(ROOT).parts
+        new = {va for va in tags(path) & exact if va < CRT} - seen
+        seen |= new
+        folders["/".join(parts[:3] if parts[1] == "age" else parts[:2])] += new
+    print("| Folder | Functions | Bytes |\n|---|---:|---:|")
+    for folder, found in sorted(folders.items()):
+        print(f"| `{folder}` | {len(found)} | {sum(map(size, found)):,} |")
+    done, functions, total = sum(map(size, seen)), bisect.bisect_left(STARTS, CRT), CRT - STARTS[0]
+    print(f"| **Total** | **{len(seen):,}** | **{done:,}** |\n\n{100 * done / total:.1f} % of {total:,} bytes, {100 * len(seen) / functions:.1f} % of {functions:,} functions")
+    print(run.stdout.splitlines()[-1])
+    return run.returncode
+
+
+def open_files():
+    read = match.load_exe()
+    data = pathlib.Path(match.CFG["exe"]).read_bytes()
+    pe = struct.unpack_from("<I", data, 0x3C)[0]
+    count, optional = struct.unpack_from("<H", data, pe + 6)[0], struct.unpack_from("<H", data, pe + 20)[0]
+    strings = {}
+    for i in range(count):
+        _, va, raw_size, raw = struct.unpack_from("<4I", data, pe + 24 + optional + 40 * i + 8)
+        for m in re.finditer(rb"[\w./\\: -]+\.(?:cpp|c)\0", data[raw:raw + raw_size]):
+            strings[0x400000 + va + m.start()] = m[0][:-1].decode()
+    code, names = read(STARTS[0], CRT - STARTS[0]), {}
+    for i in range(len(code) - 3):
+        if name := strings.get(int.from_bytes(code[i:i + 4], "little")):
+            names.setdefault(STARTS[bisect.bisect_right(STARTS, STARTS[0] + i) - 1], name)
+    tagged = set().union(*map(tags, match.sources()))
+    rows = []
+    for va in STARTS[:bisect.bisect_left(STARTS, CRT)]:
+        if not rows or names.get(va, rows[-1][0]) != rows[-1][0]:
+            rows.append([names.get(va, "?"), va, 0, 0, 0])
+        rows[-1][2] += 1
+        rows[-1][3] += size(va)
+        rows[-1][4] += va in tagged
+    print("A row starts at the first function that uses the file name, so the real start can be earlier.")
+    for name, va, functions, total, done in rows:
+        print(f"0x{va:08X} {functions:4} functions {total:6} bytes {done:4} done  {name}")
+
+
+if __name__ == "__main__":
+    sys.exit(open_files() if "--open" in sys.argv else table())

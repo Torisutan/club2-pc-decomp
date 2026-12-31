@@ -6,11 +6,20 @@
 void *AllocateAligned(int size, int alignment, const char *file, int line);
 void FreeAligned(void *block);
 
+// Functions of the heap. The first two take a line's title and a bucket, or -1 for all of them.
+extern void (*datDisplayUsed)(const char *title);
+extern int (*datGetUsed)(int bucket);
+
+// Hooks for a heap that can tell which blocks were allocated since the last mark.
+extern void (*datMarkAllocations)();
+extern void (*datReportLeaks)();
+
 // Fills new memory with FillPattern, or gives each byte the low byte of its own address.
 void FillMemory(void *block, int size);
 
 extern void *(*AllocateHook)(int size, int alignment);
 extern void (*FreeHook)(void *block);
+extern bool FillAllocations;
 extern unsigned int FillPattern;
 extern bool FillWithAddress;
 

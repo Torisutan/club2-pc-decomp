@@ -3,6 +3,8 @@
 
 #include "vector/vector3.h"
 
+// The first three results may be 0. Name: OpenMM2, data/symbols.json, for an older function that has only the sphere. 0x0060D540.
+void ComputeBoundSphere(int count, const Vector3 *points, int stride, Vector3 *min, Vector3 *max, Vector3 *center, float *radius);
 bool IsPointBehindPlane(const Vector3 &point, const Vector3 &planePoint, const Vector3 &normal, float tolerance);
 int FindClosestPointSegToOrigin(const Vector3 &start, const Vector3 &dir, Vector3 *closest, float *t);
 float DistanceParallelLineToLine(const Vector3 &a, const Vector3 &b, const Vector3 &dir, Vector3 *normal);
@@ -11,6 +13,8 @@ float FindTValueSegToOrigin(const Vector3 &start, const Vector3 &dir);
 float FUN_0060e460(const Vector3 &start, const Vector3 &dir);
 int FUN_0060e4c0(const Vector3 &start, const Vector3 &dir, const Vector3 &end, const Vector3 &normal,
 	const Vector3 &v0, const Vector3 &v1, const Vector3 &v2, float *startDist, float *endDist, float *t);
+int FUN_0060e6e0(const Vector3 &start, const Vector3 &dir, const Vector3 &end, const Vector3 &normal,
+	const Vector3 &v0, const Vector3 &v1, const Vector3 &v2, const Vector3 *v3, float *startDist, float *endDist, float *t);
 int SegmentToSphereIntersections(const Vector3 &start, const Vector3 &dir, float radius2, float *t1, float *t2);
 int FUN_0060f100(const Vector3 &center, float radius, const Vector3 &boxMin, const Vector3 &boxMax,
 	const Matrix34 &box, float *dist2);

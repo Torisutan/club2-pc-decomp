@@ -1,0 +1,23 @@
+// The file name is glass.cpp. The names are ours. Only what other files use is declared.
+#ifndef MCEFFECTS_GLASS_H
+#define MCEFFECTS_GLASS_H
+
+// The panes of glass that can break.
+class mcGlassMgr {
+public:
+	mcGlassMgr();
+
+	void Destroy();
+
+	void *First;                                         // +0x00
+};
+
+extern mcGlassMgr *GLASSMGR;
+
+inline mcGlassMgr::mcGlassMgr()
+{
+	First = 0;
+	GLASSMGR = this;
+}
+
+#endif

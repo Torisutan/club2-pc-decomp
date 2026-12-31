@@ -14,7 +14,7 @@ public:
 
 	virtual bool Save();
 	virtual bool Load();
-	virtual void FileIO(datParser &parser) {}
+	virtual void FileIO(datParser &parser);
 	virtual void AfterLoad() {}
 	virtual void BeforeSave() {}
 	virtual const char *GetDirName() { return "tune"; }

@@ -3,6 +3,7 @@
 
 class datBase {
 public:
+	datBase() {}
 	virtual ~datBase();
 };
 

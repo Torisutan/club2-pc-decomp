@@ -79,3 +79,9 @@ bool GetPivot(Matrix34 &pivot, const char *baseName, const char *pivotName)
 {
 	return GetPivot(GeometryDir, pivot, baseName, pivotName);
 }
+
+// 0x00574D90
+bool PivotExists(const char *baseName, const char *pivotName)
+{
+	return PivotExists(GeometryDir, baseName, pivotName);
+}

@@ -1,7 +1,11 @@
 #ifndef VECTOR_MATHUTIL_H
 #define VECTOR_MATHUTIL_H
 
+#include "vector/vector3.h"
+
 // The file name is ours, and so are all names but Approach.
+
+#define MPH 0.44704f	// in m/s
 
 inline float Min(float a, float b)
 {
@@ -9,6 +13,16 @@ inline float Min(float a, float b)
 }
 
 inline float Max(float a, float b)
+{
+	return a > b ? a : b;
+}
+
+inline int Min(int a, int b)
+{
+	return a < b ? a : b;
+}
+
+inline int Max(int a, int b)
 {
 	return a > b ? a : b;
 }
@@ -23,6 +37,22 @@ inline float Max(float a, float b, float c)
 inline float Clamp(float a, float low, float high)
 {
 	return a < low ? low : a > high ? high : a;
+}
+
+inline int Clamp(int a, int low, int high)
+{
+	return a < low ? low : a > high ? high : a;
+}
+
+// The exe has a copy that is not inlined at 0x004214F0.
+inline float Abs(float a)
+{
+	return a < 0.0f ? -a : a;
+}
+
+inline float Lerp(float t, float a, float b)
+{
+	return a + (b - a) * t;
 }
 
 inline float Sign(float a)
@@ -43,6 +73,29 @@ inline bool Approach(float &value, float goal, float rate, float seconds)
 			value = goal;
 	}
 	return value == goal;
+}
+
+// From 0 to 1 while t goes from 0 to 1. The exe has copies that are not inlined: EaseInOut at 0x00438310,
+// EaseOut at 0x004484B0 and EaseIn at 0x00460650.
+inline float EaseInOut(float t)
+{
+	return (1.0f - (t > 0.0f ? t < 1.0f ? cosf(t * PI) : -1.0f : 1.0f)) * 0.5f;
+}
+
+inline float EaseOut(float t)
+{
+	return t > 0.0f ? t < 1.0f ? sinf(t * (PI / 2)) : 1.0f : 0.0f;
+}
+
+inline float EaseIn(float t)
+{
+	return 1.0f - (t > 0.0f ? t < 1.0f ? cosf(t * (PI / 2)) : 0.0f : 1.0f);
+}
+
+// Where a is between low and high, from 0 to 1. The exe has a copy that is not inlined at 0x0046E810.
+inline float Ramp(float a, float low, float high)
+{
+	return a <= low ? 0.0f : a >= high ? 1.0f : (a - low) / (high - low);
 }
 
 #endif

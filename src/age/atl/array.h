@@ -1,0 +1,74 @@
+// The file name is in the exe; the members' names are ours.
+#ifndef ATL_ARRAY_H
+#define ATL_ARRAY_H
+
+#include "core/new.h"
+
+// An array that grows by eight elements at a time.
+template <class T> class atArray {
+public:
+	atArray() { Data = 0; Count = 0; Size = 0; }
+	~atArray() { delete[] Data; }
+
+	atArray &operator=(const atArray &array)
+	{
+		if (this != &array) {
+			delete[] Data;
+			Copy(array);
+		}
+		return *this;
+	}
+	T &operator[](int index) { return Data[index]; }
+	int GetCount() const { return Count; }
+
+	T &Last() { return Data[Count - 1]; }
+
+	void SetCount(int count)
+	{
+		if (count > Count)
+			Resize(count);
+		Count = count;
+	}
+	T &Append();
+	void Append(T value) { Append() = value; }
+	T *Resize(int size);
+
+private:
+	void Copy(const atArray &array);
+
+	T *Data;                             // +0x00
+	unsigned short Count;                // +0x04
+	unsigned short Size;                 // +0x06
+};
+
+template <class T> inline T &atArray<T>::Append()
+{
+	if (Count == Size)
+		Resize(Size + 8);
+	return Data[Count++];
+}
+
+template <class T> inline T *atArray<T>::Resize(int size)
+{
+#line 119 "../../../age/src\\atl/array.h"
+	T *data = size > 0 ? NEW T[size] : 0;
+	int count = size < Count ? size : Count;
+	for (int i = 0; i < count; i++)
+		data[i] = Data[i];
+	Size = size;
+	Count = count;
+	delete[] Data;
+	Data = data;
+	return Data;
+}
+
+template <class T> void atArray<T>::Copy(const atArray<T> &array)
+{
+	Count = Size = array.Count;
+#line 257 "../../../age/src\\atl/array.h"
+	Data = NEW T[Count];
+	for (int i = 0; i < Count; i++)
+		Data[i] = array.Data[i];
+}
+
+#endif

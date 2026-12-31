@@ -1,0 +1,13 @@
+// The file name is ours.
+#include "mchud/hudShared.h"
+
+// 0x0049EB70
+hudShared::hudShared()
+{
+	Loaded = false;
+}
+
+// 0x0049EB90
+hudShared::~hudShared()
+{
+}

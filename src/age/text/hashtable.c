@@ -81,15 +81,15 @@ int txtHashTable::ComputePrime(int size)
 {
 	if (size % 2 == 0)
 		size++;
-	for (;;) {
-		int i;
-		for (i = 3; i <= size >> 1; i += 2)
-			if (size % i == 0)
-				goto next;
-		if (i != size)
-			return size;
-		continue;
-next:
-		size += 2;
-	}
+	int i;
+	do {
+		for (i = 3; i <= size >> 1; i += 2) {
+			if (size % i == 0) {
+				size += 2;
+				i = size;
+				break;
+			}
+		}
+	} while (i == size);
+	return size;
 }

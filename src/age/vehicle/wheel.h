@@ -8,7 +8,7 @@
 class datParser;
 class lvlMaterial;
 class phInertialCS;
-class vehCarSim;
+class vehSim;
 
 // Method names: Midtown Madness 2 linker map. The names of the settings are the ones FileIO reads. The other members are
 // named by us; vehWheel in OpenMM2, code/midtown2/veh/vehwheel.h (GPL-3.0), has most of them in the same order.
@@ -22,7 +22,7 @@ public:
 	virtual void Update();
 	virtual void FileIO(datParser &parser);
 
-	void Init(vehCarSim *carSim, const char *baseName, const char *name, phInertialCS *inertialCS);
+	void Init(vehSim *carSim, const char *baseName, const char *name, phInertialCS *inertialCS);
 	void ComputeConstants();
 	void SetNormalLoad(float load);
 	void SetInputs(float steering, float brakes, float handbrake);
@@ -32,7 +32,7 @@ public:
 	void ComputeDwtdw(float torque, float *slope, float *limit, float *slipSlope);
 	float GetVisualDispVert();
 
-	vehCarSim *CarSim;
+	vehSim *CarSim;
 	phInertialCS *InertialCS;
 	Matrix34 WheelMatrix;
 	float TireDispLimitLat;

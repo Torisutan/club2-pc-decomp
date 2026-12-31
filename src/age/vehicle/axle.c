@@ -1,6 +1,6 @@
 // Class and member names: vehAxle in OpenMM2, code/midtown2/veh/vehaxle.h (GPL-3.0).
 #include "axle.h"
-#include "carsim.h"
+#include "sim.h"
 #include "wheel.h"
 #include "core/new.h"
 #include "data/parser.h"
@@ -36,7 +36,7 @@ void vehAxle::ComputeConstants()
 }
 
 // 0x00574430
-void vehAxle::Init(vehCarSim *carSim, const char *baseName, const char *pivotName, vehWheel *left, vehWheel *right)
+void vehAxle::Init(vehSim *carSim, const char *baseName, const char *pivotName, vehWheel *left, vehWheel *right)
 {
 	CarSim = carSim;
 	LeftWheel = left;

@@ -1,6 +1,6 @@
 // Method names: Midtown Madness 2 linker map. Names of the members: see wheel.h.
 #include "wheel.h"
-#include "carsim.h"
+#include "sim.h"
 #include "core/output.h"
 #include "data/parser.h"
 #include "data/random.h"
@@ -102,7 +102,7 @@ void vehWheel::Reset()
 }
 
 // 0x0056ECA0
-void vehWheel::Init(vehCarSim *carSim, const char *baseName, const char *name, phInertialCS *inertialCS)
+void vehWheel::Init(vehSim *carSim, const char *baseName, const char *name, phInertialCS *inertialCS)
 {
 	CarSim = carSim;
 	InertialCS = inertialCS;
@@ -148,11 +148,11 @@ void vehWheel::ComputeConstants()
 		load = CarSim->GetInst()->Archetype->GetGravityScale() * CarSim->Collider->InertialCS->GetMass() * GRAVITY;
 		float z = Center.z;
 		if (ShiftCenter)
-			z += CarSim->Unknown5C;
-		load *= fabsf(z - -CarSim->CenterOffset.z) / (2.0f * fabsf(z));
+			z += CarSim->ModelOffset.z;
+		load *= fabsf(z - -CarSim->CenterOfMass.z) / (2.0f * fabsf(z));
 		float x = fabsf(Center.x);
 		if (x > Width)
-			load *= fabsf(CarSim->CenterOffset.x + Center.x) / (2.0f * x);
+			load *= fabsf(CarSim->CenterOfMass.x + Center.x) / (2.0f * x);
 	} else {
 		load = CarSim->GetInst()->Archetype->GetGravityScale() * InertialCS->GetMass() * GRAVITY;
 		float z = fabsf(Center.z);
@@ -222,7 +222,7 @@ void vehWheel::FUN_0056d4a0(float *slip, float velocity, float speed)
 		*slip = Sign(velocity);
 }
 
-// Places the wheel and the probe. vehCarSim calls it before it tests the probes.
+// Places the wheel and the probe. vehSim calls it before it tests the probes.
 // 0x0056D870
 void vehWheel::FUN_0056d870()
 {

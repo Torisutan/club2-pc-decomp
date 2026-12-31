@@ -1,8 +1,14 @@
-// Names: coreFileMethods in mc2hook, mc2hook/age/core/file.h (MIT).
+// Names: coreFileMethods and corePagingInfo in mc2hook, mc2hook/age/core/file.h (MIT).
 #ifndef CORE_FILE_H
 #define CORE_FILE_H
 
-struct corePagingInfo;
+// Where a file is on the disc, for code that reads it past the Stream class.
+struct corePagingInfo {
+	char *Name;                          // +0x00
+	unsigned int Offset;                 // +0x04, Paging gives it in sectors of 2048 bytes
+	int Size;                            // +0x08
+	int CompressedSize;                  // +0x0C, the same as Size when the file is not compressed
+};
 
 typedef void (*coreEnumFilesCallback)(const char *name, bool isFolder, void *data);
 
@@ -24,6 +30,22 @@ struct coreFileMethods {
 extern coreFileMethods *CurrentFileMethods;
 extern coreFileMethods *CreateFileMethods;
 
+extern coreFileMethods coreFileStandard;	// plain files on disk
+
+int coreRawOpenFile(const char *name, bool readOnly);
+int coreRawCreateFile(const char *name);
+int coreRawReadFile(int handle, void *data, int size);
+int coreRawWriteFile(int handle, const void *data, int size);
+int coreRawSeekFile(int handle, int offset, int whence);
+int coreRawCloseFile(int handle);
 int coreRawEnumFiles(const char *path, coreEnumFilesCallback callback, void *data);
+
+// What the functions above use: the disk, or another computer after coreRemoteInstall. Our names.
+extern int (*RawOpenFile)(const char *name, bool readOnly);
+extern int (*RawCreateFile)(const char *name);
+extern int (*RawSeekFile)(int handle, int offset, int whence);
+extern int (*RawWriteFile)(int handle, const void *data, int size);
+extern int (*RawReadFile)(int handle, void *data, int size);
+extern int (*RawCloseFile)(int handle);
 
 #endif

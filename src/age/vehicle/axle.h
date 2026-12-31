@@ -5,7 +5,7 @@
 #include "vector/matrix34.h"
 
 class datParser;
-class vehCarSim;
+class vehSim;
 class vehWheel;
 
 class vehAxle : public datBase {
@@ -13,7 +13,7 @@ public:
 	vehAxle();
 	~vehAxle();
 
-	virtual void Init(vehCarSim *carSim, const char *baseName, const char *pivotName, vehWheel *left, vehWheel *right);
+	virtual void Init(vehSim *carSim, const char *baseName, const char *pivotName, vehWheel *left, vehWheel *right);
 	virtual void Reset() {}
 	virtual void Update();
 	virtual void FileIO(datParser &parser);
@@ -24,7 +24,7 @@ public:
 	Matrix34 AxleMatrix;
 	float TorqueCoef;
 	float DampCoef;
-	vehCarSim *CarSim;
+	vehSim *CarSim;
 	vehWheel *LeftWheel;
 	vehWheel *RightWheel;
 	float InvHalfWidth;

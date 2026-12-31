@@ -1,6 +1,6 @@
 // Class and member names: vehSuspension in OpenMM2, code/midtown2/veh/vehsuspension.h (GPL-3.0).
 #include "suspension.h"
-#include "carsim.h"
+#include "sim.h"
 #include "wheel.h"
 #include "core/new.h"
 #include "data/parser.h"
@@ -25,7 +25,7 @@ vehSuspension::~vehSuspension()
 }
 
 // 0x00574860
-void vehSuspension::Init(vehCarSim *carSim, const char *baseName, const char *pivotName, vehWheel *wheel)
+void vehSuspension::Init(vehSim *carSim, const char *baseName, const char *pivotName, vehWheel *wheel)
 {
 	CarSim = carSim;
 	Wheel = wheel;

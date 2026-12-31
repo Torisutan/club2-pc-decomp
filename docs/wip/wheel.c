@@ -1,6 +1,6 @@
 // Close, not exact. Belongs in src/age/vehicle/wheel.c.
 #include "vehicle/wheel.h"
-#include "vehicle/carsim.h"
+#include "vehicle/sim.h"
 #include "data/timemgr.h"
 #include "ph/material.h"
 #include "vector/mathutil.h"

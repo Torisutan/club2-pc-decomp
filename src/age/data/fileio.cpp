@@ -64,3 +64,9 @@ parFileIO::parFileIO()
 	Name = 0;
 	Unknown08 = 0;
 }
+
+// Not inline: a class derived from this one calls it.
+// 0x004069C0
+void parFileIO::FileIO(datParser &parser)
+{
+}

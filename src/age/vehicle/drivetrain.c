@@ -1,7 +1,7 @@
 // Class, method and most member names: vehDrivetrain in OpenMM2, code/midtown2/veh/vehdrivetrain.h (GPL-3.0),
 // and the Midtown Madness 2 linker map.
 #include "drivetrain.h"
-#include "carsim.h"
+#include "sim.h"
 #include "engine.h"
 #include "transmission.h"
 #include "wheel.h"
@@ -34,7 +34,7 @@ vehDrivetrain::~vehDrivetrain()
 }
 
 // 0x00573C60
-void vehDrivetrain::Init(vehCarSim *carSim, vehTransmission *transmission, vehEngine *engine)
+void vehDrivetrain::Init(vehSim *carSim, vehTransmission *transmission, vehEngine *engine)
 {
 	CarSim = carSim;
 	Transmission = transmission;

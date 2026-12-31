@@ -13,6 +13,12 @@ class datPager;
 struct datResource {
 	datResource(char *data, char *base, int size) { Data = data; Base = base; Size = size; Unknown0C = 0; }
 
+	// Turns an offset inside the resource into a pointer.
+	template <class T> void Place(T *&pointer) const { if (pointer) pointer = (T *)(Base + (int)pointer); }
+	// The same for a reference to a resource, of this file or another.
+	template <class T> void PlaceReference(T *&pointer, int magic) const { pointer = (T *)Translate((int)pointer, magic); }
+	void *Translate(int reference, int magic) const;
+
 	char *Data;                                          // +0x00
 	char *Base;                                          // +0x04, what the offsets inside the resource count from
 	int Size;                                            // +0x08
@@ -21,6 +27,15 @@ struct datResource {
 
 // What to do with a resource of one type once it is in memory. Each class that can be a resource registers one of these.
 struct datResourceType {
+	datResourceType(int magic, void (*place)(datResource &resource))
+	{
+		Magic = magic;
+		Place = place;
+		Unknown08 = 0;
+		Next = First;
+		First = this;
+	}
+
 	int Magic;                                           // +0x00
 	void (*Place)(datResource &resource);                // +0x04
 	int Unknown08;                                       // +0x08
@@ -61,6 +76,14 @@ private:
 	int Count;                                           // +0x04
 	Entry Entries[1];                                    // +0x08, Count and one more that marks the end
 };
+
+inline void *datResource::Translate(int reference, int magic) const
+{
+	if (reference > 0xFFFF)
+		return datResourceHeader::Loaded[0]->FUN_00614c50(reference, magic, Base);
+	datResourceHeader *header = datResourceHeader::Loaded[reference >> 14];
+	return header->Translate(reference & datResourceHeader::NumberMask, magic);
+}
 
 // The names of the resources in a resource file (.rnt), sorted.
 class datResourceNames {

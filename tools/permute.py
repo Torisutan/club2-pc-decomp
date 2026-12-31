@@ -11,7 +11,7 @@ sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); import match as M
 src=pathlib.Path(sys.argv[1]).resolve(); T=float(sys.argv[2]); vas=[int(x,16) for x in sys.argv[3:]]
 read=M.load_exe(); starts=[int(x,16) for x in open(M.ROOT/'docs/evidence/functions.tsv').read().split()[1:]]
 text=src.read_text(); D=src.parent/f"_perm_{src.stem}"; D.mkdir(exist_ok=True)
-vc=pathlib.Path(M.CFG['vc7']); env=dict(os.environ,INCLUDE=str(vc/'include'),PATH=f"{vc/'bin'};{os.environ['PATH']}")
+vc=pathlib.Path(M.CFG['vc7']); env=dict(os.environ,INCLUDE=f"{vc/'include'};{vc/'PlatformSDK/Include'};{vc/'PlatformSDK/Include/prerelease'}",PATH=f"{vc/'bin'};{os.environ['PATH']}")
 head=text[:re.search(r'^// 0x',text,re.M).start()]
 A=r'-?[A-Za-z_][\w.]*(?:\[\w+\])?(?![\w.(])|\d[\d.e-]*f'; P=rf'(?:{A})(?: \* (?:{A}))*'
 def mutate(b):

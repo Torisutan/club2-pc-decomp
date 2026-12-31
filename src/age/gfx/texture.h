@@ -1,0 +1,48 @@
+// Names: gfxTexture and gfxGetTexture in the Midtown Madness 2 linker map. The others are ours.
+#ifndef GFX_TEXTURE_H
+#define GFX_TEXTURE_H
+
+class gfxImage;
+class gfxMipChain;
+class gfxTexturePalette;
+
+class gfxTexture {
+public:
+	~gfxTexture();
+
+	static gfxTexture *Create(gfxImage *image, bool mipmaps);
+	static gfxTexture *CreateFromMipChain(gfxMipChain *mipChain, gfxTexturePalette *palette);	// 0x005F9FA0, our name
+
+	void AddRef() { RefCount++; }                        // our name
+	int Release()                                        // our name
+	{
+		if (--RefCount)
+			return RefCount;
+		delete this;
+		return 0;
+	}
+
+	int Unknown00;
+	char *Name;                                          // +0x04
+	unsigned short Width;                                // +0x08
+	unsigned short Height;                               // +0x0A
+	unsigned int TexEnv;                                 // +0x0C
+	gfxTexturePalette *Palette;                          // +0x10, our name
+	gfxMipChain *MipChain;                               // +0x14, our name
+	int RefCount;                                        // +0x18
+	gfxTexture *Next;                                    // +0x1C
+
+	void SetTexEnv(unsigned int texEnv);                 // 0x004E5470, merged by LINK with others like it
+};
+
+gfxTexture *gfxGetTexture(const char *name, int mipmaps, bool);
+void gfxReleaseTexture(gfxTexture *texture);
+
+// Where gfxGetTexture looks for files. Returns the old folder. Our name.
+const char *gfxSetTextureFolder(const char *folder);
+
+// Removes the textures that are gone from the table of names.
+void gfxPruneTextures();
+void gfxResetTextureHash();
+
+#endif

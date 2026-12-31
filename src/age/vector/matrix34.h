@@ -22,8 +22,12 @@ public:
 		c.Set(0.0f, 0.0f, 1.0f);
 	}
 	void Identity() { Identity3x3(); d.Zero(); }
+	void Zero3x3() { a.Zero(); b.Zero(); c.Zero(); }
+	void Zero() { a.Zero(); b.Zero(); c.Zero(); d.Zero(); }
 
+	void Add(const Matrix34 &m) { a.Add(m.a); b.Add(m.b); c.Add(m.c); d.Add(m.d); }	// not inlined at 0x00594660
 	void Subtract(const Matrix34 &m, const Matrix34 &n);
+	void FUN_00606470(const Matrix34 &m);
 	void Subtract3x3(const Matrix34 &m, const Matrix34 &n);
 	void AddScaled(const Matrix34 &m, float s);
 	void Dot(const Matrix34 &m);
@@ -65,6 +69,10 @@ public:
 	void Normalize();
 	float Determinant3x3() const;
 	void Print(const char *caption) const;
+	// Transform and Transform3x3 are the names of later versions of the engine. They are not inlined at 0x0046E8F0 and 0x00473D60.
+	void Transform(const Vector3 &in, Vector3 &out) const;
+	void Transform3x3(const Vector3 &in, Vector3 &out) const;
+	void UnTransform(const Vector3 &in, Vector3 &out) const;	// also a later name, not inlined at 0x0057EC90
 	void Transform4(const Vector3 *in, Vector4 *out, int count) const;
 	void RotateX(float angle);
 	void RotateY(float angle);
@@ -77,6 +85,45 @@ public:
 	void Rotate(const Vector3 &axis, float angle);
 	void RotateFull(const Vector3 &axis, float angle);
 };
+
+inline void Vector3::Dot(const Vector3 &v, const Matrix34 &m)
+{
+	x = v.x * m.a.x + v.y * m.b.x + v.z * m.c.x + m.d.x;
+	y = v.x * m.a.y + v.y * m.b.y + v.z * m.c.y + m.d.y;
+	z = v.x * m.a.z + v.y * m.b.z + v.z * m.c.z + m.d.z;
+}
+
+inline void Vector3::Dot(const Matrix34 &m)
+{
+	float tx = x * m.a.x + y * m.b.x + z * m.c.x + m.d.x;
+	float ty = x * m.a.y + y * m.b.y + z * m.c.y + m.d.y;
+	z = x * m.a.z + y * m.b.z + z * m.c.z + m.d.z;
+	x = tx;
+	y = ty;
+}
+
+inline void Matrix34::Transform(const Vector3 &in, Vector3 &out) const
+{
+	out.x = in.x * a.x + in.y * b.x + in.z * c.x + d.x;
+	out.y = in.x * a.y + in.y * b.y + in.z * c.y + d.y;
+	out.z = in.x * a.z + in.y * b.z + in.z * c.z + d.z;
+}
+
+inline void Matrix34::Transform3x3(const Vector3 &in, Vector3 &out) const
+{
+	out.x = in.x * a.x + in.y * b.x + in.z * c.x;
+	out.y = in.x * a.y + in.y * b.y + in.z * c.y;
+	out.z = in.x * a.z + in.y * b.z + in.z * c.z;
+}
+
+inline void Vector3::Dot3x3(const Matrix34 &m)
+{
+	float tx = x * m.a.x + y * m.b.x + z * m.c.x;
+	float ty = x * m.a.y + y * m.b.y + z * m.c.y;
+	z = x * m.a.z + y * m.b.z + z * m.c.z;
+	x = tx;
+	y = ty;
+}
 
 inline void Vector3::Dot3x3(const Vector3 &v, const Matrix34 &m)
 {
@@ -110,5 +157,7 @@ inline void Vector3::DotTranspose(const Vector3 &v, const Matrix34 &m)
 	y = tx * m.b.x + ty * m.b.y + tz * m.b.z;
 	z = tx * m.c.x + ty * m.c.y + tz * m.c.z;
 }
+
+extern const Matrix34 M34_IDENTITY;	// our name
 
 #endif

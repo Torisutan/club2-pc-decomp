@@ -6,7 +6,7 @@
 
 class datParser;
 class phInertialCS;
-class vehCarSim;
+class vehSim;
 class vehDrivetrain;
 class vehTransmission;
 
@@ -21,7 +21,7 @@ public:
 	virtual void Update();
 	virtual void FileIO(datParser &parser);
 
-	void Init(vehCarSim *carSim, const char *baseName, const char *pivotName);
+	void Init(vehSim *carSim, const char *baseName, const char *pivotName);
 	void ComputeConstants();
 	float GetHorsePower();
 	float CalcTorqueAtFullThrottle(float speed);

@@ -19,6 +19,7 @@ public:
 	~txtHashTable();
 
 	void Kill();
+	void DeleteStrings();                // our name, in stringtable.c
 	bool Insert(unsigned int hash, txtStringData *data);
 	txtStringData *Access(unsigned int hash);
 

@@ -1,7 +1,7 @@
 // Class, method and most member names: vehEngine in OpenMM2, code/midtown2/veh/vehengine.h (GPL-3.0),
 // and the Midtown Madness 2 linker map. The boost is new in this game, its method names are ours.
 #include "engine.h"
-#include "carsim.h"
+#include "sim.h"
 #include "drivetrain.h"
 #include "transmission.h"
 #include "core/new.h"
@@ -79,7 +79,7 @@ void vehEngine::Reset()
 }
 
 // 0x005700E0
-void vehEngine::Init(vehCarSim *carSim, const char *baseName, const char *pivotName)
+void vehEngine::Init(vehSim *carSim, const char *baseName, const char *pivotName)
 {
 	InertialCS = carSim->Collider->InertialCS;
 	BodyMatrix = &carSim->GetMatrix();
