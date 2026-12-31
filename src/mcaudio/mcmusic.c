@@ -558,7 +558,7 @@ void mcMusic::Update()
 	if (Control && !Control->IsPaused() && Control->GetVolume() > 0.0001f) {
 		if (Playlist) {
 			if (!Control->IsPlaying()) {
-				if (SongStarted && !PAUSEMENU->Unknown54->Active) {
+				if (SongStarted && !PAUSEMENU->OptionsPopup->Active) {
 					if (PlaylistNumber < 0)
 						NextSong(true);
 					else

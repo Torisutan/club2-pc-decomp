@@ -5,6 +5,7 @@
 #include "net/peermanager.h"
 
 struct mcCarState;
+struct mcEditorRace;
 struct mcInputState;
 
 // How far the car of another player may be from what its machine says. Between the two limits the car goes a part of the way. The part
@@ -42,7 +43,7 @@ struct mcNetPlayer {
 
 class mcNetManager : public netPeerManager {
 public:
-	enum { PHASE_LOADED = 3, PHASE_READY = 5 };          // our names
+	enum { PHASE_LOADING_GAME = 3, PHASE_READY = 5 };    // the first is from a message, the second is our name
 
 	static mcNetManager *Create();
 	static void Destroy();
@@ -61,7 +62,7 @@ public:
 	virtual void VirtualF8();
 	virtual void VirtualFC();
 	virtual void Virtual100();
-	virtual void Virtual104();
+	virtual void Virtual104(int, int);                   // before a phase starts
 	virtual void SendCarState(int player, const mcCarState &state, const mcInputState &input);	// +0x108
 	virtual void Virtual10C();
 	virtual void Virtual110();
@@ -75,7 +76,7 @@ public:
 	virtual void Virtual130();
 	virtual void Virtual134();
 	virtual void SendChat(int length, int player, const char *text);	// +0x138, player -1 for all
-	virtual void Virtual13C();
+	virtual void SendEditorRace(const mcEditorRace *race);	// +0x13C
 	virtual void Virtual140();
 	virtual void Virtual144();
 	virtual void SendPause();                            // +0x148

@@ -16,6 +16,8 @@ public:
 	enum { TYPE_HOOKMEN = 1, TYPE_CTF = 10, TYPE_DETONATE = 11, TYPE_LOSE_COPS = 12 };
 
 	struct Player {
+		void SetCar(const char *name);                       // 0x00540720
+		int GetControllerConfig();                           // 0x00540770
 		int GetFeedbackType();                       // 0x00540780, 0 off, 1 on
 		int GetMirrorType();                         // 0x005407A0, 0 always, 1 never, 2 not without opponents
 		int FUN_005407b0();                          // 0 if the map around the player turns with the car
@@ -42,7 +44,10 @@ public:
 	bool IsDropRace() const { return RaceType == TYPE_CTF || RaceType == TYPE_DETONATE; }
 	int GetPlayer() const { return Unknown159 ? Unknown15C : 0; }
 	int FUN_0053acb0(int index);                         // the car of an opponent, 33 if the race chooses it
-	void SetMovieName(const char *name);
+	void SetRace(int city, int race);                    // 0x0053B160
+	void SetRaceName(const char *name);                  // 0x0053AC70
+	void SetLoadingScreen(const char *name);             // 0x0053ACC0
+	void SetMovieName(const char *name);                 // 0x0053ACE0
 	void ChooseLoadingScreen();
 	void Print();
 
@@ -57,8 +62,8 @@ public:
 	int Teams;                                           // +0x020, not 0 for a race between two teams
 	char Unknown024[0x10];
 	int MaxOpponents;                                    // +0x034
-	bool Unknown038;                                     // +0x038
-	bool Unknown039;                                     // +0x039
+	unsigned char Unknown038;                            // +0x038, the index of a race of the race editor, or 255
+	bool Unknown039;                                     // +0x039, there is one
 	int NumPlayers;                                      // +0x03C
 	int NumViews;                                        // +0x040
 	int Layout;                                          // +0x044
@@ -75,6 +80,7 @@ public:
 	bool Unknown164;                                     // +0x164
 	bool UseCpvs;                                        // +0x165
 	bool UseResources;                                   // +0x166
+	bool Unknown167;                                     // +0x167, more items in the pause menu, for tests
 	int Unknown168;                                      // +0x168
 	Player Players[MaxPlayers];                          // +0x16C
 	int Unknown2EC[11];                                  // +0x2EC, for FUN_0053acb0
@@ -103,6 +109,14 @@ extern char ProfileName[];                                // 0x006C2CB0, of the 
 extern wchar_t PlayerName[];                              // of this machine, for the others in a network game. Our name.
 extern int LanguageID;
 extern bool AttractMode;
+extern bool KeepConditions;                               // 0x006957AD, the weather and the time of day for the next race, a guess
+
+bool IsCareerCar(int car);                               // 0x0053DCA0, whether it can be chosen in the career, a guess
+
+// These copy settings of the current race to the next one.
+void FUN_00539ed0();
+void FUN_00539f20();
+void FUN_00539f90();
 
 // The free memory of the current heap.
 unsigned int GetFreeMemory();
@@ -129,6 +143,9 @@ public:
 
 	static bool LookupRace(int city, const char *name, int &index);	// 0x0053D1C0, our name
 	static bool FindHookman(int city, int race, int &index);	// 0x0053D2A0, whose race it is. Our name.
+	// The place of a race in two of the lists of mcCityData. Our names.
+	static bool FindArcadeRace(int city, int race, int &index);	// 0x0053D330
+	static bool FindOtherRace(int city, int race, int &index);	// 0x0053D390
 
 	static void InitArgs();                              // the locked things and the language
 	static void InitRace();                              // the first race, from the command line

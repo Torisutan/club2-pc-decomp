@@ -14,7 +14,7 @@ public:
 	~atWString() { delete String; }
 
 	atWString &operator=(const atWString &string) { Length = 0; Append(string.String, string.Length); return *this; }
-	operator const wchar_t *() const { return Length ? String : L""; }
+	operator const wchar_t *() const { return Length ? String : Empty; }
 	int GetLength() const { return Length; }
 
 	void Append(const char *string, int length);
@@ -24,6 +24,8 @@ private:
 	wchar_t *String;                     // +0x00
 	unsigned short Length;               // +0x04
 	unsigned short Size;                 // +0x06, in characters, a multiple of 8
+
+	static wchar_t Empty[1];
 };
 
 #endif

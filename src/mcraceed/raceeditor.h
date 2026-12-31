@@ -51,12 +51,24 @@ void FUN_0040e270();
 int FUN_0040beb0();                                      // the number of checkpoints in the race of the editor
 
 extern unsigned char EditorCity;                         // 0x00692EE0
-extern unsigned char EditorRaceType;                     // 0x00692EF8
 
 struct mcEditorRace {
 	char Name[13];
-	unsigned short Unknown0E[0x68];
+	char Unknown0D;
+	unsigned char TimeOfDay;                             // +0x0E
+	unsigned char Weather;                               // +0x0F
+	unsigned char RaceType;                              // +0x10
+	unsigned char Unknown11[7];
+	unsigned char AmbientDensity;                        // +0x18
+	unsigned char PedestrianDensity;                     // +0x19
+	unsigned short Unknown1A[0x62];
 };
+
+extern mcEditorRace EditorRace;                          // 0x00692EE8, the one that is open
+extern unsigned char EditorRaceIndex;                    // 0x006956DA, its place in EditorRaces, or 255
+
+void SelectEditorRace(unsigned char index);              // 0x0040BF50, copies it from EditorRaces
+bool IsEditorRaceValid();                                // 0x0040E360, whether the open one can be driven, a guess
 
 // The races of the player, as a save game holds them.
 struct mcEditorRaces {

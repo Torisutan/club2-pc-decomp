@@ -185,9 +185,9 @@ void mcPlayer::ToggleKeyboard()
 {
 	if (!Hud)
 		return;
-	if (NETMGR->IsActive() && NETMGR->GetPhase() == mcNetManager::PHASE_LOADED)
+	if (NETMGR->IsActive() && NETMGR->GetPhase() == mcNetManager::PHASE_LOADING_GAME)
 		return;
-	if (PAUSEMENU->Unknown54->Kind == mcPopup::KIND_6)
+	if (PAUSEMENU->OptionsPopup->Kind == mcPopup::KIND_6)
 		return;
 
 	if (GAMESTATE->PausedLocally) {
@@ -464,7 +464,7 @@ void mcPlayer::Update()
 		State.Velocity.Set(Car->Sim->GetICS()->Velocity);
 		State.Collisions = ((mcCarDamage *)Car->Damage)->Collisions;
 		StateValid = true;
-		if (NETMGR->IsActive() && NETMGR->GetPhase() != mcNetManager::PHASE_LOADED)
+		if (NETMGR->IsActive() && NETMGR->GetPhase() != mcNetManager::PHASE_LOADING_GAME)
 			NETMGR->SendCarState(Index, State, Car->GetInput()->State);
 	}
 	if (Rain) {

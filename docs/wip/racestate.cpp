@@ -158,7 +158,7 @@ void mcRaceStateDerived::Update()
 		Time += seconds;
 		StateTime += seconds;
 		if (StateTime >= 3.1f) {
-			if (!NETMGR->IsActive() || NETMGR->GetPhase() != mcNetManager::PHASE_LOADED)
+			if (!NETMGR->IsActive() || NETMGR->GetPhase() != mcNetManager::PHASE_LOADING_GAME)
 				race->Unknown98(true);
 			StateTime = 0.0f;
 		}

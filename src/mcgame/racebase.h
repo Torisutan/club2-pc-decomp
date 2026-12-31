@@ -279,7 +279,7 @@ public:
 	virtual bool GetArrowTarget(int player, Vector3 &position);	// where the arrow of the hud points
 	virtual int LoadStartPositions(const char *city);    // always 0
 	virtual void Unknown88();
-	virtual void Unknown8C();
+	virtual void Unknown8C(mcPopup *popup);             // empty in every race: more items for the pause menu, a guess
 	virtual void ShowName(int racer, int item);          // in the results
 	virtual void ShowTeam(int item, int team);           // in the results
 	virtual void Unknown98(bool quiet);                  // reports the result and shows it

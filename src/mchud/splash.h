@@ -30,7 +30,7 @@ struct hudSplashRange {
 	hudSplashRange() { StartValue = 0.1f; EndValue = 1.0f; AnimLength = 1.0f; }
 
 	void FileIO(datParser &parser, const char *name);
-	float Get(float time) const { return StartValue + (EndValue - StartValue) / AnimLength * time; }
+	float Get(float time) const { float start = StartValue; return start + (EndValue - start) / AnimLength * time; }
 
 	float StartValue;                    // +0x00
 	float EndValue;                      // +0x04
@@ -95,6 +95,9 @@ public:
 
 	void SetReady(bool ready);
 	void PlaySound(bool end);
+	void SetPosition(float x, float y) { X = x; Y = y; }
+	void SetScale(float scale) { Scale = scale; }
+	void SetBlendColor(const Vector4 &color) { BlendColor = color; }
 
 	hudSplashAnim *Anim;                 // +0x0C
 	float X;                             // +0x10, the middle

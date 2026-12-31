@@ -1,0 +1,114 @@
+// Parts of src/mchud/splash.c that are not exact yet. They were tested at their places in that file, with these headers added:
+// gfx/viewport.h, mcgame/player.h, mcgame/playermgr.h, mchud/hudTimer.h, vector/mathutil.h.
+
+// hudSplashFade::Update: only the x87 stack differs. Retail stores `time` and loads it again (ours keeps it on the stack), and ends both uses of Lerp
+// with fadd, fxch, fstp where ours has faddp. Ranges as inline methods, other temporaries and `? :` changed neither.
+// 0x0049CCE0
+void hudSplashFade::Update()
+{
+	hudSplashAnim::Update();
+	if (StartOffset + Length <= Time) {
+		Splash->SetActive(false);
+		return;
+	}
+	hudSplash *splash = Splash;
+	const gfxViewport::Window &window = gfxPipeline::m_Viewport->CurrentWindow;
+	float time = Time - StartOffset;
+	if (time > 0.6f && !SoundPlayed) {
+		splash->PlaySound(false);
+		SoundPlayed = true;
+	}
+
+	float alpha, scale;
+	if (time >= 0.0f) {
+		if (time <= FadeIn.AnimLength)
+			alpha = FadeIn.Get(time);
+		else {
+			float start = Length - FadeOut.AnimLength;
+			if (time > start)
+				alpha = Lerp((time - start) / FadeOut.AnimLength, FadeOut.StartValue, FadeOut.EndValue);
+			else
+				alpha = FadeIn.EndValue;
+		}
+		if (time <= ScaleIn.AnimLength)
+			scale = ScaleIn.Get(time);
+		else {
+			float start = Length - ScaleOut.AnimLength;
+			if (time > start)
+				scale = Lerp((time - start) / ScaleOut.AnimLength, ScaleOut.StartValue, ScaleOut.EndValue);
+			else
+				scale = ScaleIn.EndValue;
+		}
+	} else {
+		alpha = 0.0f;
+		scale = 1.0f;
+	}
+	Splash->SetBlendColor(Vector4(splash->BlendColor.x, splash->BlendColor.y, splash->BlendColor.z, alpha));
+	Splash->SetScale(scale);
+	if (CurrentRace.NumPlayers > 1 && !CurrentRace.Unknown159 && Height < 0.272f)
+		Height = 0.272f;
+	Splash->SetPosition(window.X + window.Width * 0.5f, window.Y + window.Height * Height);
+}
+
+// hudSplashMoveToTimer::Update: the same instructions in nearly the same order, but other stack slots and registers. Retail has middleX, middleY,
+// alpha and scale before destX and destY, ours the other way round. The order of the declarations does not change that.
+// 0x0049D040
+void hudSplashMoveToTimer::Update()
+{
+	hudSplashAnim::Update();
+	if (Time >= Length) {
+		Splash->SetActive(false);
+		return;
+	}
+	hudSplash *splash = Splash;
+	const gfxViewport::Window &window = gfxPipeline::m_Viewport->CurrentWindow;
+	mcHudTimer *timer = GetPlayer(splash->Player)->GetHud()->GetTimer();
+
+	float alpha, scale;
+	if (Time <= FadeIn.AnimLength)
+		alpha = FadeIn.Get(Time);
+	else {
+		float start = Length - FadeOut.AnimLength;
+		if (start < Time)
+			alpha = Lerp((Time - start) / FadeOut.AnimLength, FadeOut.StartValue, FadeOut.EndValue);
+		else
+			alpha = FadeIn.EndValue;
+	}
+	if (Time <= ScaleIn.AnimLength)
+		scale = ScaleIn.Get(Time);
+	else {
+		float start = Length - ScaleOut.AnimLength;
+		if (start < Time)
+			scale = Lerp((Time - start) / ScaleOut.AnimLength, ScaleOut.StartValue, ScaleOut.EndValue);
+		else
+			scale = ScaleIn.EndValue;
+	}
+
+	float x, y;
+	float middleX = window.X + window.Width * 0.5f;
+	float middleY = window.Y + window.Height * 0.3f;
+	float start = Length - MoveLength;
+	if (start < Time) {
+		float t = (Time - start) / MoveLength;
+		int destX, destY;
+		timer->GetPosition(destX, destY);
+		if (SoundsPlayed == 1) {
+			Splash->PlaySound(true);
+			SoundsPlayed = 2;
+		}
+		destX += DestOffsetX;
+		destY += DestOffsetY;
+		x = Lerp(t, middleX, destX);
+		y = Lerp(t, middleY, destY);
+	} else {
+		x = middleX;
+		y = middleY;
+	}
+	Splash->SetBlendColor(Vector4(splash->BlendColor.x, splash->BlendColor.y, splash->BlendColor.z, alpha));
+	Splash->SetScale(scale);
+	Splash->SetPosition(x, y);
+	if (FadeIn.AnimLength * 0.5f >= Time && SoundsPlayed == 0) {
+		Splash->PlaySound(false);
+		SoundsPlayed = 1;
+	}
+}

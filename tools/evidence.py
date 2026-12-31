@@ -41,6 +41,9 @@ class Image:
     def dword(self, va):
         return struct.unpack_from("<I", self.mem, va - BASE)[0]
 
+    def text(self, va, size):
+        return bytes(self.mem[va - BASE:va - BASE + size])
+
 
 def ghidra_starts(program):
     query = urllib.parse.urlencode({"program": "/" + program, "limit": 20000})
@@ -64,6 +67,11 @@ def starts(image, known):
     def stored(at):  # mov dword ptr [address], function
         return image.mem[at - 6 - BASE:at - 4 - BASE] == b"\xC7\x05"
 
+    def pushed(at):  # push function, where a jump table ends (of the function before it, without padding)
+        va = image.dword(at)
+        return (image.mem[at - 1 - BASE] == 0x68 and TEXT < va < CRT and va % 16 == 0 and va not in image.relocs
+                and va - 4 in image.relocs and TEXT <= image.dword(va - 4) < TEXT_END)
+
     pointers = {image.dword(at) for at in image.relocs
                 if not TEXT <= at < TEXT_END or stored(at) or not {at - 4, at + 4} & image.relocs}
     calls = {at + 5 + struct.unpack_from("<i", image.mem, at + 1 - BASE)[0]
@@ -71,6 +79,7 @@ def starts(image, known):
     # A pointer in the data (a vtable) proves a start by itself: jump tables are in the code, and before it there can be one, or a jump
     data = {image.dword(at) for at in image.relocs if not TEXT <= at < TEXT_END}
     known = {va for va in known if va % 16 == 0 or va >= CRT or va in pointers | calls}  # Ghidra has a few in the middle of a function
+    known |= {image.dword(at) for at in image.relocs if TEXT <= at < TEXT_END and pushed(at)}
     return sorted(known | {va for va in pointers | calls if begins(va)} | {va for va in data if TEXT < va < CRT and va % 16 == 0})
 
 
@@ -122,7 +131,7 @@ def class_names(image, funcs):
     """Functions that only return a class name: the engine's virtual `char *GetClassName()`."""
     for va in funcs:
         if image.mem[va - BASE] == 0xB8 and image.mem[va + 5 - BASE] == 0xC3 and va + 1 in image.relocs:
-            text = bytes(image.mem[image.dword(va + 1) - BASE:][:64]).split(b"\0")[0]
+            text = image.text(image.dword(va + 1), 64).split(b"\0")[0]
             if re.fullmatch(rb"[a-z]+[A-Z]\w+", text):
                 yield va, text.decode() + "::GetClassName"
 
@@ -132,7 +141,7 @@ def message_names(image, funcs):
     users, uses = collections.defaultdict(set), collections.defaultdict(set)
     for at in image.relocs:
         if TEXT <= at < TEXT_END and TEXT_END <= image.dword(at) < BASE + len(image.mem):
-            text = bytes(image.mem[image.dword(at) - BASE:][:96]).split(b"\0")[0]
+            text = image.text(image.dword(at), 96).split(b"\0")[0]
             if m := re.match(rb"\W*([a-z]+[A-Z]\w+(?:::\w+)*::~?\w+)", text):
                 va, name = funcs[bisect.bisect_right(funcs, at) - 1], m[1].decode()
                 users[name].add(va)

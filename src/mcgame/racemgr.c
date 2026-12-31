@@ -161,7 +161,7 @@ bool mcRaceMgr::Load()
 // 0x0047C3F0
 void mcRaceMgr::UpdatePauseUnpause()
 {
-	if (GAMESTATE->PausedLocally || GAMESTATE->SimulationPaused && PAUSEMENU->Unknown60)
+	if (GAMESTATE->PausedLocally || GAMESTATE->SimulationPaused && PAUSEMENU->ControllerLost)
 		return;
 	for (int i = 0; i < CurrentRace.NumPlayers; i++) {
 		if (!NETMGR->IsActive() && i == CurrentRace.GetPlayer()) {
@@ -245,7 +245,7 @@ void mcRaceMgr::Update()
 {
 	if (!GAMESTATE->SimulationPaused)
 		Race->Unknown14();
-	if (PAUSEMENU->Unknown54->Kind != mcPopup::KIND_6) {
+	if (PAUSEMENU->OptionsPopup->Kind != mcPopup::KIND_6) {
 		UpdatePauseUnpause();
 		UpdatePauseUnpauseLocally();
 	}

@@ -15,6 +15,8 @@ public:
 	bool IsBurnoutUnlocked(bool);                        // 0x0053FDF0
 	unsigned __int64 GetUnlockedCars();                  // 0x0053FED0, a bit for each car
 	bool IsGyroUnlocked(bool);                           // 0x0053FE40
+	bool IsRaceOpen(int city, int race);                 // 0x0053E9B0, false for the race of a hookman who is not beaten yet
+	bool IsCarUnlocked(int car);                         // 0x0053FCE0
 
 	int Unknown00;
 };
@@ -38,6 +40,8 @@ public:
 	void ReportRaceResult(int result);                   // 0x0053C8E0, there are results up to 3
 	void SetupNextCareerRace();
 	void FUN_0053bde0();
+	void SetRace(int city, int race);                    // 0x0053BDC0, the next one
+	bool FUN_0053c1d0(unsigned char &hookman);           // false if there is none to race against
 	bool FUN_0053bd20(int city, int index, bool);
 	bool IsRaceBeaten(int city, int index);              // 0x0053BBD0
 

@@ -661,7 +661,7 @@ void mcGameState::EnterGameState()
 {
 	LoadRace(true);
 	State = STATE_GAME;
-	NETMGR->WaitForSync(mcNetManager::PHASE_LOADED);
+	NETMGR->WaitForSync(mcNetManager::PHASE_LOADING_GAME);
 	if (REPLAYMGR)
 		REPLAYMGR->StartRecord();
 	GAME->Reset(false);

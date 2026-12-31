@@ -32,8 +32,10 @@ public:
 		KIND_NONE
 	};
 	enum {
+		FLAG_PAUSE = 0x01,                               // the menu of the player who paused the game
 		FLAG_DISABLED_COLOR_SAME = 0x02,                 // items that cannot be selected look like the others
 		FLAG_LEFT_RIGHT = 0x04,                          // the left and right buttons change the selected item
+		FLAG_RESTART = 0x08,                             // the question whether to restart with what was changed
 		FLAG_SELECT_EACH_FRAME = 0x10,                   // calls the selection callback again in each frame
 		FLAG_ITEM_TYPES = 0x20                           // left and right are only for some items
 	};
@@ -62,6 +64,8 @@ public:
 	void SetColumnSpan(int item, int column, char span);
 	void Disable(int item) { Enabled[item >> 3] &= ~(1 << (item & 7)); }	// it cannot be selected
 	datCallback *GetAcceptCallback(int item);
+
+	void SetBackCallback(datCallback callback) { BackCallback = callback; }
 
 	void SetFont(const char *name, bool fixedWidth);
 	void SetFixedWidth(bool fixedWidth);

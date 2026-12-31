@@ -61,7 +61,7 @@ void mcRaceStateDerived::SkipFlythrough()
 // 0x00481A50
 void mcRaceStateDerived::UpdateBeforeCountdown(float seconds)
 {
-	if (!PAUSEMENU->Unknown61[0]) {
+	if (!PAUSEMENU->Disconnected) {
 		PLAYERMGR->EnableInput(false, true);
 		PLAYERMGR->SetMode(1);
 	}
@@ -140,7 +140,7 @@ void mcRaceStateDerived::EnterBeforeCountdown()
 {
 	Unknown2A = false;
 	Displayf("Before countdown length: %.2f", BeforeCountdownLength);
-	if (!PAUSEMENU->Unknown61[0]) {
+	if (!PAUSEMENU->Disconnected) {
 		PLAYERMGR->EnableInput(false, true);
 		PLAYERMGR->SetMode(1);
 	}
@@ -167,7 +167,7 @@ void mcRaceStateDerived::EnterBeforeCountdown()
 void mcRaceStateDerived::EnterCountdown()
 {
 	float speech = AUDIOMGR->RaceBrief();
-	if (!PAUSEMENU->Unknown61[0]) {
+	if (!PAUSEMENU->Disconnected) {
 		PLAYERMGR->EnableInput(false, true);
 		PLAYERMGR->SetMode(1);
 	}

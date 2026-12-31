@@ -2,6 +2,28 @@
 #ifndef MCGAME_CONST_H
 #define MCGAME_CONST_H
 
+// One race of a city, as the lists have it. Our name.
+struct mcRaceInfo {
+	enum { ANY_CAR = 33 };
+
+	int Type;                                            // +0x00
+	char Unknown04[9];
+	signed char Weather;                                 // +0x0D
+	signed char TimeOfDay;                               // +0x0E
+	int Unknown10[3];
+	int Car;                                             // +0x1C, ANY_CAR if the player may choose
+};
+
+// Some of the races, by their numbers. Our name.
+struct mcRaceList {
+	enum { MaxRaces = 30 };
+
+	int Unknown00;
+	int NumRaces;                                        // +0x04
+	int CruiseRace;                                      // +0x08, or less than 0, a guess
+	int Races[MaxRaces];                                 // +0x0C
+};
+
 // What the game knows about a city.
 class mcCityData {
 public:
@@ -11,12 +33,13 @@ public:
 	int Unknown0004[18];
 	int NumRaces;                                        // +0x004C
 	const char *RaceNames[MaxRaces];                     // +0x0050
-	int Unknown0140[480];                                // +0x0140
+	mcRaceInfo RaceInfo[MaxRaces];                       // +0x0140
 	int NumHookmen;                                      // +0x08C0
 	const char *HookmanNames[MaxHookmen];                // +0x08C4
-	int Unknown08F0[366];
-	int ArcadeRace;                                      // +0x0EA8, the one that the start of the career uses, a guess
-	int Unknown0EAC[243];                                // +0x0EAC
+	mcRaceList HookmanRaces[MaxHookmen];                 // +0x08F0
+	mcRaceList Arcade;                                   // +0x0E9C, the first one is used at the start of the career, a guess
+	mcRaceList OtherRaces;                               // +0x0F20, a guess
+	int Unknown0FA4[181];                                // +0x0FA4
 };
 
 extern mcCityData CityData[];

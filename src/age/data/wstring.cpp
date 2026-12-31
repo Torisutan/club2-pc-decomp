@@ -4,6 +4,8 @@
 
 // #line gives an allocation its original line number, which the exe holds.
 
+wchar_t atWString::Empty[1];                             // 0x008600AC
+
 // 0x006060D0
 void atWString::Append(const char *string, int length)
 {

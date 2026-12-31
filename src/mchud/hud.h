@@ -62,6 +62,7 @@ public:
 	void GetAnchor(int anchor, int &x, int &y);
 	hudLapCounter *GetLapCounter() const { return LapCounter; }
 	hudSplashMgr *GetSplash() const { return Splash; }
+	mcHudTimer *GetTimer() const { return Timer; }
 	hudMapGlobal *GetGlobalMap() const { return GlobalMap; }
 
 	// "tune/hud/dynamic-hires" for a large screen.

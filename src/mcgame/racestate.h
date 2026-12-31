@@ -81,7 +81,11 @@ private:
 	bool Unknown28;                                      // +0x28, only cleared
 	bool Unknown29;                                      // +0x29, never true
 	bool Unknown2A;                                      // +0x2A, the flythrough cannot be skipped, never true
+
+public:
 	bool ExitAfterSave;                                  // +0x2B
+
+private:
 	Timer Clock;                                         // +0x2C, since the last update, for games over a network
 	float AbilityTime;                                   // +0x30, that the message about the new ability still has
 };

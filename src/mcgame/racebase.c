@@ -1322,7 +1322,7 @@ void mcRaceBase::Unknown98(bool quiet)
 		return;
 	if (CurrentRace.Unknown159) {
 		int index = CurrentRace.Unknown15C;
-		if (PLAYERMGR->GetPlayer(index)->GetHud()->IsChatActive() || PAUSEMENU->Unknown60)
+		if (PLAYERMGR->GetPlayer(index)->GetHud()->IsChatActive() || PAUSEMENU->ControllerLost)
 			return;
 	}
 	if (!quiet)
@@ -1558,7 +1558,7 @@ void mcRaceBase::Reset()
 	for (i = 0; i < sizeof(Order); i++)
 		Order[i] = 0;
 	NumOrder = 0;
-	PAUSEMENU->FUN_0047cf80();
+	PAUSEMENU->RestoreHuds();
 }
 
 // 0x00489040
@@ -1852,7 +1852,7 @@ int mcRaceBase::LoadStartPositions(const char *city)
 	int index = mcConfig::LookupCity(city);
 	int hookman;
 	mcConfig::LookupHookman(index, "Arcade", hookman);
-	const char *name = CityData[index].RaceNames[CityData[index].ArcadeRace];
+	const char *name = CityData[index].RaceNames[CityData[index].Arcade.Races[0]];
 	char dir[256];
 	formatf(dir, sizeof(dir), "tune/race/%s", city);
 	Stream *stream = ASSETP->Open(dir, name, "rac", false, true);

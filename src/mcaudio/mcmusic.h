@@ -116,6 +116,8 @@ public:
 	void SelectPlaylist(int playlist, bool play);
 	int GetNumPlaylists();
 	int GetNumUserPlaylists();
+	int GetPlaylistNumber() const { return PlaylistNumber; }
+	const wchar_t *GetUserPlaylistName() { return UserPlaylistNames[-PlaylistNumber - 1]; }	// while PlaylistNumber is less than 0
 	void NextSong(bool samePlaylist);
 	void PreviousSong(bool samePlaylist);
 	void ShowSongName(int player);

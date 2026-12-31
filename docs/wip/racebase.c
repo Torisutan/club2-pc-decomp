@@ -324,7 +324,7 @@ bool mcRaceBase::FUN_00489710()
 	mcRaceEditor *editor = mcRaceEditor::Create();
 	editor->FUN_004140c0();
 	if (FUN_0040beb0() > 1)
-		Type = EditorRaceType;
+		Type = EditorRace.RaceType;
 	else
 		Type = 0;
 	RACESTATE->BeforeCountdownLength = 0.5f;
