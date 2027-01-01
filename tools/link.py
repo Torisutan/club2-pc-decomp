@@ -1,7 +1,8 @@
 """Link an exe from our sources, with the drafts in the places that do not match yet.
 
     python -I tools/compose.py        (first: the sources with their drafts, parts can run side by side)
-    python -I tools/link.py           (writes build/exe/mc2_ours.exe, .map and .txt, the messages of the linker)
+    python -I tools/link.py           (writes build/exe/mc2_ours.exe, .map and link.txt, the messages of the linker)
+    python -I tools/link.py --args="-window -skipintro"   (adds to the arguments that Main has instead of those of the command line; for tests)
 
 Not for matching: GameSpy is replaced by tools/exe/gamespy_off.cpp. Needs the DirectX 9.0 SDK in docs/reference/dx9sdk, and the game folder:
 the import libraries of Miles and Bink are made from the names in its DLLs, and the shader byte code and the font, which are not in the repo,
@@ -82,6 +83,18 @@ def main():
             sys.exit(done.stdout)
         extra.append(obj)
     objects = [OUT / "obj" / p.relative_to(M.ROOT / "src").with_suffix(".obj") for p in M.sources()]
+    more = next((a[7:] for a in sys.argv[1:] if a.startswith("--args=")), "")
+    if more:
+        text = (M.ROOT / "src/mcgame/mc.cpp").read_text()
+        fixed = "-archive=assets_p.dat"
+        if text.count(fixed) != 1:
+            sys.exit("mc.cpp: the arguments of Main are not where they were")
+        src, obj = OUT / "mc_args.cpp", OUT / "mc_args.obj"
+        src.write_text(text.replace(fixed, f"{fixed} {more}"))
+        done = run("cl.exe", *M.FLAGS, f"/I{M.ROOT / 'src'}", f"/I{M.ROOT / 'src/age'}", f"/Fo{obj}", src)
+        if done.returncode:
+            sys.exit(done.stdout)
+        objects[objects.index(OUT / "obj/mcgame/mc.obj")] = obj
     missing = [p for p in objects if not p.exists()]
     if missing:
         sys.exit(f"{len(missing)} objects are missing, run compose.py first: {missing[0]}")
