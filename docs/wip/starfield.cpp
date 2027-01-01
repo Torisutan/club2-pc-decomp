@@ -1,4 +1,5 @@
 // 10 variants: the loop counts with a pointer to Sprites[i].Color, retail with one to Sprites[i]; the registers after it follow from that
+// Round 11, 14 more: with Position.Set() fewer lines, but the copy through a pointer of its own, as in the exe, is only there with =.
 // 0x00525AE0
 void mcStarfield::Init()
 {

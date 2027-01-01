@@ -1,34 +1,8 @@
-// 10 variants: only the registers of p and of the length of a run (eax and ecx) are swapped
-// 0x005237B0
-float mcPVS::GetCellData(int x, int z, const unsigned short *&data) const
-{
-	data = 0;
-	int cell = GetCell(x, z);
-	if (cell >= LEVEL->NumCells)
-		return -9999.0f;
-	const unsigned char *p = CellData[cell];
-	if (!p)
-		return -9999.0f;
-	if (!HasHeights) {
-		unsigned char count = *p++;
-		while (count) {
-			int length = *p;
-			p += 3;
-			count -= length & 0x7f;
-		}
-		if ((int)p & 1)
-			p++;
-		data = (const unsigned short *)p;
-		return 9999.0f;
-	}
-	float height = *(const float *)p;
-	p += sizeof(float);
-	data = (const unsigned short *)p;
-	return height;
-}
-
-// 7 variants: all statements are there, in the order of the exe (1,584 bytes, retail 1,616). Retail keeps the count of the indices in the stack slot of
-// position, indices itself in ebp (ours adds 0x25C8 to each access) and the length of a run in memory; frame 0x28, ours 0x2C.
+// 23 variants: all statements are there, in the order of the exe (retail 1,616 bytes). Retail keeps count in the stack slot of position,
+// indices itself in ebp (ours adds 0x25C8 to each access) and run in memory; frame 0x28, ours 0x24. The reads and writes of data, extra and
+// count once per round of the outer loops look like variables whose address is taken: data and extra are used directly here now.
+// Round 11, no better: indices as another expression, a static inline for reading a run (by reference) and for adding an index (both together
+// put numCityModels in a register and data in memory, as in the exe), run as int, run and index declared once.
 // 0x00524060
 void mcPVS::UpdateCameraPosition(int view, const Vector3 &position)
 {
@@ -45,34 +19,29 @@ void mcPVS::UpdateCameraPosition(int view, const Vector3 &position)
 	float height = GetCellData(x, z, data);
 	if ((height + Unknown0008 < position.y && Unknown000C) || !Unknown0005)
 		data = 0;
-	const unsigned short *models = data;
 	ClearView(view);
-	if (!models) {
-		isEmpty = true;
-	} else {
-		int numCityModels = *models++;
-		int numInstModels = *models++;
+	if (data) {
+		int numCityModels = *data++;
+		int numInstModels = *data++;
 		const unsigned short *extra = 0;
-		const unsigned short *extraModels;
-		int numExtraCityModels = 0;
+				int numExtraCityModels = 0;
 		int numExtraInstModels = 0;
 		if (numCityModels & 0x8000) {
 			numCityModels &= 0x7fff;
 			GetCellData(x - 1, z, extra);
 			if (extra) {
-				extraModels = extra;
-				numExtraCityModels = *extraModels++;
-				numExtraInstModels = *extraModels++;
+				numExtraCityModels = *extra++;
+				numExtraInstModels = *extra++;
 			}
 		}
 		if (!numCityModels && !numInstModels && !numExtraCityModels && !numExtraInstModels) {
 			isEmpty = true;
 		} else {
-			// The upper half of the array holds the numbers of the models for now.
+			// The upper half of the array holds the numbers of the data for now.
 			unsigned short *indices = (unsigned short *)&VisibleInstModels[view][MAX_ACTIVE_INST_MODELS / 2];
 			int count = 0;
 			for (; numCityModels; numCityModels--) {
-				unsigned short index = *models++;
+				unsigned short index = *data++;
 				unsigned short run = index >> 14;
 				index &= 0x3fff;
 				do {
@@ -82,7 +51,7 @@ void mcPVS::UpdateCameraPosition(int view, const Vector3 &position)
 			int i = 0;
 			int sorted = count;
 			for (; numExtraCityModels; numExtraCityModels--) {
-				unsigned short index = *extraModels++;
+				unsigned short index = *extra++;
 				unsigned short run = index >> 14;
 				index &= 0x3fff;
 				do {
@@ -119,7 +88,7 @@ void mcPVS::UpdateCameraPosition(int view, const Vector3 &position)
 
 			count = 0;
 			for (; numInstModels; numInstModels--) {
-				unsigned short index = *models++;
+				unsigned short index = *data++;
 				unsigned short run = index >> 14;
 				index &= 0x3fff;
 				do {
@@ -129,7 +98,7 @@ void mcPVS::UpdateCameraPosition(int view, const Vector3 &position)
 			i = 0;
 			sorted = count;
 			for (; numExtraInstModels; numExtraInstModels--) {
-				unsigned short index = *extraModels++;
+				unsigned short index = *extra++;
 				unsigned short run = index >> 14;
 				index &= 0x3fff;
 				do {
@@ -171,7 +140,10 @@ void mcPVS::UpdateCameraPosition(int view, const Vector3 &position)
 			if (NumReflectionInstModels[view] > MAX_ACTIVE_REFLECTION_INST_MODELS)
 				Quitf("pvs.h : Increase MAX_ACTIVE_REFLECTION_INST_MODELS from %d to atleast %d\n", MAX_ACTIVE_REFLECTION_INST_MODELS, NumReflectionInstModels[view]);
 		}
+	} else {
+		isEmpty = true;
 	}
+
 
 	if (isEmpty) {
 		MakeRows(view, DrawDistances[view]);

@@ -4,6 +4,8 @@
 // variants.
 // Round 7 (10 variants): Retail has the constant 0x40000 in a block of its own after a jmp. Tried: inline function, ?:, switch, bool,
 // |=.
+// Round 11 (10 variants): helpers that return the value or only the alpha bit, TexEnv written in both branches, a chain of else if, the condition negated,
+// gfxTexEnvSmooth | (.. ? gfxTexEnvAlpha : 0): only the plain forms give the 3 lines, the others are worse.
 // 0x005F9FA0
 gfxTexture *gfxTexture::CreateFromMipChain(gfxMipChain *mipChain, gfxTexturePalette *palette)
 {
@@ -29,6 +31,7 @@ gfxTexture *gfxTexture::CreateFromMipChain(gfxMipChain *mipChain, gfxTexturePale
 
 // 3 lines differ, see CreateFromMipChain. 10 variants.
 // Round 7 (4 variants): As CreateFromMipChain: the constant 0x40000 is in a block of its own in retail.
+// Round 11 (4 variants): the types in two or three groups with else if (the same 3 lines), A8 alone and a switch (worse).
 // 0x005FA140
 gfxTexture *gfxTexture::Create(int width, int height, gfxImage::gfxImageFormat type, int mipmaps)
 {

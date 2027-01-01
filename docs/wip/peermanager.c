@@ -4,6 +4,7 @@
 
 // netPeerManager::UpdateTraffic: two x87 instructions of the first loop come later than in retail (the order of fsub, add and fld).
 // Round 7 (10 variants): weights[rate] stored after the SendRates line: 3 lines in place of 4.
+// Round 11 (7 variants): 1 - weight in a local, the terms the other way round: the same 4 lines; weights[rate] read again, powf, a chained assignment: worse.
 // 0x005E3C10
 void netPeerManager::UpdateTraffic()
 {
@@ -30,6 +31,8 @@ void netPeerManager::UpdateTraffic()
 // netPeerManager::SendRefusal: the store of the first PeerIndex = 0 comes one instruction later than in retail.
 // Round 7 (10 variants): With Size before Command in the constructor of netQuitPacket 2 lines are left: PeerIndex is stored one place
 // late.
+// Round 11 (10 variants): constructor of netQuitPacket with Size first, with an initialiser list, with the reason as parameter, the base constructor with
+// Size or Ack at other places: 2 lines at best. Retail stores PeerIndex between Ack and Sequence.
 // 0x005E4B80
 bool netPeerManager::SendRefusal(const netAddress &address, int reason)
 {
@@ -40,6 +43,7 @@ bool netPeerManager::SendRefusal(const netAddress &address, int reason)
 
 // netPeerManager::CheckUnreliable: retail pushes esi before the first test, ours only where it is needed.
 // Round 7 (4 variants): Retail pushes esi only after the first test. else, a negated test and nested tests are worse.
+// Round 11 (4 variants): both tests in one condition (same), expected before the first test, a bool for the host, peer != 0 first (worse).
 // 0x005E51D0
 bool netPeerManager::CheckUnreliable(netPacket *packet, int peer)
 {
@@ -70,6 +74,7 @@ bool netPeerManager::CheckUnreliable(netPacket *packet, int peer)
 // netPeerManager::ProcessAck: base and index are swapped in the addresses of Peers[peer].
 // Round 7 (6 variants): Base and index of Peers[peer] are swapped. Inline getters, pointer arithmetic and a local for the mask change
 // nothing.
+// Round 11 (8 variants): three separate returns, everything inside one if, the first number in a local, peer unsigned, peer + Peers, >=: none changes the addresses.
 // 0x005E6690
 void netPeerManager::ProcessAck(unsigned int ack, int peer)
 {
@@ -98,6 +103,7 @@ void netPeerManager::ProcessAck(unsigned int ack, int peer)
 // netPeerManager::UpdateOutgoing: retail inlines atBinHeap::Insert (with Swap) here, for us the call is nested too deep; with it
 // inlined, other registers remain.
 // Sends the next packet that waits for each peer, or an ACK if there is none.
+// Round 11 (4 variants): a for loop with break (RemoveFirst is called then, too), T by value in Insert, ?: in GetFirst: worse.
 // 0x005E63E0
 void netPeerManager::UpdateOutgoing()
 {

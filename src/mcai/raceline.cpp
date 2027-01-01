@@ -200,6 +200,40 @@ void GetCircleDistances(const Vector2 &position, float radius, const Vector2 &li
 	innerDistance = distance - radius;
 }
 
+// The widest circle through the inner corner that touches the outer sides of both ways.
+// 0x004B6310
+bool IdealTurn(Vector3 &center, float &radius, Vector3 &tangent, const Vector3 &corner, const Vector3 &inner, const Vector3 &last,
+	const Vector3 &next)
+{
+	Vector3 across;
+	across.Subtract(corner, inner);
+	Vector3 lastNormal(last.z - corner.z, 0.0f, corner.x - last.x);
+	lastNormal.Normalize();
+	if (across.Dot(lastNormal) > 0.0f)
+		lastNormal.Negate();
+	Vector3 nextNormal(next.z - corner.z, 0.0f, corner.x - next.x);
+	nextNormal.Normalize();
+	if (nextNormal.DotProduct(across) > 0.0f)
+		nextNormal.Negate();
+	if (nextNormal.Dot(lastNormal) > 0.9f)
+		return false;
+	Vector3 direction;
+	direction.Add(nextNormal, lastNormal);
+	float length = direction.Dot(lastNormal);
+	float a = 1.0f / (length * length - direction.x * direction.x - direction.z * direction.z);
+	float b = (across.x * direction.x + across.z * direction.z) * -2.0f;
+	float c = -(across.x * across.x + across.z * across.z);
+	float first, second;
+	if (FUN_005cec40(b * a, c * a, &first, &second, 0.001f) != 2) {
+		Errorf("IdealTurn - failed, not two solutions!");
+		return false;
+	}
+	center.AddScaled(corner, direction, second);
+	radius = direction.Dot(lastNormal) * second;
+	tangent.AddScaled(center, lastNormal, -radius);
+	return true;
+}
+
 // 0x004B6580
 float GetTurnDistance(const Vector3 &position, const Vector3 &direction, const Vector3 &last, const Vector3 &outer, const Vector3 &inner,
 	const Vector3 &tangent, float radius, const Vector3 &center)
@@ -270,6 +304,51 @@ bool CurveToLine(Vector3 &center, float &radius, const Vector3 &start, const Vec
 	if (!left)
 		radius = -radius;
 	return true;
+}
+
+// 0x004B68E0
+bool CurveToSegment(Vector3 &center, float &radius, const Vector3 &start, const Vector3 &end, const Vector3 &position,
+	const Vector3 &direction, bool left, bool mustCross)
+{
+	Vector3 target;
+	target.AddScaled(position, direction, 500.0f);
+	float t, s;
+	bool crosses;
+	if (left)
+		crosses = FUN_00610040(start.x, start.z, end.x, end.z, &t, position.x, position.z, target.x, target.z, &s, true);
+	else
+		crosses = FUN_00610040(end.x, end.z, start.x, start.z, &t, position.x, position.z, target.x, target.z, &s, true);
+	if ((crosses || !mustCross) && CurveToLine(center, radius, start, end, position, direction)) {
+		target.Set(-(end.z - start.z), 0.0f, end.x - start.x);
+		Vector3 pointCenter;
+		float pointRadius;
+		if (CurveToPoint(pointCenter, pointRadius, end, position, direction)) {
+			if (left == pointRadius > 0.0f)
+				return false;
+			Vector3 tangent(-(end.z - pointCenter.z), 0.0f, end.x - pointCenter.x);
+			if (radius < 0.0f)
+				tangent.Negate();
+			Vector3 offset;
+			offset.Subtract(position, end);
+			if (!SameSign(target.Dot(tangent), target.Dot(offset))) {
+				radius = pointRadius;
+				center.Set(pointCenter);
+			}
+		}
+		if (!crosses && CurveToPoint(pointCenter, pointRadius, start, position, direction)) {
+			Vector3 tangent(-(start.z - pointCenter.z), 0.0f, start.x - pointCenter.x);
+			if (radius < 0.0f)
+				tangent.Negate();
+			Vector3 offset;
+			offset.Subtract(position, start);
+			if (SameSign(target.Dot(tangent), target.Dot(offset))) {
+				radius = pointRadius;
+				center.Set(pointCenter);
+			}
+		}
+		return true;
+	}
+	return false;
 }
 
 // 0x004B6C80
@@ -656,6 +735,62 @@ void aiRaceLine::FUN_004b8ee0(float radius, bool drifts, float driftRadius, bool
 	if (drifts && SameSign(radius, driftRadius) && fabsf(driftRadius) < fabsf(radius))
 		curve = driftRadius;
 	SetCurve(curve, limit);
+}
+
+// The circles from the position to the inner and the outer side of the way, or the way back into it.
+// 0x004B9280
+void aiRaceLine::FindCorridor(bool &innerFound, float &innerRadius, Vector3 &innerTangent, bool &outerFound, float &outerRadius,
+	Vector3 &outerTangent)
+{
+	float returnRadius;
+	Vector3 returnCenter;
+	bool inside, outside;
+	OutOfCorridor200(returnRadius, returnCenter, inside, outside);
+	outerFound = CurveToSegment(outerTangent, outerRadius, PoFar, Co, Position, Direction, !Left, true);
+	if (!outerFound && outside) {
+		outerFound = true;
+		outerRadius = returnRadius;
+		outerTangent.Set(returnCenter);
+	}
+	innerFound = CurveToSegment(innerTangent, innerRadius, PiFar, Ci, Position, Direction, Left, true);
+	if (!innerFound && inside) {
+		innerFound = true;
+		innerRadius = returnRadius;
+		innerTangent.Set(returnCenter);
+	}
+	Vector3 normal(-(Ci.z - Pi.z), 0.0f, Ci.x - Pi.x);
+	float line = FlatDot(normal, Ci);
+	Vector3 point;
+	point.Set(Place.Center.x, 0.0f, Place.Center.y);
+	if (SameSign(FlatDot(normal, point) - line, FlatDot(normal, Ni) - line)) {
+		point.Subtract(Ci, Ni);
+		point.Scale(2.0f);
+		point.Add(Ci);
+		Vector3 center;
+		float radius;
+		if (CurveToSegment(center, radius, point, Ni, Position, Direction, Left, true)) {
+			DrawCircle(radius, center);
+			if (!innerFound || fabsf(radius) < fabsf(innerRadius)) {
+				innerFound = true;
+				innerRadius = radius;
+			}
+		}
+	} else {
+		Vector3 center;
+		float radius;
+		if (CurveToSegment(center, radius, Ci, Ni, Position, Direction, Left, true)) {
+			DrawCircle(radius, center);
+			if (!innerFound || fabsf(radius) < fabsf(innerRadius)) {
+				innerFound = true;
+				innerRadius = radius;
+			}
+		}
+	}
+	if (!innerFound && inside) {
+		innerFound = true;
+		innerRadius = returnRadius;
+		innerTangent.Set(returnCenter);
+	}
 }
 
 // Which of the circles is between the others, on the side that the curve turns to.

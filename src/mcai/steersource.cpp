@@ -244,6 +244,38 @@ bool FindNodesOnOtherEnd(aiRoad *road, int count, const unsigned short *nodes, u
 	return !missing;
 }
 
+// Looks for a way over the marked nodes. Returns its number of rails, or -1.
+// 0x004AB3E0
+int FindNodePath(unsigned short node, const unsigned short *ends, int numEnds, unsigned short *path, int maxNodes)
+{
+	path[0] = node;
+	int numRails = RAILNETWORK->GetNode(node)->NumRails;
+	bool found = false;
+	unsigned short i = 0;
+	unsigned short firstRail = RAILNETWORK->GetNode(node)->FirstRail;
+	for (; i < numRails; i++) {
+		unsigned short index = firstRail + i;
+		aiRail *rail = RAILNETWORK->GetRail(index);
+		unsigned short next = rail->StartNode == path[0] ? rail->EndNode : rail->StartNode;
+		if (!(rail->Flags & aiRail::FLAG_SIDEWALK) && RAILNETWORK->GetNode(next)->Flags & aiRailNode::FLAG_MARKED) {
+			for (unsigned short j = 0; j < numEnds && !found; j++) {
+				if (ends[j] == next)
+					found = true;
+			}
+			if (found) {
+				path[1] = next;
+				return 1;
+			}
+			if (maxNodes <= 1)
+				return -1;
+			int length = FindNodePath(next, ends, numEnds, path + 1, maxNodes - 1);
+			if (length > 0)
+				return length + 1;
+		}
+	}
+	return -1;
+}
+
 // 0x004AB500
 void RemoveNode(unsigned short *nodes, int count, int index)
 {

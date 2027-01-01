@@ -6,6 +6,7 @@
 // Ours keeps dest in edi and size in ebp, and writes name back to the stack. Closest so far: a separate variable for the
 // character, and `if (dest) dest[size++] = buffer; else size++;` only at the end (then `add eax, -44` instead of `sub eax, 44`).
 // Round 8 (7 variants): an inline for the write, size by reference, the loop with break, a variable for the character: dest stays in the register.
+// Round 11 (3 variants, limit): the code table in an inline function (too large, gets called), while in place of do: the same 80 lines.
 // 0x005FCA60
 int PackName(char *dest, const char *name)
 {

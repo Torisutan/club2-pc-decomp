@@ -1,4 +1,6 @@
-// 10 variants: only the way the distance is copied to its local differs (fld/fstp in the exe, mov in ours), and the edx/eax after it.
+// 12 lines: only the way the distance is copied to its local differs (fld/fstp in the exe, mov in ours), and the edx/eax after it.
+// The result is a bool (false : true, 16 lines with 0 : 1). About 35 variants: inline functions with the distance as parameter are not
+// expanded here, += and Dist2 change nothing.
 // 0x00517220
 void mcCullable::UpdateLod()
 {
@@ -13,7 +15,7 @@ void mcCullable::UpdateLod()
 	float dy = center.y - camera.y;
 	float dz = center.z - camera.z;
 	float range = GetRadius() + distance;
-	Lod = dx * dx + dy * dy + dz * dz < range * range ? 0 : 1;
+	Lod = dx * dx + dy * dy + dz * dz < range * range ? false : true;
 }
 
 // 9 variants: the exe tests the pass again after the call of DrawRoadLights (cmp edi, 1), ours knows it already.

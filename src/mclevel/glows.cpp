@@ -18,6 +18,7 @@
 #include "mclevel/level.h"
 #include "mclevel/light.h"
 #include "vector/mathutil.h"
+#include "gfx/sprites.h"
 
 #undef GetClassName                                      // a macro of Windows
 
@@ -331,6 +332,58 @@ void glowCondition::Lerp(float t, const glowCondition &a, const glowCondition &b
 	StripeAdd.Lerp(t, a.StripeAdd, b.StripeAdd);
 	StripeMultiply.Lerp(t, a.StripeMultiply, b.StripeMultiply);
 	StripeScale = ::Lerp(t, a.StripeScale, b.StripeScale);
+}
+
+
+// 0x0051B9D0
+void mcGlow::Add(const glowInstance &glow)
+{
+	if (NumGlows > MaxNumGlows)
+		MaxNumGlows = NumGlows;
+	if (NumGlows >= 350)
+		return;
+	if (glow.Intensity <= 0.0f)
+		return;
+	Glows[NumGlows].Matrix = glow.Matrix;
+	Glows[NumGlows].Directional = glow.Directional;
+	Glows[NumGlows].GrowsWithDistance = glow.GrowsWithDistance;
+	Glows[NumGlows].Flags = glow.Flags;
+	Glows[NumGlows].StarColor = glow.StarColor;
+	Glows[NumGlows].SoftGlowColor = glow.SoftGlowColor;
+	Glows[NumGlows].ConeColor = glow.ConeColor;
+	Glows[NumGlows].StripeColor.x = glow.StarColor.x * 0.125f;
+	Glows[NumGlows].StripeColor.y = glow.StarColor.y * 0.15f;
+	Glows[NumGlows].StripeColor.z = glow.StarColor.z * 0.5f;
+	Glows[NumGlows].RoadColor = glow.RoadColor;
+	Glows[NumGlows].StarSize = glow.StarSize;
+	Glows[NumGlows].SoftGlowSize = glow.SoftGlowSize;
+	Glows[NumGlows].ConeSize = glow.ConeSize;
+	Glows[NumGlows].Unknown94 = glow.Unknown94;
+	Glows[NumGlows].StripeWidth = glow.StripeWidth;
+	Glows[NumGlows].StripeHeight = glow.StripeHeight;
+	Glows[NumGlows].RoadWidth = glow.RoadWidth;
+	Glows[NumGlows].RoadLength = glow.RoadLength;
+	Glows[NumGlows].RoadOffset = glow.RoadOffset;
+	Glows[NumGlows].StarOffset = glow.StarOffset;
+	Glows[NumGlows].SoftGlowOffset = glow.SoftGlowOffset;
+	Glows[NumGlows].ConeOffset = glow.ConeOffset;
+	Glows[NumGlows].InCity = glow.InCity;
+	Glows[NumGlows].Scale = glow.Scale;
+	Glows[NumGlows].Intensity = glow.Intensity;
+	Glows[NumGlows].Distance = glow.Distance;
+	if (Glows[NumGlows].InCity && (Glows[NumGlows].Flags & glowInstance::STAR))
+		NumCityStars++;
+	else if (Glows[NumGlows].Flags & glowInstance::STAR)
+		NumStars++;
+	if (Glows[NumGlows].Flags & glowInstance::SOFT_GLOW)
+		NumSoftGlows++;
+	if (Glows[NumGlows].Flags & glowInstance::CONE)
+		NumCones++;
+	if (Glows[NumGlows].Flags & glowInstance::STRIPE)
+		NumStripes++;
+	if (Glows[NumGlows].Flags & glowInstance::ROAD)
+		NumRoadLights++;
+	NumGlows++;
 }
 
 // 0x0051BD20
@@ -744,6 +797,52 @@ void glowCondition::Blend(float foggy, float bright, const glowCondition &clear,
 	a.Lerp(foggy, clear, foggyCondition);
 	b.Lerp(bright, clear, brightCondition);
 	Average(a, b);
+}
+
+// 0x0051E200
+void mcGlow::AddCityLight(const Matrix34 &matrix, const mcLightType *type, bool on)
+{
+	glowInstance glow;
+	Matrix34 offset;
+	offset.Identity();
+	glow.Matrix.Dot(matrix, offset);
+	Vector3 target;
+	target.Set(glow.Matrix.d.x + 0.001f, glow.Matrix.d.y - 1.0f, glow.Matrix.d.z);
+	glow.Matrix.LookAt(target);
+	if (on)
+		glow.Distance = glow.Matrix.d.Dist(Camera.d);
+	else
+		glow.Distance = 0.0f;
+	glow.SetOffsets(type->FlareOffset, type->GlowOffset, type->ConeOffset);
+	glow.SoftGlowColor = type->GlowColor;
+	glow.StarColor = type->FlareColor;
+	glow.ConeColor = type->ConeColor;
+	glow.ConeSize = type->ConeSize;
+	glow.Unknown94 = type->ConeSize;
+	glow.InCity = true;
+	glow.Directional = false;
+	glow.GrowsWithDistance = false;
+	glow.SoftGlowSize = 1.0f;
+	glow.StarSize = LEVEL->Conditions.FlareSize;
+	glow.SoftGlowSize = LEVEL->Conditions.LightGlowSize;
+	glow.Intensity = 1.0f;
+	glow.Scale = 1.0f;
+	glow.Flags = 0;
+	if (type->DrawFlare)
+		glow.Flags |= glowInstance::STAR;
+	if (type->DrawGlow)
+		glow.Flags |= glowInstance::SOFT_GLOW;
+	if (type->DrawCone)
+		glow.Flags |= glowInstance::CONE;
+	float distMod = DistMod;
+	if (!on)
+		DistMod = 0.0f;
+	float fov = Fov;
+	Fov = 0.0f;
+	ComputeIntensity(glow);
+	Add(glow);
+	Fov = fov;
+	DistMod = distMod;
 }
 
 // 0x0051EF30

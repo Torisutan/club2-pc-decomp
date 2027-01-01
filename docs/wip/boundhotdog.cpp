@@ -173,6 +173,7 @@ int phBoundHotdog::FindHits(const Vector3 &start, const Vector3 &end, float *t1,
 
 // Limit reached. The size and the frame are right. Only the order of the terms differs, in movement.Dot3x3Transpose, end.x and the last Transform3x3: the
 // same is open in phBoundSphere, phBoundBox and phBoundPolygonal::TestImpactSphere.
+// Round 11 (4 variants): one function for the three transforms at the end (any order of parameters, Dot and Dot3x3): far worse.
 // 0x005CB410
 bool phBoundHotdog::TestImpactSphere(phImpact *impact)
 {

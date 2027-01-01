@@ -39,6 +39,7 @@
 static int ScaleParticleCount(int count);
 
 // Only the order of the two products under the first square root differs.
+// Round 11 (3 variants): the sum or the width in a local: the same 10 lines; z first: 16.
 // 0x00474190
 void mcBangerFixed::Init(const char *name, mcBangerType *type)
 {
@@ -73,6 +74,7 @@ void mcBangerFixed::Init(const char *name, mcBangerType *type)
 }
 
 // Only the order of base and index in the addresses of the parts differs.
+// Round 11 (3 variants): a reference or pointer to the part (62), LevelIndex in a local (27): worse than these 4 lines.
 // 0x00477760
 void mcBanger::Reset()
 {
@@ -262,8 +264,10 @@ bool mcBangerFixed::Virtual18(phImpact *impact, phInst *other)
 	return true;
 }
 
-// Only the order of a few instructions differs: the multiplication with the intensity, and the addresses of the two colours of the rule.
-// Round 8: 54 lines, 413 of 415 instructions, frame right. 7 variants (colours assigned directly or one after the other, constructors in place
+// 36 lines, all instructions, registers and the frame right: only the order of a few independent ones differs, first the multiplication by intensity.
+// Round 11: rule declared only before SetColorBirth and the getters called on type->BirthRules[index] gives retail's lea for the two colours (54 lines
+// before). 9 variants: scale of the light in two steps, in parentheses or named, a local for its type, lightColor by constructor or Set, the getters
+// before the calculation: all worse. Round 8: 7 variants (colours assigned directly or one after the other, constructors in place
 // of Set, the intensity as a local or in two steps): none better. First difference: the multiplication by amount, one mov too late.
 // 0x00474940
 void mcBangerFixed::AddParticles(int index, float strength)
@@ -325,15 +329,15 @@ void mcBangerFixed::AddParticles(int index, float strength)
 		if (color.z > 1.0f)
 			color.z = 1.0f;
 
-		mcBangerBirthRule *rule = type->BirthRules[index];
-		float emissive = rule->Emissive;
+		float emissive = type->BirthRules[index]->Emissive;
 		color.x += (1.0f - color.x) * emissive;
 		color.y += (1.0f - color.y) * emissive;
 		color.z += (1.0f - color.z) * emissive;
-		oldBirth = rule->GetColorBirth();
-		oldDeath = rule->GetColorDeath();
+		oldBirth = type->BirthRules[index]->GetColorBirth();
+		oldDeath = type->BirthRules[index]->GetColorDeath();
 		birth.Set(oldBirth.x * color.x, oldBirth.y * color.y, oldBirth.z * color.z, oldBirth.w);
 		death.Set(oldDeath.x * color.x, oldDeath.y * color.y, oldDeath.z * color.z, oldDeath.w);
+		mcBangerBirthRule *rule = type->BirthRules[index];
 		rule->SetColorBirth(birth);
 		rule->SetColorDeath(death);
 		rule->ComputeColor();
@@ -347,7 +351,10 @@ void mcBangerFixed::AddParticles(int index, float strength)
 	}
 }
 
-// A first draft: the calculations are complete, but the registers and the stack differ.
+// Every calculation right and the size too, 270 lines left, nearly all from one choice: retail keeps lit in dl and stores the light's type at [esp + 0x4c]
+// while it copies the colour, ours stores lit at [esp + 0x37]. With lit = true after the limit of amount only 194 lines are left, but retail sets it before
+// (0x0047562A). Round 11, 10 variants: lit at the end of the block, locals for the light's type, the level and the conditions, Identity3x3() and a vector
+// for start, birth and death by constructor or Set. What counted: birth = color and then w, the rule declared only before SetColorBirth, start.d.Set().
 // 0x00475350
 void mcBanger::AddParticles(int index, float strength)
 {
@@ -358,9 +365,7 @@ void mcBanger::AddParticles(int index, float strength)
 		matrix = &Matrix;
 	} else {
 		// where it stood, without its rotation
-		start.d.x = Unknown44;
-		start.d.y = Unknown42 * 0.01f - 200.0f;
-		start.d.z = Unknown48;
+		start.d.Set(Unknown44, Unknown42 * 0.01f - 200.0f, Unknown48);
 		start.a.Set(1.0f, 0.0f, 0.0f);
 		start.b.Set(0.0f, 1.0f, 0.0f);
 		start.c.Set(0.0f, 0.0f, 1.0f);
@@ -414,7 +419,9 @@ void mcBanger::AddParticles(int index, float strength)
 		}
 		Vector4 color;
 		color = lit ? ambient : LEVEL->Conditions.AmbientLight;
-		color.Set(color.x * 1.5f, color.y * 1.5f, color.z * 1.5f, color.w);
+		color.x *= 1.5f;
+		color.y *= 1.5f;
+		color.z *= 1.5f;
 		if (color.x > 1.0f)
 			color.x = 1.0f;
 		if (color.y > 1.0f)
@@ -422,18 +429,20 @@ void mcBanger::AddParticles(int index, float strength)
 		if (color.z > 1.0f)
 			color.z = 1.0f;
 
-		mcBangerBirthRule *rule = type->BirthRules[index];
-		float emissive = rule->Emissive;
+		float emissive = type->BirthRules[index]->Emissive;
 		color.x += (1.0f - color.x) * emissive;
 		color.y += (1.0f - color.y) * emissive;
 		color.z += (1.0f - color.z) * emissive;
 		color.w += (1.0f - color.w) * emissive;
-		oldBirth = rule->GetColorBirth();
-		oldDeath = rule->GetColorDeath();
+		oldBirth = type->BirthRules[index]->GetColorBirth();
+		oldDeath = type->BirthRules[index]->GetColorDeath();
 		Vector4 birth;
-		birth.Set(color.x, color.y, color.z, oldBirth.w);
+		birth = color;
+		birth.w = oldBirth.w;
 		Vector4 death;
-		death.Set(color.x, color.y, color.z, oldDeath.w);
+		death = color;
+		death.w = oldDeath.w;
+		mcBangerBirthRule *rule = type->BirthRules[index];
 		rule->SetColorBirth(birth);
 		rule->SetColorDeath(death);
 		rule->ComputeColor();

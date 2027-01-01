@@ -8,31 +8,33 @@
 #include <string.h>
 
 // Only the index i: retail keeps it in one register and scales it in each address, ours makes a second one that counts bytes.
+// 48 lines now with pointers to the angles of the bone. Round 11 (11 variants): with values[i] 64, or 60 when values is declared only inside the last if; a
+// reference to the frame, references to the three values, inline functions for them, ?: are worse. Retail stores values[i] before it loads values[i + 1].
 // 0x0047A4D0
 void mcBangerType::FixAngles(crAnimation *animation)
 {
 	for (int i = 3; i < animation->ValueCount; i += 3) {
 		for (int frame = 1; frame < animation->FrameCount; frame++) {
-			short *values = animation->Frames[frame].Values;
-			short *previous = animation->Frames[frame - 1].Values;
-			int difference = values[i] - previous[i];
+			short *values = &animation->Frames[frame].Values[i];
+			short *previous = &animation->Frames[frame - 1].Values[i];
+			int difference = values[0] - previous[0];
 			if (difference > 0x7fff)
 				difference -= 0x10000;
 			else if (difference < -0x8000)
 				difference += 0x10000;
 			if (abs(difference) > 0x4000) {
-				if (values[i] > 0)
-					values[i] -= 0x7fff;
+				if (values[0] > 0)
+					values[0] -= 0x7fff;
 				else
-					values[i] += 0x7fff;
-				if (values[i + 1] > 0)
-					values[i + 1] -= 0x7fff;
+					values[0] += 0x7fff;
+				if (values[1] > 0)
+					values[1] -= 0x7fff;
 				else
-					values[i + 1] += 0x7fff;
-				if (values[i + 2] > 0)
-					values[i + 2] = 0x7fff - values[i + 2];
+					values[1] += 0x7fff;
+				if (values[2] > 0)
+					values[2] = 0x7fff - values[2];
 				else
-					values[i + 2] = -0x7fff - values[i + 2];
+					values[2] = -0x7fff - values[2];
 			}
 		}
 	}

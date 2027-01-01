@@ -265,3 +265,26 @@ void mcSkyhat::Init(const char *path, int city, int timeOfDay, int weather)
 		Thunder->SetVolume(1.0f);
 	}
 }
+
+// 0x00520F00
+void mcSkyhat::GetClearColor(Vector3 &color) const
+{
+	if (Lightning) {
+		Vector3 lightning;
+		float flash = GetLightningColor(lightning);
+		// Half of the flash in white.
+		flash *= 0.5f;
+		lightning.Set(1.0f, 1.0f, 1.0f);
+		lightning.Scale(flash);
+		color.Add(ClearColor, lightning);
+		if (color.x > 1.0f)
+			color.x = 1.0f;
+		if (color.y > 1.0f)
+			color.y = 1.0f;
+		if (color.z > 1.0f)
+			color.z = 1.0f;
+	} else {
+		color = ClearColor;
+	}
+}
+

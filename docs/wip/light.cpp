@@ -1,7 +1,8 @@
 // For Apply, a guess.
 static inline float InvSqrt(float x) { return x != 0.0f ? 1.0f / sqrtf(x) : 0.0f; }
 
-// 10 variants: only one fxch st(1) missing, where the direction is scaled
+// 25 variants: only one fxch st(1) missing, where the direction is scaled. In round 11: Normalize, Scale(v, s), a named scale (8 lines), ?:, InvMag,
+// a vector of its own, one of the later floats used for the scale.
 // 0x00522D40
 void mcLight::Apply(int index, const Vector3 &position, float brightness)
 {
@@ -32,24 +33,4 @@ void mcLight::Apply(int index, const Vector3 &position, float brightness)
 		light.Diffuse.Zero();
 	gfxRenderState::SetLight(index, &light);
 	gfxRenderState::LightEnable(index, true);
-}
-
-// 10 variants: retail has another place on the stack for each scaled color, ours shares one, and one fstp is later
-// 0x00522F50
-void mcLight::Draw(float brightness, bool isNear)
-{
-	Vector4 glowColor = Type->GlowColor;
-	Vector4 flareColor = Type->FlareColor;
-	Vector4 color;
-	color.Scale(glowColor, brightness);
-	Type->GlowColor = color;
-	Vector4 color2;
-	color2.Scale(flareColor, brightness);
-	Type->FlareColor = color2;
-	Matrix34 matrix;
-	matrix.Identity();
-	matrix.d = Position;
-	GLOWS->AddCityLight(matrix, Type, isNear);
-	Type->GlowColor = glowColor;
-	Type->FlareColor = flareColor;
 }

@@ -147,6 +147,46 @@ Stream *Stream::Open(const char *name, const coreFileMethods *methods, bool read
 	return AllocStream(name, handle, methods);
 }
 
+// Reads what is left in the buffer first, then from the file: large pieces directly, small ones through the buffer.
+// 0x00617D50
+int Stream::Read(void *data, int size)
+{
+	int total = 0;
+	if (!CurrentBufferSize && CurrentBufferOffset && Flush() < 0)
+		return -1;
+	int copied = 0;
+	if (size > CurrentBufferSize - CurrentBufferOffset) {
+		if (CurrentBufferSize != CurrentBufferOffset) {
+			memcpy(data, Buffer + CurrentBufferOffset, CurrentBufferSize - CurrentBufferOffset);
+			data = (char *)data + (CurrentBufferSize - CurrentBufferOffset);
+			size -= CurrentBufferSize - CurrentBufferOffset;
+			copied = CurrentBufferSize - CurrentBufferOffset;
+			total = CurrentBufferSize - CurrentBufferOffset;
+			CurrentBufferOffset = CurrentBufferSize;
+		}
+		CurrentFileOffset += CurrentBufferOffset;
+		if (size >= BufferSize) {
+			int count = Methods->Read(Handle, data, size);
+			CurrentBufferOffset = CurrentBufferSize = 0;
+			if (count < 0)
+				return -1;
+			CurrentFileOffset += count;
+			return copied + count;
+		}
+		CurrentBufferSize = Methods->Read(Handle, Buffer, BufferSize);
+		CurrentBufferOffset = 0;
+		if (CurrentBufferSize < 0) {
+			CurrentBufferSize = CurrentBufferOffset = 0;
+			return -1;
+		}
+	}
+	if (size > CurrentBufferSize - CurrentBufferOffset)
+		size = CurrentBufferSize - CurrentBufferOffset;
+	memcpy(data, Buffer + CurrentBufferOffset, size);
+	CurrentBufferOffset += size;
+	return total + size;
+}
+
 // 0x00617E70
 int Stream::Write(const void *data, int size)
 {

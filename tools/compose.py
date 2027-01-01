@@ -103,9 +103,9 @@ def drafts(texts):
             def distance(tags):
                 k = bisect.bisect_left(tags, va)
                 return min(abs(va - x) for x in tags[max(k - 1, 0):k + 1])
-            same = [p for p in texts if places[p] and p.stem == wip.stem]  # the draft file is called like its source, if that is near
-            home = min((p for p in texts if places[p]), key=lambda p: distance(places[p]))
-            home = next((p for p in same if distance(places[p]) < 0x2000), home)
+            same = [p for p in texts if places[p] and p.stem.lower() == wip.stem.lower()]  # the draft file is called like its source (git and the disk can differ in case), if that is near
+            nearest = lambda files: min(files, key=lambda p: distance(places[p]))
+            home = nearest([p for p in same if distance(places[p]) < 0x2000] or [p for p in texts if places[p]])
             jobs[home].append((va, m[2], text[m.start():done], helpers, tuple(i for i in INCLUDE.findall(text) if not re.search(r"\.c(pp)?\"", i)) + (("#include <malloc.h>",) if "_alloca(" in text else ()), wip.name))
     return jobs
 

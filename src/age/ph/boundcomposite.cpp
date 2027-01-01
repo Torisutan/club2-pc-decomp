@@ -404,6 +404,54 @@ void phBoundComposite::Update()
 	Radius = ComputeRadius(Matrices);
 }
 
+// 0x005A77F0
+int phBoundComposite::FindIntersections(const phSegment *segment, phIntersection *in, phIntersection *out) const
+{
+	float inDistance = 2.0f;
+	float outDistance = -1.0f;
+	if (WholeBound)
+		return WholeBound->FindIntersections(segment, in, out);
+	bool isAny = !in || segment->Flag == 3;
+	int numIn = 0;
+	int numOut = 0;
+	int bestIn = 0;
+	int bestOut = 0;
+	for (int i = 0; i < NumBounds; i++) {
+		if (Bounds[i]) {
+			phSegment local;
+			phIntersection hits[2];
+			segment->UnTransform(Matrices[i], local);
+			int count = Bounds[i]->FindIntersections(&local, &hits[0], &hits[1]);
+			if (count && isAny)
+				return 1;
+			for (int j = 0; j < count; j++) {
+				if (hits[j].Distance <= inDistance && (hits[j].IsFront || hits[j].Distance < inDistance)) {
+					*in = hits[j];
+					in->Part = i;
+					inDistance = hits[j].Distance;
+					numIn = 1;
+					ActiveBound = i;
+					bestIn = i;
+				}
+				// The original sets inDistance here too, so that the last one counts as the way out.
+				if (out && hits[j].Distance >= outDistance && (!hits[j].IsFront || hits[j].Distance > outDistance)) {
+					*out = hits[j];
+					out->Part = i;
+					inDistance = hits[j].Distance;
+					numOut = 1;
+					ActiveBound = i;
+					bestOut = i;
+				}
+			}
+		}
+	}
+	if (numIn)
+		in->Transform(Matrices[bestIn]);
+	if (numOut)
+		out->Transform(Matrices[bestOut]);
+	return numIn + numOut;
+}
+
 // 0x005A7E00
 phBoundComposite::phBoundComposite(int count)
 {

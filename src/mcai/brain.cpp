@@ -34,6 +34,9 @@ float aiBrain::DefaultMinSpeed = 223.69f;                // 0x00662968, 500 mile
 
 bool aiBrain::DrawSpheres;
 
+// Whether the other one is close to the way of the car: -1 before it, 1 behind it, 0 for neither.
+int GetShootSide(const Vector3 &position, const Vector3 &velocity, const Vector3 &other, const Vector3 &otherVelocity);	// 0x004B2F70
+
 // 0x004B2880
 void aiBrain::ResetRubberBand()
 {
@@ -342,6 +345,48 @@ bool aiBrain::TryUsePowerup()
 	return false;
 }
 
+// Whether to use the powerup against another racer: the side from GetShootSide, or 0 for not now.
+// 0x004B3030
+int aiBrain::GetShootDirection(mcRacer *racer)
+{
+	mcCarPickups *pickups = GetCar()->Pickups;
+	if (pickups->Powerup == mcCarPickups::NoPowerup || pickups->Active || PowerupTime < PowerupDelay)
+		return 0;
+	mcPowerUp *powerup = POWERUPMGR->PowerUps[pickups->Powerup];
+	float chance = 0.05f;
+	int side = GetShootSide(GetPosition(), GetVelocity(), racer->GetObstacleMatrix().d, racer->GetVelocity());
+	if (!side || !powerup->Shootable)
+		chance = 0.0f;
+	else if (side < 0) {
+		chance = 0.01f;
+		if (PowerupDelay * 2.0f > PowerupTime)
+			chance = 0.0f;
+	}
+	switch (powerup->Kind) {
+	case mcPowerUpMgr::GO:
+		if (side <= 0)
+			chance = 0.0f;
+		break;
+	case mcPowerUpMgr::STEALTH:
+	case mcPowerUpMgr::SHIELD:
+	case mcPowerUpMgr::PULSE:
+		chance = 0.05f;
+		break;
+	case mcPowerUpMgr::ICE:
+	case mcPowerUpMgr::REVERSE_STEER:
+		float cosine = -GetBackward().Dot(Goal.Unknown28);
+		if (cosine > 0.98f) {
+			chance = 0.0f;
+			if (GetCar()->Input->Brakes >= 0.98f && powerup->Kind == mcPowerUpMgr::ICE)
+				chance = 0.1f;
+		}
+		break;
+	}
+	if (chance > 0.0f && irand() * (1.0f / 32768.0f) < chance)
+		return side;
+	return 0;
+}
+
 // 0x004B31F0
 bool aiBrain::TryShoot(mcRacer *racer)
 {
@@ -423,6 +468,37 @@ aiBrain::~aiBrain()
 void aiBrain::ResetGoal()
 {
 	Clear();
+}
+
+// Goes to the end of the path before the race.
+// 0x004B35B0
+void aiBrain::SkipPreRacePath()
+{
+	if (!PreRacePath || PreRacePath->NumPoints <= 1)
+		return;
+	Vector3 velocity;
+	velocity.Set(0.0f, 0.0f, 0.0f);
+	Vector2 last = PreRacePath->Points[PreRacePath->NumPoints - 1].Position;
+	Vector2 previous = PreRacePath->Points[PreRacePath->NumPoints - 2].Position;
+	Vector3 start(last.x, PLAYERMGR->GetPlayer(0)->GetCar()->Sim->ResetPosition.y + 1.0f, last.y);
+	Vector3 end(last.x, -200.0f, last.y);
+	phSegment segment;
+	phIntersection intersection;
+	segment.Set(start, end);
+	float height = 0.0f;
+	if (PHLEVEL->TestSegment(&segment, &intersection, 0, 0x10001))
+		height = intersection.Position.y + 0.05f;
+	Vector3 from;
+	Vector3 to;
+	from.Set(last.x, height, last.y);
+	Vector2 delta(last.x - previous.x, last.y - previous.y);
+	to.x = delta.x + last.x;
+	to.z = delta.y + last.y;
+	to.y = height;
+	Matrix34 matrix;
+	matrix.LookAt(from, to);
+	Teleport(matrix, velocity);
+	Shortcut->FUN_004c11f0();
 }
 
 // 0x004B3710

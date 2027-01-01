@@ -1,59 +1,20 @@
 // 10 variants. Only the order of the x87 loads differs. Closest: direction.y set before direction.x, then dz before dx: two instructions use eax, not ecx.
 // Whether the other one is close to the way of the car: -1 before it, 1 behind it, 0 for neither.
+// Round 11, 10 variants: 9 lines with offset.Dot(direction). Left: retail works out offset.y before offset.x, and loads offset.x first in the product.
 // 0x004B2F70
 int GetShootSide(const Vector3 &position, const Vector3 &velocity, const Vector3 &other, const Vector3 &otherVelocity)
 {
 	Vector2 direction(velocity.x, velocity.z);
 	direction.Normalize();
 	Vector2 offset(other.x - position.x, other.z - position.z);
-	float ahead = direction.x * offset.x + direction.y * offset.y;
-	if (fabsf(ahead) < 10.0f && fabsf(offset.x * direction.y - offset.y * direction.x) < 4.0f)
+	float ahead = offset.Dot(direction);
+	if (fabsf(ahead) < 10.0f && fabsf(direction.y * offset.x - direction.x * offset.y) < 4.0f)
 		return ahead < 0.0f ? 1 : -1;
 	return 0;
 }
 
-// 10 variants. The dot product: retail loads the third term as Goal.x * c.x, we load c.x first. The rest is the same.
-// 0x004B3030
-int aiBrain::GetShootDirection(mcRacer *racer)
-{
-	mcCarPickups *pickups = GetCar()->Pickups;
-	if (pickups->Powerup == mcCarPickups::NoPowerup || pickups->Active || PowerupTime < PowerupDelay)
-		return 0;
-	mcPowerUp *powerup = POWERUPMGR->PowerUps[pickups->Powerup];
-	float chance = 0.05f;
-	int side = GetShootSide(GetPosition(), GetVelocity(), racer->GetObstacleMatrix().d, racer->GetVelocity());
-	if (!side || !powerup->Shootable)
-		chance = 0.0f;
-	else if (side < 0) {
-		chance = 0.01f;
-		if (PowerupDelay * 2.0f > PowerupTime)
-			chance = 0.0f;
-	}
-	switch (powerup->Kind) {
-	case mcPowerUpMgr::GO:
-		if (side <= 0)
-			chance = 0.0f;
-		break;
-	case mcPowerUpMgr::STEALTH:
-	case mcPowerUpMgr::SHIELD:
-	case mcPowerUpMgr::PULSE:
-		chance = 0.05f;
-		break;
-	case mcPowerUpMgr::ICE:
-	case mcPowerUpMgr::REVERSE_STEER:
-		if (-GetBackward().Dot(Goal.Unknown28) > 0.98f) {
-			chance = 0.0f;
-			if (GetCar()->Input->Brakes >= 0.98f && powerup->Kind == mcPowerUpMgr::ICE)
-				chance = 0.1f;
-		}
-		break;
-	}
-	if (chance > 0.0f && irand() * (1.0f / 32768.0f) < chance)
-		return side;
-	return 0;
-}
-
 // 10 variants. Retail stores Unknown02C after the shift of the random number, we store it before.
+// Round 11, 10 variants (frand, a local for the number, other orders of Throttle, Unknown02C and Unknown378, either after Identity()): still 2 lines.
 // 0x004B34B0
 void aiBrain::Clear()
 {
@@ -80,34 +41,6 @@ void aiBrain::Clear()
 	StateIndex = STATE_IDLE;
 }
 
-// 10 variants. With `Vector2 delta(last.x - previous.x, last.y - previous.y)` only the order of the last two stores into `to` differs.
-// 0x004B35B0
-void aiBrain::SkipPreRacePath()
-{
-	if (!PreRacePath || PreRacePath->NumPoints <= 1)
-		return;
-	Vector3 velocity;
-	velocity.Set(0.0f, 0.0f, 0.0f);
-	Vector2 last = PreRacePath->Points[PreRacePath->NumPoints - 1].Position;
-	Vector2 previous = PreRacePath->Points[PreRacePath->NumPoints - 2].Position;
-	Vector3 start(last.x, PLAYERMGR->GetPlayer(0)->GetCar()->Sim->ResetPosition.y + 1.0f, last.y);
-	Vector3 end(last.x, -200.0f, last.y);
-	phSegment segment;
-	phIntersection intersection;
-	segment.Set(start, end);
-	float height = 0.0f;
-	if (PHLEVEL->TestSegment(&segment, &intersection, 0, 0x10001))
-		height = intersection.Position.y + 0.05f;
-	Vector3 from;
-	Vector3 to;
-	from.Set(last.x, height, last.y);
-	to.Set(last.x + (last.x - previous.x), height, last.y + (last.y - previous.y));
-	Matrix34 matrix;
-	matrix.LookAt(from, to);
-	Teleport(matrix, velocity);
-	Shortcut->FUN_004c11f0();
-}
-
 // Keeps the position inside of the way from one place to the next, a guess.
 void FUN_004b70c0(Vector2 &position, const Vector2 &place, const Vector2 &way, float radius);
 
@@ -120,6 +53,8 @@ inline void SetFlat(Vector2 &out, const Vector3 &v)
 	out.y = v.z;
 }
 
+// Round 11, 8 variants: 54 lines. One local place for the two later radii gives the places of the first and the last copy; the two others are turned (+0x60,
+// +0x90). up.Dot(un), Mag(x, y) and other orders changed nothing or made it worse.
 // 0x004B3980
 void aiBrain::FUN_004b3980()
 {
@@ -136,19 +71,22 @@ void aiBrain::FUN_004b3980()
 	if (!Spheres.NumNext)
 		return;
 
+	aiSteerPlace place;
 	center.Set(Spheres.Next[0].GetPlace().Center);
 	float radius = Spheres.Next[0].GetPlace().RightRadius;
 	if (Spheres.NumNext > 1) {
 		nextCenter.Set(Spheres.Next[1].GetPlace().Center);
 		vn.Subtract(nextCenter, center);
 		hasNext = true;
-		nextRadius = Spheres.Next[1].GetPlace().RightRadius;
+		place = Spheres.Next[1].GetPlace();
+		nextRadius = place.RightRadius;
 		un.Scale(vn, 1.0f / vn.Mag());
 	}
 	if (Spheres.HasLast) {
 		vp.Subtract(Spheres.Last.GetPlace().Center, center);
 		hasLast = true;
-		lastRadius = Spheres.Last.GetPlace().RightRadius;
+		place = Spheres.Last.GetPlace();
+		lastRadius = place.RightRadius;
 		up.Scale(vp, 1.0f / vp.Mag());
 	}
 
@@ -218,6 +156,8 @@ void aiBrain::FUN_004b3980()
 
 // 10 variants: the same code; only the frame differs, 0xA0 bytes, ours 0x88: the copies of the places for the radii do not share a place on the stack with those for the centers.
 // The names vp, vn, up and un are in the messages.
+// Round 11, 10 variants: 64 lines, 6 without the numbers. One local place for the three radii and for FUN_004b77c0 gives the frame (0xA0) and the places of
+// all locals. Left: retail does not initialise it, and the three copies are at +0x68, +0x80 and +0x98 in another order.
 // 0x004B43B0
 bool aiBrain::UpdateRaceLine()
 {
@@ -240,27 +180,31 @@ bool aiBrain::UpdateRaceLine()
 		return false;
 	}
 
+	aiSteerPlace place;
 	Vector2 center = Spheres.Next[0].GetPlace().Center;
 	SetMaxSpeed(Spheres.Next[0].GetSpeed());
 	if (Spheres.NumNext > 1) {
 		nextCenter = Spheres.Next[1].GetPlace().Center;
 		vn.Subtract(nextCenter, center);
 		hasNext = true;
-		nextRadius = Spheres.Next[1].GetPlace().RightRadius;
+		place = Spheres.Next[1].GetPlace();
+		nextRadius = place.RightRadius;
 		un.Set(vn);
 		un.Normalize();
 	}
 	if (Spheres.HasLast) {
 		vp.Subtract(Spheres.Last.GetPlace().Center, center);
 		hasLast = true;
-		lastRadius = Spheres.Last.GetPlace().RightRadius;
+		place = Spheres.Last.GetPlace();
+		lastRadius = place.RightRadius;
 		up.Set(vp);
 		up.Normalize();
 	}
 	if (Spheres.NumNext > 2) {
 		thirdWay.Subtract(Spheres.Next[2].GetPlace().Center, nextCenter);
 		hasThird = true;
-		thirdRadius = Spheres.Next[2].GetPlace().RightRadius;
+		place = Spheres.Next[2].GetPlace();
+		thirdRadius = place.RightRadius;
 		thirdDirection.Set(thirdWay);
 		thirdDirection.Normalize();
 	}
@@ -284,8 +228,9 @@ bool aiBrain::UpdateRaceLine()
 	if (Goal.Speed < 0.0f)
 		Goal.Speed = 250.0f * MPH;
 	float speed = Goal.Speed;
+	place = Spheres.Next[0].GetPlace();
 	Line.FUN_004b77c0(position, forward, GetSpeed(), GetCar()->GetSim()->AIInfo->GetHandbrakeEarlyTime(), vp, up, lastRadius, Spheres.Last.Type,
-		Spheres.Next[0].GetPlace(), Spheres.Next[0].Type, vn, un, nextRadius, Spheres.Next[1].Type, hasLast, hasNext, GetPosition().y, GetCar());
+		place, Spheres.Next[0].Type, vn, un, nextRadius, Spheres.Next[1].Type, hasLast, hasNext, GetPosition().y, GetCar());
 	Line.Valid = true;
 	if (hasThird)
 		Line.FUN_004b5300(thirdWay, thirdDirection, thirdRadius, Spheres.Next[2].Type);

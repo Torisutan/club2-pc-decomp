@@ -1,5 +1,4 @@
-// Not exact: functions of src/mcai/steersource.cpp. SetRoad differs by the order of two instructions, AdvanceSegment by a 1 that
-// retail keeps in a register, AddSphere by the place of the locals (two calls are not expanded that are in retail).
+// Not exact: functions of src/mcai/steersource.cpp.
 // Those without a number of variants are first versions: they follow the disassembly.
 #include "mcai/steersource.h"
 #include "mcai/railnetwork.h"
@@ -67,6 +66,7 @@ static inline float FlatDist2(const Vector3 &a, const Vector3 &b)
 // The nodes that are on both roads.
 // 12 variants, 103 lines, 11 without the registers: retail has count in edi and i in edx, we have count in eax. Nested ifs, other places of the
 // declarations, the shared node worked out in place: no change.
+// Round 11, 4 variants (inline helpers for the search and for the search with the store, i before count, return maxNodes): 103, 103, 103, 100.
 // 0x004AB2E0
 int FindSharedNodes(const aiRoad *a, const aiRoad *b, unsigned short *nodes, int maxNodes)
 {
@@ -94,38 +94,6 @@ int FindSharedNodes(const aiRoad *a, const aiRoad *b, unsigned short *nodes, int
 		}
 	}
 	return count;
-}
-
-// Looks for a way over the marked nodes. Returns its number of rails, or -1.
-// 13 variants, 34 lines: found declared after firstRail and next with ?: brought it from 81 to 39, GetNode written twice to 34. Left: retail stores
-// firstRail after found and i and has numRails in edi, so the zero and the counter are in ecx, ours in eax.
-// 0x004AB3E0
-int FindNodePath(unsigned short node, const unsigned short *ends, int numEnds, unsigned short *path, int maxNodes)
-{
-	path[0] = node;
-	int numRails = RAILNETWORK->GetNode(node)->NumRails;
-	unsigned short firstRail = RAILNETWORK->GetNode(node)->FirstRail;
-	bool found = false;
-	for (unsigned short i = 0; i < numRails; i++) {
-		aiRail *rail = RAILNETWORK->GetRail((unsigned short)(firstRail + i));
-		unsigned short next = rail->StartNode == path[0] ? rail->EndNode : rail->StartNode;
-		if (!(rail->Flags & aiRail::FLAG_SIDEWALK) && RAILNETWORK->GetNode(next)->Flags & aiRailNode::FLAG_MARKED) {
-			for (unsigned short j = 0; j < numEnds && !found; j++) {
-				if (ends[j] == next)
-					found = true;
-			}
-			if (found) {
-				path[1] = next;
-				return 1;
-			}
-			if (maxNodes <= 1)
-				return -1;
-			int length = FindNodePath(next, ends, numEnds, path + 1, maxNodes - 1);
-			if (length > 0)
-				return length + 1;
-		}
-	}
-	return -1;
 }
 
 inline const char *GetName(const aiRoad *road) { return road->Name; }
@@ -229,6 +197,8 @@ void aiSteerSource::AddSpheresFromSrcNodesToDestNodes(int segment, bool skipFirs
 // 10 variants, 64 lines: everything is equal up to the first call of AddSpheresFromSrcNodesToDestNodes. Our compiler joins the end of
 // the first two calls, retail the end of the first and the last.
 // Round 9, 15 more (return in each branch, singleRail assigned, direction.Dot(node), named vectors, one call at the end): none better.
+// Round 11, 7 more (DotProduct, the node or the cosine as a local, continue, i-- before numFrom--, the call without sorting first): none below 64 lines.
+// First real difference: after the loop over from, retail goes on with edx, ours with ecx; all later registers, and which call ends are merged, follow from that.
 // 0x004AC030
 void aiSteerSource::AddRoadSpheres(int segment, aiRoad *road, bool skipFirst, bool singleRail, bool sort, const Vector2 &position,
 	int &numFrom, unsigned short *from, int &numTo, unsigned short *to, float speed)

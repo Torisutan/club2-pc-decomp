@@ -4,6 +4,7 @@
 #include "core/new.h"
 #include "core/output.h"
 #include "data/args.h"
+#include "data/random.h"
 #include "data/tokenizer.h"
 #include "vector/mathutil.h"
 
@@ -150,6 +151,54 @@ aiRoad *aiPathGraph::GetNextIsect() const
 {
 	aiPathEdge &edge = Current->Edges[0];
 	return RAILNETWORK->GetRoad(Points[edge.Point].Road);
+}
+
+// Goes on to the next point, or to the first one of the next lap. The shortcut is the number of the one that leads there, or 0xffff.
+// 0x004AD010
+aiRoad *aiPathGraph::AdvanceCurrentIsect(int &shortcut)
+{
+	shortcut = 0xffff;
+	if (!Current) {
+		Errorf("aiPathGraph - AdvanceCurrentIsect called, but there is no current path point");
+		return 0;
+	}
+
+	float choice = Random.frand();
+	if (PathProbability >= 0.0f)
+		choice = PathProbability;
+	if (Current == &Points[NumPoints - 1])
+		Displayf("lastIsect");
+	AddPassed(GetCurrent());
+
+	bool toEnd = Current->NumEdges == 1 && Current->Edges[0].Point == GetEndIndex();
+	bool moreLaps = LapsLeft > 0;
+	if (Current->NumEdges && !(toEnd && moreLaps)) {
+		aiPathPoint *point = Current;
+		for (int i = 0; i < Current->NumEdges; i++) {
+			choice -= point->Edges[i].Probability;
+			if (choice <= 0.0f) {
+				Current = &Points[point->Edges[i].Point];
+				shortcut = point->Edges[i].Shortcut;
+				return GetCurrentIsect();
+			}
+		}
+		Quitf("aiPathGraph::AdvanceCurrentIsect - path choices don't add to 1");
+		Displayf("aiPathGraph:AdvanceCurrentIsect - reached end of graph");
+		return 0;
+	}
+	if (moreLaps) {
+		Displayf("aiPathGraph:AdvanceCurrentIsect - completed lap, remaining %d", LapsLeft);
+		if (Points[GetStartIndex()].NumEdges == 1)
+			Current = &Points[Points[GetStartIndex()].Edges[0].Point];
+		else
+			Current = Points;
+		if (LapShortcut >= 0)
+			shortcut = LapShortcut;
+		LapsLeft--;
+		return GetCurrentIsect();
+	}
+	Current = 0;
+	return GetCurrentIsect();
 }
 
 // 0x004AD1F0

@@ -2,6 +2,8 @@
 // About 45 variants, 4 of 82 lines differ: cosf and sinf as arguments of Scale and AddScaled brought it from 22 to 4. Left: in newPosition.y
 // retail multiplies toCenter.y first and then direction.y (as in x and z), we the other way round.
 // Where the car is after it has driven the distance on a circle.
+// Round 11, 15 more (the position first with AddScaled, SubtractScaled, offset as constructor or Set, operators, a named -offset.x, CurveToSegment before it):
+// none below 4 lines. SetCurve 0x004B81E0 is exact with any of them, so it only needs a body of FollowCircle above it.
 // 0x004B6B80
 void FollowCircle(Vector3 &newPosition, Vector3 &newDirection, Vector3 center, float radius, Vector3 position, Vector3 direction,
 	float distance)
@@ -23,6 +25,7 @@ void FollowCircle(Vector3 &newPosition, Vector3 &newDirection, Vector3 center, f
 
 // 10 variants, 4 of 100 lines differ: which value -radius * normal.y loads first.
 // Round 9: 1 variant: no change.
+// Round 11, 6 variants (Set and AddScaled, Scale and Add, the constructor for normal, a local for -radius): still 4.
 // 0x004B70C0
 void FUN_004b70c0(Vector2 &position, const Vector2 &place, const Vector2 &way, float radius)
 {
@@ -48,6 +51,8 @@ void FUN_004b70c0(Vector2 &position, const Vector2 &place, const Vector2 &way, f
 
 // 11 variants. Retail adds the terms of each dot product in the order y, z, x and works out 2 lengths before it compares.
 // Round 9: Length2()/DotProduct() in places: 69 lines.
+// Round 11, 9 variants: 13 lines. The three tests in the order of the source (a.Dot(b) > b.Mag2()) and the radius without a local solved the rest. Left: the
+// three products with offset.y are y, z, x in retail and z, y, x in ours, with Dot and with DotProduct, and normal.z goes to memory.
 // 0x004B71D0
 bool aiRaceLine::FUN_004b71d0()
 {
@@ -58,9 +63,7 @@ bool aiRaceLine::FUN_004b71d0()
 		offset.Add(Position);
 		Vector3 last;
 		last.Add(Vector3(Place.Center.x, 0.0f, Place.Center.y), vp);
-		float lastRadius = LastRadius + 1.0f;
-		if (lastRadius * lastRadius <= Position.FlatDist2(last) &&
-			Mag2(vp.x, vp.y, vp.z) >= offset.DotProduct(vp) && Mag2(vp.x, vp.y, vp.z) >= offset.Dot(vp)) {
+		if (!(Position.FlatDist2(last) < (LastRadius + 1.0f) * (LastRadius + 1.0f) || offset.Dot(vp) > vp.Mag2() || offset.Dot(vp) > vp.Mag2())) {
 			Vector3 normal(up.z, up.y, -up.x);
 			float side = offset.Dot(normal);
 			if (side > radius)
@@ -80,6 +83,8 @@ bool aiRaceLine::FUN_004b71d0()
 
 // 6 variants. Retail keeps the side in memory and point.x in a register, we do it the other way round.
 // Round 10: everything up to the distance in a block of its own, 3 variants: 175 to 186 lines (now 167).
+// Round 11, 10 variants: 53 lines. With the two AddScaled the frame, the registers and point.x are right; but retail keeps the side in a local (+0x04) that
+// it works out before the comparison and negates in the first branch. Every form with a local for the side gives up point.x (131 to 175 lines).
 // 0x004B74E0
 bool aiRaceLine::FUN_004b74e0()
 {
@@ -91,10 +96,10 @@ bool aiRaceLine::FUN_004b74e0()
 	Vector3 corner(Place.Center.x, 0.0f, Place.Center.y);
 	Vector3 target;
 	target.AddScaled(Vector3(Place.Center.x, 0.0f, Place.Center.y), inside, Place.RightRadius);
-	float side = Place.RightRadius * 0.579828f;
 	if (point.Dot(inside) > 0.0f)
-		side = -side;
-	point.AddScaled(corner, point, side);
+		point.AddScaled(corner, point, -Place.RightRadius * 0.579828f);
+	else
+		point.AddScaled(corner, point, Place.RightRadius * 0.579828f);
 	point.AddScaled(up, 60.0f);
 	Vector3 offset;
 	offset.Subtract(Position, corner);
@@ -124,14 +129,14 @@ bool aiRaceLine::FUN_004b74e0()
 // The center of the circle that touches the ways from the corner to both other places.
 // Works out both sides of the road at each place, and which side is the inner one.
 // Round 9: Length2()/DotProduct() in places: 42 lines.
+// Round 11, 9 variants: 23 lines. Solved: the radii (both branches of ?: with the whole product). pP.Dot(Vector3(...)) or pP.DotProduct for Left puts the
+// last product right, but turns other operands. Left: the x product of forward.Dot(inside), and out.Add, where retail loads forward first.
 // 0x004B5610
 void aiRaceLine::FUN_004b5610()
 {
 	if (HasLast && HasNext) {
-		float radius = (1.0f - TurnCos * 0.29289323f) * Place.RightRadius;
-		radius = Type == 2 ? radius : radius - 0.75f;
-		float lastRadius = LastRadius * 0.70710677f;
-		lastRadius = LastType == 2 ? lastRadius : lastRadius - 0.75f;
+		float radius = Type == 2 ? (1.0f - TurnCos * 0.29289323f) * Place.RightRadius : (1.0f - TurnCos * 0.29289323f) * Place.RightRadius - 0.75f;
+		float lastRadius = LastType == 2 ? LastRadius * 0.70710677f : LastRadius * 0.70710677f - 0.75f;
 		float nextRadius;
 		if (NextType == 2) {
 			if (HasThird)
@@ -232,93 +237,18 @@ void aiRaceLine::FUN_004b5610()
 	}
 }
 
-// 10 variants, 19 of 183 lines differ: operand order in two dot products and length * length (retail: fld st(0), fmulp).
-// The widest circle through the inner corner that touches the outer sides of both ways.
-// Round 8: DotProduct for the test of nextNormal leaves 7 lines: length * length and the x product of length. 7 variants.
-// Round 9: 4 variants: none below 7 lines.
-// 0x004B6310
-bool IdealTurn(Vector3 &center, float &radius, Vector3 &tangent, const Vector3 &corner, const Vector3 &inner, const Vector3 &last,
-	const Vector3 &next)
-{
-	Vector3 across;
-	across.Subtract(corner, inner);
-	Vector3 lastNormal(last.z - corner.z, 0.0f, corner.x - last.x);
-	lastNormal.Normalize();
-	if (across.Dot(lastNormal) > 0.0f)
-		lastNormal.Negate();
-	Vector3 nextNormal(next.z - corner.z, 0.0f, corner.x - next.x);
-	nextNormal.Normalize();
-	if (nextNormal.DotProduct(across) > 0.0f)
-		nextNormal.Negate();
-	if (nextNormal.Dot(lastNormal) > 0.9f)
-		return false;
-	Vector3 direction;
-	direction.Add(nextNormal, lastNormal);
-	float length = direction.Dot(lastNormal);
-	float a = 1.0f / (length * length - direction.x * direction.x - direction.z * direction.z);
-	float b = (across.x * direction.x + across.z * direction.z) * -2.0f;
-	float c = -(across.x * across.x + across.z * across.z);
-	float first, second;
-	if (FUN_005cec40(b * a, c * a, &first, &second, 0.001f) != 2) {
-		Errorf("IdealTurn - failed, not two solutions!");
-		return false;
-	}
-	center.AddScaled(corner, direction, second);
-	radius = length * second;
-	tangent.AddScaled(center, lastNormal, -radius);
-	return true;
-}
-
-// 10 variants. Retail keeps the products of the offset on the FP stack and does not store the offset; ours does.
-// The circle from the position that touches the way between two points, or goes through one of them.
-// 0x004B68E0
-bool CurveToSegment(Vector3 &center, float &radius, const Vector3 &start, const Vector3 &end, const Vector3 &position,
-	const Vector3 &direction, bool left, bool mustCross)
-{
-	Vector3 target;
-	target.AddScaled(position, direction, 500.0f);
-	float t, s;
-	bool crosses;
-	if (left)
-		crosses = FUN_00610040(start.x, start.z, end.x, end.z, &t, position.x, position.z, target.x, target.z, &s, true);
-	else
-		crosses = FUN_00610040(end.x, end.z, start.x, start.z, &t, position.x, position.z, target.x, target.z, &s, true);
-	if ((crosses || !mustCross) && CurveToLine(center, radius, start, end, position, direction)) {
-		target.Set(-(end.z - start.z), 0.0f, end.x - start.x);
-		Vector3 pointCenter;
-		float pointRadius;
-		if (CurveToPoint(pointCenter, pointRadius, end, position, direction)) {
-			if (left == pointRadius > 0.0f)
-				return false;
-			Vector3 tangent(-(end.z - pointCenter.z), 0.0f, end.x - pointCenter.x);
-			if (radius < 0.0f)
-				tangent.Negate();
-			Vector3 offset;
-			offset.Subtract(position, end);
-			if (!SameSign(target.Dot(offset), target.Dot(tangent))) {
-				radius = pointRadius;
-				center.Set(pointCenter);
-			}
-		}
-		if (!crosses && CurveToPoint(pointCenter, pointRadius, start, position, direction)) {
-			Vector3 tangent(-(start.z - pointCenter.z), 0.0f, start.x - pointCenter.x);
-			if (radius < 0.0f)
-				tangent.Negate();
-			Vector3 offset;
-			offset.Subtract(position, start);
-			if (SameSign(target.Dot(offset), target.Dot(tangent))) {
-				radius = pointRadius;
-				center.Set(pointCenter);
-			}
-		}
-		return true;
-	}
-	return false;
-}
-
 // Round 9, 13 more: Max and a local for the clamped turn leave 89 to 91 lines. Retail calls the last Clamp (0x004503C0) where ours expands it,
 // so the original had more inline calls before it. That changes the whole end of the function.
 // 8 variants, 102 of 416 lines differ: the stack places of five floats, and the flag for the side is only in memory in retail, ours keeps it in dl.
+// Round 11, 10 variants: 46 lines. The last Clamp is a call when it stands in an inline function of its own (ours: HoldRadius), and SetFlat for the corner
+// solved the distance to the last place. Left: the order of the two ?: for the turn, the places of four floats, and found, which retail writes to memory.
+
+// Keeps a radius above the one of a curvature. Our guess of an inline function.
+inline float HoldRadius(float radius, float limit)
+{
+	return 1.0f / Clamp(1.0f / radius, -limit, limit);
+}
+
 // 0x004B7C10
 void aiRaceLine::Drifts(bool &innerFound, float &innerRadius, bool &outerFound, float &outerRadius)
 {
@@ -360,7 +290,9 @@ void aiRaceLine::Drifts(bool &innerFound, float &innerRadius, bool &outerFound, 
 	float outerDistance = DistanceLineToPoint(PoFar, offset, Position);
 	offset.Subtract(Ci, PiFar);
 	float innerDistance = DistanceLineToPoint(PiFar, offset, Position);
-	offset.Add(Vector3(Place.Center.x, 0.0f, Place.Center.y), vp);
+	Vector3 corner;
+	SetFlat(corner, Place.Center);
+	offset.Add(corner, vp);
 	if (Position.Dist2(offset) > LastRadius * LastRadius) {
 		float share = outerDistance / (innerDistance + outerDistance);
 		float edge = share > 0.5f ? 1.0f - share : share;
@@ -384,7 +316,7 @@ void aiRaceLine::Drifts(bool &innerFound, float &innerRadius, bool &outerFound, 
 		float sideCurvature = atSide ? 0.5f / sideRadius : 0.0f;
 		float hitCurvature = hit ? 1.25f / radius : 0.0f;
 		radius = 1.0f / (hitCurvature + sideCurvature + turnCurvature);
-		radius = 1.0f / Clamp(1.0f / radius, -MaxCurvature, MaxCurvature);
+		radius = HoldRadius(radius, MaxCurvature);
 		if (radius > 0.0f) {
 			if (!Left) {
 				outerFound = true;
@@ -425,6 +357,8 @@ bool aiRaceLine::SetCurve(float radius, bool limit)
 }
 
 // 10 variants. Only the stack places of the eight distances differ, and which operand of the first dot product is loaded first for x.
+// Round 11, 9 variants (the operands of the dot product in every form, the distances declared elsewhere, ?: for the first choice): none better.
+// up.Dot(Direction) is right for z and y, Direction.Dot(up) for x. leftInner and leftInner2 stand before left in retail's frame, after rightInner in ours.
 // 0x004B8B30
 bool aiRaceLine::FUN_004b8b30()
 {
@@ -496,6 +430,7 @@ bool aiRaceLine::FUN_004b8b30()
 
 // About 25 variants, 4 of 248 lines differ: in the product of Direction and pP retail loads Direction.x first, but pP.y and pP.z.
 // Round 9: DotProduct for both products and the points before the ways brought it from 12 to 4.
+// Round 11, 10 variants (the product in a local, both factors and both functions turned, the sign first, along before across): still 4.
 // 0x004B8F50
 void aiRaceLine::OutOfCorridor200(float &radius, Vector3 &center, bool &inside, bool &outside)
 {
@@ -611,6 +546,9 @@ static bool DrawThird;                                   // 0x0069907B
 static bool UseThird = true;                             // 0x0066296C
 
 // 9 variants, 87 of 551 lines differ: stack places of the bools, and how the bool of the two IsLeftOfLine tests is inverted.
+// Round 11, 10 variants: 31 lines, 7 without the numbers. `Left ? IsLeftOfLine(..) : !IsLeftOfLine(..)` solved the first test (93 to 34), the Clamp inside
+// the Lerp the end of the exit curve. Left: nextRadius is written and read in another order, radius and the temporary have changed places,
+// and ours joins the two `ExitRadius = radius`, retail does not.
 // 0x004B99E0
 bool aiRaceLine::FUN_004b99e0()
 {
@@ -634,10 +572,10 @@ bool aiRaceLine::FUN_004b99e0()
 			float distance = tangent.Dist(center);
 			float turnRadius = fabsf(IdealRadius);
 			nextRadius = fabsf(nextRadius);
-			if (turnRadius + nextRadius > distance) {
+			if (nextRadius + turnRadius > distance) {
 				if (turnRadius > nextRadius)
 					turnRadius = Max(distance - nextRadius - 1.0f, nextRadius);
-				if (turnRadius + nextRadius > distance) {
+				if (nextRadius + turnRadius > distance) {
 					float t = (distance - turnRadius - nextRadius) / (turnRadius * -0.66f - nextRadius * 0.34f);
 					turnRadius *= 1.0f - 0.66f * t;
 					nextRadius *= 1.0f - t * 0.34f;
@@ -665,8 +603,7 @@ bool aiRaceLine::FUN_004b99e0()
 	if (OuterDrifts && DrawOuterDrift)
 		DrawCircle(OuterDriftRadius, curveCenter);
 
-	bool inside = IsLeftOfLine(Co, No, Position);
-	inside = Left ? inside : !inside;
+	bool inside = Left ? IsLeftOfLine(Co, No, Position) : !IsLeftOfLine(Co, No, Position);
 	if (inside) {
 		tangent.Subtract(Co, No);
 		tangent.Scale(2.0f);
@@ -680,7 +617,7 @@ bool aiRaceLine::FUN_004b99e0()
 		float radius;
 		inside = IsLeftOfLine(No, To, Position) ? Left : !Left;
 		if (inside) {
-				tangent.Subtract(To, No);
+			tangent.Subtract(To, No);
 			tangent.Scale(2.0f);
 			tangent.Add(To);
 			bool found = CurveToSegment(curveCenter, radius, No, tangent, Position, Direction, !Left, false);
@@ -692,14 +629,13 @@ bool aiRaceLine::FUN_004b99e0()
 					ExitFound = true;
 				} else {
 					float exit = 1.0f / ExitRadius;
-					float t = Clamp((150.0f - Co.Dist(No)) * 0.01f, 0.0f, 1.0f);
+					ExitRadius = 1.0f / Lerp(Clamp((150.0f - Co.Dist(No)) * 0.01f, 0.0f, 1.0f), exit, 1.0f / radius);
 					ExitFound = true;
-					ExitRadius = 1.0f / Lerp(t, exit, 1.0f / radius);
 				}
 			}
 		} else if (UseThird && !ThirdSameTurn && fabsf(ThirdCos) < 0.7f) {
 			center.Set(Ni);
-				tangent.Subtract(Co, center);
+			tangent.Subtract(Co, center);
 			tangent.Scale(2.0f);
 			tangent.Add(Co);
 			if (CurveToSegment(curveCenter, radius, tangent, center, Position, Direction, !Left, true)) {
@@ -719,60 +655,4 @@ bool aiRaceLine::FUN_004b99e0()
 	if (!ChooseCurve())
 		FUN_004b73f0();
 	return true;
-}
-// aiRaceLine::FindCorridor, about 10 variants. One line of 240 is missing: retail also writes a 0 to the y of a vector that shares its
-// place on the stack with end, just before the products with normal. With one vector for both the 0 is there, but x and z go to memory too.
-// 0x004B9280
-void aiRaceLine::FindCorridor(bool &innerFound, float &innerRadius, Vector3 &innerTangent, bool &outerFound, float &outerRadius,
-	Vector3 &outerTangent)
-{
-	float returnRadius;
-	Vector3 returnCenter;
-	bool inside, outside;
-	OutOfCorridor200(returnRadius, returnCenter, inside, outside);
-	outerFound = CurveToSegment(outerTangent, outerRadius, PoFar, Co, Position, Direction, !Left, true);
-	if (!outerFound && outside) {
-		outerFound = true;
-		outerRadius = returnRadius;
-		outerTangent.Set(returnCenter);
-	}
-	innerFound = CurveToSegment(innerTangent, innerRadius, PiFar, Ci, Position, Direction, Left, true);
-	if (!innerFound && inside) {
-		innerFound = true;
-		innerRadius = returnRadius;
-		innerTangent.Set(returnCenter);
-	}
-	Vector3 normal(-(Ci.z - Pi.z), 0.0f, Ci.x - Pi.x);
-	float line = FlatDot(normal, Ci);
-	Vector3 corner(Place.Center.x, 0.0f, Place.Center.y);
-	if (SameSign(FlatDot(normal, corner) - line, FlatDot(normal, Ni) - line)) {
-		Vector3 end;
-		end.Subtract(Ci, Ni);
-		end.Scale(2.0f);
-		end.Add(Ci);
-		Vector3 center;
-		float radius;
-		if (CurveToSegment(center, radius, end, Ni, Position, Direction, Left, true)) {
-			DrawCircle(radius, center);
-			if (!innerFound || fabsf(radius) < fabsf(innerRadius)) {
-				innerFound = true;
-				innerRadius = radius;
-			}
-		}
-	} else {
-		Vector3 center;
-		float radius;
-		if (CurveToSegment(center, radius, Ci, Ni, Position, Direction, Left, true)) {
-			DrawCircle(radius, center);
-			if (!innerFound || fabsf(radius) < fabsf(innerRadius)) {
-				innerFound = true;
-				innerRadius = radius;
-			}
-		}
-	}
-	if (!innerFound && inside) {
-		innerFound = true;
-		innerRadius = returnRadius;
-		innerTangent.Set(returnCenter);
-	}
 }

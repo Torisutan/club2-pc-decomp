@@ -48,6 +48,24 @@ void mcLight::SetMatrix(const Matrix34 &matrix)
 	Direction.Dot3x3(Type->Direction, matrix);
 }
 
+// 0x00522F50
+void mcLight::Draw(float brightness, bool isNear)
+{
+	Vector4 glowColor = Type->GlowColor;
+	Vector4 flareColor = Type->FlareColor;
+	Vector4 litGlowColor, litFlareColor;
+	litGlowColor.Scale(glowColor, brightness);
+	litFlareColor.Scale(flareColor, brightness);
+	Type->GlowColor = litGlowColor;
+	Type->FlareColor = litFlareColor;
+	Matrix34 matrix;
+	matrix.Identity();
+	matrix.d = Position;
+	GLOWS->AddCityLight(matrix, Type, isNear);
+	Type->GlowColor = glowColor;
+	Type->FlareColor = flareColor;
+}
+
 // 0x00523110
 void mcLight::DrawReflection(float roadY, float brightness)
 {

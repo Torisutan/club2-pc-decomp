@@ -1,6 +1,8 @@
 // Not exact yet, from src/age/ph/polytree.h. Needs ph/intersection.h and ph/polygon.h there.
 
 // 10 variants. Only the registers differ: retail has cell in ebp and spills this, ours has segment in ebp and spills cell.
+// Round 11 (13 variants): a while loop, references to the segment, its start or the polygon: no change; the last test as an inline function:
+// 180 to 225 lines of the comparison (now 155). FindFirstCell and FindPolys come out exact for both trees once this and TestSegments are in src/.
 // 0x005C0150, 0x005C2970
 template <class Cell> bool phPolytree<Cell>::TestSegment(const phSegment *segment, phIntersection *intersection, float maxDistance) const
 {
@@ -56,6 +58,7 @@ template <class Cell> bool phPolytree<Cell>::TestSegment(const phSegment *segmen
 
 // 10 variants. Only the order of the terms of segment.EndPos.x differs: retail x, z, y, ours z, y, x. 13 more versions with only other
 // declarations or names before it all gave the same code.
+// Round 11: phSegment::UnTransform (ph/intersection.h) gives the same 8 lines with the references as they are, and 15 or more without them.
 // 0x005C0480, 0x005C2CA0
 template <class Cell> bool phPolytree<Cell>::TestSegments(phSegmentGroup &group) const
 {

@@ -203,6 +203,7 @@ void mcSimulator::Virtual04(phImpact *impact)
 // Not exact, 16 variants: only the order of the terms in three sums of UnTransform (EndPos.x of the fixed objects, both x of
 // the static ones).
 // Round 7 (10 variants): Mechanical changes (order of locals, terms and statements) bring nothing.
+// Round 11: phSegment::UnTransform (ph/intersection.h) leaves 26 lines, with a method that takes both ends 16. Not without the reference matrix.
 // 0x0058AA10
 bool phLevelSimple::TestSegment(const phSegment *segment, phIntersection *intersection, const phInst *ignore, int includeFlags)
 {
@@ -320,6 +321,7 @@ bool phLevelSimple::TestSegment(const phSegment *segment, phIntersection *inters
 // intersection, here and very likely in TestSphere above). 18 of 709 lines differ: in the active, inactive and static blocks the x row of
 // localDirection adds x, y, z in retail and z, y, x here; the fixed block is the same.
 // Round 8: the body of UnTransform3x3, the order of the locals and a local matrix in every block do not change the 18 lines.
+// Round 11 (5 variants): one function for start and direction: 36 lines at best; other forms of UnTransform3x3 the same 18.
 // 0x0058BF70
 bool phLevelSimple::TestSweptSphere(const Vector3 &start, const Vector3 &end, float radius, phIntersection *intersection,
 	const phInst *ignore, int includeFlags, bool isSweep)

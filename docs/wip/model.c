@@ -72,7 +72,8 @@ static inline unsigned int GetTexSetCount(unsigned int fvf) { return fvf >> 8 & 
 // mov edi, eax after the allocation of packetCounts). After this loop only the numbers of the stack slots differ.
 // What counted: one Vector4 color for the whole function (the frame, and this in ebp), the three swaps written out with their own local.
 // About 40 variants: where the loop variables, the buffers, the types and the counts are declared, the copy of the material in a local,
-// the test of the name in two steps, ?: for the types.
+// the test of the name in two steps, ?: for the types. Also without effect: inline helpers for the test of the name,
+// the kind of light and the type of an attribute (that one is worse), the two arrays declared before they are allocated.
 // The place in the file is before gfxModel::Load.
 // 0x005F2C80
 bool gfxModel::Read(datBaseTokenizer &t, unsigned int flags, unsigned int fvf, bool binary, int version, gfxShaderLoader *loader)

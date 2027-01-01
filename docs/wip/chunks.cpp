@@ -14,6 +14,7 @@
 
 // 11 variants: one lea stands one instruction later than in the exe.
 // 4 more (sums the other way round, named, member by member): no change or worse.
+// Round 11, 7 more (constructors: no change; Add, from.x, to first: worse).
 // 0x005044E0
 void mcTracers::Update(float seconds)
 {

@@ -13,7 +13,7 @@ Building it needs the game's own files, the compiler and the DirectX 9.0 SDK: `t
 
 ## Progress
 
-Byte-identical: **74.5 %** of the code bytes, **94.5 %** of the functions, third-party libraries not counted (2027-01-01)
+Byte-identical: **75.1 %** of the code bytes, **94.7 %** of the functions, third-party libraries not counted (2027-01-01)
 
 | Folder | Functions | Bytes |
 |---|---:|---:|
@@ -22,7 +22,7 @@ Byte-identical: **74.5 %** of the code bytes, **94.5 %** of the functions, third
 | `src/age/cam` | 59 | 9,712 |
 | `src/age/core` | 52 | 4,304 |
 | `src/age/cranimation` | 106 | 17,712 |
-| `src/age/data` | 268 | 28,624 |
+| `src/age/data` | 269 | 28,912 |
 | `src/age/fx` | 40 | 6,608 |
 | `src/age/gfx` | 328 | 51,024 |
 | `src/age/input` | 119 | 23,264 |
@@ -30,7 +30,7 @@ Byte-identical: **74.5 %** of the code bytes, **94.5 %** of the functions, third
 | `src/age/model` | 5 | 656 |
 | `src/age/net` | 94 | 20,560 |
 | `src/age/parse` | 2 | 896 |
-| `src/age/ph` | 873 | 175,136 |
+| `src/age/ph` | 874 | 176,688 |
 | `src/age/snd_control` | 156 | 12,944 |
 | `src/age/swptx` | 41 | 12,544 |
 | `src/age/text` | 53 | 9,296 |
@@ -38,19 +38,19 @@ Byte-identical: **74.5 %** of the code bytes, **94.5 %** of the functions, third
 | `src/age/vector` | 140 | 28,464 |
 | `src/age/vehicle` | 211 | 35,632 |
 | `src/age/zipfile` | 39 | 5,824 |
-| `src/mcai` | 948 | 150,848 |
+| `src/mcai` | 957 | 155,200 |
 | `src/mcaudio` | 284 | 37,360 |
 | `src/mcbanger` | 115 | 16,448 |
-| `src/mceffects` | 167 | 38,720 |
+| `src/mceffects` | 171 | 41,056 |
 | `src/mcfe` | 598 | 180,800 |
-| `src/mcgame` | 1696 | 305,312 |
+| `src/mcgame` | 1698 | 306,160 |
 | `src/mchud` | 331 | 62,672 |
-| `src/mclevel` | 251 | 48,880 |
+| `src/mclevel` | 256 | 51,200 |
 | `src/mcped` | 147 | 22,608 |
 | `src/mcraceed` | 100 | 35,296 |
 | `src/mcui` | 390 | 79,072 |
-| Made by the compiler from these (`tools/generated.py`) | 1,301 | 103,664 |
-| **Total** | **9,364** | **1,576,960** |
+| Made by the compiler from these (`tools/generated.py`) | 1,302 | 103,808 |
+| **Total** | **9,387** | **1,588,800** |
 
 Measured against the engine and game code: 9,909 functions, 2,116,544 bytes with padding. Third-party code linked into the exe does not
 count: the C runtime, GameSpy (493 functions, 69,280 bytes) and zlib 1.1.3 (18 functions, 10,000 bytes; all byte-identical, in `src/zlib`).

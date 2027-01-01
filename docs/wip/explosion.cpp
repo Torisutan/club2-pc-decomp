@@ -3,6 +3,7 @@
 
 // 7 lines, 20 variants. The exe loads 2.0 and multiplies it by t2 where our code adds t2 to itself (the other two products with 2.0 are
 // additions in the exe too); three instructions in front of the loop are alignment that follows from it. Also tried: -2.0f, 2.0, t2 + t2.
+// Round 11, 6 more (an inline for the curve, its end as a local, each part named, 2 as int): no change.
 // 0x00508A30
 void mcExplosionParticles::Update()
 {

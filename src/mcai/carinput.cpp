@@ -54,6 +54,31 @@ void aiCarInput::Reset()
 	HandbrakeAllowed = true;
 }
 
+// A hit from the side throws the car off its way, and the rider off a bike. What the flag 0x800 stands for is not known.
+// 0x004BBAA0
+void aiCarInput::Impact(const phImpact *impact, const phInst *other)
+{
+	if (other && CarSim->Speed > 25.0f && other->Archetype && (other->Archetype->TypeFlags & 0x800)) {
+		Vector3 offset;
+		offset.Subtract(other->Matrix.d, CarSim->GetICS()->Matrix.d);
+		float behind = offset.FlatDot(CarSim->GetICS()->Matrix.c);
+		float side = fabsf(impact->GetTotalImpulse(other).FlatDot(CarSim->Collider->InertialCS->GetMatrix().a));
+		if ((Car->GetSim()->IsBike() || behind > 1.0f) && side > 100.0f) {
+			float rate = (Clamp((CarSim->Speed - 90.0f * MPH) * (1.0f / (90.0f * MPH)), 0.0f, 1.0f) + 1.0f) * HitRate;
+			if (Car->GetSim()->IsBike())
+				rate *= 5.0f;
+			Approach(HitAmount, 1.0f, rate, datTimeManager::GetSeconds());
+			if (Car->GetSim()->IsBike() && HitAmount > 0.5f) {
+				Vector3 push = impact->GetTotalImpulse(other);
+				if (Car->Driver)
+					Car->Driver->Virtual2C(&push);
+				Car->GetSim()->SetMode(vehCarSim::MODE_WIPEOUT);
+				Car->GetDamage()->Unknown60 = Car->GetDamage()->WipeoutDelay;
+			}
+		}
+	}
+}
+
 // 0x004BBC40
 void aiCarInput::SetRaceLine(int raceLine)
 {
@@ -77,6 +102,31 @@ float GetSteering(const carAIInfo *info, bool scale, float speed, float angle, f
 	if (scale && speed > 13.4112f)
 		steering = powf(steering, info->SteerGamma);
 	return Sign(angle) * steering;
+}
+
+// Whether the place is outside of both of the smallest circles that the back of the car can drive.
+// 0x004BC0C0
+bool aiCarInput::CanReach(const Vector3 &position)
+{
+	const Matrix34 &matrix = CarSim->Collider->GetMatrix();
+	float radius = (CarSim->GetSpeed() * TurnRadiusPerSpeed + TurnRadius) * TurnRadiusScale;
+	float axle = CarSim->WheelBackLeft->Center.z;
+	float radius2 = radius * radius;
+	float side = sqrtf(radius2 - axle * axle);
+	Vector3 offset(position);
+	offset.Subtract(matrix.d);
+	Vector3 back;
+	back.Scale(matrix.c, axle);
+	offset.Subtract(back);
+	if (offset.x * matrix.c.x + offset.z * matrix.c.z < 0.0f) {
+		Vector3 right(matrix.a);
+		Vector3 left(matrix.a);
+		right.Scale(side);
+		left.Scale(-side);
+		return offset.FlatDist2(right) > radius2 && offset.FlatDist2(left) > radius2;
+	}
+	float reach = radius + side;
+	return offset.x * offset.x + offset.z * offset.z > reach * reach;
 }
 
 // 0x004BC220

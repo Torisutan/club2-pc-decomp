@@ -6,6 +6,7 @@
 // Round 8: DotProduct for the depth leaves 14 lines: the y and x products of UnTransform3x3 of end, and the x row of the last Transform3x3.
 // All other bodies of UnTransform3x3 give the same.
 // Round 9: 5 variants: none below 12 lines.
+// Round 11 (4 variants): one function for the three transforms at the end (any order of parameters, Dot and Dot3x3): far worse.
 // 0x005A1450
 bool phBoundSphere::TestImpactSphere(phImpact *impact)
 {

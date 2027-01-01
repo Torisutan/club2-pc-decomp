@@ -135,6 +135,34 @@ void mcPVS::AddCell(int view, int x, int z)
 	}
 }
 
+// 0x005237B0
+float mcPVS::GetCellData(int x, int z, const unsigned short *&data) const
+{
+	data = 0;
+	int cell = GetCell(x, z);
+	if (cell >= LEVEL->NumCells)
+		return -9999.0f;
+	if (!CellData[cell])
+		return -9999.0f;
+	const unsigned char *p = CellData[cell];
+	if (!HasHeights) {
+		unsigned char count = *p++;
+		while (count) {
+			int length = *p;
+			p += 3;
+			count -= length & 0x7f;
+		}
+		if ((int)p & 1)
+			p++;
+		data = (const unsigned short *)p;
+		return 9999.0f;
+	}
+	float height = *(const float *)p;
+	p += sizeof(float);
+	data = (const unsigned short *)p;
+	return height;
+}
+
 // 0x00523830
 void mcPVS::SetFrameRate(int rate)
 {

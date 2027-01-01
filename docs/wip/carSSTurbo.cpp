@@ -16,6 +16,8 @@
 // One instruction sits elsewhere: retail stores 0 in best before it loads MinSpeed, we store it after. The order of the first four
 // statements, inlines, locals and the kind of comparison have been tried.
 // Round 10: 9 variants (best after speed, no locals for speed or minSpeed, locals for the sim or the turbo): 21 lines or more.
+// Round 11, about 35 variants: best = draft, strength in the variable of speed, other getters, helpers by reference: no change or worse.
+// With the sim written out in the comparison the store is right, but then it is fcomp [mem] instead of fld and fcompp (9 lines).
 // 0x004D4560
 bool carSSTurbo::FindLeader(float &draft, mcCar *&leader)
 {

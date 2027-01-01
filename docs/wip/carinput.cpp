@@ -1,52 +1,3 @@
-// aiCarInput::Impact, 10 variants. 74 lines of 132 differ, all in the registers and in the order of the loads at the start.
-// Another 7. With `const Vector3 &right = ...GetMatrix().a` most registers are right, but then behind is calculated from one load of the
-// matrix, where retail loads it twice (78 lines).
-// 0x004BBAA0
-void aiCarInput::Impact(const phImpact *impact, const phInst *other)
-{
-	if (other && CarSim->Speed > 25.0f && other->Archetype && (other->Archetype->TypeFlags & 0x800)) {
-		float behind = (other->Matrix.d.x - CarSim->GetICS()->Matrix.d.x) * CarSim->GetICS()->Matrix.c.x
-			+ (other->Matrix.d.z - CarSim->GetICS()->Matrix.d.z) * CarSim->GetICS()->Matrix.c.z;
-		float side = fabsf(CarSim->GetICS()->GetMatrix().a.FlatDot(impact->GetTotalImpulse(other)));
-		if ((Car->GetSim()->IsBike() || behind > 1.0f) && side > 100.0f) {
-			float rate = (Clamp((CarSim->Speed - 40.2336f) * 0.0248548f, 0.0f, 1.0f) + 1.0f) * HitRate;
-			if (Car->GetSim()->IsBike())
-				rate *= 5.0f;
-			Approach(HitAmount, 1.0f, rate, datTimeManager::GetSeconds());
-			if (Car->GetSim()->IsBike() && HitAmount > 0.5f) {
-				Vector3 push = impact->GetTotalImpulse(other);
-				if (Car->Driver)
-					Car->Driver->Virtual2C(&push);
-				Car->GetSim()->SetMode(vehCarSim::MODE_WIPEOUT);
-				Car->GetDamage()->Unknown60 = Car->GetDamage()->WipeoutDelay;
-			}
-		}
-	}
-}
-// aiCarInput::CanReach, 10 variants. 50 lines of 113 differ: retail loads both parts of the position first, keeps offset.x in memory, and
-// copies the side vector before it is scaled by -side.
-// 0x004BC0C0
-bool aiCarInput::CanReach(const Vector3 &position)
-{
-	const Matrix34 &matrix = CarSim->Collider->GetMatrix();
-	float radius = (CarSim->GetSpeed() * TurnRadiusPerSpeed + TurnRadius) * TurnRadiusScale;
-	float axle = CarSim->WheelBackLeft->Center.z;
-	float radius2 = radius * radius;
-	float side = sqrtf(radius2 - axle * axle);
-	Vector3 offset(position.x - matrix.d.x, 0.0f, position.z - matrix.d.z);
-	Vector3 back;
-	back.Scale(matrix.c, axle);
-	offset.Subtract(back);
-	if (offset.x * matrix.c.x + offset.z * matrix.c.z < 0.0f) {
-		Vector3 right;
-		right.Scale(matrix.a, side);
-		Vector3 left(matrix.a);
-		left.Scale(-side);
-		return offset.FlatDist2(right) > radius2 && offset.FlatDist2(left) > radius2;
-	}
-	float reach = radius + side;
-	return offset.x * offset.x + offset.z * offset.z > reach * reach;
-}
 // FUN_004bbd10, 10 variants. 41 lines of 289 differ: the order of the squares in the first length, and in the two loops retail loads the
 // parts of a and b before t. It leaves both t and t2 on the x87 stack until the end of each loop.
 inline void GetCurvePoint(const Vector3 &a, const Vector3 &b, float t, Vector3 &point)
@@ -113,7 +64,16 @@ inline float AddSpeed2(float speed, float speed2)
 	return speed * speed + speed2;
 }
 
+// Towards the goal with one speed upwards and with another one downwards.
+inline bool Approach(float &value, float goal, float upRate, float downRate, float seconds)
+{
+	return Approach(value, goal, value < goal ? upRate : downRate, seconds);
+}
+
 // Round 9: Length2()/DotProduct() in places: 74 lines.
+// Round 11, 7 variants: 62 lines. The speed after Points[0] = position solved the length of the velocity. Left: in velocity.Dot(matrix.c) retail takes
+// y, z, x (DotProduct() gives no change); the scale stays on the x87 stack after direction.z; the rate of the brakes: retail has mov eax, On; jnp; mov eax, Off,
+// ours goes through a stack slot with ?:, with an if on a local and with an inline that takes both rates. A Vector3 for the whole direction: 156 lines.
 // 0x004BC270
 void aiCarInput::UpdateDriving()
 {
@@ -124,8 +84,8 @@ void aiCarInput::UpdateDriving()
 	Vector3 velocity(position);
 	velocity.Subtract(CarSim->Collider->LastMatrix.d);
 	velocity.Scale(datTimeManager::GetInvSeconds());
-	float speed = velocity.Mag();
 	Points[0] = position;
+	float speed = velocity.Mag();
 	for (int i = 1; i < NumPoints; i++)
 		Points[i] = goal;
 	Vector3 direction;
@@ -137,6 +97,7 @@ void aiCarInput::UpdateDriving()
 		float scale = 1.0f / distance;
 		direction.x *= scale;
 		direction.z *= scale;
+		up *= scale;
 	}
 
 	float brakes = 0.0f;
@@ -233,7 +194,7 @@ void aiCarInput::UpdateDriving()
 		Approach(Steering, 0.0f, 5.0f, seconds);
 	if (HitAmount > 0.5f)
 		CarSim->Aero->Scale = HitAeroScale;
-	Approach(Brakes, brakes, !(Brakes < brakes) ? BrakesOffRate : BrakesOnRate, seconds);
+	Approach(Brakes, brakes, BrakesOnRate, BrakesOffRate, seconds);
 	if (Handbrake != handbrake)
 		Approach(Handbrake, handbrake, HandbrakeRate, seconds);
 	if (Throttle != throttle)

@@ -3,6 +3,8 @@
 // 40 lines, size and frame right. The last column is -x.Dot(position) with a position of 0: that gives the signs. Left: the order of the
 // factors in the cross products and of the terms in the first two sums (retail z, y, x). About 30 forms: Cross with two arguments, with one,
 // operator %, written out both ways, turned round and negated; the sum with Dot, DotProduct and written out.
+// Without any effect: the order and place of the declarations, each vector declared where it is set, position.Dot(x), 1 to 100 more declarations before it.
+// A helper for the part after the switch is called, not expanded.
 // Looks from the origin to the middle of a side.
 // 0x005E9730
 static void MakeSideMatrix(int side, Matrix44 &m)

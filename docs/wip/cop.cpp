@@ -1,6 +1,15 @@
 
+// The position on the map.
+inline void SetFlat(Vector2 &out, const Vector3 &v)
+{
+	out.x = v.x;
+	out.y = v.z;
+}
+
 // 9 variants: position.y is copied with mov, retail has fld and fstp; the registers after it differ because of that.
 // Round 9, 4 more (Set, members, other order): no better.
+// Round 11, 8 variants: 12 lines with SetFlat, all registers right; only both .y are copied with mov where retail has fld and fstp. With a constructor
+// or Set(x, z) direction.y is right, but never position.y (in either order), and eax and edx turn. The matrix as one reference: worse.
 // 0x004B1F20
 bool aiCop::Respawn()
 {
@@ -11,8 +20,10 @@ bool aiCop::Respawn()
 	const Vector3 &playerPosition = player->GetObstacleMatrix().d;
 	if (!(playerPosition.Dist2(GetPosition()) < 300.0f * 300.0f) && aiCopMgr::IsRespawnAllowed(player->GetMatrix().d)) {
 		const Vector3 &back = player->GetObstacleMatrix().c;
-		Vector2 position(playerPosition.x, playerPosition.z);
-		Vector2 direction(back.x, back.z);
+		Vector2 position;
+		SetFlat(position, playerPosition);
+		Vector2 direction;
+		SetFlat(direction, back);
 		float speed = player->GetVelocity().Mag();
 		float minCos;
 		if (speed < 60.0f * MPH)
@@ -57,6 +68,8 @@ bool aiCop::Respawn()
 }
 
 // 9 variants: retail has &Pursuit in edi and MODE_CHASE in ebp, ours the other way round, and other small changes that follow from it.
+// Round 11, 4 variants (no local for PLAYERMGR, a pointer to Pursuit, an inline for the position of a player): none better. First real difference: in the
+// loop over the players retail has PLAYERMGR in eax for GetNumPlayers() and copies it to ebx before it calls GetPosition().
 // 0x004B2240
 void aiCop::UpdateState()
 {
