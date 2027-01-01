@@ -2,6 +2,8 @@
 #ifndef UI_STRING_H
 #define UI_STRING_H
 
+#include <string.h>
+
 // A string that a widget or a table of widgets is known by.
 class uiStringBase {
 public:
@@ -19,7 +21,10 @@ protected:
 class uiStringPointer : public uiStringBase {
 public:
 	uiStringPointer(const char *string) { Set(string); }
+	uiStringPointer(const uiStringPointer &other) { Set(other.String); }
 	virtual void Set(const char *string) { String = string ? (char *)string : ""; }
+
+	bool operator<(const uiStringPointer &other) const { return strcmp(String, other.String) < 0 ? true : false; }
 };
 
 // Holds a copy of a string, either in a buffer of a fixed size or in one that is as long as the string.

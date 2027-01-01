@@ -1,5 +1,6 @@
 #include "ph/mathinertia.h"
 #include "ph/phmath.h"
+#include "ph/polygon.h"
 #include "vector/geometry.h"
 #include "vector/matrix34.h"
 
@@ -119,11 +120,66 @@ void FUN_005d05b0(Vector3 *vertices, float *values)
 	}
 }
 
+// The matrix of the new axes is made from the inertia of the part and not from the sum, which looks like a mistake of the original.
+// 0x005D1070
+void AddInertia(float mass, const Vector3 &angInertia, const Matrix34 &matrix, Matrix34 &totalMatrix, float &totalMass,
+	Vector3 &totalAngInertia, Matrix34 *inverse)
+{
+	float newMass = mass + totalMass;
+	if (newMass == 0.0f) {
+		totalMass = 0.0f;
+		totalAngInertia.Zero();
+		if (inverse)
+			inverse->Identity();
+		return;
+	}
+
+	Vector3 offset(matrix.d);
+	float oldMass = totalMass;
+	if (oldMass > 0.0f)
+		offset.Subtract(totalMatrix.d);
+	Vector3 shift;
+	shift.Scale(offset, mass / newMass);
+	if (oldMass > 0.0f)
+		totalMatrix.d.Add(shift);
+	else
+		totalMatrix.d.Set(shift);
+	offset.Subtract(shift);
+
+	Matrix34 inertia;
+	inertia.Transpose(matrix);
+	Matrix34 diagonal;
+	diagonal.a.Set(angInertia.x, 0.0f, 0.0f);
+	diagonal.b.Set(0.0f, angInertia.y, 0.0f);
+	diagonal.c.Set(0.0f, 0.0f, angInertia.z);
+	inertia.Dot3x3(diagonal);
+	inertia.Dot3x3(matrix);
+
+	totalMass = newMass;
+	totalAngInertia.Add(angInertia);
+	totalAngInertia.x += (offset.y * offset.y + offset.z * offset.z) * mass + (shift.y * shift.y + shift.z * shift.z) * oldMass;
+	totalAngInertia.y += (offset.x * offset.x + offset.z * offset.z) * mass + (shift.x * shift.x + shift.z * shift.z) * oldMass;
+	totalAngInertia.z += (offset.x * offset.x + offset.y * offset.y) * mass + (shift.x * shift.x + shift.y * shift.y) * oldMass;
+	float xy = inertia.a.y - offset.x * offset.y * mass - shift.x * shift.y * oldMass;
+	float xz = inertia.a.z - offset.x * offset.z * mass - shift.x * shift.z * oldMass;
+	float yz = inertia.b.z - offset.y * offset.z * mass - shift.y * shift.z * oldMass;
+	if (xy == 0.0f && xz == 0.0f && yz == 0.0f) {
+		if (oldMass <= 0.0f)
+			totalMatrix.Identity3x3();
+		if (inverse) {
+			inverse->Identity3x3();
+			inverse->d.Negate(shift);
+		}
+	} else if (inverse) {
+		FUN_005d0920(angInertia.x, angInertia.y, angInertia.z, xy, xz, yz, totalAngInertia, totalMatrix, inverse);
+	}
+}
+
 // 0x005D1840
 void ComputePolyhedronAngInertia(float mass, const Vector3 *vertices, const phPolygon *polygons, int numPolygons, const Vector3 &center,
-	Vector3 &angInertia, Vector3 *offset, Matrix34 *axes)
+	Vector3 &angInertia, Matrix34 *turn, Matrix34 *matrix)
 {
 	float unitMass;
-	ComputePolyhedron(1.0f, vertices, polygons, numPolygons, center, unitMass, angInertia, offset, axes);
+	ComputePolyhedron(1.0f, vertices, polygons, numPolygons, center, unitMass, angInertia, turn, matrix);
 	angInertia.Scale(mass / unitMass);
 }

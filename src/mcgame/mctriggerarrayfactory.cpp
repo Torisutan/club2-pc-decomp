@@ -35,7 +35,7 @@ bool AddTriggerEvent(atArray<mcTriggerEvent *> &events, const mcTriggerEventData
 	switch (data->Kind) {
 	case mcTriggerEventData::KIND_TRAFFIC: {
 		Displayf(" Got a TLC Event ");
-		aiUnknown4C *control = RAILNETWORK->FUN_004f9ea0(data->Index);
+		aiTrafficControl *control = RAILNETWORK->GetTrafficControl(data->Index);
 #line 120 "mctriggerarrayfactory.cpp"
 		mcTrafficTriggerEvent *traffic = NEW mcTrafficTriggerEvent(control);
 		traffic->Sequence = (int)data->Sequence;

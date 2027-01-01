@@ -1023,7 +1023,7 @@ bool mcRaceEditor::CreatePoints()
 			if (neighbor->Type != aiRoad::TYPE_INTERSECTION && neighbor->Type != aiRoad::TYPE_ROAD)
 				continue;
 			int index;
-			if (RAILNETWORK->FUN_004fa360(road, neighbor, &index)) {
+			if (RAILNETWORK->FindConnection(road, neighbor, &index)) {
 				Nodes[i].AddLink(mcRaceNode::LINK_INTERSECTION, other);
 				Nodes[other].AddLink(mcRaceNode::LINK_INTERSECTION, i);
 			}

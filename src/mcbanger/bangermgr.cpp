@@ -152,8 +152,8 @@ void mcBangerManager::Unload()
 		delete Types[i];
 	Types.Clear();
 	NumTypes = 0;
-	if (TRAFFICLIGHTMGR)
-		TRAFFICLIGHTMGR->Destroy();
+	if (aiTrafficLightMgr::GetInstance())
+		aiTrafficLightMgr::GetInstance()->Destroy();
 }
 
 // 0x00478880

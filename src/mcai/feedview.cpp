@@ -1,0 +1,105 @@
+// All names are ours, and so is the name of the file.
+#include "mcai/feedroadmanager.h"
+
+#include "mcai/railnetwork.h"
+#include "vector/matrix34.h"
+
+float NearRadius = 175.0f;                               // 0x00662DA8
+float FarRadius = 275.0f;                                // 0x00662DAC
+float LeaveRadius = 350.0f;                              // 0x00662DB0
+float LookAheadTime = 1.5f;                              // 0x00662DB4
+
+// 0x00502CD0
+void aiFeedView::SetPedZones()
+{
+	Zones[ZONE_NEAR].Center.Set(0.0f, 0.0f);
+	Zones[ZONE_NEAR].Radius = 75.0f;
+	Zones[ZONE_FAR].Center.Set(0.0f, -112.5f);
+	Zones[ZONE_FAR].Radius = 150.0f;
+	Zones[ZONE_LEAVE].Center.Set(0.0f, -112.5f);
+	Zones[ZONE_LEAVE].Radius = 225.0f;
+}
+
+// 0x00502D00
+void aiFeedView::Transform(int zone, const Matrix34 &matrix)
+{
+	Vector3 center(Zones[zone].Center.x, 0.0f, Zones[zone].Center.y);
+	matrix.Transform(center);
+	Zones[zone].Center.Set(center.x, center.z);
+}
+
+// 0x00502D70
+bool aiFeedView::CanFeed(const aiRoad *road)
+{
+	return CanFeed(road->Center, road->GetRadius());
+}
+
+// 0x00502D90
+bool aiFeedView::CanFeed(const Vector2 &position, float radius)
+{
+	if (!IsOutside(ZONE_FAR, position, radius) && !ContainsCircle(ZONE_NEAR, position, radius))
+		return true;
+	return false;
+}
+
+// 0x00502DD0
+bool aiFeedView::ContainsCircle(int zone, const Vector2 &position, float radius)
+{
+	float distance = Zones[zone].Radius - radius;
+	if (distance < 0.0f)
+		return false;
+	if (Zones[zone].Center.Dist2(position) <= distance * distance)
+		return true;
+	return false;
+}
+
+// 0x00502E80
+bool aiFeedView::Contains(int zone, const Vector2 &position)
+{
+	const Zone &circle = Zones[zone];
+	if (circle.Center.Dist2(position) <= circle.Radius * circle.Radius)
+		return true;
+	return false;
+}
+
+// 0x00502ED0
+bool aiFeedView::IsOutside(int zone, const Vector2 &position)
+{
+	const Zone &circle = Zones[zone];
+	if (circle.Center.Dist2(position) > circle.Radius * circle.Radius)
+		return true;
+	return false;
+}
+
+// 0x00502F20
+bool aiFeedView::IsVisible(const Vector2 &position)
+{
+	if (Contains(ZONE_FAR, position) && IsOutside(ZONE_NEAR, position))
+		return true;
+	return false;
+}
+
+// 0x00502F50
+bool aiFeedView::IsVisible(const Vector2 &from, const Vector2 &to)
+{
+	if ((Crosses(ZONE_FAR, from, to) || Crosses(ZONE_FAR, to, from)) && (!Contains(ZONE_NEAR, from) || !Contains(ZONE_NEAR, to)))
+		return true;
+	return false;
+}
+
+// 0x005030B0
+void aiFeedView::Set(const Matrix34 &matrix, float speed)
+{
+	Speed = speed;
+	SetTrafficZones();
+	for (int i = 0; i < NumZones; i++)
+		Transform(i, matrix);
+}
+
+// 0x005030E0
+void aiFeedView::Set(const Matrix34 &matrix)
+{
+	SetPedZones();
+	for (int i = 0; i < NumZones; i++)
+		Transform(i, matrix);
+}

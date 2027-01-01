@@ -35,7 +35,7 @@ void mcControlledAmbient::LoadProperties(datBaseTokenizer &tokenizer)
 }
 
 // 0x00497B30
-float mcControlledAmbient::GetSpeed(int node)
+float mcControlledAmbient::GetSpeed(int node) const
 {
 	if (SameSpeed)
 		return Speed;
@@ -43,7 +43,7 @@ float mcControlledAmbient::GetSpeed(int node)
 }
 
 // 0x00497B60
-float mcControlledAmbient::GetHeightOffset(int node)
+float mcControlledAmbient::GetHeightOffset(int node) const
 {
 	return HeightOffsets[node];
 }

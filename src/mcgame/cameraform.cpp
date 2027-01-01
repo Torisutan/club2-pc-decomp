@@ -171,9 +171,9 @@ bool mcMovieDirector::FormAnyRoadDolly(int road, mcCameraDolly &dolly)
 	default:
 		{
 			aiRoad *r = RAILNETWORK->GetRoad(road);
-			int count = r->NumPoints;
+			int count = r->NumPoints[0];
 			if (!(count & 1)) {
-				Vector3 end = r->Points[count / 2].Position;
+				Vector3 end = r->Points[0][count / 2].Position;
 				end.y += PointHeight;
 				dolly.Set(Shot.Position, end);
 				return true;

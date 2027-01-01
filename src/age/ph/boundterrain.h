@@ -23,6 +23,13 @@ public:
 	bool IsTouched(const Vector3 &center, float radius) const;
 	bool IsTouched(const Vector3 &start, const Vector3 &end, float radius) const;
 	phTerrainCell *FindCell(const Vector3 &point);
+	// Where a segment that starts outside enters the cell, and the normal of that side.
+	bool FindEntry(const phSegment &segment, Vector3 &position, Vector3 &normal) const;
+	// The next cell on the way of a ray, 0 at its end.
+	phTerrainCell *FindNextCell(const phTerrainCell *cell, const Vector3 &direction, const Vector3 &inverse, const Vector3 &start);	// 0x005CD840
+
+	static float MinSize;                // 0x00674384
+	static const Vector3 SideNormals[6];	// 0x00674390
 
 	Vector3 Min;                         // +0x00
 	Vector3 Max;                         // +0x0C
@@ -36,16 +43,22 @@ public:
 	phBoundTerrain();                                    // 0x005C6750
 	virtual ~phBoundTerrain();                           // 0x005C67D0
 
+	virtual bool TestSegment(const phSegment *segment, phIntersection *intersection, float maxDistance) const;	// 0x005C77C0
+	virtual int FindIntersections(const phSegment *segment, phIntersection *in, phIntersection *out) const;	// 0x005C79B0
+	virtual bool TestSphere(const Vector3 &center, float radius, Vector3 &position, Vector3 &normal, float &depth) const;
 	virtual bool TestImpactGeometry(phImpact *impact);
 
 	// 0x005C9120, the edges of this bound against the polygons of the other
-	void TestEdges(const phBoundPolygonal *other, const Matrix34 &otherMatrix, phEdgeIntersection *intersections, int *count) const;
+	int TestEdges(const phBoundPolygonal *other, const Matrix34 &otherMatrix, phEdgeIntersection *intersections, int *count) const;
 	// 0x005C94E0, the edges of a bound that has not many vertices against the polygons of this one
 	void TestSmallBound(const phBoundPolygonal *other, const Matrix34 &matrix, const Matrix34 &lastMatrix, float margin,
 		phEdgeIntersection *intersections, int *count, Vector3 &position, bool useLast) const;
 	bool TestBoundTerrainPoly(phImpact *impact, phEdgeIntersection *intersectionsA, int *countA, phEdgeIntersection *intersectionsB,
 		int *countB);
 	int FindCell(float x, float z, int *column, int *row) const;
+	void FindCells(const phSegment *segment) const;	// 0x005C75B0
+	void FindCells(float startX, float startZ, float endX, float endZ) const;	// 0x005C6870
+	void FindCells(const Vector3 &center, float radius) const;	// 0x005C7190, the cells within a sphere
 	void ClearPolyBits() const;
 
 protected:
@@ -59,10 +72,10 @@ protected:
 	unsigned short *UnknownB4;           // one for each cell
 	unsigned short *UnknownB8;
 	unsigned char *PolyBits;             // +0xBC
-	int *UnknownC0;
+	unsigned char *EdgeBits;             // +0xC0
 	Vector3 InvCellSize;                 // +0xC4
 	unsigned short *Cells;               // +0xD0, what the last search found
-	int NumCells;                        // +0xD4
+	mutable int NumCells;                // +0xD4
 	mutable int BitState;                // +0xD8, 0 if PolyBits is clear
 };
 

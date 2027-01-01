@@ -1,0 +1,1260 @@
+// The file name is in the exe, the names are ours.
+#include "mcai/ambientvehicle.h"
+
+#include <float.h>
+#include <math.h>
+
+#include "core/new.h"
+#include "core/output.h"
+#include "data/random.h"
+#include "data/timemgr.h"
+#include "fx/birth.h"
+#include "fx/ptx.h"
+#include "gfx/color.h"
+#include "gfx/texture.h"
+#include "mcai/ambientaudio.h"
+#include "mcai/ambienttraffic.h"
+#include "mceffects/mceffects.h"
+#include "mceffects/swptx.h"
+#include "mcgame/netmgr.h"
+#include "ph/boundotgrid.h"
+#include "ph/impact.h"
+#include "ph/intersection.h"
+#include "ph/level.h"
+#include "ph/polygon.h"
+#include "ph/simulator.h"
+#include "swptx/birth.h"
+#include "vector/mathutil.h"
+
+extern float Unknown0069B660;                            // these six are about the speed, for each second: faster
+extern float Unknown00699888;                            // slower
+extern float Unknown0069B69C;                            // the limit
+extern float Unknown0069B664;
+extern float Unknown00699864;                            // how far from the end of the rail it stops
+extern float Unknown00662C58;                            // and where it begins to brake
+extern float Unknown00699868;
+extern float Unknown00699860;
+extern const float Unknown00646D28;                      // 200
+extern asBirthRule SmokeRule;                            // 0x0069B6A0
+extern asBirthRule BlackSmokeRule;                       // 0x00699890
+extern fxParticles *Smoke;                               // 0x00699850
+extern fxParticles *BlackSmoke;                          // 0x00699854
+extern swPtxSystem *TireSmoke;                           // 0x00699858
+extern Vector2 SteerDirections[512];                     // 0x0069B7A8, x and z
+
+extern float Unknown0069B65C;                            // the speed of a vehicle that lets another one go first
+extern float Unknown0069985C;
+extern float Unknown0069B748;                            // how many seconds it looks ahead
+extern float Unknown0069B658;                            // the room that it wants beside it
+extern float Unknown0069988C;                            // and in front of it
+extern bool Unknown00662C78;                             // whether it remembers the polygon under it
+extern float Unknown00662C84;                            // but not on this first part of a rail
+extern Vector3 Unknown00662CC8;                          // from the wheels to the start of GroundSegment
+extern float Unknown00662C7C;                            // how far the rail may be that it returns to
+extern float Unknown00662C80;                            // the part of the speed limit to start with
+extern phSegment GroundSegment;                          // 0x0069986C
+extern phIntersection GroundHit;                         // 0x0069B62C
+extern phImpact VehicleImpact;                           // 0x00699938
+extern phCollider *BreakColliders[];                     // 0x006C9060, those that an instance breaks into, for the level
+
+// How a constant acceleration, distance and time go together.
+inline float GetBrakeDistance(float speed, float rate)
+{
+	float product = speed * speed * -0.5f;
+	return product / rate;
+}
+inline float GetBrakeRate(float speed, float distance) { return speed / distance * speed * -0.5f; }
+inline float GetBrakeSpeed(float distance, float rate) { return sqrtf(fabsf(rate * distance * 2.0f)); }
+
+// 0x004EB260
+const Matrix34 *aiAmbientVehicleType::GetLights0() const
+{
+	return HasLights & 1 ? LightMatrices[0] : 0;
+}
+
+// 0x004EB280
+const Matrix34 *aiAmbientVehicleType::GetLights1() const
+{
+	return HasLights & 2 ? LightMatrices[1] : 0;
+}
+
+// 0x004EB2A0
+const Matrix34 *aiAmbientVehicleType::GetLights2() const
+{
+	return HasLights & 4 ? LightMatrices[2] : 0;
+}
+
+// 0x004EB2C0
+const Matrix34 *aiAmbientVehicleType::GetLights3() const
+{
+	return HasLights & 8 ? LightMatrices[3] : 0;
+}
+
+// 0x004EB2E0
+void aiAmbientVehicle::SetTrailerMatrix(const Matrix34 &matrix)
+{
+	Trailer->Inst.SetMatrix(matrix);
+}
+
+// 0x004EB490
+void aiAmbientVehicle::ClearMerge()
+{
+	Merge = 0;
+	MergeRail = aiMergeNode::NoRail;
+}
+
+// 0x004EB4B0
+float aiAmbientVehicle::GetSpeedCoeff()
+{
+	return List == aiAmbientVehicleType::LIST_RACE ? 1.0f : Type->SpeedCoeff;
+}
+
+// 0x004EB4D0
+aiRailNode *aiAmbientVehicle::GetEndNode()
+{
+	return Rail ? RAILNETWORK->GetNode(Rail->EndNode) : 0;
+}
+
+// 0x004EB4F0
+void aiAmbientVehicle::UpdateDistance()
+{
+	int distance = TRAFFIC->GetPlayerDistanceClass(Matrix.d);
+	Unknown07A = Distance > distance;
+	Distance = distance;
+}
+
+// 0x004EB520
+void aiAmbientVehicle::UpdateObstacleMatrix()
+{
+	ObstacleMatrix.Set(Matrix);
+	ObstacleMatrix.d.AddScaled(ObstacleMatrix.c, Type->BoundOffset.z);
+}
+
+// 0x004EB5E0
+float aiAmbientVehicle::GetWheelWeight(bool trailer)
+{
+	if (!trailer) {
+		if (!Trailer) {
+			float weight = Type->Weight;
+			return weight / Type->NumWheels;
+		}
+		const phArchetypePhys &archetype = Trailer->TractorArchetype;
+		int numWheels = (Type->NumWheels - 2) / 2 + 2;
+		return archetype.GetGravityScale() * archetype.GetMass() * 9.8f / numWheels;
+	}
+	const phArchetypePhys &archetype = Trailer->Archetype;
+	int numWheels = Type->NumWheels - (Type->NumWheels - 2) / 2 - 2;
+	return archetype.GetGravityScale() * archetype.GetMass() * 9.8f / numWheels;
+}
+
+// 0x004EB960
+bool aiAmbientVehicle::IsInTheWay(const Vector3 &direction, float width, aiObstacle *obstacle, float &distance2)
+{
+	if (obstacle->Virtual14() == 3)
+		return false;
+	Vector3 to;
+	to.Set(obstacle->GetObstacleMatrix().d);
+	to.Subtract(GetObstacleMatrix().d);
+	if (fabsf(to.y) < 5.0f) {
+		float along = to.FlatDot(direction);
+		if (along > 0.0f) {
+			float along2 = along * along;
+			if (along2 < distance2) {
+				float cosine = direction.FlatDot(obstacle->GetObstacleMatrix().c);
+				const Vector3 &back = obstacle->GetObstacleMatrix().c;
+				float sine = back.x * direction.z - back.z * direction.x;
+				Vector2 size;
+				obstacle->GetSize(size);
+				if (fabsf(to.CrossY(direction)) < fabsf(cosine) * size.x + fabsf(sine) * size.y + width) {
+					distance2 = along2;
+					return true;
+				}
+			}
+		}
+	}
+	return false;
+}
+
+// 0x004EBAC0
+bool aiAmbientVehicle::FindObstacle(const Vector3 &direction, float width, aiObstacle **lists, float &distance2, float maxDist2)
+{
+	distance2 = maxDist2;
+	if (Obstacle && Obstacle->Virtual14() != 4 && IsInTheWay(direction, width, Obstacle, distance2))
+		return true;
+	Obstacle = 0;
+	for (int i = 0; i < 9; i++) {
+		for (aiObstacle *obstacle = lists[i]; obstacle; obstacle = obstacle->Next) {
+			if (obstacle != this && IsInTheWay(direction, width, obstacle, distance2))
+				Obstacle = obstacle;
+		}
+	}
+	return Obstacle != 0;
+}
+
+// 0x004EBB60
+void aiAmbientVehicle::UpdatePathSpeed(bool &braking, float seconds)
+{
+	if (!Unknown078) {
+		Speed = 0.0f;
+		braking = true;
+		return;
+	}
+	mcControlledPath &path = RaceVehicle->Path;
+	if (!IsBlocked && !path.IsAtEnd() && !braking) {
+		float speed = RaceVehicle->Path.GetSpeed() * GetSpeedCoeff();
+		if (speed - 0.44704f > Speed) {
+			Speed += Unknown0069B660 * seconds;
+			if (Speed > Unknown0069B69C)
+				Speed = Unknown0069B69C;
+		} else if (speed < Speed) {
+			Speed += Unknown00699888 * seconds;
+		}
+	}
+}
+
+// 0x004EBC40
+void aiAmbientVehicle::UpdateRailSpeed(bool &braking, float seconds)
+{
+	const aiRailNode *node = RAILNETWORK->GetNode(Rail->EndNode);
+	bool isIntersection = RAILNETWORK->GetRoad(Rail->Road)->Type == aiRoad::TYPE_INTERSECTION;
+	if (!IsBlocked) {
+		if (!isIntersection && node->Flags & aiRailNode::FLAG_WAIT) {
+			float distance = node->Position.FlatDist(Matrix.d) - Type->FrontLength - Unknown00699864;
+			if (distance > 0.0f && distance < Unknown00662C58) {
+				float speed = Speed;
+				float acceleration = speed / distance * speed * -0.5f;
+				if (acceleration >= Unknown0069B664) {
+					braking = true;
+					Speed += acceleration * seconds;
+					if (Speed < Unknown00699868)
+						Speed = 0.0f;
+				}
+			}
+		}
+		if (!braking) {
+			const short &limit = RailPart > 0.5f ? NextRail->SpeedLimit : Rail->SpeedLimit;
+			float speed = GetSpeedCoeff() * (limit * 0.1f);
+			if (!isIntersection && node->Flags & aiRailNode::FLAG_WAIT)
+				speed *= 0.5f;
+			if (speed - 0.44704f > Speed) {
+				Speed += Unknown0069B660 * seconds;
+				if (Speed > Unknown0069B69C)
+					Speed = Unknown0069B69C;
+			} else if (speed < Speed) {
+				Speed += Unknown00699888 * seconds;
+			}
+		}
+	}
+}
+
+// 0x004EBE00
+void aiAmbientVehicle::FlattenDirection()
+{
+	Direction.Cross(Matrix.b);
+	Direction.Cross(Matrix.b);
+	Direction.Normalize();
+	Direction.Negate();
+}
+
+// 0x004EBE90
+void aiAmbientVehicle::UpdateLights(bool braking)
+{
+	bool left = false;
+	bool right = false;
+	if (Rail->Flags & aiRail::FLAG_TURN_LEFT)
+		left = true;
+	else if (Rail->Flags & aiRail::FLAG_TURN_RIGHT)
+		right = true;
+	else if (RailPart > 0.7f && NextRail && NextRail->Flags & aiRail::FLAG_TURN_LEFT)
+		left = true;
+	else if (RailPart > 0.7f && NextRail && NextRail->Flags & aiRail::FLAG_TURN_RIGHT)
+		right = true;
+
+	if (braking) {
+		if (BrakeFrames < 8)
+			BrakeFrames++;
+	} else {
+		BrakeFrames = 0;
+	}
+	if (BrakeFrames == 8)
+		Lights |= LIGHT_BRAKE;
+	else
+		Lights &= ~LIGHT_BRAKE;
+	if (left)
+		Lights |= LIGHT_LEFT;
+	else
+		Lights &= ~LIGHT_LEFT;
+	if (right)
+		Lights |= LIGHT_RIGHT;
+	else
+		Lights &= ~LIGHT_RIGHT;
+	if ((left || right) && aiAmbientTraffic::FadeIn(LightAlpha))
+		Lights ^= LIGHT_BLINK;
+}
+
+// 0x004EBF80
+void aiAmbientVehicle::BlinkHazardLights()
+{
+	if (Distance < 3) {
+		Lights |= LIGHT_LEFT | LIGHT_RIGHT;
+		if (aiAmbientTraffic::FadeIn(LightAlpha))
+			Lights ^= LIGHT_BLINK;
+	}
+}
+
+// 0x004EBFC0
+bool aiAmbientVehicle::FindNextRail()
+{
+	if (!Rail)
+		return false;
+	return ChooseNextRail() ? true : false;
+}
+
+// 0x004EBFE0
+void aiAmbientVehicle::UpdateWaiting()
+{
+	if (Speed >= 0.1f)
+		WaitTime = 0.0f;
+}
+
+// 0x004EC000
+void aiAmbientVehicle::BendBound()
+{
+	if (Archetype->GetBound()->GetType() == phBound::COMPOSITE && Trailer) {
+		phBoundComposite *bound = (phBoundComposite *)Archetype->GetBound();
+		const Matrix34 &trailer = Trailer->Inst.Matrix;
+		Matrix34 inverse;
+		Matrix34 matrix;
+		inverse.FastInverse(Matrix);
+		matrix.Dot(trailer, inverse);
+		for (int i = 1; i < bound->GetNumBounds(); i++)
+			bound->FirstMatrices[i].Set(matrix);
+	}
+}
+
+// 0x004EC0D0
+void aiAmbientVehicle::StraightenBound()
+{
+	phBoundComposite *bound = (phBoundComposite *)Archetype->GetBound();
+	if (bound->GetType() == phBound::COMPOSITE && Trailer) {
+		bound->SetOffset(Type->BoundOffset);
+		for (int i = 1; i < bound->GetNumBounds(); i++)
+			bound->FirstMatrices[i].Set(M34_IDENTITY);
+	}
+}
+
+// 0x004EC1A0
+void aiAmbientVehicle::UpdateSmoke(float seconds)
+{
+	if (Damage >= DAMAGE_SMOKE && Distance < 2) {
+		int timer = SmokeTimer - (int)(seconds * 1000.0f);
+		if (timer < 0) {
+			static Vector3 position;
+			static Vector3 velocity;
+			float length = Type->FrontLength;
+			Vector3 offset(0.0f, Type->Height * 0.3f, 0.1f - length);
+			Matrix.Transform(offset, position);
+			if (Collider) {
+				velocity = Collider->OwnInertialCS.Velocity;
+			} else {
+				if (NextRail)
+					Damage--;
+				velocity = Matrix.c;
+				velocity.Scale(-Speed);
+			}
+			if (Damage >= DAMAGE_BLACK_SMOKE) {
+				BlackSmokeRule.Position = position;
+				BlackSmokeRule.Velocity = velocity;
+				BlackSmoke->Blast(1, &BlackSmokeRule);
+			} else {
+				SmokeRule.Position = position;
+				SmokeRule.Velocity = velocity;
+				Smoke->Blast(1, &SmokeRule);
+			}
+			SmokeTimer = 200;
+		} else {
+			SmokeTimer = timer;
+		}
+	}
+}
+
+// 0x004EC390
+void aiAmbientVehicle::SetDamage(int damage, const Vector3 &position)
+{
+	switch (damage) {
+	case DAMAGE_STOP:
+	case DAMAGE_SMOKE:
+	case DAMAGE_BLACK_SMOKE:
+		if (Damage < damage)
+			Damage = damage;
+		break;
+	}
+}
+
+// 0x004EC3C0
+void aiAmbientVehicle::SetBrakeLight(bool on)
+{
+	if (on)
+		Lights |= LIGHT_BRAKE;
+	else
+		Lights &= ~LIGHT_BRAKE;
+}
+
+// 0x004EC3F0
+void aiAmbientVehicle::SetSpeed(float speed)
+{
+	Speed = speed;
+}
+
+// 0x004EC400
+void aiAmbientVehicle::ForgetGround()
+{
+	GroundPolygon = 0;
+	GroundVertices = 0;
+}
+
+// 0x004EC410
+void aiAmbientVehicle::FUN_004ec410()
+{
+	Unknown00699860 = Unknown00646D28;
+}
+
+// 0x004EC420
+void aiAmbientVehicle::PutBack(phLevel *level)
+{
+	if (Collider) {
+		if (!Trailer) {
+			Collider->Detach();
+		} else {
+			Collider->DetachTractor();
+			if (Trailer->Collider) {
+				Trailer->Collider->DetachTrailer();
+				Trailer->Collider = 0;
+			}
+			Trailer->Joint.Reset();
+		}
+		Collider = 0;
+	}
+	Speed = 0.0f;
+	StraightenBound();
+	LevelIndex = StartLevelIndex;
+}
+
+// 0x004EC4A0
+void aiAmbientVehicle::GetLocalVelocity(const Vector3 &position, Vector3 &velocity) const
+{
+	if (!Collider)
+		velocity.Scale(Direction, Speed);
+	else if (Collider->InertialCS)
+		Collider->InertialCS->GetLocalVelocity(position, velocity, 0);
+	else
+		velocity.Zero();
+}
+
+// 0x004EC500
+void aiAmbientVehicle::SetReturnCurve(const Vector3 &from, const Vector3 &fromDirection, const Vector3 &to, const Vector3 &toDirection)
+{
+	CurveStart = from;
+	CurveStart.x -= OffsetX;
+	CurveStart.z -= OffsetZ;
+	CurveLength = CurveStart.Dist(to);
+	CurveDirection = fromDirection;
+	Vector3 endDirection = toDirection;
+	if (fromDirection.Dot(toDirection) < -0.7071f) {
+		CurveDirection = toDirection;
+		CurveDirection.RotateY(PI * 0.75f);
+		CurveDirection.Scale(CurveLength * 0.707f);
+		Displayf(" Normal was to sharp, so adjusted the recovery path");
+	} else {
+		CurveDirection.Scale(CurveLength * 0.5f);
+	}
+	endDirection.Scale(CurveLength);
+	CurveCubic.x = 2.0f * CurveStart.x - 2.0f * to.x + CurveDirection.x + endDirection.x;
+	CurveCubic.y = 2.0f * CurveStart.y - 2.0f * to.y + endDirection.y;
+	CurveCubic.z = CurveDirection.z + (2.0f * CurveStart.z - 2.0f * to.z) + endDirection.z;
+	CurveQuadratic.x = 3.0f * to.x - 3.0f * CurveStart.x - 2.0f * CurveDirection.x - endDirection.x;
+	CurveQuadratic.y = 3.0f * to.y - 3.0f * CurveStart.y - endDirection.y;
+	CurveQuadratic.z = 3.0f * to.z - 3.0f * CurveStart.z - 2.0f * CurveDirection.z - endDirection.z;
+}
+
+// 0x004EC720
+void aiAmbientVehicle::Stop()
+{
+	Speed = 0.0f;
+	Damage = DAMAGE_STOP;
+}
+
+// 0x004EC740
+void aiAmbientVehicle::Wreck()
+{
+	Speed = 0.0f;
+	Damage = DAMAGE_WRECK;
+}
+
+// 0x004EC760
+void aiAmbientVehicle::GetCurvePosition(float part, Vector3 &position) const
+{
+	position.x = ((part * CurveCubic.x + CurveQuadratic.x) * part + CurveDirection.x) * part + CurveStart.x + OffsetX;
+	position.y = (part * CurveCubic.y + CurveQuadratic.y) * part * part + CurveStart.y;
+	position.z = ((part * CurveCubic.z + CurveQuadratic.z) * part + CurveDirection.z) * part + CurveStart.z + OffsetZ;
+}
+
+// 0x004EC7F0
+void aiAmbientVehicle::GetFlatCurvePosition(float part, Vector3 &position) const
+{
+	position.x = ((part * CurveCubic.x + CurveQuadratic.x) * part + CurveDirection.x) * part + CurveStart.x + OffsetX;
+	position.z = ((part * CurveCubic.z + CurveQuadratic.z) * part + CurveDirection.z) * part + CurveStart.z + OffsetZ;
+}
+
+// 0x004EC850
+float aiAmbientVehicle::GetRailHeight(float part) const
+{
+	float start = CurveStart.y;
+	return (RAILNETWORK->GetNode(Rail->EndNode)->Position.y - start) * part + start;
+}
+
+// 0x004EC880
+void aiAmbientVehicle::GetRailDirection(Vector3 &direction) const
+{
+	const aiRailNode *node = RAILNETWORK->GetNode(Rail->EndNode);
+	direction = node->Position;
+	direction.Subtract(CurveStart);
+	direction.Normalize();
+}
+
+// 0x004EC8E0
+void aiAmbientVehicle::GetCurve(float part, Vector3 &position, Vector3 &direction) const
+{
+	position.x = ((part * CurveCubic.x + CurveQuadratic.x) * part + CurveDirection.x) * part + CurveStart.x + OffsetX;
+	position.y = (part * CurveCubic.y + CurveQuadratic.y) * part * part + CurveStart.y;
+	position.z = ((part * CurveCubic.z + CurveQuadratic.z) * part + CurveDirection.z) * part + CurveStart.z + OffsetZ;
+	direction.x = (part * CurveCubic.x + CurveQuadratic.x * (2.0f / 3.0f)) * part * 3.0f + CurveDirection.x;
+	direction.y = 0.0f;
+	direction.z = (part * CurveCubic.z + CurveQuadratic.z * (2.0f / 3.0f)) * part * 3.0f + CurveDirection.z;
+}
+
+// 0x004EC9D0
+void aiAmbientVehicle::GetFlatCurve(float part, Vector3 &position, Vector3 &direction) const
+{
+	position.x = ((part * CurveCubic.x + CurveQuadratic.x) * part + CurveDirection.x) * part + CurveStart.x + OffsetX;
+	position.z = ((part * CurveCubic.z + CurveQuadratic.z) * part + CurveDirection.z) * part + CurveStart.z + OffsetZ;
+	direction.x = (part * CurveCubic.x + CurveQuadratic.x * (2.0f / 3.0f)) * part * 3.0f + CurveDirection.x;
+	direction.z = (part * CurveCubic.z + CurveQuadratic.z * (2.0f / 3.0f)) * part * 3.0f + CurveDirection.z;
+}
+
+// 0x004ECA90
+const Vector3 &aiAmbientVehicle::GetDrivingVelocity()
+{
+	static Vector3 velocity;
+	velocity = Direction;
+	velocity.Scale(Speed);
+	return velocity;
+}
+
+// 0x004ECB00
+const Vector3 &aiAmbientVehicle::GetVelocity()
+{
+	if (Collider)
+		return Collider->InertialCS->Velocity;
+	static Vector3 velocity;
+	velocity = Direction;
+	velocity.Scale(Speed);
+	return velocity;
+}
+
+// 0x004ED790
+void aiAmbientVehicle::ForgetPlayer(aiObstacle *player)
+{
+	if (player == Obstacle)
+		Obstacle = 0;
+}
+
+// 0x004EEA30
+void aiAmbientVehicle::ResetEffects()
+{
+	if (BlackSmoke)
+		BlackSmoke->Reset();
+	if (Smoke)
+		Smoke->Reset();
+}
+
+// 0x004EEA50
+void aiAmbientVehicle::DestroyEffects()
+{
+	if (BlackSmoke) {
+		delete BlackSmoke;
+		BlackSmoke = 0;
+	}
+	if (Smoke) {
+		delete Smoke;
+		Smoke = 0;
+	}
+	gfxReleaseTexture(TireSmoke->Rule->Texture);
+	TireSmoke->Rule->Release();
+	SWPTX->Remove(TireSmoke);
+}
+
+// 0x004EEAC0
+void aiAmbientVehicle::GetWheelDirection(Vector3 &direction) const
+{
+	const Vector2 &steer = SteerDirections[SteerAngle];
+	direction.Set(steer.x, 0.0f, steer.y);
+}
+
+// 0x004EEAF0
+int aiAmbientVehicle::GetIndex()
+{
+	return TRAFFIC->GetVehicleIndex(this);
+}
+
+// 0x004EEB00
+void aiAmbientVehicle::Reset()
+{
+	List = aiAmbientVehicleType::LIST_TRAFFIC;
+	RailPart = 0.0f;
+	LaneChangePart = 0.0f;
+	Rail = 0;
+	NextRail = 0;
+	InvRailLength = 1.0f;
+	Position.Set(0.0f, 0.0f, 0.0f);
+	Direction.Set(0.0f, 0.0f, 1.0f);
+	Speed = 0.0f;
+	WaitTime = 0.0f;
+	Side = 0;
+	FrontWheelTurn = RearWheelTurn = SteerAngle = 0;
+	Lights = LightAlpha = BrakeFrames = SmokeTimer = 0;
+	Damage = 0;
+	LaneChange = 0;
+	CurveLength = 1.0f;
+	CurveStart.Set(0.0f, 0.0f, 0.0f);
+	CurveDirection.Set(1.0f, 0.0f, 0.0f);
+	CurveCubic.Set(0.0f, 0.0f, 0.0f);
+	CurveQuadratic.Set(0.0f, 0.0f, 0.0f);
+	Matrix.Set(M34_IDENTITY);
+	LastMatrix.Set(Matrix);
+	ObstacleMatrix.Set(LastMatrix);
+	Collider = 0;
+	DrawLod = 0;
+	Distance = 0;
+	Unknown07A = true;
+	TextureIndex = 0;
+	LaneChange = 0;
+	Unknown078 = false;
+	Unknown079 = false;
+	GroundPolygon = 0;
+	GroundVertices = 0;
+	Obstacle = 0;
+	ClearMerge();
+}
+
+// 0x004EED90
+void aiAmbientVehicle::LeaveRail(aiRail *rail, aiAmbientVehicleType *type)
+{
+	float length = type->HalfSize.y * 2.0f;
+	rail->Occupied.Add(-length);
+	if (rail->Occupied.Get() < 0.0f)
+		rail->Occupied.Set(0.0f);
+	RAILNETWORK->GetRoad(rail->Road)->Leave(length);
+	if (Merge) {
+		TRAFFIC->MergeMgr->Leave(this);
+		ClearMerge();
+	}
+}
+
+// 0x004EEE30
+void aiAmbientVehicle::EnterRail(aiRail *rail, aiAmbientVehicleType *type)
+{
+	ForgetGround();
+	float length = type->HalfSize.y * 2.0f;
+	rail->Occupied.Add(length);
+	RAILNETWORK->GetRoad(rail->Road)->Enter(length);
+	aiMergeMgr *merges = TRAFFIC->MergeMgr;
+	Merge = merges->Enter(this, MergeRail);
+}
+
+// 0x004EF020
+void aiAmbientVehicle::GetPointAhead(Vector3 &point)
+{
+	float distance = Max(Unknown0069B748 * Speed, 5.0f);
+	if (List == aiAmbientVehicleType::LIST_RACE && RaceVehicle) {
+		const mcControlledPath *path = &RaceVehicle->Path;
+		if (path && !path->IsAtEnd()) {
+			point.Subtract(path->GetTarget(), Position);
+			float length = point.Mag();
+			if (length > 0.0f) {
+				point.Scale(distance / length);
+				point.Add(Position);
+				return;
+			}
+		}
+		point.AddScaled(Position, Direction, distance);
+		return;
+	}
+	float part = InvRailLength * distance + RailPart;
+	if (part > 1.0f) {
+		part -= 1.0f;
+		if (LaneChange == 2) {
+			part = part * (CurveLength / (Rail->Length * 0.1f)) + LaneChangePart;
+			if (part > 1.0f)
+				part = 1.0f;
+			if (Rail->Flags & aiRail::FLAG_FLAT) {
+				RAILNETWORK->GetFlatPosition(Rail, part, point);
+				point.y = Position.y;
+			} else {
+				RAILNETWORK->GetPosition(Rail, part, point);
+			}
+		} else {
+			part = part * (CurveLength / (NextRail->Length * 0.1f));
+			if (part > 1.0f)
+				part = 1.0f;
+			if (NextRail->Flags & aiRail::FLAG_FLAT) {
+				RAILNETWORK->GetFlatPosition(NextRail, part, point);
+				point.y = Position.y;
+			} else {
+				RAILNETWORK->GetPosition(NextRail, part, point);
+			}
+		}
+	} else if (Rail->Flags & aiRail::FLAG_CURVE) {
+		if (Rail->Flags & aiRail::FLAG_FLAT) {
+			GetFlatCurvePosition(part, point);
+			point.y = Position.y;
+		} else {
+			GetCurvePosition(part, point);
+		}
+	} else {
+		point.AddScaled(Position, Direction, distance);
+	}
+}
+
+// 0x004EF2D0
+void aiAmbientVehicle::StartPath()
+{
+	mcControlledPath &path = RaceVehicle->Path;
+	path.Reset();
+	RailPart = 0.0f;
+	SetReturnCurve(Position, Direction, path.GetTarget(), path.GetTargetDirection());
+	Unknown078 = true;
+	Speed = path.GetSpeed();
+	InvRailLength = datTimeManager::GetInvSeconds() * InvRailLength * (1.0f / 30.0f);
+}
+
+// 0x004EF6C0
+bool aiAmbientVehicle::Virtual18(phImpact *impact, phInst *other)
+{
+	if (Collider) {
+		if (Trailer && Trailer->Collider && Trailer->Collider->Inst == other) {
+			impact->NumContacts = 0;
+			return false;
+		}
+		float impulse = impact->GetTotalImpulse(this).Mag();
+		if (impulse > 10000.0f) {
+			AMBIENTAUDIO->Hit(this, impulse);
+			Vector3 position;
+			impact->FUN_0059ff70(position);
+			if (impulse > 50000.0f)
+				SetDamage(DAMAGE_WRECK, position);
+			else if (impulse > 30000.0f)
+				SetDamage(DAMAGE_BLACK_SMOKE, position);
+			else
+				SetDamage(DAMAGE_SMOKE, position);
+		}
+		FUN_00506da0(*impact, this, GetDrivingVelocity(), Matrix, -100000.0f, Collider);
+	}
+	return false;
+}
+
+// 0x004EF800
+bool aiAmbientVehicle::FindGround()
+{
+	if (!Unknown00662C78 || RailPart < Unknown00662C84)
+		ForgetGround();
+	GroundSegment.Set(Unknown00662CC8 + Position, Position - Unknown00662CC8);
+	if (GroundPolygon && !GroundPolygon->TestSegmentDirected(GroundVertices, GroundSegment, &GroundHit, 2.0f)) {
+		GroundPolygon = 0;
+		GroundVertices = 0;
+	}
+	if (!GroundPolygon) {
+		if (!PHLEVEL->TestSegment(&GroundSegment, &GroundHit, this, 0x11)) {
+			GroundSegment.StartPos.y += 3.0f;
+			GroundSegment.EndPos.y -= 5.0f;
+			if (!PHLEVEL->TestSegment(&GroundSegment, &GroundHit, this, 0x11))
+				return false;
+		}
+		phBound *bound = GroundHit.Inst->GetArchetype()->GetBound();
+		if (bound) {
+			int type = bound->GetType();
+			if (type == phBound::OTGRID) {
+				phBoundPolygonal *octree = ((phBoundOTGrid *)bound)->GetOctree(GroundHit.Part);
+				GroundPolygon = &octree->Polygons[GroundHit.Index];
+				GroundVertices = octree->Vertices;
+			} else if (type == phBound::GEOMETRY || type == phBound::OCTREE || type == phBound::QUADTREE) {
+				phBoundPolygonal *polygonal = (phBoundPolygonal *)bound;
+				GroundPolygon = &polygonal->Polygons[GroundHit.Index];
+				GroundVertices = polygonal->Vertices;
+			}
+		}
+	}
+	Position.y = (GroundHit.Position.y + Position.y) * 0.5f;
+	Matrix.b = GroundHit.Normal;
+	return true;
+}
+
+// 0x004EFA10
+bool aiAmbientVehicle::SetRail(aiRail *rail)
+{
+	LeaveRail(Rail, Type);
+	Rail = rail;
+	EnterRail(rail, Type);
+	if (!ChooseNextRail()) {
+		Stop();
+		return false;
+	}
+	const aiRailNode *node = RAILNETWORK->GetNode(Rail->EndNode);
+	SetReturnCurve(Position, Direction, node->Position, node->Direction);
+	RailPart = 0.0f;
+	return true;
+}
+
+// 0x004EFAA0
+void aiAmbientVehicle::SetRail(int rail, float position)
+{
+	if (LaneChange)
+		Displayf("Ambient Vehicle Should not be changing lanes ");
+	LeaveRail(Rail, Type);
+	Rail = RAILNETWORK->GetRail(rail);
+	EnterRail(Rail, Type);
+	if (!ChooseNextRail()) {
+		Stop();
+		return;
+	}
+	Vector3 to;
+	Vector3 direction;
+	const aiRail *newRail = RAILNETWORK->GetRail(rail);
+	to.Zero();
+	direction.Zero();
+	RAILNETWORK->GetPosition(newRail, position, to);
+	RAILNETWORK->GetDirection(newRail, position, direction);
+	direction.Normalize();
+	SetReturnCurve(Position, Direction, to, direction);
+	RailPart = 0.0f;
+	LaneChangePart = position;
+}
+
+// 0x004EFBC0
+inline void aiAmbientVehicleList::Remove(aiAmbientVehicle *vehicle)
+{
+	int i = 0;
+	while (i < Vehicles.GetCount()) {
+		if (Vehicles[i] == vehicle)
+			Vehicles.Delete(i);
+		else
+			i++;
+	}
+}
+
+// 0x004EFC10
+inline void aiAmbientVehicleList::Add(aiAmbientVehicle *vehicle)
+{
+	Vehicles.Append(vehicle);
+}
+
+// 0x004EFC50
+aiAmbientVehicle::aiAmbientVehicle()
+{
+	aiAmbientVehicleManager::Acquire();
+	Type = 0;
+	Trailer = 0;
+	RaceVehicle = 0;
+	ArchetypeIndex = -1;
+	Reset();
+	Skill = Random.frand();
+}
+
+// 0x004EFF00
+bool aiAmbientVehicle::JoinTraffic(unsigned short rail)
+{
+	Rail = RAILNETWORK->GetRail(rail);
+	ForgetGround();
+	SetRail(RAILNETWORK->GetRail(rail));
+	List = aiAmbientVehicleType::LIST_TRAFFIC;
+	return true;
+}
+
+// 0x004EFF50
+void aiAmbientVehicle::GetWayAhead(float &distance, float &width, Vector3 &point, Vector3 &direction, aiObstacle **lists)
+{
+	GetPointAhead(point);
+	direction = point;
+	direction.Subtract(Position);
+	direction.Normalize();
+	float brakeDistance = GetBrakeDistance(Speed, Unknown0069B664);
+	width = Type->GetHalfWidth() + Unknown0069B658;
+	float ahead = Type->GetFrontLength() + Unknown0069988C + brakeDistance + 5.0f;
+	distance = ahead;
+	if (ahead > 20.0f) {
+		if (ahead > 40.0f)
+			distance = 40.0f;
+		RAILNETWORK->Obstacles->GetCellsAhead(Cell, direction, lists);
+	} else {
+		aiObstacleGrid *obstacles = RAILNETWORK->Obstacles;
+		obstacles->GetCellsAhead(Cell, GetObstacleMatrix().d, ahead, direction, lists);
+	}
+}
+
+// 0x004F0740
+void aiAmbientVehicle::UpdateStopped(float seconds)
+{
+	if (Speed < 0.1f) {
+		const aiRailNode *node = GetEndNode();
+		if (node && (node->NumRails == 0 || !(node->Flags & aiRailNode::FLAG_WAIT))) {
+			WaitTime = seconds + WaitTime;
+		} else if (fabs(WaitTime) <= 0.3f) {
+			WaitTime = -2.0f;
+			if (Rail) {
+				float length = (1.0f - RailPart) * Rail->Length * 0.2f;
+				WaitTime = -2.0f - sqrtf(length / Unknown0069B660);
+			}
+		}
+	}
+	if (Unknown07A) {
+		FindGround();
+		Position.y = GroundHit.Position.y;
+		Matrix.b = GroundHit.Normal;
+		FlattenDirection();
+		UpdateMatrix();
+		UpdateTrailer();
+	}
+	if (Distance < 3) {
+		Lights &= LIGHT_BLINK;
+		BrakeFrames = 8;
+		UpdateSmoke(seconds);
+		if (Damage >= DAMAGE_STOP) {
+			BlinkHazardLights();
+			return;
+		}
+		bool left = false;
+		bool right = false;
+		if (Rail->Flags & aiRail::FLAG_TURN_LEFT)
+			left = true;
+		else if (Rail->Flags & aiRail::FLAG_TURN_RIGHT)
+			right = true;
+		else if (RailPart > 0.7f && NextRail && NextRail->Flags & aiRail::FLAG_TURN_LEFT)
+			left = true;
+		else if (RailPart > 0.7f && NextRail && NextRail->Flags & aiRail::FLAG_TURN_RIGHT)
+			right = true;
+		Lights |= LIGHT_BRAKE;
+		if (left)
+			Lights |= LIGHT_LEFT;
+		else
+			Lights &= ~LIGHT_LEFT;
+		if (right)
+			Lights |= LIGHT_RIGHT;
+		else
+			Lights &= ~LIGHT_RIGHT;
+		if ((left || right) && aiAmbientTraffic::FadeIn(LightAlpha))
+			Lights ^= LIGHT_BLINK;
+	}
+}
+
+// 0x004F0920
+void aiAmbientVehicle::ReturnToRail()
+{
+	if (Damage < DAMAGE_WRECK) {
+		Speed = 0.0f;
+		unsigned short rail = RAILNETWORK->GetRouter()->FindRail(Position, Unknown00662C7C);
+		if (rail == 0xffff) {
+			NextRail = 0;
+			Wreck();
+		} else {
+			SetRail(RAILNETWORK->GetRail(rail));
+		}
+	}
+}
+
+// 0x004F0D70
+void aiAmbientVehicle::DeactivateRaceVehicle()
+{
+	if (Collider)
+		ReleaseCollider();
+	if (Unknown079) {
+		SetVisible(false);
+		PHLEVEL->DisableObject(LevelIndex);
+		Type->Lists[aiAmbientVehicleType::LIST_RACE].Vehicles.Append(this);
+		RAILNETWORK->Obstacles->Remove(this);
+		Unknown079 = false;
+		if (Rail) {
+			LeaveRail(Rail, Type);
+			Rail = 0;
+			NextRail = 0;
+		}
+		ForgetGround();
+	}
+}
+
+// 0x004F0E30
+bool aiAmbientVehicle::Place(const Vector3 &position, const Vector3 &direction)
+{
+	if (Unknown079)
+		RemoveRaceVehicle();
+	Position = position;
+	Direction.Normalize(direction);
+	PlaceMatrix();
+	WaitTime = 0.0f;
+	Speed = Unknown00699868 * 4.0f;
+	Side = 0;
+	InvRailLength = Direction.InvMag();
+	LaneChangePart = 0.0f;
+	Direction.Scale(InvRailLength);
+	if (!Unknown079) {
+		RAILNETWORK->Obstacles->Update(this);
+		Type->Lists[aiAmbientVehicleType::LIST_RACE].Remove(this);
+		DrawLod = 0;
+		Distance = 3;
+		BrakeFrames = 0;
+		Lights = 0;
+		LightAlpha = 0;
+		Damage = 0;
+		LaneChange = 0;
+		if (Type->NumTextures)
+			TextureIndex = Random.irand(Type->NumTextures);
+		SetVisible(true);
+		PHLEVEL->EnableObject(LevelIndex, 0);
+	}
+	Unknown07A = true;
+	Unknown079 = true;
+	FlattenDirection();
+	ForgetGround();
+	return true;
+}
+
+// 0x004F0FE0
+bool aiAmbientVehicle::Activate(unsigned short rail, float position, int variant)
+{
+	Rail = RAILNETWORK->GetRail(rail);
+	if (!ChooseNextRail()) {
+		Rail = 0;
+		return false;
+	}
+	EnterRail(Rail, Type);
+	SetCurve();
+	RailPart = position;
+	WaitTime = 0.0f;
+	Side = 0;
+	GetCurve(position, Position, Direction);
+	InvRailLength = Direction.InvMag();
+	LaneChangePart = 0.0f;
+	Direction.Scale(InvRailLength);
+	PlaceMatrix();
+	RAILNETWORK->Obstacles->Update(this);
+	Type->Lists[aiAmbientVehicleType::LIST_TRAFFIC].Remove(this);
+	DrawLod = 0;
+	Distance = 3;
+	Unknown07A = true;
+	BrakeFrames = 0;
+	Lights = 0;
+	LightAlpha = 0;
+	Damage = 0;
+	LaneChange = 0;
+	if (Type->NumTextures)
+		TextureIndex = variant % Type->NumTextures;
+	SetVisible(true);
+	PHLEVEL->EnableObject(LevelIndex, 0);
+	Speed = Unknown00699868 * 4.0f;
+	Obstacle = 0;
+	SetStartSpeed();
+	return true;
+}
+
+// 0x004F1170
+void aiAmbientVehicle::Deactivate()
+{
+	if (Collider)
+		ReleaseCollider();
+	Obstacle = 0;
+	if (List == aiAmbientVehicleType::LIST_RACE || Unknown079 || RaceVehicle)
+		return;
+	GetIndex();
+	SetVisible(false);
+	PHLEVEL->DisableObject(LevelIndex);
+	if ((!NETMGR->IsActive() || NETMGR->GetMyIndex() == 0) && GetIndex() == -1)
+		Errorf("Tried to deactivate a vehicle not from the pool");
+	else
+		Type->Lists[aiAmbientVehicleType::LIST_TRAFFIC].Add(this);
+	RAILNETWORK->Obstacles->Remove(this);
+	LeaveRail(Rail, Type);
+	Rail = 0;
+	NextRail = 0;
+	ForgetGround();
+}
+
+// 0x004F1770
+bool aiAmbientVehicle::AcquireCollider()
+{
+	if (Collider)
+		return false;
+	aiAmbientCollider *collider = aiAmbientCollider::GetFree();
+	if (collider) {
+		PHLEVEL->DisableObject(LevelIndex);
+		if (!Trailer) {
+			collider->Attach(this);
+			Collider = collider;
+			return true;
+		}
+		collider->AttachTractor(this);
+		Collider = collider;
+		aiAmbientCollider *trailer = aiAmbientCollider::GetFree();
+		if (trailer) {
+			trailer->AttachTrailer(this);
+			Trailer->Collider = trailer;
+			Vector3 tractorOffset = Trailer->TractorArchetype.GetBound()->GetCentroid();
+			tractorOffset.Negate();
+			Vector3 trailerOffset = Trailer->Archetype.GetBound()->GetCentroid();
+			trailerOffset.Negate();
+			Trailer->Joint.Init(&collider->OwnInertialCS, &trailer->OwnInertialCS, tractorOffset, trailerOffset);
+			return true;
+		}
+		ReleaseCollider();
+	}
+	return false;
+}
+
+// 0x004F18A0
+void aiAmbientVehicle::LeaveTraffic()
+{
+	if (Unknown079)
+		RemoveRaceVehicle();
+	else if (Rail)
+		Deactivate();
+	StraightenBound();
+	PHLEVEL->DisableObject(LevelIndex);
+	Reset();
+}
+
+// 0x004F1910
+aiAmbientVehicle::~aiAmbientVehicle()
+{
+	if (Unknown079)
+		RemoveRaceVehicle();
+	else if (Rail)
+		Deactivate();
+	if (Type)
+		Type->RemoveInstance(ArchetypeIndex);
+	delete Trailer;
+	if (LevelIndex != NoLevelIndex)
+		PHLEVEL->DeleteObject(LevelIndex);
+	aiAmbientVehicleManager::Free();
+	ForgetGround();
+}
+
+// 0x004F1A10
+bool aiAmbientVehicle::Collide(aiObstacle *obstacle)
+{
+	if (obstacle->Virtual14() != OBSTACLE_TYPE)
+		return false;
+	aiAmbientVehicle *other = (aiAmbientVehicle *)obstacle->Virtual10();
+	if (!other->Collider || other->Collider->OwnSleep.IsAsleep() || other->Collider->OwnSleep.IsReady()) {
+		VehicleImpact.Init(this, GetArchetype()->GetBound(), obstacle->Virtual10(), obstacle->Virtual10()->GetArchetype()->GetBound());
+		if (VehicleImpact.FindContacts()) {
+			if (other->Collider) {
+				VehicleImpact.ReplaceInst(other->Collider, other);
+				PHSIM->FUN_00586c00(&VehicleImpact);
+				return true;
+			}
+			// the one that breaks more easily moves
+			phInstBreakable *inst = this;
+			phInstBreakable *otherInst = other;
+			float impulse2 = inst->Virtual20();
+			if (otherInst->Virtual20() > impulse2) {
+				if (AcquireCollider()) {
+					VehicleImpact.ReplaceInst(Collider, this);
+					PHSIM->FUN_00586c00(&VehicleImpact);
+					return true;
+				}
+			} else if (other->AcquireCollider()) {
+				VehicleImpact.ReplaceInst(other->Collider, other);
+				PHSIM->FUN_00586c00(&VehicleImpact);
+				return true;
+			}
+		}
+	}
+	return false;
+}
+
+// 0x004F1B40
+bool aiAmbientVehicle::Break(phImpact *impact, phLevel *level, phBreakResult &result)
+{
+	if (!AcquireCollider()) {
+		result.Type = phBreakResult::ANIMATED;
+		return false;
+	}
+	result.Type = phBreakResult::COLLIDER;
+	BreakColliders[0] = Collider;
+	if (!Trailer) {
+		result.Count = 1;
+		return true;
+	}
+	result.Count = 2;
+	BreakColliders[1] = Trailer->Collider;
+	return true;
+}
+
+// 0x004F1BB0
+void aiAmbientVehicle::UpdateBrakes(aiObstacle *obstacle, float distance2, bool &braking, float seconds)
+{
+	aiAmbientVehicle *other = 0;
+	if (Merge) {
+		int state = Merge->GetState(this, other);
+		if (other && state != aiMergeNode::STATE_FREE) {
+			IsBlocked = true;
+			braking = true;
+			if (Speed > 0.0f) {
+				float rate = Unknown0069985C;
+				switch (state) {
+				case aiMergeNode::STATE_FOLLOW:
+					rate = Unknown0069B65C;
+					break;
+				case aiMergeNode::STATE_FIRST:
+					rate = Unknown0069B660 * 3.0f;
+					braking = false;
+					break;
+				case aiMergeNode::STATE_BLOCKED:
+					rate = Unknown0069985C;
+					break;
+				}
+				Speed = rate * seconds + Speed;
+				if (Speed < Unknown00699868)
+					Speed = 0.0f;
+				if (Speed > Unknown0069B69C)
+					Speed = Unknown0069B69C;
+			}
+		}
+	}
+	if (!obstacle) {
+		IsBlocked = false;
+		return;
+	}
+	Vector2 size;
+	float radius = obstacle->GetSize(size);
+	float reach = Type->GetVehicleRadius() + radius;
+	if (distance2 < reach * reach && Collide(obstacle)) {
+		IsBlocked = false;
+		return;
+	}
+	IsBlocked = true;
+	if (Speed > 0.0f) {
+		float rate;
+		float room = sqrtf(distance2) - Type->Radius - radius - Unknown0069988C;
+		if (room > 1.0f)
+			rate = GetBrakeRate(Speed, room);
+		else
+			rate = Unknown0069B664;
+		if (rate < Unknown00699888) {
+			if (rate < Unknown0069B664)
+				rate = Unknown0069B664;
+			braking = true;
+		}
+		Speed = rate * seconds + Speed;
+		if (Speed < Unknown00699868)
+			Speed = 0.0f;
+	}
+}

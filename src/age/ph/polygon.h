@@ -21,6 +21,7 @@ public:
 	int TestSegmentUndirected(const Vector3 *vertices, const phSegment &segment, phIntersection *intersection, float maxDistance,
 		float minDistance) const;
 	int DetectSegmentDirected(const Vector3 *vertices, const Vector3 &start, const Vector3 &end) const;
+	int DetectSegmentUndirected(const Vector3 *vertices, const Vector3 &start, const Vector3 &end) const;
 
 	bool IsQuad() const { return Vertices[3] != 0; }
 	unsigned short GetVertexIndex(int corner) const { return Vertices[corner]; }	// our name

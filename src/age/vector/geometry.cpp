@@ -146,7 +146,7 @@ int SegmentToSphereIntersections(const Vector3 &start, const Vector3 &dir, float
 
 // Sphere to oriented box.
 // 0x0060F100
-int FUN_0060f100(const Vector3 &center, float radius, const Vector3 &boxMin, const Vector3 &boxMax,
+bool FUN_0060f100(const Vector3 &center, float radius, const Vector3 &boxMin, const Vector3 &boxMax,
 	const Matrix34 &box, float *dist2)
 {
 	Vector3 p;
@@ -179,9 +179,7 @@ int FUN_0060f100(const Vector3 &center, float radius, const Vector3 &boxMin, con
 
 	if (dist2)
 		*dist2 = sum;
-	if (sum <= radius2)
-		return 1;
-	return 0;
+	return sum <= radius2;
 }
 
 // Keeps the smallest and the largest t. Returns the new count.

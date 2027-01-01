@@ -23,8 +23,8 @@ public:
 
 	int LoadPathType(datBaseTokenizer &tokenizer);
 	void LoadPath(datBaseTokenizer &tokenizer);
-	float GetSpeed(int node);
-	float GetHeightOffset(int node);
+	float GetSpeed(int node) const;
+	float GetHeightOffset(int node) const;
 
 	Vector3 Position;                                    // +0x04
 	Vector3 Direction;                                   // +0x10
@@ -55,6 +55,7 @@ public:
 	float GetSpeed() const;                              // 0x004F32E0
 	void Next();                                         // 0x004F3310
 	const Vector3 &GetTarget() const;                    // 0x004F3390, the next node
+	const Vector3 &GetTargetDirection() const;           // 0x004F3460
 	bool IsAtEnd() const;                                // 0x004F33B0
 	void GoToNearest(const Vector3 &position);           // 0x004F33D0
 

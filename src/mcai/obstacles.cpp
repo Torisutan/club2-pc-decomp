@@ -55,9 +55,9 @@ bool aiOpponent::SplitTruck(aiObstacle *obstacle, const Vector3 &direction, floa
 	Vector3 trailerCenter;
 	Vector3 truckCenter(0.0f, 0.0f, -2.3f);
 	vehicle->Matrix.Transform(truckCenter);
-	trailerCenter.Average(vehicle->Type->TrailerMax, vehicle->Type->TrailerMin);
+	trailerCenter.Average(vehicle->Type->WheelPositions[9], vehicle->Type->WheelPositions[8]);
 	trailerCenter.z += 0.1f;
-	vehicle->Trailer->Matrix.Transform(trailerCenter);
+	vehicle->Trailer->Inst.Matrix.Transform(trailerCenter);
 
 	Vector2 size;
 	obstacle->GetSize(size);
@@ -88,7 +88,7 @@ aiObstacle *aiOpponent::FindObstacle(const Vector3 &from, const Vector3 &to, flo
 		return 0;
 	direction.InvScale(distance);
 	for (int i = 0; i < InWay.Count; i++) {
-		if (i != except && InWay.Obstacles[i]->FUN_004fcd00(from, direction, distance, Velocity, margin, 0))
+		if (i != except && InWay.Obstacles[i]->IsInTheWay(from, direction, distance, Velocity, margin, 0))
 			return InWay.Obstacles[i];
 	}
 	return 0;
@@ -114,13 +114,13 @@ void aiOpponent::FindObstacles()
 		distance = 20.0f;
 
 	aiObstacle *lists[9];
-	RAILNETWORK->Obstacles->FUN_004fb740(Cell, Direction, lists);
+	RAILNETWORK->Obstacles->GetNeighborsAhead(Cell, Direction, lists);
 	int i;
 	for (i = 0; i < 9; i++) {
 		for (aiObstacle *obstacle = lists[i]; obstacle; obstacle = obstacle->Next) {
 			float time;
 			if (obstacle != this && obstacle != target
-				&& obstacle->FUN_004fcd00(front, direction, distance, Velocity, 10.0f, &time)) {
+				&& obstacle->IsInTheWay(front, direction, distance, Velocity, 10.0f, &time)) {
 				Nearby.Obstacles[Nearby.Count] = obstacle;
 				Nearby.Count++;
 				if (Nearby.Count >= aiObstacleList::MaxObstacles)
@@ -151,7 +151,7 @@ void aiOpponent::FindObstacles()
 		Vector3 offset = front - other.d;
 		if (relative.Mag() * LookAheadTime < offset.Mag())
 			continue;
-		if (!Nearby.Obstacles[i]->FUN_004fcd00(front, direction, distance, Velocity, HalfWidth + ObstructionMargin, &Nearby.Times[i]))
+		if (!Nearby.Obstacles[i]->IsInTheWay(front, direction, distance, Velocity, HalfWidth + ObstructionMargin, &Nearby.Times[i]))
 			continue;
 		if (Brain->Line.IsValid()) {
 			// Not if it is beside the way when the car gets there.

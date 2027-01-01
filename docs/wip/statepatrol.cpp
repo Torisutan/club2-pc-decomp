@@ -21,9 +21,9 @@ bool aiStatePatrol::GetGoal(Vector3 &position, Vector3 &direction, float &speed)
 	way.Scale(scale);
 	if (distance > LookAhead) {
 		position.Lerp(LookAhead / distance, Brain->GetPosition(), node->Position);
-		float part = RAILNETWORK->FUN_004faca0(Rail, position);
+		float part = RAILNETWORK->FindPart(Rail, position);
 		RAILNETWORK->GetPosition(RAILNETWORK->GetRail(Rail), part, position);
-		RAILNETWORK->FUN_004fabf0(RAILNETWORK->GetRail(Rail), part, direction);
+		RAILNETWORK->GetDirection(RAILNETWORK->GetRail(Rail), part, direction);
 		direction.Normalize();
 		way = position;
 		way.Subtract(Brain->GetPosition());
@@ -77,9 +77,9 @@ bool aiStatePatrol::GetGoal(Vector3 &position, Vector3 &direction, float &speed)
 		closest->GetSize(size);
 		float length = size.y + opponent->HalfLength + StopMargin;
 		stop.Subtract(way * length);
-		float part = RAILNETWORK->FUN_004faca0(Rail, stop);
+		float part = RAILNETWORK->FindPart(Rail, stop);
 		RAILNETWORK->GetPosition(RAILNETWORK->GetRail(Rail), part, position);
-		RAILNETWORK->FUN_004fabf0(RAILNETWORK->GetRail(Rail), part, direction);
+		RAILNETWORK->GetDirection(RAILNETWORK->GetRail(Rail), part, direction);
 		direction.Normalize();
 		aiObstacle *obstacle = opponent;
 		const Vector3 &backward = obstacle->GetObstacleMatrix().c;

@@ -7,12 +7,9 @@
 #include "ui/string.h"
 #include <vector>
 
-// A string as the key of a map.
-class uiKey : public uiStringPointer {
-public:
-	uiKey(const char *string) : uiStringPointer(string) {}
-
-	bool operator<(const uiKey &key) const { return strcmp(String, key.String) < 0; }
+enum {
+	uiLanguageSet = uiCommand | 6000,
+	uiLanguageChanged = uiNotice | 6000
 };
 
 // The strings to load, for the event that changes the language.
@@ -21,6 +18,13 @@ public:
 	uiLanguageEventData(const char *name = "", int language = 0, int flagsMask = -1) : Language(language), FlagsMask(flagsMask)
 	{
 		strcpy(Name, name);
+	}
+
+	void Set(const char *name, int language, int flagsMask)
+	{
+		strcpy(Name, name);
+		Language = language;
+		FlagsMask = flagsMask;
 	}
 
 #line 67 "..\\ui/base.h"
@@ -65,17 +69,17 @@ public:
 	int Remove(const uiRef<uiWidget> &widget);
 	int NameToId(const char *name, bool *known);
 	const uiRef<uiWidget> &Find(const char *name, const char *className);	// the class is not checked
-	const uiRef<uiWidget> &Find(int id, const char *className);	// 0x0055C810
+	const uiRef<uiWidget> &Find(unsigned int id, const char *className);	// 0x0055C810
 	bool Find(const char *name, uiRef<uiWidget> &widget, const char *className);
-	bool Find(int id, uiRef<uiWidget> &widget, const char *className);
+	bool Find(unsigned int id, uiRef<uiWidget> &widget, const char *className);
 
 	static uiRef<uiBase> Get() { return Instance; }
 
 private:
 	std::vector<uiRef<uiMaster> > Masters;                 // +0x48
-	std::multimap<uiKey, uiRef<uiWidget> > WidgetsByName;  // +0x58
-	std::multimap<int, uiRef<uiWidget> > WidgetsById;      // +0x64
-	std::map<uiKey, int> Ids;            // +0x70
+	std::map<uiStringPointer, uiRef<uiWidget> > WidgetsByName;	// +0x58
+	std::map<unsigned int, uiRef<uiWidget> > WidgetsById;      // +0x64
+	std::map<uiStringPointer, int> Ids;  // +0x70
 	uiRef<uiMaster> GlobalMaster;        // +0x7C
 	char StringTable[32];                // +0x80
 	int Language;                        // +0xA0

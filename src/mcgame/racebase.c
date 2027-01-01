@@ -412,7 +412,7 @@ void mcRaceBase::SetupRoads()
 		RAILNETWORK->GetRoad(i)->SetTrafficDensity(traffic);
 		RAILNETWORK->GetRoad(i)->PedestrianDensity = pedestrians;
 	}
-	RAILNETWORK->FUN_004fa7a0();
+	RAILNETWORK->LimitTrafficDensity();
 }
 
 // 0x00483DE0

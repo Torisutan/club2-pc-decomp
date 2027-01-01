@@ -78,7 +78,7 @@ void aiOpponent::Update()
 				Vector3 from, to;
 				float distance;
 				aiRoad *road = RAILNETWORK->GetRoad(roadIndex);
-				int count = road->FUN_004fff90(position, from, to, distance);
+				int count = road->FindCurb(position, from, to, distance);
 				if (count > 0 && count <= 2 && RAILNETWORK->Router->RunningOnRail(position, 5.0f) == 0xffff) {
 					// Drives on, 2 meters beside the middle of the road.
 					Goal.Direction.Set(to);

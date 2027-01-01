@@ -16,11 +16,13 @@ int FUN_0060e4c0(const Vector3 &start, const Vector3 &dir, const Vector3 &end, c
 int FUN_0060e6e0(const Vector3 &start, const Vector3 &dir, const Vector3 &end, const Vector3 &normal,
 	const Vector3 &v0, const Vector3 &v1, const Vector3 &v2, const Vector3 *v3, float *startDist, float *endDist, float *t);
 int SegmentToSphereIntersections(const Vector3 &start, const Vector3 &dir, float radius2, float *t1, float *t2);
-int FUN_0060f100(const Vector3 &center, float radius, const Vector3 &boxMin, const Vector3 &boxMax,
+bool FUN_0060f100(const Vector3 &center, float radius, const Vector3 &boxMin, const Vector3 &boxMax,
 	const Matrix34 &box, float *dist2);
 // A segment to a box along the axes. 0x006112B0, in docs/wip/geometry.cpp.
 int FUN_006112b0(const Vector3 &start, const Vector3 &dir, const Vector3 &boxMin, const Vector3 &boxMax,
 	float *t1, float *t2, Vector3 *normal1, Vector3 *normal2, int *side1, int *side2);
+// A segment to a box around the origin. 0x0060F800.
+bool FUN_0060f800(const Vector3 &start, const Vector3 &dir, const Vector3 &halfSize, float *t1, float *t2);
 int AddIntersection(float t, float *t1, float *t2, int side, int *side1, int *side2, int count);
 void FUN_0060f2b0(const Matrix34 &m, const Matrix34 &from, const Matrix34 &to, const Vector3 &offset, Vector3 &out);
 bool FUN_0060f380(const Vector3 &v0, const Vector3 &v1, const Vector3 &v2, const Vector3 *v3, const Vector3 &normal,

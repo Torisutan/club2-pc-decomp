@@ -495,7 +495,7 @@ void mcBanger::Init(const char *name, mcBangerType *type)
 	if (!strncmp(Model.GetName() + 1, trafficLight, strlen(trafficLight))
 		|| !strncmp(Model.GetName() + 1, stopSign, strlen(stopSign)))
 	{
-		aiTrafficLight *light = TRAFFICLIGHTMGR->FindNearest(Matrix.d);
+		aiTrafficLight *light = aiTrafficLightMgr::GetInstance()->FindNearest(Matrix.d);
 		light->SetAssociatedBanger(this);
 	}
 }

@@ -104,12 +104,22 @@ def to_target(new, old):
     return convert
 
 
+# Names of the community list that are wrong.
+CORRECTED = {
+    # The wrong way round: __setargv (0x00619305) stores the count at 0x0086D7E8.
+    "___argc": "___argv", "___argv": "___argc",
+    # These belong to the type of the light: the light itself is the class with SetAssociatedBanger (named in its message), vtable 0x00647E5C.
+    "??_7aiTrafficLight@@6B@": "??_7aiTrafficLightType@@6B@",
+    "??0aiTrafficLight@@QAE@XZ": "??0aiTrafficLightType@@QAE@XZ",
+    "??1aiTrafficLight@@QAE@XZ": "??1aiTrafficLightType@@QAE@XZ",
+}
+
+
 def community():
     """(address in mc2.exe, name, source)"""
     ref = ROOT / "docs/reference"
     for va, name in re.findall(r'MakeName\(0x([0-9A-Fa-f]+), "([^"]+)"\)', (ref / "web/mc2_symbols.idc").read_text()):
-        # The list has these two the wrong way round: __setargv (0x00619305) stores the count at 0x0086D7E8.
-        yield int(va, 16), {"___argc": "___argv", "___argv": "___argc"}.get(name, name), "fireboyd78"
+        yield int(va, 16), CORRECTED.get(name, name), "fireboyd78"
     for path in sorted((ref / "mc2hook/mc2hook/mc2hook").rglob("*")):
         if path.suffix not in (".h", ".cpp") or not {"age", "mcgame"} & set(path.parts):
             continue

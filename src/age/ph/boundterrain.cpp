@@ -72,7 +72,7 @@ phBoundTerrain::phBoundTerrain()
 	UnknownB4 = 0;
 	UnknownB8 = 0;
 	PolyBits = 0;
-	UnknownC0 = 0;
+	EdgeBits = 0;
 	Type = TERRAIN;
 	BitState = 2;
 	InvCellSize.Set(1.0f, 1.0f, 1.0f);
@@ -86,7 +86,7 @@ phBoundTerrain::~phBoundTerrain()
 	delete[] UnknownB4;
 	delete[] UnknownB8;
 	delete[] PolyBits;
-	delete[] UnknownC0;
+	delete[] EdgeBits;
 	delete[] Cells;
 }
 
@@ -97,6 +97,48 @@ void phBoundTerrain::ClearPolyBits() const
 		memset(PolyBits, 0, (NumPolygons + 7) >> 3);
 		BitState = 0;
 	}
+}
+
+// 0x005C75B0
+void phBoundTerrain::FindCells(const phSegment *segment) const
+{
+	ClearPolyBits();
+	BitState = 1;
+	int column, row;
+	if (segment->StartPos.x == segment->EndPos.x && segment->StartPos.z == segment->EndPos.z) {
+		if (segment->StartPos.x < Min.x || segment->StartPos.x > Max.x || segment->StartPos.z < Min.z || segment->StartPos.z > Max.z) {
+			NumCells = 0;
+			BitState = 0;
+			return;
+		}
+		int cell = FindCell(segment->StartPos.x, segment->StartPos.z, &column, &row);
+		if (UnknownB4[cell] == 0) {
+			NumCells = 0;
+			return;
+		}
+		NumCells = 1;
+		Cells[0] = cell;
+		return;
+	}
+	if ((segment->StartPos.x < Min.x && segment->EndPos.x < Min.x) || (segment->StartPos.x > Max.x && segment->EndPos.x > Max.x) ||
+		(segment->StartPos.y < Min.y && segment->EndPos.y < Min.y) || (segment->StartPos.y > Max.y && segment->EndPos.y > Max.y) ||
+		(segment->StartPos.z < Min.z && segment->EndPos.z < Min.z) || (segment->StartPos.z > Max.z && segment->EndPos.z > Max.z)) {
+		NumCells = 0;
+		BitState = 0;
+		return;
+	}
+	int first = FindCell(segment->StartPos.x, segment->StartPos.z, &column, &row);
+	int last = FindCell(segment->EndPos.x, segment->EndPos.z, &column, &row);
+	if (first == last) {
+		if (UnknownB4[first] == 0) {
+			NumCells = 0;
+			return;
+		}
+		NumCells = 1;
+		Cells[0] = first;
+		return;
+	}
+	FindCells(segment->StartPos.x, segment->StartPos.z, segment->EndPos.x, segment->EndPos.z);
 }
 
 // 0x005CA850

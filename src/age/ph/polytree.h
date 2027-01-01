@@ -8,6 +8,7 @@
 #include "data/tokenizer.h"
 #include "ph/bound.h"
 #include "ph/octree.h"
+#include "vector/geometry.h"
 #include <new.h>
 
 // Cell is phQuadtreeCell or phOctreeCell. Two addresses: the function for quadtrees and the one for octrees.
@@ -33,6 +34,9 @@ public:
 		unsigned short *&edges, int &numVerts, unsigned short *&verts, bool useBox) const;
 	bool TestSegment(const phSegment *segment, phIntersection *intersection, float maxDistance) const;	// 0x005C0150, 0x005C2970
 	bool TestSegments(phSegmentGroup &group) const;	// 0x005C0480, 0x005C2CA0
+
+	// The cell where a ray enters the tree, 0 if it misses. Our name. Only TestSegment uses it, which is in docs/wip/polytree.h.
+	Cell *FindFirstCell(const Vector3 &start, const Vector3 &direction, Cell *root) const;
 
 	Cell *Root;                          // +0x00
 	const phBoundGeometry *Bound;        // +0x04
@@ -105,6 +109,33 @@ template <class Cell> void phPolytree<Cell>::FindPolys(const Vector3 &center, fl
 	Cell::PolyIndices = 0;
 	numPolys = Cell::NumPolysFound;
 	polys = Cell::Polys;
+}
+
+// 0x005BF4F0, 0x005C1FE0
+template <class Cell> Cell *phPolytree<Cell>::FindFirstCell(const Vector3 &start, const Vector3 &direction, Cell *root) const
+{
+	if (NumPolys == 0)
+		return 0;
+	const Vector3 &min = Cell::BoxMin[Cell::CurrentBox];
+	const Vector3 &max = Cell::BoxMax[Cell::CurrentBox];
+	Cell::CurrentTime = 0.0f;
+	if (IsPointInBox(start, min, max))
+		return root->FindCell(start);
+
+	Vector3 center;
+	center.Average(min, max);
+	Vector3 halfSize;
+	halfSize.Subtract(max, center);
+	Vector3 localStart;
+	localStart.Subtract(start, center);
+	float t1, t2;
+	if (FUN_0060f800(localStart, direction, halfSize, &t1, &t2) && !(t1 > 1.0f) && !(t2 < 0.0f)) {
+		Vector3 point;
+		point.AddScaled(start, direction, t1);
+		return root->FindCell(point);
+	}
+	Cell::CurrentCell = 0;
+	return 0;
 }
 
 // 0x005BF640, 0x005C2130

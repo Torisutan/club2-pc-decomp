@@ -19,6 +19,7 @@ public:
 		return *this;
 	}
 	T &operator[](int index) { return Data[index]; }
+	const T &operator[](int index) const { return Data[index]; }
 	int GetCount() const { return Count; }
 	int GetSize() const { return Size; }
 
@@ -37,6 +38,12 @@ public:
 	T *Resize(int size);
 	void Reallocate(int count);          // the elements are lost
 	void RemoveLast() { Count--; }
+	void Delete(int index)
+	{
+		for (int i = index; i < Count - 1; i++)
+			Data[i] = Data[i + 1];
+		Count--;
+	}
 
 private:
 	void Copy(const atArray &array);

@@ -8,6 +8,7 @@
 
 unsigned int atHash(const char *string);
 unsigned int atHash(const class atString &string);
+inline unsigned int atHash(const void *pointer) { return (unsigned int)pointer; }
 unsigned short atNextPrime(unsigned short size);
 
 // A hash table that owns copies of its keys. #line gives an allocation its original line number, which the exe holds.
@@ -27,6 +28,7 @@ public:
 	void Insert(const Key &key, const T &data);
 	bool Delete(const Key &key);
 	T *Access(const char *key);
+	T *Access(const Key &key);
 	void Kill();
 	void Resize(unsigned short size);
 
@@ -116,6 +118,18 @@ template <class Key, class T> bool atMap<Key, T>::Delete(const Key &key)
 		link = &(*link)->Next;
 	}
 	return false;
+}
+
+template <class Key, class T> T *atMap<Key, T>::Access(const Key &key)
+{
+	if (Size == 0)
+		return 0;
+
+	for (Node *node = Buckets[atHash(key) % Size]; node; node = node->Next) {
+		if (key == node->Name)
+			return &node->Data;
+	}
+	return 0;
 }
 
 template <class Key, class T> T *atMap<Key, T>::Access(const char *key)

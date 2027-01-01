@@ -298,8 +298,8 @@ addr	name	source
 004f9560	mcTrainController::UpdateMotion	message
 004fc480	aiRailNetwork::LoadRailNetworkOverrides	message
 004fd560	aiTrafficLight::SetAssociatedBanger	fireboyd78
-004fd5a0	??1aiTrafficLight@@QAE@XZ	fireboyd78
-004fe7f0	??0aiTrafficLight@@QAE@XZ	fireboyd78
+004fd5a0	??1aiTrafficLightType@@QAE@XZ	fireboyd78
+004fe7f0	??0aiTrafficLightType@@QAE@XZ	fireboyd78
 004ff2e0	aiRouter::RunningOnRail	fireboyd78
 004ff440	aiRouter::RunningOnVehicleRail	fireboyd78
 00501fb0	aiTrafficControl::CalculateIsectRoadIndex	message
@@ -1282,7 +1282,7 @@ addr	name	source
 0062fd20	??_7datBinTokenizer@@6B@	fireboyd78
 00646bbc	??_7aiAmbientTraffic@@6B@	fireboyd78
 00646c64	??_7mcTrainManager@@6B@	fireboyd78
-00647df0	??_7aiTrafficLight@@6B@	fireboyd78
+00647df0	??_7aiTrafficLightType@@6B@	fireboyd78
 00651370	??_7memMemoryAllocator@@6B@	fireboyd78
 00651854	??_7fxParticles@@6B@	fireboyd78
 00651efc	??_7phArchetypeMgr@@6B@	fireboyd78

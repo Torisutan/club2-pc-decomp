@@ -1,6 +1,7 @@
 // The file name is ours.
 #include "ph/boundterrain.h"
 #include "data/resource.h"
+#include "ph/intersection.h"
 #include "ph/octree.h"
 #include "vector/geometry.h"
 #include <new.h>
@@ -11,6 +12,134 @@ bool phTerrainCell::IsInside(const Vector3 &point) const
 	if (point.x < Min.x || point.x > Max.x || point.y < Min.y || point.y > Max.y || point.z < Min.z || point.z > Max.z)
 		return false;
 	return true;
+}
+
+// 0x005CD2A0
+bool phTerrainCell::FindEntry(const phSegment &segment, Vector3 &position, Vector3 &normal) const
+{
+	int side = -1;
+	float first = -1.0f;
+	float last = 2.0f;
+	float inverse, t;
+	Vector3 delta;
+	delta.Subtract(segment.EndPos, segment.StartPos);
+	if (delta.x == 0.0f) {
+		if (segment.StartPos.x < Min.x || segment.StartPos.x > Max.x)
+			return false;
+	} else {
+		inverse = 1.0f / delta.x;
+		if (segment.StartPos.x < segment.EndPos.x) {
+			t = (Max.x - segment.StartPos.x) * inverse;
+			if (t < 0.0f)
+				return false;
+			if (t <= 1.0f)
+				last = t;
+			t = (Min.x - segment.StartPos.x) * inverse;
+			if (t > 1.0f)
+				return false;
+			if (t >= 0.0f) {
+				side = 1;
+				first = t;
+			}
+		} else {
+			t = (Max.x - segment.StartPos.x) * inverse;
+			if (t > 1.0f)
+				return false;
+			if (t >= 0.0f) {
+				side = 0;
+				first = t;
+			}
+			t = (Min.x - segment.StartPos.x) * inverse;
+			if (t < 0.0f)
+				return false;
+			if (t <= 1.0f)
+				last = t;
+		}
+		if (first > last)
+			return false;
+	}
+	if (delta.y == 0.0f) {
+		if (segment.StartPos.y < Min.y || segment.StartPos.y > Max.y)
+			return false;
+	} else {
+		inverse = 1.0f / delta.y;
+		if (segment.StartPos.y < segment.EndPos.y) {
+			t = (Max.y - segment.StartPos.y) * inverse;
+			if (t < 0.0f)
+				return false;
+			if (t <= 1.0f && t < last)
+				last = t;
+			t = (Min.y - segment.StartPos.y) * inverse;
+			if (t > 1.0f)
+				return false;
+			if (t >= 0.0f && t > first) {
+				side = 3;
+				first = t;
+			}
+		} else {
+			t = (Max.y - segment.StartPos.y) * inverse;
+			if (t > 1.0f)
+				return false;
+			if (t >= 0.0f && t > first) {
+				side = 2;
+				first = t;
+			}
+			t = (Min.y - segment.StartPos.y) * inverse;
+			if (t < 0.0f)
+				return false;
+			if (t <= 1.0f && t < last)
+				last = t;
+		}
+	}
+	if (first > last)
+		return false;
+	if (delta.z == 0.0f) {
+		if (segment.StartPos.z < Min.z || segment.StartPos.z > Max.z)
+			return false;
+	} else {
+		inverse = 1.0f / delta.z;
+		if (segment.StartPos.z < segment.EndPos.z) {
+			t = (Max.z - segment.StartPos.z) * inverse;
+			if (t < 0.0f)
+				return false;
+			if (t <= 1.0f && t < last)
+				last = t;
+			t = (Min.z - segment.StartPos.z) * inverse;
+			if (t > 1.0f)
+				return false;
+			if (t >= 0.0f && t > first) {
+				side = 5;
+				first = t;
+			}
+		} else {
+			t = (Max.z - segment.StartPos.z) * inverse;
+			if (t > 1.0f)
+				return false;
+			if (t >= 0.0f && t > first) {
+				side = 4;
+				first = t;
+			}
+			t = (Min.z - segment.StartPos.z) * inverse;
+			if (t < 0.0f)
+				return false;
+			if (t <= 1.0f && t < last)
+				last = t;
+		}
+	}
+	if (first > last)
+		return false;
+	if (side >= 0) {
+		normal.Set(SideNormals[side]);
+		position.Lerp(first, segment.StartPos, segment.EndPos);
+		return true;
+	}
+	return false;
+}
+
+// 0x005CD770
+bool phTerrainCell::IsTouched(const Vector3 &center, float radius) const
+{
+	return FUN_0060f100(center, radius, Min, Max, M34_IDENTITY, 0);
 }
 
 // 0x005CD7A0

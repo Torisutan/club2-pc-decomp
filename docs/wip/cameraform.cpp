@@ -38,21 +38,21 @@ bool mcMovieDirector::FormRoadEllipsoidCamera(int road, mcCameraEllipsoid &ellip
 // 0x00473570
 bool mcMovieDirector::FormIntersectionDolly(int road, mcCameraDolly &dolly)
 {
-	short index = RAILNETWORK->Unknown50[(unsigned short)road];
+	short index = RAILNETWORK->RoadControls[(unsigned short)road];
 	if (index != 0xff) {
-		aiUnknown4C *group = RAILNETWORK->FUN_004f9ea0(index);
+		aiTrafficControl *group = RAILNETWORK->GetTrafficControl(index);
 		short count = group->Count;
 		if (count > 1) {
 			int i = LocalRandom.irand() % count;
 			short firstIndex = group->Indices[i];
 			short secondIndex = group->Indices[(i + 1) % count];
-			aiUnknown44 *first = RAILNETWORK->FUN_004f9e90(firstIndex);
-			aiUnknown44 *second = RAILNETWORK->FUN_004f9e90(secondIndex);
-			if (!(first->Flags & 0x10) && !(second->Flags & 0x10)) {
+			aiTrafficLight *first = RAILNETWORK->GetTrafficLight(firstIndex);
+			aiTrafficLight *second = RAILNETWORK->GetTrafficLight(secondIndex);
+			if (!(first->State & aiTrafficLight::FLAG_STOP_SIGN) && !(second->State & aiTrafficLight::FLAG_STOP_SIGN)) {
 				Matrix34 from;
-				first->FUN_004fd4d0(from, FirstPart);
+				first->GetGlowMatrix(from, FirstPart);
 				Matrix34 to;
-				second->FUN_004fd4d0(to, FirstPart);
+				second->GetGlowMatrix(to, FirstPart);
 				Vector3 offset;
 				offset.Subtract(to.d, from.d);
 				float margin = LargeCameraRadius / to.d.Dist(from.d);

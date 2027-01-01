@@ -1,6 +1,7 @@
 #include "ph/polygon.h"
 #include "ph/intersection.h"
 #include "vector/geometry.h"
+#include <string.h>
 
 bool phPolygon::IsLoading;
 
@@ -14,6 +15,15 @@ phPolygon::phPolygon()
 		}
 		Normal.Set(0.0f, 0.0f, 1.0f);
 	}
+}
+
+// 0x005D18E0
+void phPolygon::Copy(const phPolygon &polygon)
+{
+	Normal.Set(polygon.Normal);
+	Area = polygon.Area;
+	memcpy(Vertices, polygon.Vertices, sizeof(Vertices));
+	memcpy(Edges, polygon.Edges, sizeof(Edges));
 }
 
 // 0x005D1AB0

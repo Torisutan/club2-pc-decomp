@@ -154,7 +154,7 @@ public:
 	float GetHotdogRadius() const { return HotdogRadius; }
 	float GetLength() const { return Length; }
 
-	float HotdogRadius;                  // +0x4C
+	mutable float HotdogRadius;          // +0x4C, TestHotdog changes it for a moment
 	float Length;                        // +0x50
 	phMaterial *Material;                // +0x54
 };

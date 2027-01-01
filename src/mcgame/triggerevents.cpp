@@ -7,6 +7,7 @@
 #include "mcai/copheli.h"
 #include "mcai/manager.h"
 #include "mcai/railnetwork.h"
+#include "mcai/trafficcontrol.h"
 #include "mcaudio/mcsoundfxarea.h"
 #include "mcbanger/bangermgr.h"
 #include "mcgame/mcdata.h"
@@ -22,19 +23,19 @@ void mcTrafficTriggerEvent::FireTrigger()
 	mcTriggerEvent::FireTrigger();
 	switch (Type) {
 	case CROSS_TRAFFIC:
-		if (Control->Unknown20 != -1) {
+		if (Control->CrossTraffic != -1) {
 			Control->StartCrossTraffic(LightTime, Sequence, 0);
 		} else {
 			Errorf("mcTrafficTriggerEvent:FireTrigger - cross traffic selected where it can't happen, road %d", Control->Intersection);
 			Control->StartRoundRobin(LightTime, Sequence, 0);
 		}
 		Displayf(" FIREE Cross Traffic Light Seq:%d , Id : %d , Xtraf %d, Time %f", Sequence, Control->Indices[Sequence],
-			Control->CrossTraffic[Sequence], LightTime);
+			Control->CrossLights[Sequence], LightTime);
 		break;
 	case ROUND_ROBIN:
 		Control->StartRoundRobin(LightTime, Sequence, 0);
 		Displayf(" FIREE Round Robbin Light Seq:%d , Id : %d , Xtraf %d, Time %f", Sequence, Control->Indices[Sequence],
-			Control->CrossTraffic[Sequence], LightTime);
+			Control->CrossLights[Sequence], LightTime);
 		break;
 	}
 }

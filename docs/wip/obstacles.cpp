@@ -163,7 +163,7 @@ void aiOpponent::AvoidObstacles()
 	for (i = 0; i < InWay.Count; i++) {
 		int point = FindPathPoint(InWay.Obstacles[i]->GetObstacleMatrix().d);
 		Vector3 pathDirection = PathDirections[point];
-		InWay.Obstacles[i]->FUN_004fcfb0(InWay.Times[i], pathDirection, HalfWidth + PassingMargin,
+		InWay.Obstacles[i]->GetCorners(InWay.Times[i], pathDirection, HalfWidth + PassingMargin,
 			NearLeft[i], FarLeft[i], NearRight[i], FarRight[i]);
 		if (IsBesideLeft(position, FarLeft[i], NearLeft[i])) {
 			if (Dist2(position, FarLeft[i]) < 3.0f)

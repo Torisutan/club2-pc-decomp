@@ -3,7 +3,7 @@
 #ifndef MCGAME_TRIGGEREVENT_H
 #define MCGAME_TRIGGEREVENT_H
 
-struct aiUnknown4C;
+class aiTrafficControl;
 
 class mcTriggerEvent {
 public:
@@ -33,14 +33,14 @@ class mcTrafficTriggerEvent : public mcTriggerEvent {
 public:
 	enum { CROSS_TRAFFIC, ROUND_ROBIN };
 
-	mcTrafficTriggerEvent(aiUnknown4C *control) { Control = control; }	// 0x005159E0
+	mcTrafficTriggerEvent(aiTrafficControl *control) { Control = control; }	// 0x005159E0
 
 	virtual void FireTrigger();                          // 0x005165A0
 	virtual void Update(float time);                     // 0x00516670
 	virtual void Reset();                                // 0x00516950
 	virtual int GetKind() { return KIND_TRAFFIC; }
 
-	aiUnknown4C *Control;                                // +0x14
+	aiTrafficControl *Control;                           // +0x14
 	int Sequence;                                        // +0x18
 	float LightTime;                                     // +0x1C
 };

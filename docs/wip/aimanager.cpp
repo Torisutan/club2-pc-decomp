@@ -13,7 +13,7 @@ int aiCopMgr::GetLevel(const aiSighting *sighting)
 
 	if (speed > WrongWaySpeed * MPH)
 		return sighting->IsPlayer ? 2 : 1;
-	switch (road->FUN_00500580(sighting->Racer->GetPosition())) {
+	switch (road->FindCurb(sighting->Racer->GetPosition())) {
 	case 1:
 		return sighting->IsPlayer ? 2 : 1;
 	case 2:
@@ -21,12 +21,12 @@ int aiCopMgr::GetLevel(const aiSighting *sighting)
 	}
 	switch (road->Type) {
 	case aiRoad::TYPE_RAILROAD:
-		if (aiRailNetwork::Get()->FUN_004fa0f0(index, sighting->Racer->GetPosition()) < 10.0f)
+		if (aiRailNetwork::Get()->GetDistance(index, sighting->Racer->GetPosition()) < 10.0f)
 			return sighting->IsPlayer ? 2 : 1;
 		break;
 	case aiRoad::TYPE_ROAD:
 	case aiRoad::TYPE_FREEWAY:
-		if (aiRailNetwork::Get()->FUN_004fa0f0(index, sighting->Racer->GetPosition()) < 10.0f) {
+		if (aiRailNetwork::Get()->GetDistance(index, sighting->Racer->GetPosition()) < 10.0f) {
 			const Vector3 &start = RAILNETWORK->GetNode(rail->StartNode)->Direction;
 			const Vector3 &end = RAILNETWORK->GetNode(rail->EndNode)->Direction;
 			Vector3 direction;

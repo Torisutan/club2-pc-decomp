@@ -82,6 +82,7 @@ public:
 		x = tx;
 		y = ty;
 	}
+	float FlatDot(const Vector3 &v) const { return x * v.x + z * v.z; }	// our name
 	float CrossY(const Vector3 &v) const { return z * v.x - x * v.z; }
 	float CrossZ(const Vector3 &v) const { return x * v.y - y * v.x; }
 	void Dot(const Vector3 &v, const Matrix34 &m);

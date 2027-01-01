@@ -5,13 +5,17 @@
 #include <float.h>
 #include <math.h>
 
+#include "core/new.h"
 #include "core/output.h"
+#include "data/args.h"
 #include "data/parser.h"
 #include "data/random.h"
 #include "mcai/ambientaudio.h"
 #include "mcai/ambientvehicle.h"
 #include "mcai/feedroadmanager.h"
+#include "mcai/railmerge.h"
 #include "mcai/railnetwork.h"
+#include "mcgame/mcdata.h"
 #include "mcgame/netmgr.h"
 #include "mcgame/player.h"
 #include "mcgame/playermgr.h"
@@ -35,6 +39,8 @@ extern int PerFrameCreate;                               // 0x00662C20
 extern int Unknown00662C30;
 extern float MinLaneChange2;                             // 0x00662C1C
 extern int MaxPlaces;                                    // 0x00662C38, that FindPlace tries
+extern bool Unknown00662C18;                             // if they change lanes at all
+extern bool Paused;                                      // 0x00699480, for tests, a guess
 extern int FadeStep;                                     // 0x00699484, for this frame
 
 // 0x004E5A20
@@ -53,10 +59,10 @@ void aiAmbientCreator::SetNumRoads(unsigned char count)
 void aiAmbientCreator::Reset()
 {
 	NumPasses = 0;
-	Unknown00 = 0;
-	Unknown04 = 3;
-	Unknown10 = -1;
-	Unknown14 = -1;
+	NextRoad = 0;
+	RoadsPerFrame = 3;
+	NumRailsLeft = -1;
+	LastRail = -1;
 	NumCreated = 0;
 	MaxCreated = 60;
 	MaxLaneChanges = 1;
@@ -74,7 +80,7 @@ void aiAmbientCreator::SetType(unsigned char road, int type)
 // 0x004E5AB0
 void aiAmbientCreator::NextPass()
 {
-	Unknown00 = 0;
+	NextRoad = 0;
 	NumPasses++;
 }
 
@@ -83,6 +89,14 @@ void aiRaceVehiclePool::ResetNext()
 {
 	Next = 0;
 	Unknown04 = 0;
+}
+
+// 0x004E5AD0, the linker merged it with mcTrackPiece::Reset.
+void aiRaceVehiclePool::Reset()
+{
+	Next = 0;
+	Unknown04 = 0;
+	Step = 0;
 }
 
 // 0x004E5AE0
@@ -209,7 +223,7 @@ int aiAmbientTraffic::GetPlayerDistanceClass(const Vector3 &position)
 	FeedRoadManager *roads = RAILNETWORK->FeedRoads;
 	int count = roads->NumPlayers;
 	for (int i = 0; i < count; i++) {
-		float dist2 = roads->GetView(i)->Position.Dist2(place);
+		float dist2 = roads->GetView(i)->Zones[0].Center.Dist2(place);
 		if (dist2 < nearest)
 			nearest = dist2;
 	}
@@ -252,7 +266,7 @@ void aiAmbientTraffic::BreakLoose(aiAmbientVehicle *vehicle)
 void aiAmbientTraffic::FUN_004e63d0(int unknown)
 {
 	Unknown00662C30 = unknown;
-	RAILNETWORK->FUN_004fa7e0(unknown);
+	RAILNETWORK->SetTrafficDensity(unknown);
 }
 
 // 0x004E63F0
@@ -358,7 +372,7 @@ bool aiAmbientTraffic::FindPlace(unsigned short railIndex, float &part, const ai
 			}
 			if (outside) {
 				for (j = 0; j < numPlayers; j++) {
-					if (roads->GetView(j)->Virtual14(2, place)) {
+					if (roads->GetView(j)->Contains(2, place)) {
 						numInside++;
 						if (i == 2 && numInside == 0) {
 							first = 0.25f;
@@ -374,7 +388,7 @@ bool aiAmbientTraffic::FindPlace(unsigned short railIndex, float &part, const ai
 		}
 		if (numInside == 0)
 			return false;
-		if (numPlayers * 3 == numInside && !(rail->Flags & aiRail::FLAG_80))
+		if (numPlayers * 3 == numInside && !(rail->Flags & aiRail::FLAG_CURVE))
 			allInside = true;
 	}
 
@@ -400,7 +414,7 @@ bool aiAmbientTraffic::FindPlace(unsigned short railIndex, float &part, const ai
 			if (outside) {
 				for (j = 0; j < numPlayers; j++) {
 					Vector2 place(position.x, position.z);
-					if (roads->GetView(j)->Virtual14(2, place) && IsFree(rail, part, type))
+					if (roads->GetView(j)->Contains(2, place) && IsFree(rail, part, type))
 						return true;
 				}
 			}
@@ -473,4 +487,237 @@ void aiAmbientCreator::ChooseTypes(aiAmbientTraffic *traffic)
 {
 	for (unsigned char i = 0; i < NumRoads; i++)
 		SetType(i, traffic->ChooseType(i, traffic->GetNumTypes()));
+}
+
+// 0x004E7630
+int aiAmbientTraffic::ChooseType(const aiRoad *road, int numTypes)
+{
+	unsigned char hood = road->Hood;
+	int type = ChooseType(hood, numTypes);
+	if (type == -1 && road->Type == aiRoad::TYPE_FREEWAY) {
+		for (int i = 0; i < numTypes; i++) {
+			if (GetType(i)->Lists[aiAmbientVehicleType::LIST_TRAFFIC].GetLast())
+				return i;
+			Displayf("VehType %s is not available", GetType(i)->Name);
+		}
+		return -1;
+	}
+	return type;
+}
+
+// 0x004E7CC0
+void aiAmbientTraffic::ChooseTypes()
+{
+	Creator.ChooseTypes(this);
+}
+
+// 0x004E7CD0
+void aiRaceVehiclePool::Destroy()
+{
+	if (Vehicles) {
+		bool allSpawned = true;
+		for (int i = 0; i < Vehicles->GetCount(); i++) {
+			if (!(*Vehicles)[i].Unknown079) {
+				Displayf(" Controlled Vehicle is not spwaned");
+				allSpawned = false;
+			}
+			if ((*Vehicles)[i].Collider)
+				Displayf(" Controlled Vehicle %d has a collider", i);
+		}
+		if (!allSpawned)
+			Quitf("Some Vehicles were not spawned");
+		Vehicles->Clear();
+		delete Vehicles;
+		Vehicles = 0;
+	}
+	Types = 0;
+	Table = 0;
+}
+
+// 0x004E7F30
+void aiAmbientTraffic::FUN_004e7f30()
+{
+	RacePool.Destroy();
+	RaceVehicles.Clear();
+	HasRaceVehicles = false;
+}
+
+// 0x004E7F80
+bool aiAmbientTraffic::Load(const char *city, int)
+{
+	if (NumVehicles) {
+		delete[] Vehicles;
+		Vehicles = 0;
+		NumVehicles = 0;
+	}
+	DestroyTypes();
+	aiAmbientAudio::Create();
+	if (CurrentRace.AmbientDensity && CurrentRace.Unknown162) {
+		aiAmbientVehicle::CreateEffects();
+		aiAmbientCollider::Create();
+		parFileIO::Load();
+		int numPerType = -1;                             // not used
+		datArgParser::Get("npertraffictype", 0, numPerType);
+		LoadTypes(city);
+	}
+	if (RAILNETWORK->NumRails) {
+		if (NumVehicles)
+#line 0x324
+			Vehicles = NEW aiAmbientVehicle[NumVehicles];
+		int number = 0;
+		int type = 0;
+		for (short i = 0; i < NumVehicles; i++) {
+			number++;
+			if (number > GetType(type)->Lists[aiAmbientVehicleType::LIST_TRAFFIC].Vehicles.GetSize()) {
+				number = 1;
+				do {
+					type++;
+				} while (GetType(type)->Lists[aiAmbientVehicleType::LIST_TRAFFIC].Vehicles.GetSize() < number);
+			}
+			Vehicles[i].Init(GetType(type), aiAmbientVehicleType::LIST_TRAFFIC, i);
+		}
+	} else {
+		NumVehicles = 0;
+	}
+	Creator.SetNumRoads(Table.Densities.GetCount());
+	ChooseTypes();
+	Step = NumVehicles / 30 + 1;
+	MergeMgr->Init();
+	return true;
+}
+
+// 0x004E8440
+void aiAmbientTraffic::UpdateAll(aiAmbientVehicle *vehicles, int count, int &nextLaneChange, int &first, int step, int &next, int maxFar, float seconds, float &farSeconds)
+{
+	if (Paused)
+		return;
+	if (count) {
+		int numLaneChanges = (int)(count * Unknown90);
+		if (!numLaneChanges)
+			numLaneChanges = 1;
+		if (Unknown00662C18 && (!NETMGR->IsActive() || NETMGR->GetMyIndex() == 0)) {
+			ChangeSomeLanes(vehicles, count, nextLaneChange, numLaneChanges, Creator);
+			MakeWayForPlayer();
+		}
+		nextLaneChange += numLaneChanges + 1;
+		if (nextLaneChange >= count)
+			nextLaneChange = 0;
+		UpdateVehicles(vehicles, count, first, step, next, maxFar, seconds, farSeconds);
+	}
+}
+
+// 0x004E8BA0
+aiAmbientTraffic::aiAmbientTraffic()
+{
+	aiAmbientVehicleManager::Acquire();
+	Unknown114 = 0;
+	NumVehicles = 0;
+	Vehicles = 0;
+	Types.Clear();
+	Step = 1;
+	Unknown118 = 0;
+	HasRaceVehicles = false;
+	Frame = 0;
+	Spacing = 10.0f;
+	NumToCreate = InitialCreate;
+	MaxActive[0] = 1000;
+	MaxActive[1] = 76;
+	MaxActive[2] = 40;
+	MaxActive[3] = 30;
+	NumActive = 0;
+	Unknown80 = 2;
+	Unknown81 = 0;
+#line 0x1cf
+	MergeMgr = NEW aiMergeMgr;
+	Unknown84 = 0;
+	Unknown88 = 20;
+	Unknown8D = true;
+	Unknown8E = true;
+	Unknown8F = false;
+	Unknown90 = 0.1f;
+	MaxFar = 15;
+	PlayerDistances[0] = 50.0f * 50.0f;
+	PlayerDistances[1] = 200.0f * 200.0f;
+	PlayerDistances[2] = 300.0f * 300.0f;
+	FUN_004e72e0();
+}
+
+// 0x004E8D60
+aiAmbientTraffic::~aiAmbientTraffic()
+{
+	delete[] Vehicles;
+	DestroyTypes();
+	if (CurrentRace.AmbientDensity && CurrentRace.Unknown162) {
+		aiAmbientVehicle::DestroyEffects();
+		aiAmbientCollider::Destroy();
+	}
+	aiAmbientAudio::Destroy();
+	aiAmbientVehicleManager::Free();
+	HasRaceVehicles = false;
+	delete MergeMgr;
+	MergeMgr = 0;
+}
+
+// 0x004E8F20
+void aiRaceVehiclePool::Init(int count, aiAmbientTable *table, atArray<aiAmbientVehicleType *> *types)
+{
+	Reset();
+	Destroy();
+	Types = 0;
+	if (count > 0) {
+#line 0x11c
+		Vehicles = NEW atArray<aiAmbientVehicle>;
+		Vehicles->Resize(count);
+		Types = types;
+	}
+	Table = table;
+	Step = count / 30 + 1;
+}
+
+// 0x004E8FB0
+int aiRaceVehiclePool::Add(aiRaceVehicle *raceVehicle, const mcControlledAmbient *ambient)
+{
+	if (!Types)
+		Quitf("Ambient Vehciles is not suported for no traffic option , poAmbientTypeArr cannot be NULL ");
+	Vehicles->Append();
+	int index = Vehicles->GetCount() - 1;
+	int type = Table->Find(ambient->Model);
+	if (type == -1) {
+		type = 0;
+		Warningf("%s Vehicle type not found ", ambient->Model);
+	}
+	(*Vehicles)[index].Init(GetType(type), aiAmbientVehicleType::LIST_RACE, index);
+	(*Vehicles)[index].SetRaceVehicle(raceVehicle);
+	raceVehicle->Init(&(*Vehicles)[index], ambient);
+	return index;
+}
+
+// 0x004E9070
+aiAmbientTraffic *aiAmbientTraffic::Create()
+{
+#line 0x188
+	TRAFFIC = NEW aiAmbientTraffic;
+	return TRAFFIC;
+}
+
+// 0x004E90C0
+void aiAmbientTraffic::SetNumRaceVehicles(int count)
+{
+	RaceVehicles.Clear();
+	RaceVehicles.Resize(count);
+	RacePool.Init(count, &Table, &Types);
+	HasRaceVehicles = true;
+}
+
+// 0x004E9120
+void aiAmbientTraffic::AddRaceVehicles(mcRaceBase *race)
+{
+	int count = race->ControlledAmbients.GetCount();
+	int first = RacePool.GetCount();
+	LoadRaceTypes(race);
+	for (int i = 0; i < count; i++) {
+		RaceVehicles.Append();
+		RacePool.Add(&RaceVehicles[RaceVehicles.GetCount() - 1], &race->ControlledAmbients[i]);
+	}
+	race->SetNumAmbients(first);
 }
