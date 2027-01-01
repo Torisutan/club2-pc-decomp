@@ -27,6 +27,7 @@ public:
 	virtual void Activated(phLevel *) {}	// called once it is an active object
 
 	phArchetype *GetArchetype() const { return Archetype; }	// our name
+	unsigned short GetLevelIndex() const { return LevelIndex; }	// our name
 	const Vector3 &GetPosition() const { return Matrix.d; }
 	void SetMatrix(const Matrix34 &matrix) { Matrix.Set(matrix); }	// our name, not inlined at 0x0040AE50
 	void SetArchetype(phArchetype *archetype);

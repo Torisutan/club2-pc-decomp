@@ -2,12 +2,16 @@
 #ifndef GFX_GEOMETRY_H
 #define GFX_GEOMETRY_H
 
+#include "vector/vector3.h"
+
 class gfxCPVChannel;
 
 extern int gfxGeometryHeap;                             // 0x006754CC, our name
+class datBaseTokenizer;
 class gfxModel;
 class Matrix34;
 class Matrix44;
+class Vector2;
 class Vector4;
 struct IDirect3DIndexBuffer9;
 struct IDirect3DVertexBuffer9;
@@ -42,15 +46,28 @@ public:
 	unsigned char *Matrices;                             // +0x10, a count and the numbers of the bones. May be 0
 };
 
+// For the PlayStation 2: a vertex and one of the bones that move it. Our names.
+struct gfxBoneWeight {
+	Vector3 Offset;                                      // +0x00
+	float Weight;                                        // +0x0C
+	int Vertex;                                          // +0x10
+	int Matrix;                                          // +0x14, in the matrices of the packet
+};
+
 // The part of a model that has one shader.
 class gfxGeometry {
 public:
 	~gfxGeometry();
 
-	// Between these two come packetCount calls of Add. sphere is only for the PlayStation 2 and may be 0.
+	// Reads the packets of a part of a model. version: of a binary file, 0 for text. Each of the lists may be 0. blendCount: how many bones a
+	// vertex can have, 0 if it has none.
+	static gfxGeometry *Create(datBaseTokenizer &t, int version, bool noColors, bool, int packetCount, const Vector3 *positions, const Vector3 *normals,
+		const unsigned int *colors, const Vector2 *tex1s, const Vector2 *tex2s, int blendCount, const Vector4 *sphere, int);	// 0x005F8F90, our name
+
+	// Between these two come packetCount calls of Add. sphere and the weights are only for the PlayStation 2 and may be 0.
 	void Begin(int packetCount, const Vector4 *sphere);
 	void Add(int packet, unsigned int fvf, const void *vertices, unsigned short vertexCount, const unsigned short *indices, unsigned short indexCount,
-		int matrixCount, const unsigned char *matrices, bool strip, int blendCount, const void *blends, const unsigned char *blendMatrices);
+		int matrixCount, const unsigned char *matrices, bool strip, bool sphere, int weightCount, const gfxBoneWeight *weights);
 	void End();
 
 	// Makes the buffers for all that was added since the last call.
@@ -75,7 +92,7 @@ private:
 	void AddPacket(int packet, unsigned int fvf, const void *vertices, unsigned short vertexCount, const unsigned short *indices, unsigned short indexCount,
 		int matrixCount, const unsigned char *matrices, bool strip);
 	void AddPs2Packet(int packet, unsigned int fvf, const void *vertices, const unsigned short *indices, unsigned short indexCount,
-		int matrixCount, const unsigned char *matrices, bool strip, int blendCount, const void *blends, const unsigned char *blendMatrices);
+		int matrixCount, const unsigned char *matrices, bool strip, bool sphere, int weightCount, const gfxBoneWeight *weights);
 	void AllocatePackets(int count);
 	void BeginPs2(int size, const Vector4 *sphere);
 	gfxPacket *EndPackets();

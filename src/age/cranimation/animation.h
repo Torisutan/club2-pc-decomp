@@ -25,6 +25,7 @@ public:
 	// phase goes from 0 to 1. The result is a frame of the animation, or buffer when it lies between two of them.
 	const crAnimFrame &GetFrame(crAnimFrame &buffer, float phase) const;
 
+	int GetLastFrame() const { return FrameCount - 1; }	// our name
 	void Release() { if (--RefCount == 0) delete this; }	// our name
 
 	static crAnimation *Create(const char *dir, const char *name, bool binary);

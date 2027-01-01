@@ -3,6 +3,7 @@
 #define MCEFFECTS_GLASS_H
 
 #include "vector/matrix34.h"
+#include "vector/vector2.h"
 
 class mcBanger;
 
@@ -12,15 +13,27 @@ public:
 	mcGlass(const mcBanger *banger);                     // 0x0050F520
 
 	void InitLight();                                    // 0x00511990
+	void Shatter();                                      // 0x0050F590
 	void Draw();                                         // 0x00510BF0
 
 	Matrix34 Matrix;                                     // +0x00
-	float Time;                                          // +0x30, a guess
+	int Slot;                                            // +0x30, of its pieces
 	unsigned int Color;                                  // +0x34, of the light where the banger stands
-	int Unknown38[7];
+	Vector3 Impact;                                      // +0x38, where it was hit, from its middle
+	float ImpactRadius;                                  // +0x44, the pieces within it fly with the thing that hit the pane
+	Vector3 ImpactVelocity;                              // +0x48
 	const mcBanger *Banger;                              // +0x54
 	int Unknown58;
 	mcGlass *Next;                                       // +0x5C
+};
+
+// One of the pieces of a pane that broke.
+struct mcGlassPiece {
+	Matrix34 Matrix;                                     // +0x00, d is its middle
+	Vector3 Unknown30;
+	Vector3 Corners[4];                                  // +0x3C, from its middle
+	Vector2 TexCoords[4];                                // +0x6C
+	int Unknown8C;
 };
 
 // The panes of glass that can break.

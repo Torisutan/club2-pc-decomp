@@ -24,8 +24,8 @@ private:
 	atArray<mcPlaylist *> Playlists;     // +0x00
 	sndControl *Control;                 // +0x08
 	int Unknown0C;                       // +0x0C
-	float Unknown10;                     // +0x10
-	int Hood;                            // +0x14
+	float Unknown10;                     // +0x10, seconds since the player left the part of the city of Hood
+	int Hood;                            // +0x14, whose crowd speaks, -1 for none
 };
 
 #endif

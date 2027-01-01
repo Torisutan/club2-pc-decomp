@@ -87,10 +87,8 @@ public:
 	Matrix34 TaillightGlows[2];                          // +0x2B78
 	Matrix34 Splashes[8];                                // +0x2BD8
 	Matrix34 EngineFires[2];                             // +0x2D58
-	Matrix34 FeathersA[2][8];                            // +0x2DB8
-	Matrix34 FeathersB[2][8];                            // +0x30B8
-	Matrix34 AirbrakesA[2];                              // +0x33B8
-	Matrix34 AirbrakesB[2];                              // +0x3418
+	Matrix34 Feathers[2][2][8];                          // +0x2DB8, a and b, and of each the outer and the inner ones
+	Matrix34 Airbrakes[2][2];                            // +0x33B8, the same
 	Matrix34 Pistons[2][2][2][2];                        // +0x3478
 	gfxTexture *RearLightGlow;                           // +0x3778
 	gfxTexture *HeadlightGlow;                           // +0x377C

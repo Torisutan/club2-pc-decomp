@@ -1,5 +1,5 @@
 // Names: see cargyro.h.
-#include "cargyro.h"
+#include "mcgame/cargyro.h"
 #include "data/parser.h"
 #include "data/timemgr.h"
 #include "mcfe/cheatcodes.h"

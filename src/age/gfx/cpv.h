@@ -9,6 +9,7 @@ class gfxModel;
 class gfxCPVChannel {
 public:
 	gfxCPVChannel();									// at what is used of the buffer
+	~gfxCPVChannel() {}
 
 	static gfxCPVChannel *Load(const char *dir, const char *name, const gfxModel *model);	// does not look at the model
 	void Release();										// 0x005F9A90

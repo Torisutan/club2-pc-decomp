@@ -18,7 +18,7 @@ public:
 	static phMaterialMgr *CreateInstance(int maxMaterials);
 	static phMaterialMgr *GetInstance()	// not inlined at 0x005A0EC0
 	{
-#line 81 "..\\phcore/surface.h"
+#line 80 "..\\phcore/surface.h"
 		if (!Instance)
 			Instance = NEW lvlMaterialMgr(100);
 		return Instance;

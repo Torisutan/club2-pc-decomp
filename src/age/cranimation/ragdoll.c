@@ -134,3 +134,49 @@ void crRagdoll::UpdateLinks()
 		}
 	}
 }
+
+// 0x0057E860
+void crRagdoll::Activate(crSkeleton *skeleton, phInst *inst, bool keepRoot)
+{
+	IsActive = true;
+	if (keepRoot)
+		RootPosition.Set(skeleton->Bones[0].Local.d);
+	else
+		RootPosition.Zero();
+	skeleton->Bones[0].Local.d.Add(skeleton->Root->d);
+	if (inst)
+		SetInst(inst);
+	else {
+		Matrix34 matrix(Type->RootMatrix);
+		matrix.Dot(skeleton->Globals[Type->RootBone]);
+		Inst->SetMatrix(matrix);
+	}
+	skeleton->Bones[0].Local.d.Subtract(Inst->GetPosition());
+	skeleton->Root = &Inst->Matrix;
+
+	Sleep.Init(InertialCS);
+	Collider.Init(Inst, InertialCS, &Sleep);
+	static_cast<phInertialCS *>(InertialCS)->Init(Archetype->GetMass(), Archetype->GetInvMass(), Archetype->GetAngInertia(), Archetype->GetInvAngInertia());
+	InertialCS->Zero();
+	InertialCS->SetMatrix(Inst->Matrix);
+	InertialCS->UpdateTransforms();
+
+	phBoundComposite *bound = GetBound();
+	int count = bound->NumBounds;
+	for (int i = 0; i < count; i++) {
+		int link = InertialCS->Body->BoundLinks[i];
+		if (link >= 0) {
+			const crRagdollPart &part = Type->Parts[link];
+			Matrices[i].Dot(part.Matrix, skeleton->Globals[part.Bone]);
+			Matrices[i].DotTranspose(Inst->Matrix);
+			for (int j = 0; j < part.Bones.Count; j++)
+				skeleton->Bones[part.Bones.Bones[j]].Local.Set(part.Bones.Matrices[j]);
+		}
+		else
+			Matrices[i].Set(bound->FirstMatrices[i]);
+	}
+	SaveMatrices();
+	bound->Update();
+	UpdateLinks();
+	PHLEVEL->AddActiveObject(&Collider, false);
+}

@@ -11,43 +11,43 @@ The project is at an early stage. The source does not link to a playable game.
 
 ## Progress
 
-Byte-identical: **62.7 %** of the code bytes, **78.9 %** of the functions, third-party libraries not counted (2027-01-01)
+Byte-identical: **64.0 %** of the code bytes, **79.2 %** of the functions, third-party libraries not counted (2027-01-01)
 
 | Folder | Functions | Bytes |
 |---|---:|---:|
-| `src/age/agesnd` | 158 | 19,680 |
+| `src/age/agesnd` | 159 | 20,400 |
 | `src/age/atl` | 3 | 304 |
-| `src/age/cam` | 56 | 7,248 |
+| `src/age/cam` | 57 | 8,912 |
 | `src/age/core` | 51 | 4,208 |
-| `src/age/cranimation` | 103 | 13,200 |
+| `src/age/cranimation` | 105 | 17,264 |
 | `src/age/data` | 267 | 28,496 |
-| `src/age/fx` | 35 | 5,344 |
-| `src/age/gfx` | 316 | 49,808 |
-| `src/age/input` | 119 | 22,736 |
+| `src/age/fx` | 36 | 5,376 |
+| `src/age/gfx` | 317 | 49,824 |
+| `src/age/input` | 119 | 23,056 |
 | `src/age/memory` | 38 | 4,400 |
 | `src/age/model` | 5 | 656 |
 | `src/age/net` | 93 | 20,544 |
 | `src/age/parse` | 2 | 896 |
-| `src/age/ph` | 815 | 133,360 |
+| `src/age/ph` | 818 | 138,048 |
 | `src/age/snd_control` | 157 | 12,960 |
 | `src/age/swptx` | 37 | 10,416 |
 | `src/age/text` | 49 | 8,864 |
 | `src/age/ui` | 249 | 26,720 |
-| `src/age/vector` | 130 | 23,648 |
+| `src/age/vector` | 132 | 25,872 |
 | `src/age/vehicle` | 205 | 33,904 |
 | `src/age/zipfile` | 39 | 5,824 |
-| `src/mcai` | 905 | 129,776 |
-| `src/mcaudio` | 280 | 32,416 |
+| `src/mcai` | 906 | 130,608 |
+| `src/mcaudio` | 283 | 37,328 |
 | `src/mcbanger` | 114 | 14,960 |
 | `src/mceffects` | 164 | 36,528 |
 | `src/mcfe` | 588 | 166,208 |
-| `src/mcgame` | 1673 | 286,608 |
+| `src/mcgame` | 1675 | 291,856 |
 | `src/mchud` | 327 | 61,760 |
-| `src/mclevel` | 246 | 45,360 |
+| `src/mclevel` | 248 | 48,656 |
 | `src/mcped` | 141 | 18,592 |
 | `src/mcraceed` | 98 | 26,720 |
-| `src/mcui` | 383 | 74,000 |
-| **Total** | **7,846** | **1,326,144** |
+| `src/mcui` | 384 | 74,176 |
+| **Total** | **7,866** | **1,354,336** |
 
 Measured against the engine and game code: 9,940 functions, 2,116,544 bytes with padding. Third-party code linked into the exe does not
 count: the C runtime, GameSpy (494 functions, 69,280 bytes) and zlib 1.1.3 (18 functions, 10,000 bytes; all byte-identical, in `src/zlib`).

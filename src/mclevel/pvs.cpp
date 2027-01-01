@@ -8,12 +8,14 @@
 #include "data/asset.h"
 #include "data/resource.h"
 #include "data/stream.h"
+#include "data/timemgr.h"
 #include "gfx/pipeline.h"
 #include "gfx/viewport.h"
 #include "mcgame/mcdata.h"
 #include "mclevel/citymodel.h"
 #include "mclevel/instcitymodel.h"
 #include "mclevel/level.h"
+#include "vector/mathutil.h"
 
 // 0x00523320
 void mcPVS::Reset()
@@ -23,7 +25,7 @@ void mcPVS::Reset()
 	Rows[0] = 0;
 	NumRows[0] = 0;
 	RowsDistance[0] = 10.0f;
-	Unknown0007 = false;
+	Unknown0007[0] = false;
 	SpeedFactors[0] = 0.0f;
 	Unknown000C = false;
 	if (CurrentRace.NumPlayers > 1 && !CurrentRace.Unknown159) {
@@ -214,6 +216,106 @@ void mcPVS::AddCells(int view, int x, int z)
 				AddCell(view, x + cellX, cellZ);
 		}
 	}
+}
+
+// What is in a cell, while the lists are made.
+struct pvsNode {
+	pvsNode *Next;
+	mcCityModel *Model;
+};
+
+// 0x00523A70
+void mcPVS::InitCells()
+{
+	enum { MAX_NODES = 28000 };
+	int numCityModels = 0;
+	int numInstModels = 0;
+	int i, j, x, z;
+	for (i = 0; i < LEVEL->NumHoods; i++) {
+		numCityModels += LEVEL->Hoods[i].NumUnique;
+		numInstModels += LEVEL->Hoods[i].NumInstances;
+	}
+	if (numCityModels)
+#line 630
+		CityModels = NEW mcCityModel *[numCityModels];
+	if (numInstModels)
+#line 632
+		InstModels = NEW mcInstCityModel *[numInstModels];
+#line 635
+	Cells = NEW Cell[LEVEL->NumCells];
+#line 637
+	pvsNode *nodes = NEW pvsNode[MAX_NODES];
+	int numCells = LEVEL->NumCells;
+#line 639
+	pvsNode **lists = NEW pvsNode *[numCells];
+	for (i = 0; i < LEVEL->NumCells; i++)
+		lists[i] = 0;
+
+	int numNodes = 0;
+	int index = 0;
+	for (i = 0; i < LEVEL->NumHoods; i++) {
+		for (j = 0; j < LEVEL->Hoods[i].NumUnique; j++) {
+			mcCityModel *model = LEVEL->Hoods[i].Unique[j];
+			for (x = model->MinX; x <= model->MaxX; x++) {
+				for (z = model->MinZ; z <= model->MaxZ; z++) {
+					int cell = GetCell(x, z);
+					pvsNode *next = lists[cell];
+					lists[cell] = &nodes[numNodes++];
+					lists[cell]->Next = next;
+					lists[cell]->Model = model;
+				}
+			}
+			CityModels[index++] = model;
+		}
+	}
+	index = 0;
+	for (i = 0; i < LEVEL->NumCells; i++) {
+		short count = 0;
+		pvsNode *node;
+		for (node = lists[i]; node; node = node->Next)
+			count++;
+		Cell &cell = Cells[i];
+		cell.NumCityModels = count;
+#line 690
+		cell.CityModels = NEW mcCityModel *[count];
+		j = 0;
+		for (node = lists[i]; node; node = node->Next)
+			cell.CityModels[j++] = node->Model;
+	}
+
+	for (i = 0; i < LEVEL->NumCells; i++)
+		lists[i] = 0;
+	numNodes = 0;
+	for (i = 0; i < LEVEL->NumHoods; i++) {
+		for (j = 0; j < LEVEL->Hoods[i].NumInstances; j++) {
+			mcInstCityModel *model = LEVEL->Hoods[i].Instances[j];
+			for (x = model->MinX; x <= model->MaxX; x++) {
+				for (z = model->MinZ; z <= model->MaxZ; z++) {
+					int cell = GetCell(x, z);
+					pvsNode *next = lists[cell];
+					lists[cell] = &nodes[numNodes++];
+					lists[cell]->Next = next;
+					lists[cell]->Model = model;
+				}
+			}
+			InstModels[index++] = model;
+		}
+	}
+	for (i = 0; i < LEVEL->NumCells; i++) {
+		short count = 0;
+		pvsNode *node;
+		for (node = lists[i]; node; node = node->Next)
+			count++;
+		Cell &cell = Cells[i];
+		cell.NumInstModels = count;
+#line 752
+		cell.InstModels = NEW mcInstCityModel *[count];
+		j = 0;
+		for (node = lists[i]; node; node = node->Next)
+			cell.InstModels[j++] = (mcInstCityModel *)node->Model;
+	}
+	delete lists;
+	delete nodes;
 }
 
 // 0x00523F00

@@ -151,11 +151,11 @@ void gfxGeometry::AddPacket(int packet, unsigned int fvf, const void *vertices, 
 
 // 0x005F88A0
 void gfxGeometry::Add(int packet, unsigned int fvf, const void *vertices, unsigned short vertexCount, const unsigned short *indices,
-	unsigned short indexCount, int matrixCount, const unsigned char *matrices, bool strip, int blendCount, const void *blends,
-	const unsigned char *blendMatrices)
+	unsigned short indexCount, int matrixCount, const unsigned char *matrices, bool strip, bool sphere, int weightCount,
+	const gfxBoneWeight *weights)
 {
 	if (WritePs2)
-		AddPs2Packet(packet, fvf, vertices, indices, indexCount, matrixCount, matrices, strip, blendCount, blends, blendMatrices);
+		AddPs2Packet(packet, fvf, vertices, indices, indexCount, matrixCount, matrices, strip, sphere, weightCount, weights);
 	if (!WritePs2)
 		AddPacket(packet, fvf, vertices, vertexCount, indices, indexCount, matrixCount, matrices, strip);
 }
@@ -346,6 +346,12 @@ void gfxGeometry::ReadVertex(void *buffer, int size, int vertex, unsigned int pa
 	void *data = packet->Lock(model);
 	packet->Read(data, buffer, size, vertex, part);
 	packet->Unlock();
+}
+
+// 0x005F9A90
+void gfxCPVChannel::Release()
+{
+	delete this;
 }
 
 // 0x005F9AA0

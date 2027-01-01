@@ -46,7 +46,7 @@ bool phBoundTerrain6::TestImpactGeometry(phImpact *impact)
 	if (TestBoundTerrainPoly(impact, IntersectionsA, &countA, IntersectionsB, &countB)) {
 		Vector3 offset(impact->MatrixB->d);
 		offset.Subtract(impact->MatrixA->d);
-		return FindImpacts(impact, offset, countA, countB);
+		return FindImpactsPolyToPoly(impact, offset, countA, countB);
 	}
 	return false;
 }
@@ -148,7 +148,7 @@ bool phBoundTerrain::TestImpactGeometry(phImpact *impact)
 	int countB = 0;
 	if (TestBoundTerrainPoly(impact, IntersectionsA, &countA, IntersectionsB, &countB)) {
 		Vector3 position(impact->MatrixB->d);
-		return FindImpacts(impact, position, countA, countB);
+		return FindImpactsPolyToPoly(impact, position, countA, countB);
 	}
 	return false;
 }

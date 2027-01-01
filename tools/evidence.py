@@ -52,6 +52,9 @@ def ghidra_starts(program):
     return {a for a in found if TEXT <= a < TEXT_END}
 
 
+NOT_STARTS = {0x005DF210, 0x00605EA0}  # a loop in crBoneData::Load_v101, the jump tables of InputWindowProc
+
+
 def starts(image, known):
     """Ghidra misses functions that are only reached through a pointer (virtual functions, callbacks).
 
@@ -216,6 +219,7 @@ def main():
             names.setdefault((at, name), source)
     out = ROOT / "docs/evidence"
     out.mkdir(parents=True, exist_ok=True)
+    funcs = [va for va in funcs if va not in NOT_STARTS]
     (out / "functions.tsv").write_text("addr\n" + "".join(f"{a:08x}\n" for a in funcs))
     (out / "names.tsv").write_text("addr\tname\tsource\n" + "".join(f"{a:08x}\t{n}\t{s}\n" for (a, n), s in sorted(names.items())))
     print(f"{len(funcs)} functions, {len(crt_names)} CRT functions, {len(names) - len(crt_names)} other names, {lost} not placed")

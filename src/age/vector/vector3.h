@@ -2,9 +2,7 @@
 #define VECTOR_VECTOR3_H
 
 #include <float.h>
-#include <math.h>
-
-#define PI 3.1415927f
+#include "vector/mathutil.h"
 
 class Matrix34;
 class Vector2;
@@ -95,11 +93,12 @@ public:
 	float Dot(const Vector3 &v) const { return x * v.x + y * v.y + z * v.z; }
 	float Mag2() const { return Dot(*this); }
 	float Mag() const { return sqrtf(Mag2()); }
-	float Dist2(const Vector3 &v) const
+	float Dist2(const Vector3 &v) const	// not inlined at 0x0046E850
 	{
-		Vector3 d;
-		d.Subtract(*this, v);
-		return d.Mag2();
+		float dx = x - v.x;
+		float dy = y - v.y;
+		float dz = z - v.z;
+		return dx * dx + dy * dy + dz * dz;
 	}
 	float Dist(const Vector3 &v) const
 	{
@@ -134,11 +133,11 @@ public:
 	}
 
 	// Our name, not inlined at 0x00580950.
-	void Clamp(float low, float high)
+	void Clamp(float low, float high)	// not inlined at 0x00580950
 	{
-		x = x < low ? low : x > high ? high : x;
-		y = y < low ? low : y > high ? high : y;
-		z = z < low ? low : z > high ? high : z;
+		x = ::Clamp(x, low, high);
+		y = ::Clamp(y, low, high);
+		z = ::Clamp(z, low, high);
 	}
 
 	// The next two have our names.

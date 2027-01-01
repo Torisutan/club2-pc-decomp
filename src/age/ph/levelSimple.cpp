@@ -16,7 +16,7 @@ static const float DefaultRoomSize = 200.0f;
 
 enum { MaxCulledRooms = 75 };
 enum { MaxSegments = 64 };                               // in one call of TestSegments
-static unsigned short NumCulledRooms;                    // 0x006C8EF0
+unsigned short NumCulledRooms;                    // 0x006C8EF0
 static int CulledRooms[MaxCulledRooms];                  // 0x006C8EF8
 
 static int ActiveCursor = phLevelRoom::EMPTY;
@@ -1241,6 +1241,120 @@ void phLevelSimple::PutBack(int index, int startIndex)
 	}
 	DetachStatic(object);
 	AttachStatic(object, false);
+}
+
+// 0x0058B880
+bool phLevelSimple::TestSphere(const Vector3 &center, float radius, phIntersection *intersection, const phInst *ignore, int includeFlags)
+{
+	bool isHit = false;
+	const Matrix34 *hitMatrix = 0;
+	CullRoomsSphere(center, radius);
+	int isFixed = includeFlags & CULL_FIXED;
+	int isInactive = includeFlags & CULL_INACTIVE;
+	int isActive = includeFlags & CULL_ACTIVE;
+	int isStatic = includeFlags & CULL_STATIC;
+	intersection->Depth = -0.1f;
+	intersection->Inst = 0;
+	Vector3 local, position, normal;
+	float depth;
+	const phArchetype *archetype;
+	for (int i = 0; i < NumCulledRooms; i++) {
+		int room = CulledRooms[i];
+		if (isFixed) {
+			for (phLevelInst *entry = Rooms[room].GetFirstFixed(Fixed); entry; entry = entry->GetNext(Fixed)) {
+				phInst *inst = entry->Inst;
+				if (inst != ignore && (inst->Archetype->TypeFlags & includeFlags)) {
+					if (FUN_005880f0(center, radius, inst, inst->Matrix, includeFlags)) {
+						const Matrix34 &matrix = inst->Matrix;
+						const phBound *bound = inst->Archetype->Bound;
+						matrix.UnTransform(center, local);
+						if (bound->TestSphere(local, radius, position, normal, depth) && depth > intersection->Depth) {
+							intersection->Inst = inst;
+							intersection->Part = 0;
+							intersection->Index = 0;
+							intersection->Position = position;
+							intersection->Normal = normal;
+							intersection->Depth = depth;
+							isHit = true;
+							hitMatrix = &matrix;
+						}
+					}
+				}
+			}
+		}
+		if (isActive) {
+			for (phLevelCollider *entry = Rooms[room].GetFirstActive(Active); entry; entry = entry->GetNext(Active)) {
+				phCollider *collider = entry->Collider;
+				archetype = collider->Inst->Archetype;
+				if (collider->Inst != ignore && (archetype->TypeFlags & includeFlags)) {
+					if (FUN_005880f0(center, radius, collider->Inst, collider->GetMatrix(), includeFlags)) {
+						const Matrix34 &matrix = collider->GetMatrix();
+						const phBound *bound = archetype->Bound;
+						matrix.UnTransform(center, local);
+						if (bound->TestSphere(local, radius, position, normal, depth) && depth > intersection->Depth) {
+							intersection->Inst = collider->Inst;
+							intersection->Part = 0;
+							intersection->Index = 0;
+							intersection->Position = position;
+							intersection->Normal = normal;
+							intersection->Depth = depth;
+							isHit = true;
+							hitMatrix = &matrix;
+						}
+					}
+				}
+			}
+		}
+		if (isInactive) {
+			for (phLevelInst *entry = Rooms[room].GetFirstInactive(Inactive); entry; entry = entry->GetNext(Inactive)) {
+				phInst *inst = entry->Inst;
+				archetype = inst->Archetype;
+				if (inst != ignore && (archetype->TypeFlags & includeFlags)) {
+					if (FUN_005880f0(center, radius, inst, inst->Matrix, includeFlags)) {
+						const Matrix34 &matrix = inst->Matrix;
+						const phBound *bound = archetype->Bound;
+						matrix.UnTransform(center, local);
+						if (bound->TestSphere(local, radius, position, normal, depth) && depth > intersection->Depth) {
+							intersection->Inst = inst;
+							intersection->Part = 0;
+							intersection->Index = 0;
+							intersection->Position = position;
+							intersection->Normal = normal;
+							intersection->Depth = depth;
+							isHit = true;
+							hitMatrix = &matrix;
+						}
+					}
+				}
+			}
+		}
+		if (isStatic) {
+			for (phLevelInst *entry = Rooms[room].GetFirstStatic(Static); entry; entry = entry->GetNext(Static)) {
+				phInst *inst = entry->Inst;
+				archetype = inst->Archetype;
+				if (inst != ignore && (archetype->TypeFlags & includeFlags)) {
+					if (FUN_005880f0(center, radius, inst, inst->Matrix, includeFlags)) {
+						const Matrix34 &matrix = inst->Matrix;
+						const phBound *bound = archetype->Bound;
+						matrix.UnTransform(center, local);
+						if (bound->TestSphere(local, radius, position, normal, depth) && depth > intersection->Depth) {
+							intersection->Inst = inst;
+							intersection->Part = 0;
+							intersection->Index = 0;
+							intersection->Position = position;
+							intersection->Normal = normal;
+							intersection->Depth = depth;
+							isHit = true;
+							hitMatrix = &matrix;
+						}
+					}
+				}
+			}
+		}
+	}
+	if (isHit)
+		intersection->Transform(*hitMatrix);
+	return isHit;
 }
 
 // 0x0058CA10

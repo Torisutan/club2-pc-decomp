@@ -3,6 +3,7 @@
 #define MCLEVEL_STARFIELD_H
 
 #include "data/fileio.h"
+#include "gfx/sprites.h"
 #include "vector/vector3.h"
 #include "vector/vector4.h"
 
@@ -22,20 +23,14 @@ public:
 	void Init();                                         // 0x00525AE0
 	void Draw(const Matrix34 &camera);                   // 0x00525290
 
-	struct Sprite {
-		Vector3 Position;                                // +0x00
-		float Size;                                      // +0x0C
-		unsigned int Color;                              // +0x10
-	};
-
 	struct Star {
 		Vector3 Position;                                // +0x00
 		float Size;                                      // +0x0C
 		Vector4 Color;                                   // +0x10
 	};
 
-	Sprite Sprites[NUM_STARS];                           // +0x000C
-	unsigned char Frames[NUM_STARS][2];                  // +0x08A4, a guess
+	gfxSprite Sprites[NUM_STARS];                           // +0x000C
+	gfxSpriteFrame Frames[NUM_STARS];                    // +0x08A4
 	unsigned int Colors[NUM_STARS];                      // +0x0980
 	Star Stars[NUM_STARS];                               // +0x0B38
 	gfxTexture *Texture;                                 // +0x18F8

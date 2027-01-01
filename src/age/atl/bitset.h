@@ -47,8 +47,7 @@ inline void atBitSet::Init(int size)
 	WordCount = (size + 31) >> 5;
 #line 29 "../../../age/src\\atl/bitset.h"
 	Words = NEW unsigned int[WordCount];
-	for (int i = 0; i < WordCount; i++)
-		Words[i] = 0;
+	ClearAll();
 }
 
 // 0x0052A1D0

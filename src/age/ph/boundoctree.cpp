@@ -209,7 +209,7 @@ bool phBoundOctree::TestImpactGeometry(phImpact *impact)
 	if (TestBoundTerrainPoly(impact, IntersectionsA, &countA, IntersectionsB, &countB)) {
 		Vector3 offset(impact->MatrixB->d);
 		offset.Subtract(impact->MatrixA->d);
-		isHit = FindImpacts(impact, offset, countA, countB);
+		isHit = FindImpactsPolyToPoly(impact, offset, countA, countB);
 	}
 	return isHit;
 }

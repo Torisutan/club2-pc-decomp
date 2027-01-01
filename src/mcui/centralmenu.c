@@ -267,6 +267,13 @@ void mcUiCentralMenu::MeasureText(int &width, int &height, const wchar_t *text, 
 	height = format.Height;
 }
 
+// 0x00451080
+mcUiCentralMenu::Point::Point()
+{
+	X = 0.0f;
+	Y = 0.0f;
+}
+
 // 0x00451040
 bool mcUiCentralMenu::IsCloser(const Line *a, const Line *b)
 {

@@ -9,7 +9,7 @@ bool ReadDof(datBaseTokenizer &tokenizer, int &dofs, int dof, int limitDof, floa
 int ReadLockedDof(datBaseTokenizer &tokenizer, int &dofs, int dof);
 
 // The same instructions as retail but for the merged tails: of the three calls for one kind of axis retail keeps the last, this keeps
-// the first. Also try "RotateCount + TranslateCount + ScaleCount" in another order.
+// the first. The order of the sum of the counts and the form of the loop do not change that (6 variants).
 // 0x005DF1A0
 bool crBoneData::Load_v101(datBaseTokenizer &tokenizer, crBoneData *&next, int &index)
 {

@@ -2,46 +2,17 @@
 #include "vehicle/wheel.h"
 #include "vehicle/sim.h"
 #include "data/timemgr.h"
+#include "ph/level.h"
 #include "ph/material.h"
+#include "ph/simulator.h"
 #include "vector/mathutil.h"
-
-// For phLevel a header of its own (ph/level.h) once ComputeDwtdw is exact.
-class phCollider;
-class phIntersection;
-class phMaterial;
-
-// The class name is from the exe, the member names are ours. The placeholders keep GetMaterial in its place.
-class phLevel {
-public:
-	virtual ~phLevel();
-	virtual void Virtual04(); virtual void Virtual08(); virtual void Virtual0C(); virtual void Virtual10();
-	virtual void Virtual14(); virtual void Virtual18(); virtual void Virtual1C(); virtual void Virtual20();
-	virtual void Virtual24(); virtual void Virtual28(); virtual void Virtual2C(); virtual void Virtual30();
-	virtual void Virtual34(); virtual void Virtual38(); virtual void Virtual3C(); virtual void Virtual40();
-	virtual void Virtual44(); virtual void Virtual48(); virtual void Virtual4C(); virtual void Virtual50();
-	virtual void Virtual54(); virtual void Virtual58(); virtual void Virtual5C(); virtual void Virtual60();
-	virtual void Virtual64(); virtual void Virtual68(); virtual void Virtual6C(); virtual void Virtual70();
-	virtual void Virtual74(); virtual void Virtual78(); virtual void Virtual7C(); virtual void Virtual80();
-	virtual void Virtual84(); virtual void Virtual88(); virtual void Virtual8C(); virtual void Virtual90();
-	virtual void Virtual94(); virtual void Virtual98(); virtual void Virtual9C(); virtual void VirtualA0();
-	virtual void VirtualA4(); virtual void VirtualA8(); virtual void VirtualAC(); virtual void VirtualB0();
-	virtual void VirtualB4(); virtual void VirtualB8(); virtual void VirtualBC();
-	virtual const phMaterial *GetMaterial(const phIntersection &intersection);
-
-	phCollider *GetCollider(int index);
-
-	static phLevel *GetInstance() { return Instance; }
-
-private:
-	static phLevel *Instance;
-};
 
 float vehWheel::WeatherFriction = 1.0f;
 
 // Our names.
 static float MinNormalY = 0.17f; // on steeper ground the tires have no grip
 static float BumpSpeedPower = 0.25f;
-static float TireRelaxRate = 0.1f;
+static float TireRelaxRate = 0.1f;	// 0x00673E58
 extern const lvlMaterial *DefaultMaterial;
 
 // Our names. These two are set elsewhere.
@@ -147,10 +118,11 @@ void vehWheel::CalcSuspensionForce(float disp, bool hit, float cosAngle, float b
 		SuspensionForce = maxForce;
 }
 
-// About 230 of 820 instructions. Everything up to the call of CalcSuspensionForce is right but for the code after GetCollider
-// (retail keeps the three ground velocities in FPU registers), the first dot product, one product and one sum. After it, retail
-// places the branch for small speeds before the calculation of maxSlope, and inlines Clamp; with ours Clamp is a call.
-// With a bool instead of the || Clamp is inlined but the test for it is not folded. All values and branches were read from retail.
+// At least 4 variants (the earlier ones were not counted). About 200 of 718 instructions, 45 bytes short. Everything up to the call
+// of CalcSuspensionForce is right but for the code after GetCollider (retail keeps the three ground velocities in FPU registers), the
+// first dot product and the factors of one product and one sum. After it, retail places the branch for small speeds before the
+// calculation of maxSlope, and keeps the slope that goes to *slope in an FPU register all the time. With || instead of the flag Clamp
+// is a call; the flag is folded away as in retail. All values and branches were read from retail.
 // How the torque on this wheel follows from the speed of its axle: *slope is the change of the torque with the speed until
 // the speed passes *limit, and *slipSlope after that.
 // 0x0056EDE0
@@ -183,7 +155,7 @@ void vehWheel::ComputeDwtdw(float torque, float *slope, float *limit, float *sli
 	if (Hit) {
 		Vector3 velocity;
 		InertialCS->GetLocalFilteredVelocity(Contact.Position, velocity);
-		phCollider *collider = phLevel::GetInstance()->GetCollider(Contact.Inst->LevelIndex);
+		phCollider *collider = PHLEVEL->GetCollider(Contact.Inst->LevelIndex);
 		if (collider) {
 			Vector3 groundVelocity;
 			if (collider->InertialCS) {
@@ -206,7 +178,7 @@ void vehWheel::ComputeDwtdw(float torque, float *slope, float *limit, float *sli
 		VertVelocity = velocity.Dot(ContactMatrix.b);
 		SlipVelocity = AngVelocity * Radius + LongVelocity;
 
-		const phMaterial *material = phLevel::GetInstance()->GetMaterial(Contact);
+		const phMaterial *material = PHLEVEL->GetMaterial(&Contact);
 		if (!material || material->Type != lvlMaterial::TYPE)
 			material = DefaultMaterial;
 		Material = static_cast<const lvlMaterial *>(material);
@@ -253,7 +225,17 @@ void vehWheel::ComputeDwtdw(float torque, float *slope, float *limit, float *sli
 		float gripSlope = (datTimeManager::GetInvSeconds() * TireDampLong + TireSpringLong) * Radius * Radius;
 		float speed = fabsf(LongVelocity);
 		float maxSlope;
-		if (speed < 0.0000001f || gripSlope <= (maxSlope = ((1.0f / OptimumSlipPercent) / speed) * SuspensionForce * friction * Radius * Radius)) {
+		bool grips;
+		if (speed < 0.0000001f) {
+			grips = true;
+		} else {
+			maxSlope = 1.0f / OptimumSlipPercent / speed * SuspensionForce * friction * Radius * Radius;
+			if (gripSlope <= maxSlope)
+				grips = true;
+			else
+				grips = false;
+		}
+		if (grips) {
 			float slipSpeed = datTimeManager::GetInvSeconds() * SuspensionForce * friction / (TireSpringLong * Radius);
 			if (torque < 0.0f) {
 				if (-slipSpeed > AngVelocity) {
@@ -358,4 +340,191 @@ void vehWheel::ComputeDwtdw(float torque, float *slope, float *limit, float *sli
 		ContactMatrix.Set(WheelMatrix);
 		ContactMatrix.d.SubtractScaled(WheelMatrix.b, Radius);
 	}
+}
+
+// 10 variants, same size; the only difference is the last product of center.x: retail loads Matrix.a.x and multiplies with CenterOfMass.x,
+// ours the other way round. With InertialCS->Matrix instead of the named reference more products change places.
+// 0x0056DBC0
+void vehWheel::Update()
+{
+	if (Hit) {
+		OnGround = true;
+		Vector3 offset;
+		offset.Subtract(ContactMatrix.d, CarSim->GetInst()->Matrix.d);
+		Vector3 center;
+		const Matrix34 &matrix = InertialCS->GetMatrix();
+		matrix.Transform3x3(CarSim->CenterOfMass, center);
+		offset.Subtract(center);
+
+		// What pushes the wheel out of the ground
+		if (PushRate > 0.0f) {
+			Vector3 push = ContactMatrix.b;
+			push.Scale(PushRate);
+			Matrix34 gradient;
+			float xy = push.x * ContactMatrix.b.y;
+			float xz = push.x * ContactMatrix.b.z;
+			float yz = push.y * ContactMatrix.b.z;
+			gradient.a.Set(push.x * ContactMatrix.b.x, xy, xz);
+			gradient.b.Set(xy, push.y * ContactMatrix.b.y, yz);
+			gradient.c.Set(xz, yz, push.z * ContactMatrix.b.z);
+			gradient.d.Zero();
+			if (SuspensionDisp < SuspensionLimit)
+				push.Scale(ContactMatrix.b, SuspensionSpring * SuspensionRate * datTimeManager::GetSeconds());
+			else
+				push.Zero();
+			InertialCS->ApplyContactForce(push, ContactMatrix.d, &gradient, &offset);
+		}
+
+		SlipVelocity = AngVelocity * Radius + LongVelocity;
+		float wheelSpeed = AngVelocity * Radius;
+		float absLat = fabsf(LatVelocity);
+		float absLong = fabsf(LongVelocity);
+		FUN_0056d4a0(&SlipLat, LatVelocity, LongVelocity);
+		FUN_0056d4a0(&SlipLong, SlipVelocity, LongVelocity);
+
+		// How far the tire may be bent before it slides
+		float longScale = Sign(SlipVelocity) / TireSpringLong;
+		longScale *= SuspensionForce;
+		float latScale = Sign(LatVelocity) / TireSpringLat;
+		latScale *= SuspensionForce;
+		float latMove = datTimeManager::GetSeconds() * LatVelocity;
+		float longMove = datTimeManager::GetSeconds() * SlipVelocity;
+		float friction = StaticFric * GroundFriction;
+		float longFriction = friction;
+		float longLimit = friction * longScale;
+		float absSlipLat = fabsf(SlipLat);
+		float absSlipLong = fabsf(SlipLong);
+		float longFraction;
+		if (absSlipLong > OptimumSlipPercent
+			&& (longMove > 0.0f ? TireDispLong < longLimit && longLimit - TireDispLong >= longMove
+				: TireDispLong > longLimit && longLimit - TireDispLong <= longMove)) {
+			longFraction = 0.0f;
+		} else {
+			longFriction = ComputeFriction(SlipLong, &longFraction);
+			longLimit = longFriction * longScale;
+		}
+		float latFriction = friction;
+		float latLimit = friction * latScale;
+		float latFraction;
+		if (absSlipLat > OptimumSlipPercent
+			&& (latMove > 0.0f ? TireDispLat < latLimit && latLimit - TireDispLat >= latMove
+				: TireDispLat > latLimit && latLimit - TireDispLat <= latMove)) {
+			latFraction = 0.0f;
+		} else {
+			latFriction = ComputeFriction(SlipLat, &latFraction);
+			latLimit = latFriction * latScale;
+		}
+
+		// The direction that slips more sets the friction of both.
+		float slip = absSlipLong;
+		bool isLong = true;
+		if (SlipLat > slip) {
+			slip = SlipLat;
+			isLong = false;
+		} else if (-SlipLat > slip) {
+			slip = -SlipLat;
+			isLong = false;
+		}
+		if (slip >= OptimumSlipPercent) {
+			float lowest = isLong ? longFriction : latFriction;
+			if (latFriction > lowest)
+				latLimit = latScale * lowest;
+			if (longFriction > lowest)
+				longLimit = longScale * lowest;
+			longFriction = lowest;
+		} else {
+			longFriction = friction;
+		}
+
+		float relax = fabsf(wheelSpeed) * datTimeManager::GetSeconds() * TireRelaxRate;
+		float longSlide = 0.0f;
+		float latSlide = 0.0f;
+		bool longSticking, latSticking;
+		FUN_0056db00(&TireDispLong, longLimit, longMove, relax, &longSlide, &longSticking);
+		FUN_0056db00(&TireDispLat, latLimit, latMove, relax, &latSlide, &latSticking);
+		float latRate = latSlide * datTimeManager::GetInvSeconds();
+		TireForceLat = -(TireDispLat * TireSpringLat) - latRate * TireDampLat;
+		float longRate = longSlide * datTimeManager::GetInvSeconds();
+		TireForceLong = -(TireSpringLong * TireDispLong) - longRate * TireDampLong;
+
+		float force2 = TireForceLat * TireForceLat + TireForceLong * TireForceLong;
+		float limit2 = longFriction * SuspensionForce;
+		limit2 *= limit2;
+		if (force2 > limit2) {
+			if ((!longSticking && absSlipLong > OptimumSlipPercent) || (!latSticking && absSlipLat > OptimumSlipPercent)) {
+				float scale = -sqrtf(limit2 / (SlipVelocity * SlipVelocity + LatVelocity * LatVelocity));
+				TireForceLat = scale * LatVelocity;
+				TireForceLong = scale * SlipVelocity;
+			} else {
+				float scale = sqrtf(limit2 / force2);
+				TireForceLat *= scale;
+				TireForceLong *= scale;
+			}
+		}
+
+		if (!longSticking) {
+			if (!latSticking)
+				Slip = Max(latFraction, longFraction);
+			else
+				Slip = longFraction;
+		} else if (!latSticking) {
+			Slip = latFraction;
+		} else {
+			Slip = 0.0f;
+		}
+		Sliding = Slip > 0.5f;
+		RollingTorque = Radius * TireForceLong;
+
+		// The ground holds the tire back.
+		float drag = GroundDrag * SuspensionForce;
+		float latDrag = TireDragCoefLat * LatVelocity;
+		latDrag *= drag;
+		latDrag *= absLat;
+		latDrag = -latDrag;
+		float longDrag = drag * TireDragCoefLong;
+		longDrag *= LongVelocity;
+		longDrag *= absLong;
+		longDrag = -longDrag;
+		longDrag *= GroundDepth + 1.0f;
+		Vector3 force;
+		force.Scale(ContactMatrix.a, latDrag + TireForceLat);
+		force.AddScaled(ContactMatrix.c, -TireForceLong - longDrag);
+		Vector3 reaction;
+		reaction.Negate(force);
+		if (PHSIM->ApplyForce(Contact.Inst->GetLevelIndex(), reaction, Contact.Position, InertialCS->GetMass()))
+			force.Negate(reaction);
+		force.AddScaled(ContactMatrix.b, SuspensionForce);
+		InertialCS->ApplyCenterForce(force, ContactMatrix.d);
+		Vector3 torque;
+		torque.Cross(offset, force);
+		torque.Multiply(CarSim->Unknown48);
+		InertialCS->AddTorque(torque);
+	} else {
+		OnGround = false;
+		Slip = 0.0f;
+		Sliding = false;
+		TireDispLat = 0.0f;
+		TireDispLong = 0.0f;
+		RollingTorque = 0.0f;
+		TireForceLong = 0.0f;
+		TireForceLat = 0.0f;
+	}
+
+	if (CamberLimit > -1.0f && CamberLimit != 0.0f)
+		CamberAngle = Sign(Center.x) * SuspensionDisp * CamberLimit;
+
+	if (AxleLimit <= 0.0f) {
+		Rotation = fmodf(AngVelocity * datTimeManager::GetSeconds() + Rotation, 2.0f * PI);
+	} else {
+		// On an axle it follows the ground.
+		float angle = 0.0f;
+		if (OnGround) {
+			angle = -(asinf(ContactMatrix.c.y) - asinf(WheelMatrix.c.y));
+			angle = Clamp(angle, -AxleLimit, AxleLimit);
+		}
+		Approach(Rotation, angle, 4.0f, datTimeManager::GetSeconds());
+	}
+
+	WheelMatrix.d.AddScaled(WheelMatrix.a, Clamp(TireDispLat, -TireDispLimitLat, TireDispLimitLat) * -0.1f);
+	WheelMatrix.d.AddScaled(WheelMatrix.b, SuspensionDisp - GetVisualDispVert());
 }

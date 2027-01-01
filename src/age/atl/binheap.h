@@ -46,6 +46,7 @@ template <class Key, class T> atBinHeap<Key, T>::atBinHeap(int size)
 {
 	Size = size;
 	Count = 0;
+#line 55 "..\\atl/binheap.h"
 	Nodes = NEW Node[size + 1];
 }
 

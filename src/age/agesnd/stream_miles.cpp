@@ -507,6 +507,90 @@ int milesStream::HandleCommand(unsigned short command, int *parameters)
 	}
 }
 
+// 0x005DB8A0
+void milesStream::Start()
+{
+	if (Status == STREAM_STOPPED) {
+		HeaderPending = false;
+		return;
+	}
+	const FileHeader *header = (FileHeader *)ReadBuffer;
+	if (header->Magic != 'AMTS') {
+		Errorf("Bad magic number. Not a Rockstar, San Diego stream file?\n");
+		return;
+	}
+	if (header->Rate != 24000 && header->Rate != 48000) {
+		Errorf("Currently, only 24kHz and 48kHz streams are supported -- not %d Hz :)", header->Rate);
+		return;
+	}
+	Size = header->Size;
+	Unknown30820 = header->Unknown1C;
+	Format = header->Format;
+	LoopState[0] = header->LoopState[0];
+	LoopState[1] = header->LoopState[1];
+	if (header->Looped)
+		LoopStart = header->LoopStart;
+	else
+		LoopStart = 0;
+
+	WAVEFORMATEX format;
+	format.nAvgBytesPerSec = header->Rate * header->ChannelCount * 2;
+	format.nChannels = header->ChannelCount;
+	format.nSamplesPerSec = header->Rate;
+	format.wFormatTag = WAVE_FORMAT_PCM;
+	format.nBlockAlign = header->ChannelCount * 2;
+	format.wBitsPerSample = 16;
+	format.cbSize = 0;
+
+	// What made the buffer from this is gone.
+	DSBUFFERDESC description;
+	memset(&description, 0, sizeof(description));
+	description.dwSize = sizeof(description);
+	description.lpwfxFormat = &format;
+
+	HalfSize = (ReadSize >> (2 - format.nChannels)) / (48000 / format.nSamplesPerSec);
+	if (Size <= ReadSize)
+		InMemory = true;
+	else
+		InMemory = false;
+	SetVolume(Volume);
+	if (InMemory) {
+		if (Format == MONO_ADPCM || Format == STEREO_ADPCM) {
+			ChunkSize = Size;
+			DecodeHalf(2, Format - MONO_ADPCM, ReadBuffer + HeaderSize, milesRingBuffer::NoEnd);
+		}
+		else
+			CopyHalf(2, ReadBuffer + HeaderSize);
+		Buffer->Play(0, 0, Status == STREAM_PLAYING_LOOPED ? DSBPLAY_LOOPING : 0);
+		return;
+	}
+	if (Format == MONO_ADPCM || Format == STEREO_ADPCM) {
+		ChunkSize = HalfSize / 4;
+		State[0].Step = 0;
+		State[0].Sample = 0;
+		State[1].Step = 0;
+		State[1].Sample = 0;
+	}
+	else
+		ChunkSize = HalfSize;
+	ReadCount = 0;
+	ReadSkip = 0;
+	Half = 0;
+	LastRead = false;
+	Ring.Write(ReadBuffer + HeaderSize, ReadSize, false);
+	for (int i = 0; i < 2; i++) {
+		if (Ring.GetCount() >= ChunkSize) {
+			Ring.Read(Data, ChunkSize, 0);
+			FillHalf(Half, milesRingBuffer::NoEnd);
+			Half = !Half;
+		}
+	}
+	ReadNext(false);
+	EndCount = 0;
+	SetVolume(Volume);
+	SetPan(Pan + 64);
+}
+
 // 0x005DBB70
 void milesStream::Update()
 {

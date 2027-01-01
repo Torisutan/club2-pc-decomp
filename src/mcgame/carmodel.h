@@ -44,8 +44,8 @@ public:
 
 	void FireMissile(bool back);                         // 0x004C4A30
 	void FireGuns(bool back);                            // 0x004C9A30
-	void FUN_004c9a30(int);
 
+	void SetUnknownA090(const Vector4 &value) { UnknownA090 = value; }	// not inlined at 0x004C4120, the light on the car
 	void SetLights(int lights, bool on);                 // 0x004C4BC0, a bit for each
 	bool IsLightOn(int light) const { return LightFlags >> light & 1; }
 	mcSpotlightBeam *GetHeadlight(int index) const { return Headlights[index]; }
@@ -56,6 +56,8 @@ private:
 	void DrawIconText(int color, const Vector3 &position, const wchar_t *text);	// 0x004C4CF0
 	void UpdateWaterTrails();                            // 0x004C5E50
 	void UpdateShallowWater();                           // 0x004C6170
+	void UpdateRain();                                   // 0x004C68E0
+	void UpdateEngineFire();                             // 0x004C77F0
 	void UpdateExplosion();                              // 0x004C73C0
 	void ComputeRainRadius();                            // 0x004C59D0
 	void BeginReflection(bool envMap);                   // 0x004C9010, for the body and the panels
@@ -80,7 +82,7 @@ public:
 	mcCarShadow *Shadow;                                 // +0x95E0
 	int Unknown95E4;
 	unsigned short LightFlags;                           // +0x95E8, a bit for each light that is on
-	int Unknown95EC;
+	float BrakeGlow;                                     // +0x95EC, 0 to 1, how hot the brake discs are
 	Matrix34 GroundMatrix;                               // +0x95F0, the ground below the car, b is its normal
 	float GroundFraction;                                // +0x9620, where the ground is on the line down, 1 without ground
 	Vector4 m_lightningStartColor;                       // +0x9624

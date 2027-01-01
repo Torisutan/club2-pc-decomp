@@ -86,8 +86,8 @@ template <class T> void atArray<T>::Reallocate(int count)
 			Size = count;
 #line 154 "../../../age/src\\atl/array.h"
 		Data = NEW T[Size];
-		Count = count;
 	}
+	Count = count;
 }
 
 template <class T> void atArray<T>::Copy(const atArray<T> &array)

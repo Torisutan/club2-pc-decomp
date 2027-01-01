@@ -15,6 +15,7 @@
 #include "gfx/texture.h"
 #include "gfx/color.h"
 #include "gfx/pipeline.h"
+#include "gfx/vgl.h"
 #include "gfx/viewport.h"
 #include "mcaudio/mcaudiomgr.h"
 #include "mcaudio/mcvolumegroup.h"
@@ -25,6 +26,8 @@
 #include "mceffects/mcspotlight.h"
 #include "mcgame/cardamage.h"
 #include "mcgame/carsim.h"
+#include "mcgame/mcdata.h"
+#include "mcgame/netmgr.h"
 #include "mclevel/envmap.h"
 #include "mclevel/level.h"
 #include "model/getpivot.h"
@@ -58,6 +61,7 @@ gfxTexture *EngineFireTexture;                    // 0x0069938C
 gfxTexture *ExplosionFireTexture;                 // 0x00699390
 gfxTexture *MissileFireTexture;                   // 0x00699394
 gfxTexture *EngineSparksTexture;                  // 0x00699398
+bool Unknown006629EC = true;                      // 0x006629EC, the icons are drawn. Replays clear it.
 bool SavedZWriteEnable;                           // 0x0069939D
 bool SavedAlphaBlend;                             // 0x0069939E
 gfxBlendSet SavedBlendSet;                               // 0x006993A8
@@ -232,6 +236,244 @@ void mcCarModel::DrawIconText(int color, const Vector3 &position, const wchar_t 
 	gfxRenderState::SetBlendSet(gfxBlendNormal, 128);
 	gfxRenderState::SetColorWrite(true, true);
 	Font->Draw(screen.x, screen.y, text, scale, scale, &format, false, 0);
+}
+
+// Draws the name of the driver above the car, and an icon with the laser beams that make it.
+// 0x004C5030
+void mcCarModel::FUN_004c5030(int color, int icon, const wchar_t *name, bool flash, bool immune, bool always)
+{
+	if (!Matrix || !(always || Unknown006629EC) || !Unknown965C)
+		return;
+	const Vector4 &startColor = ICONGLOBAL->m_laserStartColor[color];
+	const Vector4 &endColor = ICONGLOBAL->m_laserEndColor[color];
+	const Vector4 &iconColor = ICONGLOBAL->m_iconColor[color];
+	gfxRenderState::SetTexture(NoiseTexture);
+	Matrix34 start;
+	start.Identity();
+	start.d.Set(Matrix->d);
+	start.d.y += 1.0f;
+	Matrix34 matrix;
+	matrix = start;
+	matrix.d.y += Icon.m_iconHeight;
+	matrix.Rotate(matrix.b, datTimeManager::GetElapsedTime() * -1.0f);
+	matrix.Scale(Icon.m_iconScale);
+	mcShadowModel *shadow = IconShadows[icon];
+	shadow->SetMatrix(matrix);
+	gfxRenderState::SetBlendSet(gfxBlendAdd, 128);
+	gfxRenderState::SetWorld(M34_IDENTITY);
+	gfxRenderState::SetFog(false);
+	if (!shadow->NumOutlineEdges)
+		shadow->FindOutline(start.d);
+	if (!shadow->NumOutlineEdges)
+		return;
+	if (icon == ICON_OPPONENT) {
+		vglBegin(gfxLines, shadow->NumOutlineEdges * 2);
+		int i;
+		for (i = 0; i < shadow->NumEdges; i++) {
+			if (shadow->Edges[i].IsOutline) {
+				float t = (float)i / shadow->NumEdges;
+				Vector3 a, b;
+				a = shadow->Vertices[shadow->Edges[i].Vertices[0]];
+				b = shadow->Vertices[shadow->Edges[i].Vertices[1]];
+				a.Dot(shadow->Matrix);
+				b.Dot(shadow->Matrix);
+				Vector3 end;
+				end.Lerp(LocalRandom.frand(), a, b);
+				vglColor(startColor);
+				vglTexCoord2f(0.0f, t);
+				vgl_VERTEX_VCT1(start.d.x, start.d.y + Icon.m_iconStartHeight, start.d.z);
+				vglColor(endColor);
+				vglTexCoord2f(1.0f, t);
+				vgl_VERTEX_VCT1(end);
+			}
+		}
+		vglEnd();
+		float s = fmodf(0.0f, 1.0f);
+		vglBegin(gfxTriangles, shadow->NumOutlineEdges * 3);
+		for (i = 0; i < shadow->NumEdges; i++) {
+			if (shadow->Edges[i].IsOutline) {
+				Vector3 a, b;
+				a = shadow->Vertices[shadow->Edges[i].Vertices[0]];
+				b = shadow->Vertices[shadow->Edges[i].Vertices[1]];
+				float alpha = LocalRandom.frand() * 0.25f + 0.25f;
+				a.Dot(shadow->Matrix);
+				b.Dot(shadow->Matrix);
+				vglTexCoord2f(s, 0.0f);
+				vglColor4f(startColor.x, startColor.y, startColor.z, alpha);
+				vgl_VERTEX_VCT1(start.d.x, start.d.y + Icon.m_iconStartHeight, start.d.z);
+				vglTexCoord2f(s, 1.0f);
+				vglColor4f(endColor.x, endColor.y, endColor.z, alpha);
+				vgl_VERTEX_VCT1(a);
+				vglTexCoord2f(s + 1.0f, 1.0f);
+				vgl_VERTEX_VCT1(b);
+			}
+		}
+		vglEnd();
+	}
+	gfxRenderState::SetColor(PackColor(iconColor.x, iconColor.y, iconColor.z));
+	Matrix44 texMatrix;
+	texMatrix.Identity();
+	texMatrix.d.Set(fmodf(datTimeManager::GetElapsedTime() * 0.2f, 1.0f), 0.0f, 0.0f, 0.0f);
+	texMatrix.a.Scale(0.25f);
+	texMatrix.b.Scale(0.25f);
+	texMatrix.d.Scale(0.25f);
+	gfxRenderState::SetTexTransform(0, 2, false, 0, 0);
+	gfxRenderState::SetTexMatrix(0, texMatrix);
+	gfxRenderState::SetBlendSet(gfxBlendAddAll, 128);
+	gfxRenderState::SetWorld(shadow->Matrix);
+	Vector3 camera((const Vector3 &)gfxRenderState::GetCamera().d);
+	Vector4 flashColor(ICONGLOBAL->m_flagFlashColor);
+	float t;
+	if (!flash)
+		t = 0.0f;
+	else
+		t = (sinf(datTimeManager::GetElapsedTime() * ICONGLOBAL->m_flagFlashRate * 2.0f) + 1.0f) * 0.5f;
+	if (immune)
+		t = 0.0f;
+	Vector4 current;
+	current.Lerp(t, iconColor, flashColor);
+	if (immune)
+		current.Scale((sinf(datTimeManager::GetElapsedTime() * ICONGLOBAL->m_flagImmuneFlashRate) + 1.0f) * 0.5f);
+	float alpha = 1.0f - Clamp(camera.Dist(shadow->Matrix.d) * (1.0f / 150.0f), 0.01f, 0.99f);
+	gfxRenderState::SetColor(PackColor(current.x * alpha, current.y * alpha, current.z * alpha, alpha));
+	IconModels[icon]->Draw(IconModels[icon]->Shaders, 1);
+	vglColor3f(iconColor.x, iconColor.y, iconColor.z);
+	if (icon == ICON_OPPONENT)
+		shadow->DrawOutline();
+	if (NETMGR->IsActive() && name)
+		DrawIconText(color, Matrix->d, name);
+	gfxRenderState::SetTexTransform(0, 0, false, 0, 0);
+	gfxRenderState::SetColor(0xffffffff);
+}
+
+// On a surface of the kind that has this effect, a guess.
+inline bool IsInWater(const vehWheel *wheel)
+{
+	enum { PTX_WATER = 6 };
+	return wheel->OnGround && (wheel->Material->PtxIndex[0] == PTX_WATER || wheel->Material->PtxIndex[1] == PTX_WATER);
+}
+
+// On a road that the rain can reach: the other kinds of sound are for tunnels.
+inline bool IsOnOpenRoad(const vehWheel *wheel)
+{
+	return wheel->OnGround && (wheel->Material->SndFx == 0 || wheel->Material->SndFx == 3);
+}
+
+// The drops and the mist behind the wheels on a wet road.
+// 0x004C68E0
+void mcCarModel::UpdateRain()
+{
+	vehCarSim *carSim = CarSim;
+	if (!RAIN->Active && !IsInWater(carSim->WheelBackLeft))
+		return;
+	Rain->Position = Matrix->d;
+	Vector3 move = carSim->GetICS()->Velocity * datTimeManager::GetSeconds();
+	float distance = carSim->Speed * datTimeManager::GetSeconds();
+	float size = Rain->Rule->Keys[0].Radius.x;
+	if (size < 0.25f)
+		size = 0.25f;
+	float mist = distance / size * 0.5f;
+	float amount = carSim->Speed * (1.0f / 75.0f);
+	if (carSim->Speed < 10.0f) {
+		mist = 0.0f;
+		amount = 0.0f;
+	} else {
+		float scale = amount * 0.25f;
+		mist *= scale;
+	}
+	Vector3 backLeft, backRight, frontLeft, frontRight;
+	backLeft = carSim->WheelBackLeft->WheelMatrix.d;
+	if (carSim->WheelBackRight)
+		backRight = carSim->WheelBackRight->WheelMatrix.d;
+	else
+		backRight = carSim->WheelBackLeft->WheelMatrix.d;
+	frontLeft = carSim->WheelFrontLeft->WheelMatrix.d;
+	if (carSim->WheelFrontRight)
+		frontRight = carSim->WheelFrontRight->WheelMatrix.d;
+	else
+		frontRight = carSim->WheelFrontLeft->WheelMatrix.d;
+	Mist->Rule->Velocity = carSim->GetICS()->Velocity * 0.5f;
+	Vector3 rightVelocity, leftVelocity;
+	rightVelocity = carSim->GetICS()->Velocity * Unknown96C8;
+	rightVelocity += Matrix->a * Unknown96C4;
+	leftVelocity = carSim->GetICS()->Velocity * Unknown96C8;
+	leftVelocity.Subtract(Matrix->a * Unknown96C4);
+
+	amount *= 0.75f;
+	static float rainSpew;                               // 0x006993BC
+	int count = (int)amount;
+	rainSpew += amount - count;
+	if (rainSpew > 1.0f) {
+		int more = (int)rainSpew;
+		count += more;
+		rainSpew -= more;
+	}
+	if (count > 10)
+		count = 10;
+	count /= CurrentRace.NumViews;
+	int i;
+	for (i = 0; i < count; i++) {
+		float t = i / amount;
+		Rain->Rule->Velocity = leftVelocity;
+		if (IsOnOpenRoad(carSim->WheelBackLeft)) {
+			Rain->Position = backLeft + move * t;
+			Rain->Birth(1);
+		}
+		if (IsOnOpenRoad(carSim->WheelFrontLeft)) {
+			Rain->Position = frontLeft + move * t;
+			Rain->Birth(1);
+		}
+		Rain->Rule->Velocity = rightVelocity;
+		if (carSim->WheelBackRight) {
+			if (IsOnOpenRoad(carSim->WheelBackRight)) {
+				Rain->Position = backRight + move * t;
+				Rain->Birth(1);
+			}
+		} else if (IsOnOpenRoad(carSim->WheelBackLeft)) {
+			Rain->Position = backRight + move * t;
+			Rain->Birth(1);
+		}
+		if (carSim->WheelFrontRight) {
+			if (IsOnOpenRoad(carSim->WheelFrontRight)) {
+				Rain->Position = frontRight + move * t;
+				Rain->Birth(1);
+			}
+		} else if (IsOnOpenRoad(carSim->WheelFrontLeft)) {
+			Rain->Position = frontRight + move * t;
+			Rain->Birth(1);
+		}
+	}
+
+	mist *= 0.75f;
+	static float mistSpew;                               // 0x006993B8
+	count = (int)mist;
+	mistSpew += mist - count;
+	if (mistSpew > 1.0f) {
+		int more = (int)mistSpew;
+		count += more;
+		mistSpew -= more;
+	}
+	if (count > 10)
+		count = 10;
+	count /= CurrentRace.NumViews;
+	static bool odd;                                     // 0x006993B4, nothing reads it
+	for (i = 0; i < count; i++) {
+		float t = i / amount;
+		if (IsOnOpenRoad(carSim->WheelFrontLeft)) {
+			Mist->Position = frontLeft + move * t;
+			Mist->Birth(1);
+		}
+		if (carSim->WheelFrontRight) {
+			if (IsOnOpenRoad(carSim->WheelFrontRight)) {
+				Mist->Position = frontRight + move * t;
+				Mist->Birth(1);
+			}
+		} else if (IsOnOpenRoad(carSim->WheelFrontLeft)) {
+			Mist->Position = frontRight + move * t;
+			Mist->Birth(1);
+		}
+		odd = !odd;
+	}
 }
 
 // 0x004C9010
@@ -594,7 +836,7 @@ mcCarModel::mcCarModel()
 	m_lightningForkShape = false;
 	UnknownA162 = true;
 	UnknownA163 = true;
-	Unknown95EC = 0;
+	BrakeGlow = 0.0f;
 	DrawnTrunkAngle = 0.0f;
 	ShallowWater = 0;
 	Mist = 0;

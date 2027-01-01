@@ -27,6 +27,122 @@ static const float HeavyTraffic = 0.666f;
 static const float GenericDelay = 15.0f;
 static const float CruiseDelay = 25.0f;
 
+// Which lines a race has: a flag for each of these kinds. The kinds before LINES_FOLLOW are in the order of RaceDurAudio. Our names.
+enum {
+	LINES_COPS,
+	LINES_CONDITIONS,
+	LINES_TRAFFIC,
+	LINES_CHECKPOINT,
+	LINES_TIME,
+	LINES_GENERIC,
+	LINES_UNKNOWN6,
+	LINES_FOLLOW,
+	LINES_END,
+	NUM_LINE_KINDS
+};
+
+// The text files of the lines of an opponent, by LINE_. That of LINE_CONDITIONS depends on the race.
+struct speechLineInfo {
+	int Kind;
+	bool OfOpponent;
+	bool Strict;
+	const char *Name;
+};
+
+static const speechLineInfo LineInfo[mcRaceSpeech::LINE_COUNT] = {
+	{ LINES_CHECKPOINT, false, false, "%s/dur/dur_chkpoint" },
+	{ LINES_CHECKPOINT, true, false, "%s/dur/dur_hook_chkpoint" },
+	{ LINES_TRAFFIC, false, true, "%s/dur/dur_traffic_light" },
+	{ LINES_TRAFFIC, false, true, "%s/dur/dur_traffic_heavy" },
+	{ LINES_CONDITIONS, false, true, 0 },
+	{ LINES_GENERIC, false, true, "%s/dur/dur_generic" },
+	{ LINES_CHECKPOINT, false, true, "%s/dur/dur_ahead" },
+	{ LINES_CHECKPOINT, false, true, "%s/dur/dur_wayahead" },
+	{ LINES_CHECKPOINT, true, true, "%s/dur/dur_hook_ahead" },
+	{ LINES_CHECKPOINT, true, true, "%s/dur/dur_hook_wayahead" },
+	{ LINES_GENERIC, false, true, "%s/dur/dur_damage" },
+	{ LINES_GENERIC, true, false, "%s/dur/dur_hook_damage" },
+	{ LINES_GENERIC, false, true, "%s/dur/dur_hit_hook" },
+	{ LINES_GENERIC, false, true, "%s/dur/dur_hit_ambient" },
+	{ LINES_GENERIC, false, true, "%s/dur/dur_hit_ped" },
+	{ LINES_GENERIC, false, true, "%s/dur/dur_hit_prop" },
+	{ LINES_GENERIC, true, false, "%s/dur/dur_hook_hit_ambient" },
+	{ LINES_GENERIC, true, false, "%s/dur/dur_hook_hit_ped" },
+	{ LINES_GENERIC, true, false, "%s/dur/dur_hook_hit_prop" },
+	{ LINES_GENERIC, false, true, "%s/dur/dur_damageout" },
+	{ LINES_GENERIC, true, false, "%s/dur/dur_hook_damageout" },
+	{ LINES_GENERIC, false, true, "%s/dur/dur_air" },
+	{ LINES_GENERIC, true, false, "%s/dur/dur_hook_air" },
+	{ LINES_COPS, false, true, "%s/dur/dur_chopper" },
+	{ LINES_COPS, false, true, "%s/dur/dur_cops" },
+	{ LINES_COPS, true, false, "%s/dur/dur_hook_cops" },
+	{ LINES_TIME, false, false, "%s/dur/dur_5sec_remain" },
+	{ LINES_TIME, false, false, "%s/dur/dur_10sec_remain" },
+	{ LINES_TIME, false, false, "%s/dur/dur_20sec_remain" },
+	{ LINES_TIME, false, false, "%s/dur/dur_30sec_remain" },
+	{ LINES_GENERIC, false, true, "%s/dur/dur_charging" },
+	{ LINES_GENERIC, true, true, "%s/dur/dur_hook_charging" },
+	{ LINES_GENERIC, false, true, "%s/dur/dur_sst" },
+	{ LINES_GENERIC, true, true, "%s/dur/dur_hook_sst" },
+	{ LINES_GENERIC, false, true, "%s/dur/dur_nitro" },
+	{ LINES_GENERIC, true, true, "%s/dur/dur_hook_nitro" },
+	{ LINES_FOLLOW, false, false, "%s/follow/dur_start_follow" },
+	{ LINES_FOLLOW, false, false, "%s/follow/dur_failing_follow" },
+	{ LINES_FOLLOW, false, false, "%s/follow/dur_keepup_follow" },
+	{ LINES_FOLLOW, false, false, "%s/follow/end_lost_hook" },
+	{ LINES_FOLLOW, false, true, "%s/follow/dur_generic_follow" },
+	{ LINES_FOLLOW, false, false, "%s/follow/dur_welcome_back" },
+	{ LINES_END, false, false, "%s/end/end_arrested" },
+	{ LINES_END, true, false, "%s/end/end_hookwin_small" },
+	{ LINES_END, true, false, "%s/end/end_hookwin_big" },
+	{ LINES_END, true, false, "%s/end/end_hookwin_normal" },
+	{ LINES_END, false, false, "%s/end/end_loose_bad" },
+	{ LINES_END, false, false, "%s/end/end_loose_encourage" },
+	{ LINES_END, false, false, "%s/end/end_win_multipleopponents" },
+	{ LINES_END, false, false, "%s/end/end_win_singleopponent" },
+	{ LINES_END, false, false, "%s/end/end_win_big" },
+	{ LINES_END, false, false, "%s/end/end_win" },
+};
+
+static const char *const BreakNames[mcRaceSpeech::BREAK_COUNT] = {
+	0,
+	"%s/breakin/break_encourage",
+	"%s/breakin/break_ahead",
+	"%s/breakin/break_hook_ahead",
+	"%s/breakin/break_cruise"
+};
+
+static const char *const StreetNames[3][mcRaceSpeech::STREET_COUNT] = {
+	{ "%s_ped_male_hit", "%s_ped_male_near_miss", "%s_ambient_hit" },
+	{ "%s_ped_female_hit", "%s_ped_female_near_miss", 0 },
+	{ 0, 0, 0 },
+};
+
+static const char *const PoliceNames[2][mcRaceSpeech::POLICE_COUNT] = {
+	{
+		"%s_cop_entering_pursuit",
+		"%s_cop_request_backup",
+		"%s_cop_responding_to_call",
+		"%s_cop_whacky",
+		"%s_cop_warning",
+		"%s_cop_loses_player",
+		"%s_cop_barricade",
+		"%s_cop_damage_out",
+		"%s_cop_detain"
+	},
+	{
+		"%s_heli_entering_pursuit",
+		"%s_heli_request_backup",
+		"%s_heli_responding_to_call",
+		0,
+		"%s_heli_warning",
+		"%s_heli_loses_player",
+		0,
+		0,
+		0
+	},
+};
+
 // 0x005318C0
 mcSpeechPair::mcSpeechPair()
 {
@@ -155,6 +271,235 @@ void mcSpeechPair::SetRepeats(int count)
 		Playlists[0]->SetPlays(Playlists[0]->GetCount() * count);
 	if (Playlists[1])
 		Playlists[1]->SetPlays(Playlists[1]->GetCount() * count);
+}
+
+// Reads the text files with the names of the lines for the next race.
+// 0x00531A40
+void mcRaceSpeech::LoadRace(sndBank *bank)
+{
+	Bank = bank;
+	delete CameraIntro;
+	CameraIntro = 0;
+	delete Intro;
+	Intro = 0;
+	delete BurnoutLines;
+	BurnoutLines = 0;
+	delete WinLines;
+	WinLines = 0;
+	delete LoseLines;
+	LoseLines = 0;
+
+	bool isCareer = GameMode == MODE_CAREER && !CurrentRace.Unknown159;
+#line 228
+	Control = NEW sndControl;
+	Control->SetGroup(Group);
+
+	char name[256];
+	int i, j, k;
+	if (isCareer) {
+#line 233
+		CameraIntro = NEW mcPlaylist;
+		Intro = NEW mcPlaylist;
+		WinLines = NEW mcPlaylist;
+		LoseLines = NEW mcPlaylist;
+		mcRaceBase *race = RACEMGR->Race;
+		int numOpponents = race->FUN_004857c0();
+		if (race) {
+			const char *raceName = CurrentRace.RaceName;
+			if (CurrentRace.RaceType == mcRaceConfig::TYPE_HOOKMEN) {
+				int cruise = CurrentRace.CruiseRaces[0];
+				int follow = CurrentRace.FollowRaces[0];
+				if (cruise >= 0)
+					raceName = CityData[CurrentRace.City].RaceNames[cruise];
+				else if (follow >= 0)
+					raceName = CityData[CurrentRace.City].RaceNames[follow];
+			}
+			formatf(name, sizeof(name), "%s_precam", raceName);
+			CameraIntro->Load(name);
+			formatf(name, sizeof(name), "%s_pre", raceName);
+			Intro->Load(name);
+			Intro->AddStreams(Bank, false);
+			formatf(name, sizeof(name), "%s_end_win", raceName);
+			if (!WinLines->Load(name)) {
+				delete WinLines;
+				WinLines = 0;
+			} else
+				WinLines->AddStreams(Bank, false);
+			formatf(name, sizeof(name), "%s_end_lose", raceName);
+			if (!LoseLines->Load(name)) {
+				delete LoseLines;
+				LoseLines = 0;
+			} else
+				LoseLines->AddStreams(Bank, false);
+
+			if (numOpponents) {
+				if (CurrentRace.RaceType != mcRaceConfig::TYPE_HOOKMEN) {
+					const char *hookman = race->FUN_004857f0(0);
+					for (i = 0; i < MaxCheckpointsLeft; i++) {
+#line 295
+						CheckpointsLeft[i] = NEW mcPlaylist;
+						formatf(name, sizeof(name), "%s/dur/dur_chk_left_%d", hookman, i);
+						if (!CheckpointsLeft[i]->Load(name)) {
+							delete CheckpointsLeft[i];
+							CheckpointsLeft[i] = 0;
+						} else
+							CheckpointsLeft[i]->AddStreams(Bank, false);
+#line 304
+						HookCheckpointsLeft[i] = NEW mcPlaylist;
+						formatf(name, sizeof(name), "%s/dur/dur_hook_chk_left_%d", hookman, i);
+						if (!HookCheckpointsLeft[i]->Load(name)) {
+							delete HookCheckpointsLeft[i];
+							HookCheckpointsLeft[i] = 0;
+						} else
+							HookCheckpointsLeft[i]->AddStreams(Bank, false);
+					}
+				}
+
+				bool isRoaming = CurrentRace.RaceType == mcRaceConfig::TYPE_HOOKMEN || CurrentRace.RaceType == mcRaceConfig::TYPE_CRUISE ||
+					CurrentRace.RaceType == mcRaceConfig::TYPE_FOLLOW;
+				bool hasLines[NUM_LINE_KINDS];
+				hasLines[LINES_COPS] = race->RaceDurAudio[0];
+				hasLines[LINES_CONDITIONS] = race->RaceDurAudio[1];
+				hasLines[LINES_TRAFFIC] = race->RaceDurAudio[2];
+				hasLines[LINES_CHECKPOINT] = race->RaceDurAudio[3] && !isRoaming;
+				hasLines[LINES_TIME] = race->RaceDurAudio[4] && !isRoaming;
+				hasLines[LINES_GENERIC] = race->RaceDurAudio[5];
+				hasLines[LINES_UNKNOWN6] = race->RaceDurAudio[6] && !isRoaming;
+				hasLines[LINES_FOLLOW] = isRoaming;
+				hasLines[LINES_END] = true;
+
+				Lines.SetCount(numOpponents);
+				for (i = 0; i < numOpponents; i++) {
+					const char *hookman = race->FUN_004857f0(i);
+					if (!CameraIntro->GetCount() && !isRoaming) {
+						if (race->RacePreAudio[4]) {
+							formatf(name, sizeof(name), "%s/pre/pre_%s", hookman, RaceTypeNames[CurrentRace.RaceType]);
+							CameraIntro->Load(name);
+						}
+						if (race->RacePreAudio[1]) {
+							formatf(name, sizeof(name), "%s/pre/pre_%s_%s", hookman, CurrentRace.GetTimeOfDayName(), CurrentRace.GetWeatherName());
+							CameraIntro->Load(name);
+						}
+						if (race->RacePreAudio[2]) {
+							formatf(name, sizeof(name), "%s/pre/pre_traffic_%s", hookman, race->TrafficDensity >= HeavyTraffic ? "heavy" : "light");
+							CameraIntro->Load(name);
+						}
+						if (race->RacePreAudio[3]) {
+							formatf(name, sizeof(name), "%s/pre/pre_vehicle", hookman);
+							CameraIntro->Load(name);
+						}
+						if (race->RacePreAudio[0]) {
+							formatf(name, sizeof(name), "%s/pre/pre_cops", hookman);
+							CameraIntro->Load(name);
+						}
+						if (race->RacePreAudio[5]) {
+							formatf(name, sizeof(name), "%s/pre/pre_generic", hookman);
+							CameraIntro->Load(name);
+						}
+					}
+					if (!Intro->GetCount() && !isRoaming) {
+#line 378
+						BurnoutLines = NEW mcPlaylist[2];
+						if (race->RacePreAudio[5]) {
+							formatf(name, sizeof(name), "%s/pre/pre_burn", hookman);
+							BurnoutLines[0].Load(name);
+							BurnoutLines[0].AddStreams(Bank, false);
+						}
+						if (race->RacePreAudio[5]) {
+							formatf(name, sizeof(name), "%s/pre/pre_hook_burn", hookman);
+							BurnoutLines[1].Load(name);
+							BurnoutLines[1].AddStreams(Bank, false);
+						}
+					}
+#line 397
+					Lines[i] = NEW mcSpeechPair[LINE_COUNT];
+					for (j = 0; j < LINE_COUNT; j++) {
+						if (LineInfo[j].Name && hasLines[LineInfo[j].Kind]) {
+							formatf(name, sizeof(name), LineInfo[j].Name, hookman);
+							Lines[i][j].Load(name, Bank, LineInfo[j].OfOpponent, LineInfo[j].Strict);
+						}
+					}
+					formatf(name, sizeof(name), "%s/dur/dur_%s_%s", hookman, CurrentRace.GetTimeOfDayName(), CurrentRace.GetWeatherName());
+					Lines[i][LINE_CONDITIONS].Load(name, Bank, false, true);
+				}
+			}
+
+			if (CameraIntro->GetCount())
+				CameraIntro->AddStreams(Bank, false);
+			else {
+				delete CameraIntro;
+				CameraIntro = 0;
+			}
+
+			for (i = 0; i < BREAK_COUNT; i++)
+				BreakLines[i] = 0;
+			const char *breakinHookman = race->BreakinHookman;
+			const char *hookman = race->FUN_004857f0(0);
+			if (breakinHookman && (!hookman || stricmp(hookman, breakinHookman) != 0)) {
+				for (i = 0; i < BREAK_COUNT; i++) {
+					if (BreakNames[i] && (i != BREAK_CRUISE || CurrentRace.RaceType == mcRaceConfig::TYPE_HOOKMEN)) {
+						formatf(name, sizeof(name), BreakNames[i], breakinHookman);
+						if (!BreakLines[i])
+#line 435
+							BreakLines[i] = NEW mcPlaylist;
+						BreakLines[i]->Load(name);
+					}
+				}
+				if (numOpponents == 1) {
+					formatf(name, sizeof(name), "%s/break/break_%s_warn", breakinHookman, race->FUN_004857f0(0));
+					if (!BreakLines[BREAK_WARN])
+#line 445
+						BreakLines[BREAK_WARN] = NEW mcPlaylist;
+					BreakLines[BREAK_WARN]->Load(name);
+				}
+			}
+			for (i = 0; i < BREAK_COUNT; i++) {
+				if (BreakLines[i] && BreakLines[i]->GetCount())
+					BreakLines[i]->AddStreams(Bank, false);
+				else {
+					delete BreakLines[i];
+					BreakLines[i] = 0;
+				}
+			}
+		}
+	}
+
+	for (i = 0; i < 2; i++) {
+		for (j = 0; j < POLICE_COUNT; j++) {
+			if (PoliceNames[i][j]) {
+				formatf(name, sizeof(name), PoliceNames[i][j], CurrentRace.GetCityName());
+#line 472
+				PoliceLines[i][j] = NEW mcPlaylist;
+				if (!PoliceLines[i][j]->Load(name)) {
+					delete PoliceLines[i][j];
+					PoliceLines[i][j] = 0;
+				} else
+					PoliceLines[i][j]->AddStreams(Bank, false);
+			} else
+				PoliceLines[i][j] = 0;
+		}
+	}
+	for (i = 0; i < 3; i++) {
+		for (j = 0; j < STREET_COUNT; j++) {
+			if (StreetNames[i][j]) {
+				for (k = 0; k < 2; k++) {
+					formatf(name, sizeof(name), StreetNames[i][j], CurrentRace.GetCityName());
+					if (k == 1)
+						strcat(name, "_quick");
+#line 499
+					StreetLines[i][j][k] = NEW mcPlaylist;
+					if (!StreetLines[i][j][k]->Load(name)) {
+						delete StreetLines[i][j][k];
+						StreetLines[i][j][k] = 0;
+					} else
+						StreetLines[i][j][k]->AddStreams(Bank, false);
+				}
+			} else {
+				StreetLines[i][j][0] = 0;
+				StreetLines[i][j][1] = 0;
+			}
+		}
+	}
 }
 
 // 0x005326E0
@@ -481,6 +826,132 @@ mcRaceSpeech::mcRaceSpeech()
 mcRaceSpeech::~mcRaceSpeech()
 {
 	UnloadRace();
+}
+
+// 0x00533270
+void mcRaceSpeech::Update()
+{
+	if (!Control)
+		return;
+
+	if (Control->IsPlaying())
+		Speaking = true;
+	else {
+		Speaking = false;
+		SinceLine += datTimeManager::GetSeconds();
+		SinceOther += datTimeManager::GetSeconds();
+	}
+
+	mcRaceMgr *raceMgr = RACEMGR;
+	if (Paused || Quiet || !raceMgr)
+		return;
+
+	mcRaceBase *race = raceMgr->Race;
+	if (BackupLeft && !Speaking) {
+		if (Play(PoliceLines[BackupKind][POLICE_REQUEST_BACKUP], 4.0f, false, -1))
+			BackupLeft = false;
+	} else if (RespondLeft && !Speaking) {
+		if (Play(PoliceLines[0][POLICE_RESPONDING], 1.0f, false, -1))
+			RespondLeft = false;
+	}
+
+	if (race && !RaceOver && !LastCheckpoint && race->NumOpponents && Opponent >= 0) {
+		mcRaceProgress *opponent = &race->Opponents[Opponent];
+		if (opponent) {
+			int opponentPlace = opponent->Place;
+			int playerPlace = race->Players[0].Place;
+			if (PlayerPlace == opponentPlace && OpponentPlace == playerPlace) {
+				// They have just changed places.
+				if (playerPlace > opponentPlace) {
+					vehCarSim *sim = OPPONENTMGR->Opponents[Opponent].GetCar()->GetSim();
+					carSSTurbo *turbo = sim->SSTurbo;
+					carNitro *nitro = sim->Nitro;
+					if (turbo && turbo->Active)
+						Say(&Lines[Opponent][LINE_HOOK_SST], 5.0f);
+					else if (nitro && nitro->Active)
+						Say(&Lines[Opponent][LINE_HOOK_NITRO], 5.0f);
+				} else if (playerPlace < opponentPlace) {
+					int player = CurrentRace.Unknown159 ? CurrentRace.Unknown15C : 0;
+					if (PLAYERMGR->IsValid(player)) {
+						vehCarSim *sim = PLAYERMGR->GetPlayer(player)->GetCar()->GetSim();
+						carSSTurbo *turbo = sim->SSTurbo;
+						carNitro *nitro = sim->Nitro;
+						if (turbo && turbo->Active)
+							Say(&Lines[Opponent][LINE_SST], 5.0f);
+						else if (nitro && nitro->Active)
+							Say(&Lines[Opponent][LINE_NITRO], 5.0f);
+					}
+				}
+			} else {
+				int player = CurrentRace.Unknown159 ? CurrentRace.Unknown15C : 0;
+				if (PLAYERMGR->IsValid(player)) {
+					carSSTurbo *turbo = PLAYERMGR->GetPlayer(player)->GetCar()->GetSim()->SSTurbo;
+					mcCar *car = OPPONENTMGR->Opponents[Opponent].GetCar();
+					if (turbo) {
+						if (turbo->Leader == car) {
+							if (turbo->Charge > 0.5f)
+								Say(&Lines[Opponent][LINE_CHARGING], 10.0f);
+						} else if (turbo->Follower == car) {
+							carSSTurbo *other = car->GetSim()->SSTurbo;
+							if (other && other->Charge > 0.5f)
+								Say(&Lines[Opponent][LINE_HOOK_CHARGING], 10.0f);
+						}
+					}
+				}
+			}
+			PlayerPlace = playerPlace;
+			OpponentPlace = opponentPlace;
+		}
+
+		if (FollowLines) {
+			if (Speaking)
+				return;
+			if (SinceLine > 0.5f) {
+				Say(FollowLines, 0.0f);
+				FollowLines = 0;
+			}
+		}
+	}
+
+	if (!Speaking && SinceLine > GenericDelay && !RaceOver && !LastCheckpoint) {
+		mcSpeechPair *lines = 0;
+		if (Opponent >= 0) {
+			if (TrafficLeft && !(LocalRandom.irand() & 4)) {
+				if (race) {
+					bool heavy = race->TrafficDensity >= HeavyTraffic;
+					lines = &Lines[Opponent][LINE_TRAFFIC_LIGHT + heavy ? 1 : 0];
+					if (!lines->HasPlaylist())
+						lines = 0;
+				}
+				TrafficLeft = false;
+			}
+			if (!lines) {
+				if (ConditionsLeft && Lines[Opponent][LINE_CONDITIONS].HasPlaylist() && (LocalRandom.irand() & 4) == 1) {
+					lines = &Lines[Opponent][LINE_CONDITIONS];
+					ConditionsLeft = false;
+				} else if (Lines[Opponent][LINE_GENERIC_FOLLOW].HasPlaylist())
+					lines = &Lines[Opponent][LINE_GENERIC_FOLLOW];
+				else if (Lines[Opponent][LINE_GENERIC].HasPlaylist())
+					lines = &Lines[Opponent][LINE_GENERIC];
+			}
+		} else if (BreakLines[BREAK_CRUISE] && SinceLine > CruiseDelay)
+			Play(BreakLines[BREAK_CRUISE], 1.0f, false, -1);
+
+		int player = CurrentRace.Unknown159 ? CurrentRace.Unknown15C : 0;
+		if (lines && lines->HasPlaylist())
+			Say(lines, 1.0f);
+		else {
+			int car = CurrentRace.Players[player].Car;
+			if (IsCopCar(car) && GenericDelay * 8.0f < SinceLine) {
+				int random = LocalRandom.irand();
+				mcPlaylist *playlist = 0;
+				int line = random % 4;
+				if (line != POLICE_WHACKY || (random & 7) == 6)
+					playlist = PoliceLines[0][line];
+				Play(playlist, 1.0f, false, -1);
+			}
+		}
+	}
 }
 
 // 0x00533860

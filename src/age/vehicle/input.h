@@ -24,6 +24,9 @@ public:
 	void SetHandbrake(float handbrake) { Handbrake = handbrake; }
 	void SetSteering(float steering) { Steering = steering; }
 	float GetSteering() const { return Steering; }
+	short GetFlag(short flag) const { return Flags & flag; }
+	float GetPitch() const { return Pitch; } // our names
+	float GetRoll() const { return Roll; }
 	void SetPitch(float pitch) { Pitch = pitch; }
 	void SetRoll(float roll) { Roll = roll; }
 

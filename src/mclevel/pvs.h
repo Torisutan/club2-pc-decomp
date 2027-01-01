@@ -31,7 +31,7 @@ public:
 	bool Loaded;                                         // +0x0004
 	bool Unknown0005;
 	bool HasHeights;                                     // +0x0006, the data of a cell begins with one, a guess
-	bool Unknown0007;                                    // +0x0007, nothing is visible, a guess
+	bool Unknown0007[1];                                 // +0x0007, for each view: there is no data for where the camera is, a guess
 	float Unknown0008;                                   // +0x0008, 5
 	bool Unknown000C;                                    // +0x000C, true from the start of the race on
 	float DrawDistances[1];                              // +0x0010, for each view
@@ -67,7 +67,7 @@ private:
 	int GetCell(int x, int z) const;                     // 0x00523510, -1 for outside
 	void ClearView(int view);                            // 0x00523550
 	void AddCell(int view, int x, int z);                // 0x00523660, what is seen of it
-	float GetCellData(int x, int z, const unsigned char *&data) const;	// 0x005237B0
+	float GetCellData(int x, int z, const unsigned short *&data) const;	// 0x005237B0
 	void AddCells(int view, int x, int z);               // 0x00523980, those around the camera
 	void InitCells();                                    // 0x00523A70
 };

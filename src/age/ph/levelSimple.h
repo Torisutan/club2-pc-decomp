@@ -31,12 +31,13 @@ struct phLevelRoom {
 
 	phLevelInst *TakeInst(int list, phLevelInst *array)
 	{
-		if (First[list] == EMPTY)
-			return 0;
-		phLevelInst *inst = &array[First[list]];
-		First[list] = inst->Next;
-		inst->Unlink(array);
-		return inst;
+		if (First[list] != EMPTY) {
+			phLevelInst *inst = &array[First[list]];
+			First[list] = inst->Next;
+			inst->Unlink(array);
+			return inst;
+		}
+		return 0;
 	}
 
 	void AddActive(phLevelCollider *collider, phLevelCollider *array, int room)

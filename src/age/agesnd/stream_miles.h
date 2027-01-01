@@ -1,6 +1,6 @@
 // The streams of the driver for the PC: an .mp3 file through Miles, or a file of our own through a DirectSound buffer. Nothing in
 // the game makes that buffer any more. The class name and the names of Update and IsDSBufferStopped are in the exe; the file name
-// and the other names are ours. ReadNext (0x005DB0F0) and Start (0x005DB8A0) are in docs/wip/stream_miles.cpp.
+// and the other names are ours. ReadNext (0x005DB0F0) is in docs/wip/stream_miles.cpp.
 #ifndef AGESND_STREAM_MILES_H
 #define AGESND_STREAM_MILES_H
 

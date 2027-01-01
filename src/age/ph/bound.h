@@ -277,7 +277,10 @@ protected:
 	int RemoveVertexContacts(phImpact *impact, int count, int edgeA, int edgeB) const;	// our name
 	float ComputeDistance(const Vector3 &point, int polygon, Vector3 &normal) const;	// our name, 0x005B7230
 	bool FindEdgeIntersections(phImpact *impact, const Vector3 &offset, int &countA, int &countB) const;	// our name
-	bool FindImpacts(phImpact *impact, const Vector3 &offset, int &countA, int &countB) const;	// 0x005BBF30
+	// The names of these two are from the Midtown Madness 2 linker map. The second one is at 0x005B8800.
+	bool FindImpactsPolyToPoly(phImpact *impact, const Vector3 &offset, int &countA, int &countB) const;
+	bool FindImpacts(const phBoundPolygonal *boundB, const Vector3 &offset, const Matrix34 *matrixA, const Matrix34 *lastMatrixA,
+		const Matrix34 *matrixB, const Matrix34 *lastMatrixB, int countA, int countB, phImpact *impact) const;
 
 public:
 	int GetNumPolygons() const { return NumPolygons; }

@@ -1,6 +1,7 @@
 // Functions of src/age/cam/appcs.c that are not exact yet.
 
 // Only the last copy (b and c of Camera go through pointers) and the load order of AppYPos * seconds differ. It is exact with an inline copy that uses Set for a and = for b and c, which nobody would write.
+// Matrix34::Set3x3 gives what is here, = for all three another function.
 // 0x0057D640
 void camAppCS::UpdateApproach()
 {

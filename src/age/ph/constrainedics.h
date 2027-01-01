@@ -18,6 +18,11 @@ public:
 
 	virtual void MoveICS();
 	virtual void GetLocalAcceleration(const Vector3 &position, Vector3 &acceleration);	// 0x00597700, not matched yet
+	// 0x00597DE0, 0x005984E0, 0x00598C30 and 0x00596BF0.
+	virtual void GetInvMassMatrix(const phImpactContact &contact, Matrix34 &matrix, bool isA) const;
+	virtual void GetInvMassMatrix(const phImpactContact &contact, const Vector3 &pushPosition, Matrix34 &matrix, bool isA) const;
+	virtual void UpdateSample(float seconds);
+	virtual void UpdateContacts(float seconds);
 	float GetTurnedAngle(Quaternion &orient) const;	// sets orient, returns the angle from Start
 	bool CanPush(const phImpactContact &contact, bool isA, const Vector3 &push) const;	// false if it turns past the limit
 	void ApplyRotationLimit();

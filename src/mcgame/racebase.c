@@ -170,38 +170,6 @@ void mcRaceBase::Init()
 	SaveError = 0;
 }
 
-// 0x004830E0
-// Where a car stands in the starting grid, from the middle of four: two rows with two cars. Our name.
-void GetGridOffset(const Vector3 &position, const Vector3 &direction, int index, int count, Vector3 &offset)
-{
-	Vector3 front(direction.x, direction.y, direction.z);
-	Vector3 back(-direction.x, direction.y, -direction.z);
-	Vector3 right(direction.z, direction.y, -direction.x);
-	Vector3 left(-direction.z, direction.y, direction.x);
-	switch (index) {
-	case 0:
-		front.Scale(4.0f);
-		left.Scale(4.0f);
-		offset.Add(left, front);
-		break;
-	case 1:
-		front.Scale(4.0f);
-		right.Scale(4.0f);
-		offset.Add(right, front);
-		break;
-	case 2:
-		back.Scale(4.0f);
-		right.Scale(4.0f);
-		offset.Add(right, back);
-		break;
-	case 3:
-		back.Scale(4.0f);
-		left.Scale(4.0f);
-		offset.Add(left, back);
-		break;
-	}
-}
-
 // 0x00483300
 void mcRaceBase::LoadResetPositions()
 {

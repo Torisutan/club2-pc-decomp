@@ -20,8 +20,8 @@ void mcStarfield::Init()
 		Stars[i].Size = 0.0025f;
 		unsigned int color = PackColor(Stars[i].Color.x, Stars[i].Color.y, Stars[i].Color.z);
 		Sprites[i].Position = Stars[i].Position;
-		Frames[i][0] = 0;
-		Frames[i][1] = 0;
+		Frames[i].Angle = 0;
+		Frames[i].Frame = 0;
 		Sprites[i].Color = color;
 		Colors[i] = color;
 		Sprites[i].Size = 0.0025f;

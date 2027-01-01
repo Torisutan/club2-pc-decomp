@@ -8,6 +8,7 @@
 #include "ph/sleep.h"
 
 enum { MaxBrokenColliders = 10 };
+static const float MaxBreakTurn = 5.0f;                  // 0x0065209C, our name
 
 static int NumBrokenColliders;                           // 0x006C8EC0, what the last instance broke into
 static phCollider *BrokenColliders[MaxBrokenColliders];  // 0x006C8EC4

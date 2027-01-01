@@ -111,6 +111,79 @@ int FUN_0060e4c0(const Vector3 &start, const Vector3 &dir, const Vector3 &end, c
 	return 0;
 }
 
+// FUN_0060e4c0 for both sides of a triangle, or of a quad if v3 is given.
+// 0x0060E6E0
+int FUN_0060e6e0(const Vector3 &start, const Vector3 &dir, const Vector3 &end, const Vector3 &normal,
+	const Vector3 &v0, const Vector3 &v1, const Vector3 &v2, const Vector3 *v3, float *startDist, float *endDist, float *t)
+{
+	Vector3 d, e1, e2;
+	Vector3 e, p;
+	d.Subtract(start, v0);
+	*startDist = d.Dot(normal);
+	e.Subtract(end, v0);
+	*endDist = e.Dot(normal);
+	if (SameSign(*endDist, *startDist))
+		return 3;
+
+	*t = *startDist / (*startDist - *endDist);
+	if (*t < 0.0f || *t > 1.0f)
+		return 4;
+
+	e1.Subtract(v1, v0);
+	e2.Subtract(v2, v0);
+
+	int result;
+	float sign, u, v;
+	p.Cross(dir, e2);
+	float det = e1.Dot(p);
+	if (det > 0.0f) {
+		sign = 1.0f;
+	} else {
+		sign = -1.0f;
+		det = -det;
+	}
+	if (det < 7.62939453125e-06f)
+		return 1;
+
+	u = d.Dot(p) * sign;
+	if (u < 0.0f || u > det) {
+		result = 5;
+	} else {
+		Vector3 q;
+		q.Cross(d, e1);
+		v = q.Dot(dir) * sign;
+		if (v < 0.0f || u + v > det)
+			result = 6;
+		else
+			return 0;
+	}
+
+	if (v3) {
+		Vector3 q, n;
+		q.Subtract(*v3, v0);
+		n.Cross(dir, q);
+		det = n.Dot(e2);
+		if (det > 0.0f) {
+			sign = 1.0f;
+		} else {
+			sign = -1.0f;
+			det = -det;
+		}
+		if (det < 7.62939453125e-06f)
+			return 2;
+
+		u = n.Dot(d) * sign;
+		if (u < 0.0f || u > det)
+			return 7;
+		q.Cross(d, e2);
+		v = q.Dot(dir) * sign;
+		if (v < 0.0f || u + v > det)
+			return 8;
+		return 0;
+	}
+	return result;
+}
+
 // 0x0060EA70
 int SegmentToSphereIntersections(const Vector3 &start, const Vector3 &dir, float radius2, float *t1, float *t2)
 {
@@ -142,6 +215,163 @@ int SegmentToSphereIntersections(const Vector3 &start, const Vector3 &dir, float
 		return 1;
 	}
 	return 0;
+}
+
+// The normals of the faces of a box, in pairs. 0x00679730. The name is ours.
+extern const Vector3 BoxNormals[6];
+
+// Segment to box around the origin. Returns how many faces it goes through. Side 0 is +x, 1 is -x, 2 is +y and so on.
+// 0x0060EBE0
+int SegmentToBoxIntersections(const Vector3 &start, const Vector3 &dir, const Vector3 &halfSize,
+	float *t1, float *t2, Vector3 *normal1, Vector3 *normal2, int *side1, int *side2)
+{
+	int sideOut = -1;
+	int sideIn = -1;
+	float tMin = -1.0f;
+	float tMax = 2.0f;
+	float inv, t;
+
+	if (dir.x == 0.0f) {
+		if (fabsf(start.x) > halfSize.x)
+			return 0;
+	} else {
+		inv = 1.0f / dir.x;
+		if (dir.x > 0.0f) {
+			t = (halfSize.x - start.x) * inv;
+			if (t < 0.0f)
+				return 0;
+			if (t <= 1.0f) {
+				sideOut = 0;
+				tMax = t;
+			}
+			t = (-halfSize.x - start.x) * inv;
+			if (t > 1.0f)
+				return 0;
+			if (t >= 0.0f) {
+				sideIn = 1;
+				tMin = t;
+			}
+		} else {
+			t = (halfSize.x - start.x) * inv;
+			if (t > 1.0f)
+				return 0;
+			if (t >= 0.0f) {
+				sideIn = 0;
+				tMin = t;
+			}
+			t = (-halfSize.x - start.x) * inv;
+			if (t < 0.0f)
+				return 0;
+			if (t <= 1.0f) {
+				sideOut = 1;
+				tMax = t;
+			}
+		}
+		if (tMin > tMax)
+			return 0;
+	}
+
+	if (dir.y == 0.0f) {
+		if (fabsf(start.y) > halfSize.y)
+			return 0;
+	} else {
+		inv = 1.0f / dir.y;
+		if (dir.y > 0.0f) {
+			t = (halfSize.y - start.y) * inv;
+			if (t < 0.0f)
+				return 0;
+			if (t <= 1.0f && t < tMax) {
+				sideOut = 2;
+				tMax = t;
+			}
+			t = (-halfSize.y - start.y) * inv;
+			if (t > 1.0f)
+				return 0;
+			if (t >= 0.0f && t > tMin) {
+				sideIn = 3;
+				tMin = t;
+			}
+		} else {
+			t = (halfSize.y - start.y) * inv;
+			if (t > 1.0f)
+				return 0;
+			if (t >= 0.0f && t > tMin) {
+				sideIn = 2;
+				tMin = t;
+			}
+			t = (-halfSize.y - start.y) * inv;
+			if (t < 0.0f)
+				return 0;
+			if (t <= 1.0f && t < tMax) {
+				sideOut = 3;
+				tMax = t;
+			}
+		}
+	}
+	if (tMin > tMax)
+		return 0;
+
+	if (dir.z == 0.0f) {
+		if (fabsf(start.z) > halfSize.z)
+			return 0;
+	} else {
+		inv = 1.0f / dir.z;
+		if (dir.z > 0.0f) {
+			t = (halfSize.z - start.z) * inv;
+			if (t < 0.0f)
+				return 0;
+			if (t <= 1.0f && t < tMax) {
+				sideOut = 4;
+				tMax = t;
+			}
+			t = (-halfSize.z - start.z) * inv;
+			if (t > 1.0f)
+				return 0;
+			if (t >= 0.0f && t > tMin) {
+				sideIn = 5;
+				tMin = t;
+			}
+		} else {
+			t = (halfSize.z - start.z) * inv;
+			if (t > 1.0f)
+				return 0;
+			if (t >= 0.0f && t > tMin) {
+				sideIn = 4;
+				tMin = t;
+			}
+			t = (-halfSize.z - start.z) * inv;
+			if (t < 0.0f)
+				return 0;
+			if (t <= 1.0f && t < tMax) {
+				sideOut = 5;
+				tMax = t;
+			}
+		}
+	}
+	if (tMin > tMax)
+		return 0;
+
+	int count = 0;
+	if (sideIn < 0) {
+		if (sideOut >= 0) {
+			*t1 = tMax;
+			*normal1 = BoxNormals[sideOut];
+			*side1 = sideOut;
+			count = 1;
+		}
+	} else {
+		*t1 = tMin;
+		*normal1 = BoxNormals[sideIn];
+		*side1 = sideIn;
+		count = 1;
+		if (sideOut >= 0) {
+			*t2 = tMax;
+			*normal2 = BoxNormals[sideOut];
+			*side2 = sideOut;
+			count = 2;
+		}
+	}
+	return count;
 }
 
 // Sphere to oriented box.

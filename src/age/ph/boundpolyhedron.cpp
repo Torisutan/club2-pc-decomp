@@ -378,6 +378,23 @@ void phBoundPolygonal::AddVertexContact(const phEdgeIntersection *intersection, 
 	}
 }
 
+// Takes intersections from the space of one bound to another. Our name.
+// 0x005B5440
+static void TransformIntersections(const Matrix34 &matrix, phEdgeIntersection *intersections, int count)
+{
+	for (int i = 0; i < count; i++) {
+		phEdgeIntersection &intersection = intersections[i];
+		matrix.Transform(intersection.StartPos);
+		matrix.Transform(intersection.EndPos);
+		if (!intersection.IsInterior) {
+			matrix.Transform(intersection.Position);
+			matrix.Transform3x3(intersection.Normal);
+		} else {
+			matrix.Transform3x3(intersection.EdgeNormal);
+		}
+	}
+}
+
 // 0x005B5E80
 void phBoundPolygonal::ResetVertNeedsH(phEdgeIntersection *a, phEdgeIntersection *b, bool isPairA, bool isPairB)
 {
@@ -656,6 +673,27 @@ bool phBoundPolygonal::TestPoint(const Vector3 &point, phIntersection *intersect
 	return false;
 }
 
+// 0x005BBF30
+bool phBoundPolygonal::FindImpactsPolyToPoly(phImpact *impact, const Vector3 &offset, int &countA, int &countB) const
+{
+	int numAddedA = AddInteriorEdges(IntersectionsA, countA, IntersectionsB, countB);
+	const phBoundPolygonal *boundB = (const phBoundPolygonal *)impact->BoundB;
+	int numAddedB = boundB->AddInteriorEdges(IntersectionsB, countB, IntersectionsA, countA);
+	const Matrix34 &matrixA = *impact->MatrixA;
+	const Matrix34 &matrixB = *impact->MatrixB;
+	TransformIntersections(matrixA, IntersectionsB, countB);
+	TransformIntersections(matrixB, IntersectionsA, countA);
+	if (numAddedA) {
+		TransformIntersections(matrixA, &IntersectionsA[countA], numAddedA);
+		countA += numAddedA;
+	}
+	if (numAddedB) {
+		TransformIntersections(matrixB, &IntersectionsB[countB], numAddedB);
+		countB += numAddedB;
+	}
+	return FindImpacts(boundB, offset, &matrixA, &impact->LastMatrixA, &matrixB, &impact->LastMatrixB, countA, countB, impact);
+}
+
 // 0x005BC050
 bool phBoundPolygonal::TestImpactGeometry(phImpact *impact)
 {
@@ -665,7 +703,7 @@ bool phBoundPolygonal::TestImpactGeometry(phImpact *impact)
 	Vector3 offset(impact->MatrixB->d);
 	offset.Subtract(impact->MatrixA->d);
 	if (FindEdgeIntersections(impact, offset, countA, countB))
-		isHit = FindImpacts(impact, offset, countA, countB);
+		isHit = FindImpactsPolyToPoly(impact, offset, countA, countB);
 	return isHit;
 }
 

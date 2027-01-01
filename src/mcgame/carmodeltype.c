@@ -227,7 +227,7 @@ void mcCarModelType::LoadLights(const char *folder, const char *name)
 				HasAirbrakes = false;
 				break;
 			}
-			GetPivot(FeathersA[i][j], name, buffer);
+			GetPivot(Feathers[0][i][j], name, buffer);
 			if (i)
 				formatf(buffer, sizeof(buffer), "tfeather_b%c%d", 'i', j);
 			else
@@ -236,14 +236,14 @@ void mcCarModelType::LoadLights(const char *folder, const char *name)
 				HasAirbrakes = false;
 				break;
 			}
-			GetPivot(FeathersB[i][j], name, buffer);
+			GetPivot(Feathers[1][i][j], name, buffer);
 		}
 		formatf(buffer, sizeof(buffer), "airbrake_a%d", i);
 		if (!PivotExists(name, buffer)) {
 			HasAirbrakes = false;
 			break;
 		}
-		GetPivot(AirbrakesA[i], name, buffer);
+		GetPivot(Airbrakes[0][i], name, buffer);
 		formatf(buffer, sizeof(buffer), "%s_airbrake_a%d_h", name, i);
 		AirbrakeModels[0][i] = gfxGetModel(folder, buffer, 0, 0x112);
 		formatf(buffer, sizeof(buffer), "airbrake_b%d", i);
@@ -251,7 +251,7 @@ void mcCarModelType::LoadLights(const char *folder, const char *name)
 			HasAirbrakes = false;
 			break;
 		}
-		GetPivot(AirbrakesB[i], name, buffer);
+		GetPivot(Airbrakes[1][i], name, buffer);
 		formatf(buffer, sizeof(buffer), "%s_airbrake_b%d_h", name, i);
 		AirbrakeModels[1][i] = gfxGetModel(folder, buffer, 0, 0x112);
 		for (j = 0; j < 2; j++) {

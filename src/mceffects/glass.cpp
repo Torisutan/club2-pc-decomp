@@ -27,7 +27,7 @@ mcGlass::mcGlass(const mcBanger *banger)
 {
 	Banger = banger;
 	Matrix.Set(banger->Matrix);
-	Time = 0.0f;
+	Slot = 0;
 	Matrix.d.y += 1.5f;
 }
 

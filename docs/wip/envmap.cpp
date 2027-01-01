@@ -69,7 +69,7 @@ void mcEnvMap::DrawObjects()
 			viewport->ComputeCullPlanes(0);
 			for (int i = 0; i < NumObjects; i++) {
 				Object &object = Objects[i];
-				Vector4 sphere(object.Cullable->GetCenter().x, object.Cullable->GetCenter().y, object.Cullable->GetCenter().z, object.Model->Radius);
+				Vector4 sphere(object.Cullable->GetCenter().x, object.Cullable->GetCenter().y, object.Cullable->GetCenter().z, object.Model->Sphere.w);
 				if (viewport->TestSphere(sphere)) {
 					gfxRenderState::SetWorld(object.Matrix);
 					if (object.Cpvs)

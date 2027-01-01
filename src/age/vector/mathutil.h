@@ -1,10 +1,11 @@
 #ifndef VECTOR_MATHUTIL_H
 #define VECTOR_MATHUTIL_H
 
-#include "vector/vector3.h"
+#include <math.h>
 
 // The file name is ours, and so are all names but Approach.
 
+#define PI 3.1415927f
 #define MPH 0.44704f	// in m/s
 
 inline float Min(float a, float b)

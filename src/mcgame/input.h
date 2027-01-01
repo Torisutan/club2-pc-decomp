@@ -90,7 +90,6 @@ public:
 		else
 			Flags &= ~flag;
 	}
-	short GetFlag(short flag) const { return Flags & flag; }
 	mcControl *GetControl() const { return Control; }
 
 	int Unknown40;                                       // +0x40, 0 to 3, changed with the zoom of the map

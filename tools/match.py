@@ -16,6 +16,8 @@ CFG = json.loads((ROOT / "local.json").read_text())
 FLAGS = ["/nologo", "/c", "/TP", "/O2", "/Ob1", "/Gy"]
 EXE_MD5 = "3b1816ce5e468abc138dcfbd88a32fae"
 TAG = re.compile(r"^// 0x([0-9A-Fa-f]{8})\s*\n[^\n(]*?((?:\w+::)*operator\s*[^\s\w(]+|(?:\w+::)*operator (?:new|delete)(?:\[\])?|[\w:~]+)\s*\(", re.M)
+HIDDEN = re.compile(r"^// 0x([0-9A-Fa-f]{8})(?:[ \t]*$|\.)", re.M)  # an address line that TAG skips hides its function
+CODE_END = 0x619170  # the C runtime begins here
 OPERATORS = {"new": "?2", "delete": "?3", "=": "?4", "==": "?8", "!=": "?9", "[]": "?A", "*": "?D", "-": "?G", "+": "?H", "/": "?K", "*=": "?X",
              "+=": "?Y", "-=": "?Z", "/=": "?_0", "new[]": "?_U", "delete[]": "?_V"}
 
@@ -217,7 +219,13 @@ def main():
             failed = True
             continue
         obj = Object(path)
-        for va, name, symbol in tagged(obj, src.read_text()):
+        text = src.read_text()
+        checked = {m.start() for m in TAG.finditer(text)}
+        for m in HIDDEN.finditer(text):
+            if m.start() not in checked and int(m[1], 16) < CODE_END:
+                print(f"0x{m[1]}: not checked, the function must stand right below its address ({src})")
+                failed = True
+        for va, name, symbol in tagged(obj, text):
             todo.append((va, name, obj, symbol))
             if symbol:
                 operands.local[id(obj), symbol] = va

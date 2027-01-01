@@ -63,8 +63,7 @@ public:
 	unsigned short Fvf;                                  // +0x18
 	unsigned short Stride;                               // +0x1A
 	IDirect3DIndexBuffer9 *IndexBuffer;                  // +0x1C
-	Vector3 Center;                                      // +0x20
-	float Radius;                                        // +0x2C
+	Vector4 Sphere;                                      // +0x20, around the vertices: the centre, and in w the radius
 
 private:
 	// Makes the buffers the current ones, and with set those of the device.

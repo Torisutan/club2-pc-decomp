@@ -24,7 +24,7 @@ public:
 	void Init(vehCarSim *carSim, const char *name);      // 0x004DC110
 
 	vehInput *Input;                                     // +0x40
-	float DriftThrottle;                                 // +0x44, follows the brakes, slower when they are released
+	float DriftThrottle;                                 // +0x44, follows the hand brake, slower when they are released
 	float AirTime;                                       // +0x48
 	short LeanDelay;                                     // +0x4C, in frames
 	float RollLimit;                                     // +0x50

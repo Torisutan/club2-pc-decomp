@@ -279,3 +279,303 @@ bool phBoundHotdog::TestHotdog(const Vector3 &center, const Vector3 &axis, float
 		position.Add(Offset, position);
 	return true;
 }
+
+// 0x005CAE40, 10 variants, the right size and instruction count: it belongs after 0x005CAD60. Only the order of the terms in the two
+// sums b = x * move.x + y * move.y + z * move.z differs (z, y, x in the first one and y, z, x in the second one in the original). For a
+// vertical segment it takes root - half for the lower end, where -half - root is meant. Needs ph/swap.h.
+// Our name.
+inline void SwapFloats(float &a, float &b)
+{
+	float old = a;
+	a = b;
+	b = old;
+}
+
+// 0x005CAE40
+int phBoundHotdog::FindHits(const Vector3 &start, const Vector3 &end, float *t1, float *t2, float *along1, float *along2, int *part1,
+	int *part2) const
+{
+	*t1 = -1.0f;
+	*t2 = -1.0f;
+	*part1 = -1;
+	*part2 = -1;
+	float half = Length * 0.5f;
+	Vector3 move(end);
+	move.Subtract(start);
+	float moveZ2 = move.z * move.z;
+	float moveX2 = move.x * move.x;
+	float flat2 = moveX2 + moveZ2;
+	float y1, y2;
+	if (flat2 > 1e-6f) {
+		Vector3 side(-move.z, 0.0f, move.x);
+		side.Normalize();
+		if (fabsf(start.Dot(side)) > HotdogRadius)
+			return 0;
+		float b = start.x * move.x + start.z * move.z;
+		float root = b * b - (start.x * start.x + start.z * start.z - Square(HotdogRadius)) * flat2;
+		root = root > 0.0f ? sqrtf(root) : 0.0f;
+		float inv = 1.0f / flat2;
+		*t1 = (-b - root) * inv;
+		*t2 = (root - b) * inv;
+		y1 = start.y + move.y * *t1;
+		y2 = start.y + move.y * *t2;
+		float low = -half;
+		if (y1 >= low && y1 <= half)
+			*part1 = 2;
+		bool isEndHit = true;
+		if (y2 >= low && y2 <= half) {
+			*part2 = 2;
+			isEndHit = *part1 != 2;
+		}
+		if (isEndHit) {
+			float move2 = move.y * move.y + moveX2 + moveZ2;
+			float inv2 = 1.0f / move2;
+			float x, y, z;
+			if (y1 < low || y2 < low) {
+				x = start.x;
+				y = start.y + half;
+				z = start.z;
+				b = x * move.x + y * move.y + z * move.z;
+				root = b * b - (x * x + y * y + z * z - HotdogRadius * HotdogRadius) * move2;
+				if (root >= 0.0f) {
+					root = sqrtf(root);
+					if (y1 < low) {
+						*part1 = 0;
+						*t1 = (-b - root) * inv2;
+					}
+					if (y2 < low) {
+						*part2 = 0;
+						*t2 = (root - b) * inv2;
+					}
+				}
+			}
+			if (y1 > half || y2 > half) {
+				x = start.x;
+				y = start.y - half;
+				z = start.z;
+				b = x * move.x + y * move.y + z * move.z;
+				root = b * b - (x * x + y * y + z * z - HotdogRadius * HotdogRadius) * move2;
+				if (root >= 0.0f) {
+					root = sqrtf(root);
+					if (y1 > half) {
+						*part1 = 1;
+						*t1 = (-b - root) * inv2;
+					}
+					if (y2 > half) {
+						*part2 = 1;
+						*t2 = (root - b) * inv2;
+					}
+				}
+			}
+		}
+	} else {
+		float root = HotdogRadius * HotdogRadius - (start.x * start.x + start.z * start.z);
+		if (root <= 0.0f)
+			return 0;
+		root = sqrtf(root);
+		*part1 = 0;
+		y1 = root - half;
+		float inv = 1.0f / move.y;
+		*t1 = (y1 - start.y) * inv;
+		y2 = root + half;
+		*part2 = 1;
+		*t2 = (y2 - start.y) * inv;
+	}
+	float invLength = 1.0f / Length;
+	if (*part1 >= 0 && *t1 >= 0.0f && *t1 <= 1.0f) {
+		*along1 = (y1 + half) * invLength;
+		if (*part2 >= 0 && *t2 >= 0.0f && *t2 <= 1.0f) {
+			*along2 = (y2 + half) * invLength;
+			if (*t1 > *t2) {
+				SwapFloats(*t1, *t2);
+				SwapFloats(*along1, *along2);
+				Swap(*part1, *part2);
+			}
+			return 2;
+		}
+		return 1;
+	}
+	if (*part2 >= 0 && *t2 >= 0.0f && *t2 <= 1.0f) {
+		*t1 = *t2;
+		*along1 = (y2 + half) * invLength;
+		*part1 = *part2;
+		return 1;
+	}
+	return 0;
+}
+
+// 0x005CB7F0, 10 variants, the right size (3,056 bytes, 835 of 833 instructions; 64 lines differ): it belongs after 0x005CB390 and
+// needs ph/impact.h and vector/geometry.h. Open: the order of the terms in the first two sums of the last Transform3x3, and with it two
+// places with other FPU stack orders.
+// 0x005CB7F0
+bool phBoundHotdog::TestImpactHotdog(phImpact *impact)
+{
+	const Matrix34 &matrixA = *impact->MatrixA;
+	const Matrix34 &matrixB = *impact->MatrixB;
+	Vector3 offset(matrixB.d);
+	offset.Subtract(matrixA.d);
+	Vector3 movement;
+	FUN_0060f2b0(matrixA, impact->LastMatrixA, impact->LastMatrixB, offset, movement);
+	float x = movement.Dot(matrixA.a);
+	float y = movement.Dot(matrixA.b);
+	movement.z = movement.Dot(matrixA.c);
+	movement.x = x;
+	movement.y = y;
+	const phBoundHotdog *other = (const phBoundHotdog *)impact->BoundB;
+	float radiusB = other->GetHotdogRadius();
+	float lengthB = other->GetLength();
+	// Both axes in the space of A, with y along the axis of A.
+	Vector3 startB(0.0f, lengthB * -0.5f, 0.0f);
+	if (other->IsOffset)
+		startB.Add(other->Offset);
+	Vector3 world;
+	matrixB.Transform(startB, world);
+	matrixA.UnTransform(world, startB);
+	world.Scale(matrixB.b, lengthB);
+	Vector3 axisB;
+	matrixA.UnTransform3x3(world, axisB);
+	Vector3 startA(0.0f, Length * -0.5f, 0.0f);
+	if (IsOffset)
+		startA.Add(Offset);
+	Vector3 axisA(0.0f, Length, 0.0f);
+	float t1, t2;
+	FUN_006114c0(startA, axisA, startB, axisB, &t1, &t2);
+	Vector3 position;
+	position.AddScaled(startA, axisA, t1);
+	Vector3 normal;
+	normal.AddScaled(startB, axisB, t2);
+	normal.Negate();
+	normal.Add(position);
+	float mag2 = normal.Mag2();
+	float depth;
+	int partA, partB;
+	Vector3 positionB;
+	if (mag2 > 1e-6f) {
+		float distance = sqrtf(mag2);
+		float reach = radiusB + HotdogRadius;
+		depth = reach - distance;
+		if (depth < 0.0f)
+			return false;
+		normal.InvScale(distance);
+		if (normal.Dot(movement) < -distance) {
+			normal.Negate();
+			depth = reach * 2.0f - depth;
+		}
+		world.Cross(axisA, axisB);
+		float area = lengthB * Length;
+		if (!(world.Mag2() < area * area * 0.001225f) && !(t1 > 0.0f && t1 < 1.0f) && !(t2 > 0.0f && t2 < 1.0f)) {
+			// Two contacts, where the cylinders begin and end to lie next to each other.
+			float endA = axisA.y + startA.y;
+			float endB = axisB.y + startB.y;
+			float along;
+			int partA2, partB2;
+			if (startA.y < startB.y) {
+				float inv = 1.0f / Length;
+				partA = 2;
+				partB = 0;
+				t1 = (startB.y - startA.y) * inv;
+				along = (endB - startA.y) * inv;
+				if (along > 1.0f) {
+					along = 1.0f;
+					partA2 = 1;
+					partB2 = 2;
+				} else {
+					partA2 = 2;
+					partB2 = 1;
+				}
+			} else if (startA.y > endB) {
+				float inv = 1.0f / Length;
+				partA = 2;
+				partB = 1;
+				t1 = (endB - startA.y) * inv;
+				along = (startB.y - startA.y) * inv;
+				if (along < 0.0f) {
+					along = 0.0f;
+					partA2 = 1;
+					partB2 = 2;
+				} else {
+					partA2 = 2;
+					partB2 = 0;
+				}
+			} else {
+				t1 = 0.0f;
+				partA = 0;
+				partB = 2;
+				float t = (endA - startB.y) / lengthB;
+				if (t < 0.0f) {
+					partA2 = 2;
+					partB2 = 0;
+					along = (startB.y - startA.y) / Length;
+				} else if (t > 1.0f) {
+					partA2 = 2;
+					partB2 = 1;
+					along = (endB - startA.y) / Length;
+				} else {
+					along = 1.0f;
+					partA2 = 1;
+					partB2 = 2;
+				}
+			}
+			world.AddScaled(startA, axisA, t1);
+			matrixA.Transform(world, position);
+			matrixA.Transform3x3(normal);
+			position.SubtractScaled(normal, HotdogRadius);
+			positionB.AddScaled(position, normal, depth);
+			if (impact->AddContact(position, positionB, normal, depth, 0, partA, partB))
+				return true;
+			world.AddScaled(startA, axisA, along);
+			depth = radiusB + HotdogRadius - DistanceLineToPoint(startB, axisB, world);
+			if (depth < 0.0f)
+				return true;
+			matrixA.Transform(world, position);
+			position.SubtractScaled(normal, HotdogRadius);
+			positionB.AddScaled(position, normal, depth);
+			impact->AddContact(position, positionB, normal, depth, 0, partA2, partB2);
+			return true;
+		}
+		if (t1 <= 0.0f)
+			partA = 0;
+		else if (t1 >= 1.0f)
+			partA = 1;
+		else
+			partA = 2;
+		if (t2 <= 0.0f)
+			partB = 0;
+		else if (t2 >= 1.0f)
+			partB = 1;
+		else
+			partB = 2;
+	} else {
+		// The axes meet.
+		normal.Set(axisB.z, 0.0f, -axisB.x);
+		if (!(t1 <= 0.0f || t1 >= 1.0f)) {
+			if (t2 <= 0.0f)
+				normal.Set(axisB.x, 0.0f, axisB.z);
+			else if (t2 >= 1.0f)
+				normal.Set(-axisB.x, 0.0f, -axisB.z);
+		} else {
+			normal.Cross(axisB);
+		}
+		mag2 = normal.Mag2();
+		if (mag2 > 1e-6f) {
+			normal.InvScale(sqrtf(mag2));
+			if (normal.Dot(movement) < 0.0f)
+				normal.Negate();
+		} else {
+			mag2 = movement.Mag2();
+			if (mag2 > 1e-6f)
+				normal.Scale(movement, 1.0f / sqrtf(mag2));
+			else
+				normal.Set(1.0f, 0.0f, 0.0f);
+		}
+		depth = radiusB + HotdogRadius;
+		partA = 2;
+		partB = 2;
+	}
+	matrixA.Transform(position);
+	matrixA.Transform3x3(normal);
+	positionB.SubtractScaled(position, normal, HotdogRadius - depth);
+	position.SubtractScaled(normal, HotdogRadius);
+	impact->AddContact(position, positionB, normal, depth, 0, partA, partB);
+	return true;
+}

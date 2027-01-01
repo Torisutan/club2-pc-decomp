@@ -1,6 +1,6 @@
 // Method names: Midtown Madness 2 linker map. Names of the members: see wheel.h.
-#include "wheel.h"
-#include "sim.h"
+#include "vehicle/wheel.h"
+#include "vehicle/sim.h"
 #include "core/output.h"
 #include "data/parser.h"
 #include "data/random.h"

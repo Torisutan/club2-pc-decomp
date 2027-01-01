@@ -76,6 +76,7 @@ public:
 	static void SetColor(unsigned int color);
 	static void SetMaterial(const gfxMaterial *material);	// our name
 	static void SetAmbient(unsigned int color);				// our name
+	static unsigned int GetAmbient() { return Ambient; }
 	static void SetLight(int index, const gfxLight *light);
 	static void LightEnable(int index, bool enable);
 	static bool IsLightEnabled(int index) { return (EnabledLights >> index & 1) != 0; }	// our name

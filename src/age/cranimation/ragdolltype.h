@@ -33,6 +33,12 @@ public:
 };
 
 struct crRagdollPart {
+	crRagdollPart()
+	{
+		Matrix.Identity();
+		Bone = -1;
+	}
+
 	Matrix34 Matrix;                     // from the bone to the part
 	int Bone;                            // +0x30
 	crRagdollBones Bones;                // +0x34

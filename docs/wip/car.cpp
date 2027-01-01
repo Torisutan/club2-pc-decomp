@@ -97,7 +97,7 @@ void mcCar::Update()
 		GetModel()->FUN_004c4a30(false);
 	if ((Input->Flags & mcInput::FLAG_HEADLIGHTS) && CarWeapons) {
 		GetAudio()->GunFires = true;
-		GetModel()->FUN_004c9a30(0);
+		GetModel()->FireGuns(false);
 	}
 }
 

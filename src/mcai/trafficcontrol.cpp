@@ -132,6 +132,60 @@ void aiTrafficControl::StopCrossTraffic()
 		CrossTraffic = 0;
 }
 
+// 0x00501C70
+void aiTrafficControl::FindPairs()
+{
+	if (Count >= 2 && Count <= 4)
+		CrossTraffic = 1;
+	else
+		CrossTraffic = -1;
+	if (Count == 2) {
+		CrossLights[0] = Indices[0];
+		CrossLights[1] = Indices[1];
+	} else if (Count == 3) {
+		if (ForceGreenTimer == -1.0f)
+			CrossTraffic = 1;
+		Vector3 a = RAILNETWORK->GetTrafficLight(Indices[0])->Matrix.d;
+		Vector3 b = RAILNETWORK->GetTrafficLight(Indices[1])->Matrix.d;
+		Vector3 c = RAILNETWORK->GetTrafficLight(Indices[2])->Matrix.d;
+		float ab = a.Dist2(b);
+		float ac = a.Dist2(c);
+		float bc = b.Dist2(c);
+		if (ab > ac && ab > bc) {
+			CrossLights[0] = Indices[0];
+			CrossLights[1] = Indices[1];
+			CrossLights[2] = Indices[2];
+		} else if (ac > ab && ac > bc) {
+			CrossLights[0] = Indices[0];
+			CrossLights[1] = Indices[2];
+			CrossLights[2] = Indices[1];
+		} else if (bc > ab && bc > ac) {
+			CrossLights[0] = Indices[1];
+			CrossLights[1] = Indices[2];
+			CrossLights[2] = Indices[0];
+		}
+	} else if (Count == 4) {
+		if (ForceGreenTimer == -1.0f)
+			CrossTraffic = 1;
+		Vector3 first = RAILNETWORK->GetTrafficLight(Indices[0])->Matrix.d;
+		CrossLights[0] = Indices[0];
+		float largest = 0.0f;
+		short i;
+		for (i = 0; i < Count - 1; i++) {
+			float distance2 = first.Dist2(RAILNETWORK->GetTrafficLight(Indices[i + 1])->Matrix.d);
+			if (distance2 > largest) {
+				largest = distance2;
+				CrossLights[1] = Indices[i + 1];
+			}
+		}
+		int next = 2;
+		for (i = 0; i < Count - 1; i++) {
+			if (CrossLights[1] != Indices[i + 1])
+				CrossLights[next++] = Indices[i + 1];
+		}
+	}
+}
+
 // 0x005020A0
 aiWaitNode::aiWaitNode()
 {

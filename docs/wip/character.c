@@ -141,3 +141,576 @@ bool mcRider::Virtual30(phImpact *impact, phInst *other)
 	}
 	return true;
 }
+
+// 10 variants, same size; the only difference is the last product of the dot product in speed: retail loads Matrix.c.x and multiplies with
+// Velocity.x, ours the other way round. Velocity.Dot(Matrix.c) and a named reference to the matrix were worse. The order of such a product
+// also changes with the variables that are declared around it.
+#include "data/random.h"
+#include "data/timemgr.h"
+#include "mcgame/car.h"
+#include "mcgame/cardamage.h"
+#include "mcgame/cargyro.h"
+#include "mcgame/input.h"
+#include "vector/mathutil.h"
+#include "vehicle/transmission.h"
+
+// 0x004D9AB0
+void mcRider::Update()
+{
+	vehDriver::Update();
+	if (!Model || (Flags & FLAG_ACTIVE) || !Unknown238)
+		return;
+
+	if (!Ragdoll) {
+		float speed = -CarSim->GetMatrix().c.Dot(CarSim->GetICS()->Velocity);
+
+		if (!Animation) {
+			if (Steer == STEER_STOP && CarSim->Steering == 0.0f && CarSim->Throttle == 0.0f)
+				IdleTime += datTimeManager::GetSeconds();
+			else
+				IdleTime = 0.0f;
+			if (CarSim->Transmission->CurrentGear == vehTransmission::GEAR_REVERSE && NextSteer == STEER_REVERSE) {
+				SetAction(REVERSE, PLAY_ONCE);
+			} else if (IdleTime > 10.0f) {
+				int action = Random.irand(IDLE_LEAN_BACK, IDLE_FLIP_OFF);
+				SetAction(action, PLAY_ONCE);
+				IdleTime = 0.0f;
+			} else if (CarSim->Transmission->GearTime < 0.1f && Animations[SHIFT]) {
+				SetAction(SHIFT, PLAY_ONCE);
+			} else if (CarSim->Brakes > 0.0f && Animations[BRAKE]) {
+				SetAction(BRAKE, PLAY_HOLD);
+			} else if (CarSim->Handbrake > 0.0f && Animations[HANDBRAKE]) {
+				SetAction(HANDBRAKE, PLAY_HOLD);
+			}
+		} else if (Action != REVERSE && CarSim->Transmission->CurrentGear == vehTransmission::GEAR_REVERSE && NextSteer == STEER_REVERSE) {
+			SetAction(REVERSE, PLAY_ONCE);
+		} else if (Action == REVERSE) {
+			if (CarSim->Transmission->CurrentGear != vehTransmission::GEAR_REVERSE)
+				SetAction(NONE, PLAY_ONCE);
+			else if (Frame == Animation->GetLastFrame())
+				SetAction(REVERSE, PLAY_ONCE);
+		} else if (Action == BRAKE) {
+			if (CarSim->Brakes == 0.0f)
+				SetAction(NONE, PLAY_ONCE);
+		} else if (Action == HANDBRAKE) {
+			if (CarSim->Handbrake == 0.0f)
+				SetAction(NONE, PLAY_ONCE);
+		} else if (Action == IDLE_LEAN_BACK || Action == IDLE_TURN_RIGHT || Action == IDLE_TURN_LEFT || Action == IDLE_FLIP_OFF) {
+			if (CarSim->Throttle > 0.0f || fabsf(CarSim->Steering) > 0.0f)
+				SetAction(NONE, PLAY_ONCE);
+		}
+
+		// What he blends to
+		if (NextSteer == NONE) {
+			switch (Steer) {
+			case STEER_STOP:
+				if (CarSim->Transmission->CurrentGear == vehTransmission::GEAR_REVERSE && speed < -1.0f) {
+					NextSteer = STEER_REVERSE;
+					BlendRate = 3.0f;
+				} else if (CarSim->Burnout > 0.0f && CarSim->Handbrake > 0.0f) {
+					NextSteer = STEER_BURNOUT;
+					BlendRate = 2.0f;
+				} else if (speed > 2.0f) {
+					NextSteer = STEER_SLOW;
+					BlendRate = 2.0f;
+				}
+				LeanRate = 5.0f;
+				break;
+			case STEER_SLOW:
+				if (Input->GetFlag(mcInput::FLAG_POWERUP_BACKWARDS)) {
+					if (Input->Steering > 0.1f)
+						NextSteer = STEER_LOOK_RIGHT;
+					else
+						NextSteer = STEER_LOOK_LEFT;
+					BlendRate = 3.0f;
+				} else if (CarSim->Burnout > 0.0f && CarSim->Handbrake > 0.0f) {
+					NextSteer = STEER_BURNOUT;
+					BlendRate = 3.0f;
+				} else if (speed > 5.0f) {
+					NextSteer = STEER_MED;
+					BlendRate = 2.0f;
+				} else if (speed <= 1.0f) {
+					NextSteer = STEER_STOP;
+					BlendRate = 3.0f;
+				}
+				LeanRate = 5.0f;
+				break;
+			case STEER_MED:
+				if (Input->GetFlag(mcInput::FLAG_POWERUP_BACKWARDS)) {
+					if (Input->Steering > 0.1f)
+						NextSteer = STEER_LOOK_RIGHT;
+					else
+						NextSteer = STEER_LOOK_LEFT;
+					BlendRate = 4.0f;
+				} else if (Input->GetFlag(mcInput::FLAG_WEIGHT_TRANSFER) && !(CarSim->Locked & vehCarSim::LOCKED_GYRO) && CarSim->AirTime > 0.25f && fabsf(Input->Roll) > 0.5f) {
+					NextSteer = STEER_AIR_ROLL;
+					BlendRate = 5.0f;
+				} else if (Input->GetFlag(mcInput::FLAG_WEIGHT_TRANSFER) && !(CarSim->Locked & vehCarSim::LOCKED_GYRO) && CarSim->AirTime > 0.25f && Input->Pitch < -0.5f) {
+					NextSteer = STEER_AIR_BRAKE;
+					BlendRate = 5.0f;
+				} else if (Input->GetFlag(mcInput::FLAG_WEIGHT_TRANSFER) && CarSim->Throttle > 0.0f && fabsf(Input->Roll) <= 0.5f && Input->Pitch < -0.5f && speed > 20.0f) {
+					NextSteer = STEER_DUCK;
+					BlendRate = 2.0f;
+				} else if (Input->GetFlag(mcInput::FLAG_WEIGHT_TRANSFER) && CarSim->Throttle > 0.0f && fabsf(Input->Roll) <= 0.5f && Input->Pitch > 0.5f) {
+					NextSteer = STEER_WHEELIE;
+					BlendRate = 3.0f;
+				} else if (Input->GetFlag(mcInput::FLAG_WEIGHT_TRANSFER) && CarSim->Brakes > 0.0f && fabsf(Input->Roll) <= 0.5f && Input->Pitch < 0.5f) {
+					NextSteer = STEER_BRAKE;
+					BlendRate = 5.0f;
+				} else if (speed > 20.0f && CarSim->Throttle > 0.0f && CarSim->Brakes == 0.0f) {
+					NextSteer = STEER_FAST;
+					BlendRate = 2.0f;
+				} else if (speed <= 5.0f) {
+					NextSteer = STEER_SLOW;
+					BlendRate = 2.0f;
+				}
+				LeanRate = 2.5f;
+				break;
+			case STEER_FAST:
+				if (Input->GetFlag(mcInput::FLAG_WEIGHT_TRANSFER) && !(CarSim->Locked & vehCarSim::LOCKED_GYRO) && CarSim->AirTime > 0.25f && fabsf(Input->Roll) > 0.5f) {
+					NextSteer = STEER_AIR_ROLL;
+					BlendRate = 5.0f;
+				} else if (Input->GetFlag(mcInput::FLAG_WEIGHT_TRANSFER) && !(CarSim->Locked & vehCarSim::LOCKED_GYRO) && CarSim->AirTime > 0.25f && Input->Pitch < -0.5f) {
+					NextSteer = STEER_AIR_BRAKE;
+					BlendRate = 5.0f;
+				} else if (Input->GetFlag(mcInput::FLAG_WEIGHT_TRANSFER) && CarSim->Brakes > 0.0f && fabsf(Input->Roll) <= 0.5f && Input->Pitch < 0.5f) {
+					NextSteer = STEER_BRAKE;
+					BlendRate = 5.0f;
+				} else if (Input->GetFlag(mcInput::FLAG_WEIGHT_TRANSFER) && CarSim->Throttle > 0.0f && fabsf(Input->Roll) <= 0.5f && Input->Pitch > 0.5f) {
+					NextSteer = STEER_WHEELIE;
+					BlendRate = 3.0f;
+				} else if (Input->GetFlag(mcInput::FLAG_POWERUP_BACKWARDS)) {
+					if (Input->Steering > 0.1f)
+						NextSteer = STEER_LOOK_RIGHT;
+					else
+						NextSteer = STEER_LOOK_LEFT;
+					BlendRate = 5.0f;
+				} else if (Input->GetFlag(mcInput::FLAG_WEIGHT_TRANSFER) && CarSim->Throttle > 0.0f && fabsf(Input->Roll) <= 0.5f && Input->Pitch < -0.5f && speed > 20.0f) {
+					NextSteer = STEER_DUCK;
+					BlendRate = 3.0f;
+				} else if (CarSim->Throttle == 0.0f && CarSim->Brakes > 0.0f) {
+					NextSteer = STEER_MED;
+					BlendRate = 5.0f;
+				} else if (speed <= 15.0f) {
+					NextSteer = STEER_MED;
+					BlendRate = 2.0f;
+				}
+				LeanRate = 2.5f;
+				break;
+			case STEER_DUCK:
+				if (Input->GetFlag(mcInput::FLAG_POWERUP_BACKWARDS)) {
+					if (Input->Steering > 0.1f)
+						NextSteer = STEER_LOOK_RIGHT;
+					else
+						NextSteer = STEER_LOOK_LEFT;
+					BlendRate = 4.0f;
+				} else if (Input->GetFlag(mcInput::FLAG_WEIGHT_TRANSFER) && !(CarSim->Locked & vehCarSim::LOCKED_GYRO) && CarSim->AirTime > 0.25f && fabsf(Input->Roll) > 0.5f) {
+					NextSteer = STEER_AIR_ROLL;
+					BlendRate = 5.0f;
+				} else if (Input->GetFlag(mcInput::FLAG_WEIGHT_TRANSFER) && !(CarSim->Locked & vehCarSim::LOCKED_GYRO) && CarSim->AirTime > 0.25f && Input->Pitch < -0.5f) {
+					NextSteer = STEER_AIR_BRAKE;
+					BlendRate = 5.0f;
+				} else if (!Input->GetFlag(mcInput::FLAG_WEIGHT_TRANSFER) || CarSim->AirTime > 0.25f || Input->Pitch > -0.5f || speed <= 20.0f) {
+					NextSteer = STEER_FAST;
+					BlendRate = 2.0f;
+				}
+				LeanRate = 2.0f;
+				break;
+			case STEER_BRAKE:
+				if (speed < 1.0f) {
+					NextSteer = STEER_STOP;
+					BlendRate = 3.0f;
+				} else if (CarSim->Brakes == 0.0f && speed <= 15.0f) {
+					NextSteer = STEER_SLOW;
+					BlendRate = 3.0f;
+				} else if (CarSim->Brakes == 0.0f && speed > 15.0f) {
+					NextSteer = STEER_MED;
+					BlendRate = 3.0f;
+				}
+				LeanRate = 2.0f;
+				break;
+			case STEER_WHEELIE:
+				if (!Input->GetFlag(mcInput::FLAG_WEIGHT_TRANSFER) || fabsf(Input->Roll) > 0.99f || Input->Pitch < -0.5f || CarSim->Throttle == 0.0f) {
+					NextSteer = STEER_MED;
+					BlendRate = 3.0f;
+				}
+				LeanRate = 2.0f;
+				break;
+			case STEER_BURNOUT:
+				if (CarSim->Handbrake <= 0.0f) {
+					if (CarSim->Speed < 1.0f) {
+						NextSteer = STEER_STOP;
+						BlendRate = 5.0f;
+					} else {
+						NextSteer = STEER_MED;
+						BlendRate = 2.0f;
+					}
+				}
+				LeanRate = 2.0f;
+				break;
+			case STEER_LOOK_RIGHT:
+			case STEER_LOOK_LEFT:
+				if (!Input->GetFlag(mcInput::FLAG_POWERUP_BACKWARDS)) {
+					if (speed > 20.0f && CarSim->Throttle > 0.0f && CarSim->Brakes == 0.0f) {
+						NextSteer = STEER_FAST;
+						BlendRate = 5.0f;
+					} else if (speed <= 5.0f) {
+						NextSteer = STEER_SLOW;
+						BlendRate = 5.0f;
+					} else {
+						NextSteer = STEER_MED;
+						BlendRate = 5.0f;
+					}
+				} else if (Steer == STEER_LOOK_LEFT && Lean > 0.45f) {
+					NextSteer = STEER_LOOK_RIGHT;
+					BlendRate = 3.0f;
+				} else if (Steer == STEER_LOOK_RIGHT && Lean < -0.45f) {
+					NextSteer = STEER_LOOK_LEFT;
+					BlendRate = 3.0f;
+				}
+				LeanRate = 2.5f;
+				break;
+			case STEER_REVERSE:
+				if (CarSim->Transmission->CurrentGear != vehTransmission::GEAR_REVERSE) {
+					NextSteer = STEER_STOP;
+					BlendRate = 3.0f;
+				}
+				LeanRate = 5.0f;
+				break;
+			case STEER_FORWARD:
+			case STEER_RIGHT:
+			case STEER_LEFT:
+				if (speed > 20.0f && CarSim->Throttle > 0.0f && CarSim->Brakes == 0.0f) {
+					NextSteer = STEER_FAST;
+					BlendRate = 2.0f;
+				} else if (speed > 5.0f) {
+					NextSteer = STEER_MED;
+					BlendRate = 2.0f;
+				} else {
+					NextSteer = STEER_SLOW;
+					BlendRate = 2.0f;
+				}
+				LeanRate = 2.5f;
+				break;
+			case STEER_AIR_BRAKE:
+			case STEER_AIR_ROLL:
+				if (!Input->GetFlag(mcInput::FLAG_WEIGHT_TRANSFER) || CarSim->AirTime <= 0.0f) {
+					if (speed > 20.0f && CarSim->Throttle > 0.0f && CarSim->Brakes == 0.0f) {
+						NextSteer = STEER_FAST;
+						BlendRate = 5.0f;
+					} else if (speed > 5.0f) {
+						NextSteer = STEER_MED;
+						BlendRate = 5.0f;
+					} else {
+						NextSteer = STEER_SLOW;
+						BlendRate = 5.0f;
+					}
+				}
+				LeanRate = 1.0f;
+				break;
+			}
+		} else {
+			if (BlendRate > 0.0f)
+				Blend += datTimeManager::GetSeconds() * BlendRate;
+			else
+				Blend = 1.0f;
+			if (Blend >= 1.0f) {
+				Steer = NextSteer;
+				Blend = 0.0f;
+				NextSteer = NONE;
+			}
+		}
+
+		// The lean, which chooses the frames
+		mcBikeGyro *gyro = (mcBikeGyro *)CarSim->Damage->Car->Gyro;
+		float lean = Input->GetSteering() * 0.5f;
+		if (!gyro->PitchSign && Input->GetRoll() != 0.0f)
+			lean = (Sign(Input->GetRoll()) + Input->GetRoll()) * 0.5f;
+		float wobble = gyro->WobbleTime / gyro->BrakeWobbleFrequency;
+		if (wobble >= 0.0f)
+			lean = Clamp(lean - (wobble - 0.5f) * 0.5f, -1.0f, 1.0f);
+		if (Steer == STEER_BURNOUT || NextSteer == STEER_BURNOUT) {
+			float limit = Clamp(powf(CarSim->GetICS()->AngVelocity.y * 0.25f, 2.0f), -1.0f, 1.0f);
+			lean = Clamp(lean, -limit, limit);
+		}
+		Approach(Lean, lean, LeanRate, datTimeManager::GetSeconds());
+
+		crAnimation *steer = SteerAnimations[Steer];
+		crAnimation *nextSteer = NextSteer != NONE ? SteerAnimations[NextSteer] : 0;
+		if (!steer)
+			return;
+		int count = steer->FrameCount;
+		int nextCount = 0;
+		if (nextSteer)
+			nextCount = nextSteer->FrameCount;
+
+		int index, nextIndex;
+		float phase, fraction, nextFraction;
+		if (Steer != STEER_LOOK_LEFT && Steer != STEER_LOOK_RIGHT && Steer != STEER_LEFT && Steer != STEER_RIGHT && Steer != STEER_REVERSE)
+			phase = fabsf(Lean);
+		else
+			phase = (Lean + 1.0f) * 0.5f;
+		phase *= count - 1;
+		index = (int)phase;
+		if (index < 0)
+			index = 0;
+		else if (index > count - 1)
+			index = count - 1;
+		fraction = phase - index;
+
+		if (nextSteer) {
+			if (NextSteer != STEER_LOOK_LEFT && NextSteer != STEER_LOOK_RIGHT && NextSteer != STEER_LEFT && NextSteer != STEER_RIGHT
+				&& NextSteer != STEER_REVERSE)
+				phase = fabsf(Lean);
+			else
+				phase = (Lean + 1.0f) * 0.5f;
+			phase *= nextCount - 1;
+			nextIndex = (int)phase;
+			if (nextIndex < 0)
+				nextIndex = 0;
+			else if (nextIndex > nextCount - 1)
+				nextIndex = nextCount - 1;
+			nextFraction = phase - nextIndex;
+		} else {
+			nextFraction = 0.0f;
+			nextIndex = 0;
+		}
+
+		int values = steer->ValueCount;
+		crTempAnimFrame frame(values, (short *)_alloca(crAnimFrame::RoundUp(values) * sizeof(short)));
+		if (index < count - 1) {
+			crTempAnimFrame from(values, (short *)_alloca(crAnimFrame::RoundUp(values) * sizeof(short)));
+			if (fraction < 0.01f)
+				from = steer->Frames[index];
+			else if (fraction > 0.99f)
+				from = steer->Frames[index + 1];
+			else
+				from.Blend(fraction, steer->Frames[index], steer->Frames[index + 1]);
+			MirrorSteering(from, Steer, NONE);
+			if (nextSteer) {
+				crTempAnimFrame to(values, (short *)_alloca(crAnimFrame::RoundUp(values) * sizeof(short)));
+				if (nextFraction < 0.01f)
+					to = nextSteer->Frames[nextIndex];
+				else if (nextFraction > 0.99f)
+					to = nextSteer->Frames[nextIndex + 1];
+				else
+					to.Blend(nextFraction, nextSteer->Frames[nextIndex], nextSteer->Frames[nextIndex + 1]);
+				MirrorSteering(to, NextSteer, NONE);
+				if (Blend < 0.01f)
+					frame = from;
+				else if (Blend > 0.99f)
+					frame = to;
+				else
+					frame.Blend(Blend, from, to);
+			} else {
+				frame = from;
+			}
+		} else {
+			if (nextSteer) {
+				if (Blend < 0.01f)
+					frame = steer->Frames[index];
+				else if (Blend > 0.99f)
+					frame = nextSteer->Frames[nextIndex];
+				else
+					frame.Blend(Blend, steer->Frames[index], nextSteer->Frames[nextIndex]);
+			} else {
+				frame = steer->Frames[index];
+			}
+			MirrorSteering(frame, Steer, NextSteer);
+		}
+
+		if (Animation) {
+			short last = Animation->FrameCount - 1;
+			if (PlayMode == PLAY_BACKWARD) {
+				if (Frame < 0)
+					SetAction(NONE, PLAY_ONCE);
+			} else if (Frame == last && FrameStep > 0) {
+				switch (PlayMode) {
+				case PLAY_ONCE:
+					SetAction(NONE, PLAY_ONCE);
+					break;
+				case PLAY_HOLD:
+					Frame = last;
+					FrameStep = 0;
+					break;
+				case PLAY_LOOP:
+					Frame = 0;
+					FrameStep = 0;
+					break;
+				}
+			}
+		}
+		if (Animation) {
+			short last = Animation->FrameCount - 1;
+			int actionValues = Animation->ValueCount;
+			crTempAnimFrame from(actionValues, (short *)_alloca(crAnimFrame::RoundUp(actionValues) * sizeof(short)));
+			crTempAnimFrame to(actionValues, (short *)_alloca(crAnimFrame::RoundUp(actionValues) * sizeof(short)));
+			if (Action != IDLE_LEAN_BACK && Action != IDLE_TURN_RIGHT && Action != IDLE_TURN_LEFT && Action != IDLE_FLIP_OFF) {
+				if (FramesPerPose == 1) {
+					frame.CopyAbove(Animation->Frames[Frame], 0.001f);
+				} else if (Frame != last && FrameStep != 0) {
+					from = Animation->Frames[Frame];
+					to = Animation->Frames[Frame + 1];
+					crTempAnimFrame blend(actionValues, (short *)_alloca(crAnimFrame::RoundUp(actionValues) * sizeof(short)));
+					blend.Blend((float)FrameStep / FramesPerPose, from, to);
+					frame.CopyAbove(blend, 0.001f);
+				} else {
+					frame.CopyAbove(Animation->Frames[Frame], 0.001f);
+				}
+			} else {
+				if (FramesPerPose == 1) {
+					frame = Animation->Frames[Frame];
+				} else if (Frame != last && FrameStep != 0) {
+					from = Animation->Frames[Frame];
+					to = Animation->Frames[Frame + 1];
+					frame.Blend((float)FrameStep / FramesPerPose, from, to);
+				} else {
+					frame = Animation->Frames[Frame];
+				}
+			}
+			MirrorAction(frame);
+			if (PlayMode == PLAY_BACKWARD) {
+				if (Frame > 0) {
+					FrameStep--;
+					if (FrameStep == 0) {
+						Frame--;
+						FrameStep = FramesPerPose;
+					}
+				}
+			} else if (Frame <= last) {
+				FrameStep++;
+				if (FrameStep == FramesPerPose) {
+					Frame++;
+					FrameStep = 0;
+				}
+			}
+		}
+		frame.Pose(*Skeleton, true);
+		Skeleton->Update();
+
+		// At the end of the fall from the bike the ragdoll takes over.
+		if (Animation && (Action == EJECT_OVER || Action == EJECT_FRONT || Action == EJECT_BACK || Action == EJECT_LEFT || Action == EJECT_RIGHT)
+			&& Frame == Animation->GetLastFrame() && FrameStep > 0) {
+			ActivateRagdoll();
+			if (!Ragdoll)
+				return;
+			if (Action == EJECT_OVER)
+				SetAction(FLY_OVER, PLAY_HOLD);
+			else if (Action == EJECT_FRONT)
+				SetAction(FLY_FRONT, PLAY_HOLD);
+			else if (Action == EJECT_BACK)
+				SetAction(FLY_BACK, PLAY_HOLD);
+			else if (Action == EJECT_LEFT)
+				SetAction(FLY_LEFT, PLAY_HOLD);
+			else if (Action == EJECT_RIGHT)
+				SetAction(FLY_RIGHT, PLAY_HOLD);
+			else
+				SetAction(CRASH_FLYING, PLAY_LOOP);
+		}
+	} else {
+		// Ten times the inertia, so that he does not spin too fast.
+		phArchetypePhys *archetype = (phArchetypePhys *)Ragdoll->Archetype;
+		archetype->CalcAngInertia();
+		Vector3 angInertia = archetype->GetAngInertia();
+		angInertia.Scale(10.0f);
+		archetype->SetAngInertia(angInertia);
+		phInertialCS *linkedICS = Ragdoll->InertialCS;
+		linkedICS->Init(archetype->GetMass(), archetype->GetInvMass(), archetype->GetAngInertia(), archetype->GetInvAngInertia());
+
+		// He turns upright.
+		Matrix34 matrix = Ragdoll->Collider.InertialCS->GetMatrix();
+		Up.Approach(YAXIS, 1.0f, datTimeManager::GetSeconds());
+		matrix.b.Approach(Up, 5.0f, datTimeManager::GetSeconds());
+		matrix.b.Normalize();
+		matrix.a.Cross(matrix.b, matrix.c);
+		matrix.a.Normalize();
+		matrix.c.Cross(matrix.a, matrix.b);
+		matrix.c.Normalize();
+		Ragdoll->Collider.InertialCS->SetMatrix(matrix);
+
+		if (Animation) {
+			unsigned short count = Animation->FrameCount;
+			short last = count - 1;
+			if (Animation == Animations[CRASH_CRINGE]) {
+				if (Frame == last && FrameStep > 0)
+					SetAction(CRASH_TWITCH, PLAY_LOOP);
+			} else if (Action == CRASH_TWITCH || Action == IMPACT_OVER || Action == IMPACT_FRONT || Action == IMPACT_BACK || Action == IMPACT_LEFT
+				|| Action == IMPACT_RIGHT) {
+				phInertialCS *inertialCS = Ragdoll->Collider.InertialCS;
+				Vector3 velocity;
+				velocity.Set(inertialCS->Velocity);
+				if (velocity.Mag2() < 5.0f && Frame == count - 1) {
+					velocity.Set(inertialCS->AngVelocity);
+					if (velocity.Mag2() < 5.0f) {
+						if (Action == IMPACT_OVER)
+							SetAction(FINISH_OVER, PLAY_HOLD);
+						else if (Action == IMPACT_FRONT)
+							SetAction(FINISH_FRONT, PLAY_HOLD);
+						else if (Action == IMPACT_BACK)
+							SetAction(FINISH_BACK, PLAY_HOLD);
+						else if (Action == IMPACT_LEFT)
+							SetAction(FINISH_LEFT, PLAY_HOLD);
+						else if (Action == IMPACT_RIGHT)
+							SetAction(FINISH_RIGHT, PLAY_HOLD);
+						else if (Ragdoll->Inst->Matrix.b.y < 0.0f)
+							SetAction(CRASH_CRINGE, PLAY_BACKWARD);
+						else
+							SetAction(CRASH_SIT_UP, PLAY_HOLD);
+					}
+				}
+			}
+			if (PlayMode == PLAY_BACKWARD) {
+				if (Frame < 0)
+					SetAction(NONE, PLAY_ONCE);
+			} else if (Frame == last && FrameStep > 0) {
+				switch (PlayMode) {
+				case PLAY_ONCE:
+					SetAction(NONE, PLAY_ONCE);
+					break;
+				case PLAY_HOLD:
+					Frame = last;
+					FrameStep = 0;
+					break;
+				case PLAY_LOOP:
+					Frame = 0;
+					FrameStep = 0;
+					break;
+				}
+			}
+		}
+		if (Animation) {
+			int last = Animation->FrameCount - 1;
+			crTempAnimFrame frame(Animation->ValueCount, (short *)_alloca(crAnimFrame::RoundUp(Animation->ValueCount) * sizeof(short)));
+			if (FramesPerPose == 1) {
+				frame = Animation->Frames[Frame];
+			} else if (Frame != last && FrameStep != 0) {
+				crTempAnimFrame from(Animation->ValueCount, (short *)_alloca(crAnimFrame::RoundUp(Animation->ValueCount) * sizeof(short)));
+				crTempAnimFrame to(Animation->ValueCount, (short *)_alloca(crAnimFrame::RoundUp(Animation->ValueCount) * sizeof(short)));
+				from = Animation->Frames[Frame];
+				to = Animation->Frames[Frame + 1];
+				frame.Blend((float)FrameStep / FramesPerPose, from, to);
+			} else {
+				frame = Animation->Frames[Frame];
+			}
+			if (PlayMode == PLAY_BACKWARD) {
+				if (Frame > 0) {
+					FrameStep--;
+					if (FrameStep == 0) {
+						Frame--;
+						FrameStep = FramesPerPose;
+					}
+				}
+			} else if (Frame <= last) {
+				FrameStep++;
+				if (FrameStep == FramesPerPose) {
+					Frame++;
+					FrameStep = 0;
+				}
+			}
+			MirrorAction(frame);
+			frame.Pose(*Skeleton, true);
+		}
+		Skeleton->Update();
+		Ragdoll->Update(*Skeleton);
+	}
+}

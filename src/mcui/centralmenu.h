@@ -61,7 +61,7 @@ private:
 	enum { DRAW_SHADOWS = 1, DRAW_UP = 2, DRAW_DOWN = 4, DRAW_LEFT = 8, DRAW_RIGHT = 16, DRAW_ALL = 31 };
 
 	struct Point {
-		Point() { X = 0.0f; Y = 0.0f; }
+		Point();
 
 		float X, Y;
 	};

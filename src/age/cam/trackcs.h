@@ -32,6 +32,8 @@ public:
 	float GetMaxAppXZPos() const { return MaxAppXZPos; }
 	float GetAppInc() const { return AppInc; }
 	float GetAppDec() const { return AppDec; }
+	float GetRevOnApp() const { return RevOnApp; }       // these two are our names
+	float GetRevOffApp() const { return RevOffApp; }
 
 	int Unknown104;                                      // +0x104, copies Goal to Camera once
 	Vector3 Offset;                                      // +0x108

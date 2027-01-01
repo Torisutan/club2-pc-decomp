@@ -23,7 +23,7 @@ public:
 	void SetInst(phInst *inst);
 	phBoundComposite *GetBound() const;
 	int GetNumBounds() const { return GetBound()->MaxBounds; }
-	void Activate(crSkeleton *skeleton, phInst *inst, bool);	// 0x0057E860
+	void Activate(crSkeleton *skeleton, phInst *inst, bool keepRoot);	// inst 0: uses the instance that it has. keepRoot: Deactivate puts the root back
 	void Deactivate(crSkeleton *skeleton, bool disable);
 	void Update(const crSkeleton &skeleton);
 	void SaveMatrices();

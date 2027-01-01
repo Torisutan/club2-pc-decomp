@@ -82,7 +82,8 @@ private:
 	};
 
 	struct RuleLess {
-		bool operator()(const Rule &a, const Rule &b) const { return a.Type == b.Type ? a.Id < b.Id : a.Type < b.Type; }
+		bool operator()(const Rule &a, const Rule &b) const
+{ return a.Type != b.Type ? a.Type < b.Type : a.Id < b.Id; }
 	};
 
 	void SplitId(unsigned int id, int &city, int &index) const;

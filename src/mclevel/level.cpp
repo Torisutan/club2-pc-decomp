@@ -155,7 +155,7 @@ void mcLevel::SetFog(bool forLights)
 // 0x00518000
 bool mcLevel::FUN_00518000()
 {
-	return Pvs && Pvs->Unknown0007;
+	return Pvs && Pvs->Unknown0007[0];
 }
 
 // 0x00518020
