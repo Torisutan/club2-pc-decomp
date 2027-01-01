@@ -27,6 +27,7 @@
 	}
 
 // Not exact: 9 versions. Only the place of two locals on the stack is different, and the last Min computes NumRows - 1 twice in the exe.
+// Round 10, 8 more (?:, macros for the minimum and maximum, a local for the row, the index of RoadCounts written twice): still 41 lines.
 // 0x00500880
 unsigned short aiRouter::FindRailAround(const Vector3 &position)
 {

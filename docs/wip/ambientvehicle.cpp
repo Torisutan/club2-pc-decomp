@@ -89,6 +89,7 @@ void aiAmbientVehicle::PlaceMatrix()
 }
 
 // 11 variants, 4 lines differ: in the second cross product retail loads side.z before back.x, ours the other way round.
+// Round 10: a reference for b: no change; matrix.a and matrix.c in place of the references: 20 lines.
 // 0x004EF4B0
 void aiAmbientVehicle::UpdateTrailer()
 {
@@ -118,6 +119,7 @@ void aiAmbientVehicle::UpdateTrailer()
 }
 
 // 15 variants, 8 lines differ. Retail loads Type after the two zeros are stored, loads list before the zeros and compares Count and Size before it has the address of the array.
+// Round 10: OffsetX = OffsetZ = 0: 10 lines; the parameter type in place of Type: 30.
 // 0x004EFDD0
 void aiAmbientVehicle::Init(aiAmbientVehicleType *type, int list, int index)
 {
@@ -220,6 +222,7 @@ void aiAmbientVehicle::ReleaseCollider()
 
 // 10 variants. Only the address of WheelPositions[i]: retail adds the type first, then the index.
 // Another 3, one with the type named: no change.
+// Round 10: Set for the copy of the wheel position: no change.
 // 0x004F1250
 void aiAmbientVehicle::UpdateCollider(float seconds)
 {

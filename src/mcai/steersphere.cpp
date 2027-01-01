@@ -11,7 +11,7 @@ void aiSteerSphere::Set(const aiSteerPlace &place, float speed, bool unknown19, 
 }
 
 // 0x004B5090
-void aiSteerSphere::Set(const Vector2 &center, float radius, float speed, bool unknown19, unsigned char type)
+void aiSteerSphere::Set(const Vector2 &center, float radius, float speed, bool unknown19, int type)
 {
 	Place.Set(center, radius);
 	Unknown19 = unknown19;

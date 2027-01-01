@@ -10,6 +10,8 @@
 
 // 4 lines, scheduling only (+0x72): retail loads 0.2 before the loop counter's add and compare, ours after them.
 // 3 variants: no change.
+// Round 10, 7 variants: 0.2f first, a local for the volume, chained assignments: 4 lines; Max before Min 12, (i + 1) * (1 / 3) and NumFillers first 14.
+// Limit reached.
 // 0x0052CB90
 void mcImpactSound::Init()
 {

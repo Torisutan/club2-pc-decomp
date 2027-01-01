@@ -4,6 +4,7 @@
 // WaitForNet = false.
 // Round 7: 4 more variants without effect.
 // Round 9: 3 more: end = player + 1 as the initial value 3 lines but one instruction less; if (player != 0) first 10; ? : for end no effect.
+// Round 10, 5 variants: a pair start and end 13, i outside the loop 13, continue or separate tests of player == 0: the same 4 lines. Limit reached.
 // 0x00491120
 void mcRaceCTF::KillPlayer(int player)
 {

@@ -69,6 +69,7 @@ void mcRaceEditor::MovePoint(int direction, Vector2 position)
 // intersection, a pointer or a const reference to the point, road by (const) reference, position at the top, index, number or network in a local.
 // Round 9: about 20 more compiles. With point.GetIntersection() (now in raceeditor.h) the argument of GetRoad is in eax as in retail, but the
 // loads after it are then off by one register (12 lines). Limit reached.
+// Round 10: also road->GetRadius() and a const reference to the center (12), the numbers of the rail and the node named (4). Limit reached.
 // 0x0040E3D0
 void mcRaceEditor::FUN_0040e3d0(mcCheckpoint *checkpoint, int index)
 {
@@ -105,6 +106,8 @@ void mcRaceEditor::FUN_0040e3d0(mcCheckpoint *checkpoint, int index)
 // mcRaceStep with a list, with Clear(), Set() or setters, Create defined behind the class, a method CreateWay of the editor, 40 more inline calls in the
 // function: no effect; an empty destructor of mcRaceStep is wrong. Finds the way from the last checkpoint to one of the points, the one that is reached
 // first. Returns which.
+// Round 10: default arguments in the constructor of mcRaceStep, Create returning Steps or with a local: no effect. Create is an ordinary method in
+// the class that the compiler did not expand: it stands with the constructors of Link and mcRaceWay before the first function of this file. Limit reached.
 // 0x00411B80
 int mcRaceEditor::FindWay(int way, int numTargets, const int *targets, int from, const int *done)
 {
@@ -196,6 +199,8 @@ void mcRaceEditor::SaveRace(const mcEditorRace &race)
 // unscaled x 0x1C, the scaled y and point.y share 0x24, width 0x28. Tried: point with Set, declared before map, map with its constructor, point passed
 // itself, two floats in place of point, point.Scale(map, scale) with point.Add(MapOffset) (all slots, 34 lines). Finds out where the points are on the
 // screen.
+// Round 10, about 13 variants: one Vector2 with Add, += or Set 80 lines (frame 8 bytes too small), floats x and y with a point 73 to 112,
+// the constructor with Set 34: none better. Limit reached.
 // 0x0040EEF0
 bool mcRaceEditor::PlacePoints()
 {
@@ -492,6 +497,8 @@ void mcRaceEditor::DrawDialog()
 // calls AsciiToUnicode, and the registers after it differ. It is a limit for the whole function: with strcpy in place of formatf there, ours is expanded
 // too. Round 9, about 25 variants: y += 17 after SetPosition and UNICODE_COPY as the argument of Draw put 50 lines right. No effect: Text, texts without
 // a variable, X and Y in place of SetPosition, the condition inverted, CurrentPoint or Points in a local.
+// Round 10, 7 variants: a getter or an index expression for the point, while in place of do: no effect; the text chosen inside STRINGTABLE.Get 93
+// lines, strcpy for the last "--" 101, and it is not expanded there now. Limit reached.
 // 0x00410250
 void mcRaceEditor::DrawInfo()
 {

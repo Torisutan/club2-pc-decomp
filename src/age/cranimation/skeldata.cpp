@@ -83,6 +83,47 @@ void crSkeletonData::CountDofs()
 	}
 }
 
+// Pairs each bone called ..._l with the one called ..._r.
+// 0x005DE9F0
+void crSkeletonData::InitMirror()
+{
+	for (int i = 0; i < BoneCount; i++) {
+		crBoneData *bone = &Bones[i];
+		int length = strlen(bone->Name);
+		if (length >= 3 && bone->Name[length - 1] == 'l' && bone->Name[length - 2] == '_') {
+			char other[128];
+			strcpy(other, bone->Name);
+			bone->MirrorOffset = 0;
+			other[length - 1] = 'r';
+			for (int j = 0; j < BoneCount; j++) {
+				if (!strcmp(Bones[j].Name, other)) {
+					crBoneData *mirror = &Bones[j];
+					int step = j > i ? -1 : 1;
+					// j goes back to i.
+					for (; j != i; j += step) {
+						if (Bones[j].Dofs & DOF_TRANSLATE_X)
+							bone->MirrorOffset -= step;
+						if (Bones[j].Dofs & DOF_TRANSLATE_Y)
+							bone->MirrorOffset -= step;
+						if (Bones[j].Dofs & DOF_TRANSLATE_Z)
+							bone->MirrorOffset -= step;
+						if (Bones[j].Dofs & DOF_ROTATE_X)
+							bone->MirrorOffset -= step;
+						if (Bones[j].Dofs & DOF_ROTATE_Y)
+							bone->MirrorOffset -= step;
+						if (Bones[j].Dofs & DOF_ROTATE_Z)
+							bone->MirrorOffset -= step;
+					}
+					mirror->MirrorOffset = -bone->MirrorOffset;
+					bone->Mirror = mirror->Index;
+					mirror->Mirror = bone->Index;
+					break;
+				}
+			}
+		}
+	}
+}
+
 // 0x005DEBB0
 bool crSkeletonData::Load(Stream *stream, const char *name)
 {

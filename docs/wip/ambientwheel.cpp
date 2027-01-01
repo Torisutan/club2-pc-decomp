@@ -5,6 +5,7 @@
 
 // Not exact: 28 lines, all x87 order: the operands of two dot products are swapped, retail keeps Compression and speed on the stack until after the force is computed, and the last product is one step earlier. 6 versions tried.
 // Round 8: DotProduct for rolling leaves 24 lines.
+// Round 10, 7 more (Dot for the normal, the spring force written inline, a local for the load, ?: for the speed): still 24 lines.
 // 0x004F8770
 void aiAmbientWheel::Update(const phIntersection &hit, const Vector3 &start, bool steers, bool trailer)
 {

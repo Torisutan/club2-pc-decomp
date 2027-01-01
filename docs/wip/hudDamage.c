@@ -14,6 +14,7 @@
 #include "vector/matrix34.h"
 
 // Round 7: 8 variants; 16 lines differ. The order of the operands of the int sums does not follow the source.
+// Round 10: int getters for the position, the size and the edges have no effect. Limit reached.
 // 0x004A12B0
 void hudDamage::DrawPiece(float angle, Vector4 color, bool damaged, const Matrix34 &center, const Matrix34 &position)
 {

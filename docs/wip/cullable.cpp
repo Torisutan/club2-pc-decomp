@@ -18,6 +18,7 @@ void mcCullable::UpdateLod()
 
 // 9 variants: the exe tests the pass again after the call of DrawRoadLights (cmp edi, 1), ours knows it already.
 // Another 2 (switch, nested test): the same 6 lines or more.
+// Round 10: an inline for the road lights: no change; GLOWS tested first: 9 lines.
 // 0x00517660
 void mcCullableManager::DrawAll()
 {

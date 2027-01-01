@@ -1,4 +1,6 @@
 // Functions of src/age/cam/trackcs.c that are not exact yet.
+#include "cam/viewcs.h"
+#include "gfx/viewport.h"
 
 // Only the order of a few instructions or registers differs.
 // Round 8: 8 variants (chained zeros, moved statements, initializers, order): 6 lines stay. Retail does `mov edi, 1` and the two
@@ -78,46 +80,11 @@ camTrackCS::camTrackCS()
 
 // Functions of src/age/cam/trackcs.c that are not exact yet.
 
-// The stack frame is 12 bytes too large: the start of the segment stays in memory.
-// 0x0057B4F0
-void camTrackCS::MinMax(Matrix34 last)
-{
-	float high = 0.0f;
-	float low = 0.0f;
-	int isHigh = 0;
-	int isLow = 0;
-	const phInst *inst = Sim->GetInst();
-
-	// Up from the last height, for a ceiling.
-	phSegment segment;
-	phIntersection intersection;
-	Vector3 start(Camera.d.x, last.d.y, Camera.d.z);
-	segment.Set(start, Vector3(Camera.d.x, last.d.y + 5.0f, Camera.d.z));
-	if (PHLEVEL->TestSegment(&segment, &intersection, inst, CollideFlags) && intersection.Normal.y < 0.7f) {
-		high = intersection.Position.y - 0.5f;
-		isHigh = 1;
-		start.Set(Camera.d.x, high, Camera.d.z);
-	} else
-		start.Set(Camera.d.x, last.d.y, Camera.d.z);
-
-	// Down, for the ground.
-	segment.Set(start, Vector3(Camera.d.x, last.d.y - 5.0f, Camera.d.z));
-	if (PHLEVEL->TestSegment(&segment, &intersection, inst, CollideFlags) && intersection.Normal.y > 0.7f) {
-		low = intersection.Position.y + 0.5f;
-		isLow = 1;
-	}
-
-	if (isHigh && isLow && high < low)
-		return;
-	if (isHigh && Camera.d.y > high)
-		Camera.d.y = high;
-	if (isLow && Camera.d.y < low)
-		Camera.d.y = low;
-}
-
 // Whole, 344 instead of 347 instructions. Open: retail keeps "direction" in memory for the first goal although it loads x and y to the x87
 // stack (as from a product with 1), and orders the arguments of TestSweptSphere differently. AddScaled in the first half is inlined in retail;
-// here it is only a call, so it is written out. 10 variants. Needs cam/viewcs.h and gfx/viewport.h.
+// here it is only a call, so it is written out. 10 variants.
+// Round 10: 9 more for the first goal (Scale with 1, SubtractScaled, direction * 1.0f as argument, initializer or assignment): 99 lines masked at best.
+// Only `goal = intersection.Position - direction * 1.0f` has the frame of retail (0x74; else 0x68), but retail writes directly to goal.
 // Moves the camera in front of what hides the car. position: where the camera is now.
 // 0x0057A5E0
 void camTrackCS::Collide(Vector3 position)
@@ -189,14 +156,15 @@ void camTrackCS::Collide(Vector3 position)
 
 // Whole, 535 instead of 537 instructions, the rest the same but for 20 places that are the order of two instructions. Open: retail keeps
 // Offset.y on the x87 stack for the first product and drops it, and loads it first in the sum for position.y. 10 variants.
+// Round 10: 6 more (a local for Offset.y, a copy of Offset, Lerp from 0, the sum for LookAtPosition.y in two steps): 22 lines masked. The dropped
+// Offset.y looks like the factor of an inlined Scale of a vector whose x and z are not used.
 // 0x0057AD90
 void camTrackCS::UpdateTrack()
 {
 	if (!Target)
 		return;
 
-	LookAbove = Offset.y;
-	LookAbove *= VertOffset;
+	LookAbove = Offset.y * VertOffset;
 	if (Reversing)
 		LookAtPosition.Set(-TrackTo.x, -Sim->ModelOffset.y, -TrackTo.z);
 	else

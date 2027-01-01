@@ -85,6 +85,8 @@ void vehCarSim::PlaceOnGround()
 // 0x004D32C0: the same instructions, but from "Engine->ThrottleInput = throttle" to the end of the HillHorsepowerFactor block and in the
 // calls after it the registers are one further in the order eax, ecx, edx. The local names speed and rpm change the code: without them
 // the operands of two instructions swap. Round 8, 8 variants: none better; 57 lines differ, 3 without the registers.
+// Round 10, 7 variants: one more local (wheel, ics, engine, gear or several) swaps two operands of speed (99 lines), a local for the number of
+// wheels 96. Limit reached.
 // 0x004D32C0
 void vehCarSim::UpdateInputs()
 {

@@ -8,6 +8,7 @@ float phCollider::SlowMove = 0.0105f;
 
 // Round 7 (10 variants): Mechanical changes (order of locals, terms and statements) bring nothing.
 // Round 9: 6 variants. Retail adds the squares of the filtered velocity as x, y, z; Mag2(x, y, z) leaves 8 lines.
+// Round 10: Dot, DotProduct and Length2 leave the same 8; a second vector for the filtered velocity: 58.
 // 0x005919A0
 bool phCollider::ComputeMaxMove()
 {

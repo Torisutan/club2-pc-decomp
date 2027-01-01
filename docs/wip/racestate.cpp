@@ -4,6 +4,7 @@
 // a network on the exe has eax, ecx, edx where ours has edx, eax, ecx. The int results are the errors of mcMemCard.
 // 13 variants: if/else or ?: for each choice of seconds, the two conditions the other way round, 0 first, one Clock.Reset(), result at other places.
 // Round 9: the two calls of Unknown98 in STATE_FIRST_FINISHED are written out (the compiler merges them, but sets ecx before the jump).
+// Round 10, 4 variants: SimulationPaused, Unknown159 or State in a local: no effect. Limit reached.
 // 0x004825B0
 void mcRaceStateDerived::Update()
 {

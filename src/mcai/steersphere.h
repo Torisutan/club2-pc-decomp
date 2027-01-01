@@ -33,8 +33,8 @@ public:
 
 	void Set(const Vector2 &center, const Vector2 &direction, float leftRadius, float rightRadius)
 	{
-		Center = center;
-		Direction = direction;
+		Center.Set(center);
+		Direction.Set(direction);
 		LeftRadius = leftRadius;
 		RightRadius = rightRadius;
 	}
@@ -62,7 +62,7 @@ public:
 
 	void Clear();
 	void Set(const aiSteerPlace &place, float speed, bool unknown19, unsigned char type);
-	void Set(const Vector2 &center, float radius, float speed, bool unknown19, unsigned char type);
+	void Set(const Vector2 &center, float radius, float speed, bool unknown19, int type);
 	void Copy(const aiSteerSphere &sphere);
 
 	aiSteerPlace GetPlace() const { return Place; }

@@ -195,6 +195,40 @@ void camTrackCS::FileIO(datParser &parser)
 	parser.AddValue("JoltAmplitude", &JoltAmplitude);
 }
 
+// Keeps the camera under the ceiling and above the ground at its new place, both looked for from its last height.
+// 0x0057B4F0
+void camTrackCS::MinMax(Matrix34 last)
+{
+	// Up from the last height, for a ceiling.
+	phSegment segment;
+	phIntersection intersection;
+	segment.Set(Vector3(Camera.d.x, last.d.y, Camera.d.z), Vector3(Camera.d.x, last.d.y + 5.0f, Camera.d.z));
+	int isLow = 0;
+	int isHigh = 0;
+	float low = 0.0f;
+	float high = 0.0f;
+	const phInst *inst = Sim->GetInst();
+	if (PHLEVEL->TestSegment(&segment, &intersection, inst, CollideFlags) && intersection.Normal.y < 0.7f) {
+		high = intersection.Position.y - 0.5f;
+		isHigh = 1;
+		segment.Set(Vector3(Camera.d.x, high, Camera.d.z), Vector3(Camera.d.x, last.d.y - 5.0f, Camera.d.z));
+	} else
+		segment.Set(Vector3(Camera.d.x, last.d.y, Camera.d.z), Vector3(Camera.d.x, last.d.y - 5.0f, Camera.d.z));
+
+	// Down, for the ground.
+	if (PHLEVEL->TestSegment(&segment, &intersection, inst, CollideFlags) && intersection.Normal.y > 0.7f) {
+		low = intersection.Position.y + 0.5f;
+		isLow = 1;
+	}
+
+	if (isHigh && isLow && high < low)
+		return;
+	if (isHigh && Camera.d.y > high)
+		Camera.d.y = high;
+	if (isLow && Camera.d.y < low)
+		Camera.d.y = low;
+}
+
 // 0x0057B690
 void camTrackCS::Update()
 {

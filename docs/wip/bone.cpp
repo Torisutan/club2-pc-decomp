@@ -10,6 +10,7 @@ int ReadLockedDof(datBaseTokenizer &tokenizer, int &dofs, int dof);
 
 // The same instructions as retail but for the merged tails: of the three calls for one kind of axis retail keeps the last, this keeps
 // the first. The order of the sum of the counts and the form of the loop do not change that (6 variants).
+// Round 10: 5 more (else if from the start, x = x + ..., braces, a local for the sum): all the same 198 lines.
 // 0x005DF1A0
 bool crBoneData::Load_v101(datBaseTokenizer &tokenizer, crBoneData *&next, int &index)
 {

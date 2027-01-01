@@ -45,6 +45,7 @@ void mcEnvMap::DrawLights()
 }
 
 // 10 variants: only the place of one mov eax,[eax] (the x of the center)
+// Round 10: Set for the sphere: no change; single members: 71 lines.
 // 0x005225F0
 void mcEnvMap::DrawObjects()
 {

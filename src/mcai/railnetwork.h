@@ -69,6 +69,7 @@ struct aiRoad {
 	void Reset();                                        // 0x00500570
 	float GetRadius() const { return LeftRadius; }       // our name
 	void SetEllipse(const Vector3 &center, const Vector3 &direction, float leftRadius, float rightRadius);	// 0x004FFC50
+	bool IsIntersection() const { return Type == TYPE_INTERSECTION; }	// our name
 	bool IsNode() const { return Type == TYPE_INTERSECTION || Type == TYPE_FREEWAY; }
 
 	enum { TYPE_ROAD, TYPE_INTERSECTION, TYPE_FREEWAY = 3, TYPE_RAILROAD };

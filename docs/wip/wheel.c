@@ -39,7 +39,8 @@ float vehWheel::FUN_0056d500(float distance, float cosAngle)
 
 // 26 instructions, all in the two sums for SuspensionForce and stiffening: retail loads SuspensionDisp before
 // SuspensionStiffening and SuspensionSpring, ours the other way round. The branches and the stack frame are right. Writing
-// -SuspensionExtent out each time is needed (a local for it is spilled). Tried: every operand order, locals, inline helpers, doubles.
+// -SuspensionExtent out each time is needed (a local for it is spilled). Tried: every operand order, locals, inline helpers, doubles,
+// getters for SuspensionDisp and SuspensionStiffening, stiffening in two steps.
 // 0x0056D560
 void vehWheel::CalcSuspensionForce(float disp, bool hit, float cosAngle, float bumpRate)
 {
@@ -120,11 +121,11 @@ void vehWheel::CalcSuspensionForce(float disp, bool hit, float cosAngle, float b
 		SuspensionForce = maxForce;
 }
 
-// At least 4 variants (the earlier ones were not counted). About 200 of 718 instructions, 45 bytes short. Everything up to the call
-// of CalcSuspensionForce is right but for the code after GetCollider (retail keeps the three ground velocities in FPU registers), the
-// first dot product and the factors of one product and one sum. After it, retail places the branch for small speeds before the
-// calculation of maxSlope, and keeps the slope that goes to *slope in an FPU register all the time. With || instead of the flag Clamp
-// is a call; the flag is folded away as in retail. All values and branches were read from retail.
+// About 24 variants. Blocks, frame and size are right; 18 lines with registers masked. Left: the factor that is loaded first in AngVelocity * Radius
+// (the first SlipVelocity) and in TireSpringLong * Radius, which of the two differences for GroundFriction comes first, and in maxSlope the division
+// by OptimumSlipPercent before the one by speed and friction before the two Radius. From the first product on eax, ecx and edx are turned by one.
+// Round 10: the slope that goes to *slope as a variable of its own, set in each branch beside the flag, gave retail's blocks (252 lines to 18).
+// Tried for the rest without gain: the factors the other way round, Lerp and += for GroundFriction, maxSlope in two steps, a getter for Type.
 // How the torque on this wheel follows from the speed of its axle: *slope is the change of the torque with the speed until
 // the speed passes *limit, and *slipSlope after that.
 // 0x0056EDE0
@@ -160,13 +161,10 @@ void vehWheel::ComputeDwtdw(float torque, float *slope, float *limit, float *sli
 		phCollider *collider = PHLEVEL->GetCollider(Contact.Inst->LevelIndex);
 		if (collider) {
 			Vector3 groundVelocity;
-			if (collider->InertialCS) {
-				Vector3 v;
-				collider->InertialCS->GetLocalVelocity(Contact.Position, v, Contact.Part);
-				groundVelocity.Set(v.x, v.y, v.z);
-			} else {
-				groundVelocity.Set(0.0f, 0.0f, 0.0f);
-			}
+			if (collider->InertialCS)
+				collider->InertialCS->GetLocalVelocity(Contact.Position, groundVelocity, Contact.Part);
+			else
+				groundVelocity.Zero();
 			velocity.Subtract(groundVelocity);
 		} else {
 			Vector3 groundVelocity;
@@ -226,16 +224,20 @@ void vehWheel::ComputeDwtdw(float torque, float *slope, float *limit, float *sli
 
 		float gripSlope = (datTimeManager::GetInvSeconds() * TireDampLong + TireSpringLong) * Radius * Radius;
 		float speed = fabsf(LongVelocity);
-		float maxSlope;
+		float maxSlope, tireSlope;
 		bool grips;
 		if (speed < 0.0000001f) {
 			grips = true;
+			tireSlope = gripSlope;
 		} else {
 			maxSlope = 1.0f / OptimumSlipPercent / speed * SuspensionForce * friction * Radius * Radius;
-			if (gripSlope <= maxSlope)
+			if (gripSlope <= maxSlope) {
 				grips = true;
-			else
+				tireSlope = gripSlope;
+			} else {
 				grips = false;
+				tireSlope = maxSlope;
+			}
 		}
 		if (grips) {
 			float slipSpeed = datTimeManager::GetInvSeconds() * SuspensionForce * friction / (TireSpringLong * Radius);
@@ -263,7 +265,6 @@ void vehWheel::ComputeDwtdw(float torque, float *slope, float *limit, float *sli
 				}
 			}
 		} else {
-			gripSlope = maxSlope;
 			float rolling = -(LongVelocity / Radius);
 			float low = (1.0f - OptimumSlipPercent) * rolling;
 			float high = (OptimumSlipPercent + 1.0f) * rolling;
@@ -327,7 +328,7 @@ void vehWheel::ComputeDwtdw(float torque, float *slope, float *limit, float *sli
 			}
 		}
 		if (0.0f == *slipSlope)
-			*slope = gripSlope;
+			*slope = tireSlope;
 		else
 			*slope = 0.0f;
 		if (SuspensionForce == 0.0f)
@@ -344,8 +345,10 @@ void vehWheel::ComputeDwtdw(float torque, float *slope, float *limit, float *sli
 	}
 }
 
-// 10 variants, same size; the only difference is the last product of center.x: retail loads Matrix.a.x and multiplies with CenterOfMass.x,
-// ours the other way round. With InertialCS->Matrix instead of the named reference more products change places.
+// 19 variants, same size and frame. With registers and stack places masked the only difference is the last product of center.x: retail loads Matrix.a.x
+// and multiplies with CenterOfMass.x, ours the other way round. Besides, the stack slots of ten float locals from latMove on are dealt out in another order.
+// Tried for the product: InertialCS->Matrix, Dot3x3, TransformVector, a copy that is turned in place, CarSim->GetMatrix(), a reference to CenterOfMass.
+// Compile it at its place in the file: alone it looks much worse.
 // 0x0056DBC0
 void vehWheel::Update()
 {
@@ -369,7 +372,7 @@ void vehWheel::Update()
 			gradient.a.Set(push.x * ContactMatrix.b.x, xy, xz);
 			gradient.b.Set(xy, push.y * ContactMatrix.b.y, yz);
 			gradient.c.Set(xz, yz, push.z * ContactMatrix.b.z);
-			gradient.d.Zero();
+			gradient.d.Set(0.0f, 0.0f, 0.0f);
 			if (SuspensionDisp < SuspensionLimit)
 				push.Scale(ContactMatrix.b, SuspensionSpring * SuspensionRate * datTimeManager::GetSeconds());
 			else

@@ -6,6 +6,7 @@
 // ResetCarsLocal: the same instructions, in another order in one place: retail loads StartPosition.y, z and w earlier, before the
 // value of Powerup is stored. The type of start (members, Set, constructor, =) and its place made no difference.
 // Round 8: 10 variants (place of start, getters, constructor, Set): 10 lines stay, frame right. Limit reached.
+// Round 10: CurrentRace.Unknown15C in a local: 18 lines.
 // 0x0048E800
 void mcRaceDetonate::ResetCarsLocal()
 {

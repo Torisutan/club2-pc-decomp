@@ -40,6 +40,7 @@ void mcLevel::FindLightsInCell(int x, int z, const Vector3 &position, mcLight **
 
 // Differs: the exe has the store of color.x between the two factors 0.02 and AmbientTweakConstant swapped (stopped, more than 10 variants).
 // Another 4 (type or scale named, Scale with two arguments): no better.
+// Round 10: Set or single members for the copy of the color: 97 and 175 lines.
 // 0x005198F0
 Vector4 mcLevel::GetLight(const Vector3 &position, float brightness, int count)
 {

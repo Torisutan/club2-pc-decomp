@@ -1,4 +1,5 @@
 // Not exact yet. They belong in src/mcfe/internet.c, at their addresses.
+#include "data/random.h"
 
 // With a loop all instructions are equal, but ours collects the number in eax and the exe in ecx. StartNat has the same loop written out, since a
 // loop is never expanded. 20 variants tried before the loop, 10 with it (types, shift as a loop variable or local, += and a reference).

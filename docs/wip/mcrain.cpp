@@ -59,6 +59,10 @@ void mcRain::UpdateSplashes(const Vector3 &position, const Matrix34 &matrix, flo
 // keep the call; only a Ground without Vector3 in it loses it (tried with float [3][3], then the store of Type and the index of the loop move). For
 // points an initializer list took the same call away. 2. The place of the store of hit at the start. About 20 variants. An original oddity: nothing sets
 // rotation.d, but Transform adds it to Unknown5960.
+// Round 10, 5 variants. First difference: retail copies camera.d and camera.c interleaved. In the loop over the drops retail computes
+// position.y + 10.0f once before the loop and keeps it on the x87 stack; ours computes it each time, and as a named local it is spilled (298 lines).
+// Retail has no constructor loop for grounds: with a plain struct for the corners (test only) ours has none either, but the rest stays (276).
+// Limit reached.
 // 0x0050DC50
 void mcRain::Update(const Matrix34 *matrix)
 {

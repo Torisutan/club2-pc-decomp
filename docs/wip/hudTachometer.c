@@ -15,6 +15,7 @@
 
 // Round 7: 5 variants; 14 lines differ.
 // Round 9: 4 more without effect: the right and bottom edge or the size in locals, no (int), PackColor. Only the stores before fild move.
+// Round 10: int getters for the size of the texture have no effect. Limit reached.
 // 0x0049F920
 void hudTachometer::Draw()
 {

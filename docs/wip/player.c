@@ -15,6 +15,7 @@
 // leaves the float on the x87 stack (late fstp st(0)) in the exe. Tried for the product: goalRotation.Dot, MakeClosest (is not expanded), written
 // out in both orders, a local for the result, the order of the declarations; 18 variants in all.
 // Moves the car of another player towards where its machine says that it is.
+// Round 10: CurrentRace.Unknown15C in a local: 12 lines.
 // 0x00469590
 void mcPlayer::UpdateRemote()
 {

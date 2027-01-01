@@ -1,4 +1,5 @@
 // 6 variants: only three instructions (lea twice, fld once) come one place later than in retail.
+// Round 10, 4 more (Subtract for - in one or both places, no camera local, side before vglBegin): all much worse (120 to 392 lines).
 // 0x004AE200
 void aiCopHelicopter::DrawLight()
 {

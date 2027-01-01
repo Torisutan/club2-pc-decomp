@@ -79,6 +79,60 @@ void vehWheelPtx::Init(vehSim *carSim, const char *texName)
 		Warningf("vehWheelPtx::Init() - Texture %s not found, deactivating...", TexName);
 }
 
+// Throws particles at the contact point, more and faster the more the wheel slips. ruleIndex is the index in PtxName.
+// 0x005672B0
+void vehWheelPtx::Blast(vehWheel *wheel, int ruleIndex, int effect)
+{
+	bool invalid = !wheel || ruleIndex < 0 || ruleIndex >= RuleCount || effect < 0 || effect >= EffectCount;
+	if (invalid) {
+		Errorf("vehWheelPtx::Blast() -- Parameter out of range");
+		return;
+	}
+
+	asBirthRule *rule = Rule[ruleIndex];
+	Vector3 oldVelocity = rule->Velocity;
+	float oldRadius = rule->Radius;
+
+	float scale;
+	if (wheel->SuspensionForce < wheel->NormalLoad)
+		scale = (wheel->SuspensionForce / wheel->NormalLoad + 1.0f) * 0.25f;
+	else {
+		scale = ((wheel->SuspensionForce - wheel->NormalLoad) / (wheel->SuspensionSpring * wheel->SuspensionLimit) + 1.0f) * 0.5f;
+		if (scale > 1.0f)
+			scale = 1.0f;
+	}
+	float radius = oldRadius * scale;
+
+	Vector3 spray(Clamp(wheel->LatVelocity, -oldVelocity.x, oldVelocity.x),
+		Clamp(fabsf(wheel->AngVelocity) * wheel->Radius, -oldVelocity.y, oldVelocity.y),
+		Clamp(-wheel->SlipVelocity, -oldVelocity.z, oldVelocity.z));
+	float forward = -wheel->LongVelocity;
+	Vector3 velocity;
+	velocity.Set(spray.x + wheel->LatVelocity, spray.y + wheel->VertVelocity, spray.z + forward);
+	velocity.Dot3x3(wheel->ContactMatrix);
+	Vector3 position(wheel->ContactMatrix.d);
+	position.AddScaled(velocity, -datTimeManager::GetSeconds());
+	position.y += radius;
+	rule->Position = position;
+	rule->Radius = radius;
+	rule->Velocity = velocity;
+
+	SpewCount[effect] += rule->InitialBlast * datTimeManager::GetSeconds() * scale;
+	int count = (int)SpewCount[effect];
+	if (count >= 1) {
+		for (int i = 0; i < count; i++) {
+			Particles.Blast(1, rule);
+			Vector3 step, move;
+			step.Scale(velocity, 1.0f / count);
+			move.Scale(step, datTimeManager::GetSeconds());
+			rule->Position.Add(move);
+		}
+	}
+	SpewCount[effect] -= count;
+	rule->Velocity = oldVelocity;
+	rule->Radius = oldRadius;
+}
+
 // 0x00567620
 vehWheelPtx::vehWheelPtx()
 {

@@ -1,27 +1,5 @@
-// 9 variants: one pair of loads after the call of Errorf (i and isect) is in the other order. Static helper of UpdateRoadPath
-// (0x004C3380).
-// The other road at an intersection.
-// 0x004C3180
-aiRoad *FindBoundingRoad(const aiRoad *isect, const aiRoad *road)
-{
-	aiRoad *found = 0;
-	for (int i = 0; i < isect->NumNeighbors; i++) {
-		aiRoad *neighbor = RAILNETWORK->GetRoad(isect->Neighbors[i]);
-		if (neighbor != road && neighbor->Type != aiRoad::TYPE_FREEWAY) {
-			if (found)
-				Errorf("FindBoundingRoad - found >=2 bounding roads (%d %d)", RAILNETWORK->GetIndex(found), RAILNETWORK->GetIndex(neighbor));
-			found = neighbor;
-		}
-	}
-	return found;
-}
-
-// 20 variants: the structure and all registers are right, 834 instructions as in retail. What differs:
-// - retail has the call of SetRoad for the freeway twice, here the compiler joins it with the one for roads and railroads
-// - the two loads for the center of the place (x and z of Target) are in the other order
-// - retail has 4 more bytes on the stack between roads and the next local, so the offsets above it differ
-// Needs the static segments of steersource.cpp (they are shared, so they are not static there), and GetName as a method of aiRoad.
-// The file ends with Reset (0x004C3E80), which calls this function.
+#include "mcai/railnetwork.h"
+#include "mcai/shortcut.h"
 #include "mcai/pathfind.h"
 #include "mcgame/racemgr.h"
 #include "core/output.h"
@@ -49,6 +27,31 @@ inline void SetPlace(aiSteerSegment &segment, float x, float y, float radius)
 	segment.Place = place;
 }
 
+// 9 variants: one pair of loads after the call of Errorf (i and isect) is in the other order. Static helper of UpdateRoadPath
+// (0x004C3380).
+// The other road at an intersection.
+// 0x004C3180
+aiRoad *FindBoundingRoad(const aiRoad *isect, const aiRoad *road)
+{
+	aiRoad *found = 0;
+	for (int i = 0; i < isect->NumNeighbors; i++) {
+		aiRoad *neighbor = RAILNETWORK->GetRoad(isect->Neighbors[i]);
+		if (neighbor != road && neighbor->Type != aiRoad::TYPE_FREEWAY) {
+			if (found)
+				Errorf("FindBoundingRoad - found >=2 bounding roads (%d %d)", RAILNETWORK->GetIndex(found), RAILNETWORK->GetIndex(neighbor));
+			found = neighbor;
+		}
+	}
+	return found;
+}
+
+// About 27 variants, 18 of 834 lines differ without the registers and stack offsets. What differs:
+// - retail has the call of SetRoad for the freeway twice, here the compiler joins it with the one for roads and railroads (IsIntersection(),
+//   other tests and an else with the two tests in it: no change)
+// - the two loads for the center of the place (x and z of Target) are in the other order
+// - the frame is 0x568, ours 0x560: retail has one dword more below the bool sameRoad (+0x10 of the frame, nothing uses it), so roads stands
+//   4 bytes higher and the vectors after it 8 bytes. A variable of 4 bytes is missing that the compiler removed.
+// FoundSegments and OtherSegments are static in steersource.cpp and would have to be shared.
 // Looks for the next five roads and intersections on the way, and adds the spheres for them.
 // 0x004C3380
 bool aiSteerSourceChase::UpdateRoadPath()

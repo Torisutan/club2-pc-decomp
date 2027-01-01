@@ -79,6 +79,7 @@ bool aiRaceLine::FUN_004b71d0()
 }
 
 // 6 variants. Retail keeps the side in memory and point.x in a register, we do it the other way round.
+// Round 10: everything up to the distance in a block of its own, 3 variants: 175 to 186 lines (now 167).
 // 0x004B74E0
 bool aiRaceLine::FUN_004b74e0()
 {

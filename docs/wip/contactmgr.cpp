@@ -39,6 +39,8 @@ void phContactMgr::CalcNextOverSamples()
 }
 
 // phContactMgr::RemoveHeldContact: the shape is right, the registers of the first loop differ. 11 variants.
+// Round 10 (5 more): a local for the place that is looked at (62 lines, 14 masked; best); nested loops with `empty = i` at the top, which the
+// jumps of retail look like, are worse (72 to 104). Retail keeps the parameter in ebx all the way and uses its slot for another value.
 // 0x00593CA0
 void phContactMgr::RemoveHeldContact(int index)
 {
@@ -52,23 +54,24 @@ void phContactMgr::RemoveHeldContact(int index)
 
 	// Those that follow and could not have their own place move up.
 	int empty = index;
+	int i = index;
 	for (;;) {
-		index++;
-		if (index >= MaxHeldContacts)
-			index = 0;
-		phHeldContact *next = &HeldContacts[index];
+		i++;
+		if (i >= MaxHeldContacts)
+			i = 0;
+		phHeldContact *next = &HeldContacts[i];
 		if (!next->IdA)
 			return;
 		int hash = next->Hash;
-		if (empty < index ? hash <= empty || index < hash : index < hash && hash <= empty) {
+		if (empty < i ? hash <= empty || i < hash : i < hash && hash <= empty) {
 			phHeldContact *to = &HeldContacts[empty];
 			*to = *next;
-			for (int i = 0; i < to->NumContacts; i++) {
-				if (next->Contacts[i] != phContact::NONE)
-					Contacts[to->Contacts[i]].Handle = &to->Contacts[i];
+			for (int j = 0; j < to->NumContacts; j++) {
+				if (next->Contacts[j] != phContact::NONE)
+					Contacts[to->Contacts[j]].Handle = &to->Contacts[j];
 			}
 			next->IdA = 0;
-			empty = index;
+			empty = i;
 		}
 	}
 }

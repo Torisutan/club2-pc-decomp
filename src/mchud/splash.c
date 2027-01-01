@@ -9,14 +9,19 @@
 #include "gfx/pipeline.h"
 #include "gfx/rstate.h"
 #include "gfx/texture.h"
+#include "gfx/viewport.h"
 #include "mcaudio/mcaudiomgr.h"
 #include "mcaudio/mcvolumegroup.h"
 #include "mcgame/mcdata.h"
+#include "mcgame/player.h"
+#include "mcgame/playermgr.h"
 #include "mcgame/racestate.h"
 #include "mchud/hud.h"
+#include "mchud/hudTimer.h"
 #include "snd_control/control.h"
 #include "text/fonttex.h"
 #include "text/language.h"
+#include "vector/mathutil.h"
 
 // 0x0049C3C0
 hudSplashMgr::hudSplashMgr()
@@ -497,6 +502,66 @@ void hudSplashMoveToTimer::Reset()
 {
 	hudSplashAnim::Reset();
 	SoundsPlayed = 0;
+}
+
+// 0x0049D040
+void hudSplashMoveToTimer::Update()
+{
+	hudSplashAnim::Update();
+	if (Time >= Length) {
+		Splash->SetActive(false);
+		return;
+	}
+	hudSplash *splash = Splash;
+	const gfxViewport::Window &window = gfxPipeline::m_Viewport->CurrentWindow;
+	int player = splash->Player;
+	mcHudTimer *timer = GetPlayer(player)->GetHud()->GetTimer();
+
+	float alpha, scale;
+	if (Time <= FadeIn.AnimLength)
+		alpha = FadeIn.Get(Time);
+	else {
+		float start = Length - FadeOut.AnimLength;
+		if (start < Time)
+			alpha = Lerp((Time - start) / FadeOut.AnimLength, FadeOut.StartValue, FadeOut.EndValue);
+		else
+			alpha = FadeIn.EndValue;
+	}
+	if (Time <= ScaleIn.AnimLength)
+		scale = ScaleIn.Get(Time);
+	else {
+		float start = Length - ScaleOut.AnimLength;
+		if (start < Time)
+			scale = Lerp((Time - start) / ScaleOut.AnimLength, ScaleOut.StartValue, ScaleOut.EndValue);
+		else
+			scale = ScaleIn.EndValue;
+	}
+
+	float x, y;
+	float middleX = window.X + window.Width * 0.5f;
+	float middleY = window.Y + window.Height * 0.3f;
+	float start = Length - MoveLength;
+	if (start < Time) {
+		float t = (Time - start) / MoveLength;
+		int destX, destY;
+		timer->GetPosition(destX, destY);
+		if (SoundsPlayed == 1) {
+			Splash->PlaySound(true);
+			SoundsPlayed = 2;
+		}
+		x = Lerp(t, middleX, destX + DestOffsetX);
+		y = Lerp(t, middleY, destY + DestOffsetY);
+	} else {
+		x = middleX;
+		y = middleY;
+	}
+	Splash->SetBlendColor(Vector4(splash->BlendColor.x, splash->BlendColor.y, splash->BlendColor.z, alpha));
+	Splash->SetScale(scale);
+	Splash->SetPosition(x, y);
+	if (FadeIn.AnimLength * 0.5f >= Time && SoundsPlayed == 0) {
+		Splash->PlaySound(false);
+		SoundsPlayed = 1;
+	}
 }
 
 // 0x0049D2A0

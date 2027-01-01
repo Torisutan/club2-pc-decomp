@@ -65,6 +65,7 @@ inline void GetCurveDirection(const Vector3 &a, const Vector3 &b, float t, Vecto
 	direction.z = a.z * t2 * 3.0f + b.z * t * 2.0f;
 }
 
+// Round 10: both inlines written out in the loops, with members or with Set: 54 lines; t as a reference: no change.
 // 0x004BBD10
 void FUN_004bbd10(const Vector3 &from, const Vector3 &to, const Vector3 &direction, Vector3 &firstDirection, Vector3 *left, Vector3 *right)
 {

@@ -3,7 +3,9 @@
 #include "mcai/railnetwork.h"
 #include "mcai/shortcut.h"
 #include "core/output.h"
+#include "vector/geometry.h"
 
+#include <float.h>
 #include <string.h>
 
 bool DebugSteerSource;	// 0x00698710, steersourcegraph.cpp uses it too
@@ -42,6 +44,20 @@ void aiSteerSegment::SetRoad(aiRoad *road)
 	Clear();
 	Type = TYPE_ROAD;
 	Road = road;
+}
+
+// 0x004AAB60
+void aiSteerSegment::SetRoad(aiRoad *road, float speed, bool unknown00)
+{
+	Clear();
+	Type = TYPE_ROAD;
+	Road = road;
+	if (road)
+		Place.Set(road->Center, road->Direction, road->LeftRadius, road->RightRadius);
+	else
+		Place.Clear();
+	Unknown00 = unknown00;
+	Speed = PackSpeed(speed);
 }
 
 // 0x004AABF0
@@ -258,6 +274,20 @@ void aiSteerSource::Reset()
 	NumSpheres = 0;
 }
 
+// 0x004AB660
+void aiSteerSource::AdvanceSegment()
+{
+	if (CurrentSegment < LastSegment) {
+		CurrentSegment++;
+		aiSteerSegment *segment = GetCurrentSegment();
+		if (segment->Type == aiSteerSegment::TYPE_ROAD
+			&& (!segment->GetRoad() || segment->GetRoad()->IsIntersection() || segment->GetRoad()->Type == aiRoad::TYPE_FREEWAY))
+			RemoveFirstIntersection();
+	} else {
+		CurrentSegment = -1;
+	}
+}
+
 // 0x004AB6B0
 aiSteerSphere *aiSteerSource::GetCurSS()
 {
@@ -382,6 +412,74 @@ void aiSteerSource::Start()
 	}
 }
 
+// Goes on to the sphere that is nearest to the position.
+// 0x004AC640
+void aiSteerSource::FUN_004ac640(const Vector3 &position)
+{
+	float nearestDistance = FLT_MAX;
+	int nearest = -1;
+	for (int i = 0; i < NumSpheres - 1; i++) {
+		aiSteerPlace place = Spheres[i].GetPlace();
+		Vector3 start;
+		start.Set(place.Center.x, 0.0f, place.Center.y);
+		aiSteerPlace nextPlace = Spheres[i + 1].GetPlace();
+		Vector3 dir;
+		dir.x = nextPlace.Center.x - place.Center.x;
+		dir.y = 0.0f;
+		dir.z = nextPlace.Center.y - place.Center.y;
+		float distance = FUN_00610790(start, dir, position);
+		Vector3 offset;
+		offset.Subtract(start, position);
+		float radius = Spheres[i].GetPlace().LeftRadius + 0.5f;
+		if (offset.Mag2() < radius * radius)
+			distance = 0.0f;
+		if (distance < nearestDistance) {
+			nearestDistance = distance;
+			nearest = i;
+		}
+	}
+	for (; nearest > 0; nearest--)
+		AdvanceSS();
+	GetCurSS()->Unknown1B = true;
+}
+
+// 0x004AC7E0
+void aiSteerSource::AddSpheresForSegment(int index, bool skipFirst, float speed)
+{
+	if (DebugSteerSource)
+		Displayf("AddSpheresForSegment - seg %d, numSS %d", index, NumSpheres);
+	Segments[index].Begin(FirstSphere + NumSpheres);
+	if (Segments[index].Type == aiSteerSegment::TYPE_SHORTCUT) {
+		AddShortcutSpheres(index);
+		return;
+	}
+	aiRoad *road = Segments[index].GetRoad();
+	if (!road) {
+		if (DebugSteerSource)
+			Displayf("aiStateDrive:AddSpheresForSegment - phantom intersection");
+		return;
+	}
+	if (DebugSteerSource)
+		Displayf("  - road %s", road->Name);
+	if (road->Type == aiRoad::TYPE_INTERSECTION) {
+		AddIntersectionSphere(index);
+	} else if (road->Type == aiRoad::TYPE_ROAD) {
+		aiRoad *next = Segments[index + 1].GetRoad();
+		aiRoad *previous = index > 0 ? Segments[index - 1].GetRoad() : 0;
+		if (previous) {
+			Vector2 position;
+			position.Set(0.0f, 0.0f);
+			AddSpheresBetween(index, skipFirst, false, position, previous, road, next, speed);
+		} else {
+			AddFirstSpheres(index, road, next, speed);
+		}
+	} else if (road->Type == aiRoad::TYPE_FREEWAY) {
+		AddFreewaySpheres(index, skipFirst, road, Spheres[NumSpheres - 1].GetPlace());
+	} else {
+		Quitf("aiStateDrive::AddSpheresForSegment - unknown road type");
+	}
+}
+
 // 0x004AC980
 void aiSteerSource::AddIntersection(aiRoad *road, aiShortcut *shortcut, float speed, bool unknown00)
 {
@@ -425,4 +523,35 @@ void aiSteerSource::AddIntersection(aiRoad *road, aiShortcut *shortcut, float sp
 			Segments[CurrentSegment].Advance();
 		}
 	}
+}
+
+// 0x004ACB80
+void aiSteerSource::AddSegment(const aiSteerSegment &segment)
+{
+	if (segment.Type == aiSteerSegment::TYPE_SHORTCUT)
+		return;
+	aiRoad *road = segment.GetRoad();
+	aiRoad *last = LastSegment >= 0 ? Segments[LastSegment].GetRoad() : 0;
+	aiRoad *beforeLast = LastSegment >= 1 ? Segments[LastSegment - 1].GetRoad() : 0;
+	LastSegment++;
+	if (LastSegment == 0 && !road->IsIntersection()) {
+		Segments[0].SetUnknownRoad();
+		Intersections[NumIntersections] = LastSegment;
+		LastSegment = 1;
+		NumIntersections++;
+	} else if (road->IsIntersection()) {
+		Intersections[NumIntersections] = LastSegment;
+		NumIntersections++;
+	}
+	Segments[LastSegment].Copy(segment);
+	if (last) {
+		if (last->Type == aiRoad::TYPE_ROAD) {
+			AddSpheresForSegment(LastSegment - 1, beforeLast ? beforeLast->IsIntersection() : false, 250.0f * MPH);
+		} else if (last->Type == aiRoad::TYPE_FREEWAY) {
+			AddSpheresForSegment(LastSegment - 1, beforeLast ? beforeLast->IsIntersection() : false, 250.0f * MPH);
+			return;
+		}
+	}
+	if (road->IsIntersection())
+		AddSpheresForSegment(LastSegment, last && last->IsIntersection(), 250.0f * MPH);
 }

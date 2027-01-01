@@ -217,6 +217,7 @@ static float GetAngle(float y, float x)
 // Round 9 (9 more, 40 lines): x and y as floats, Vector2, Zero(), Vector3 set after the if: no change, or another frame (0x88).
 // Now 32 lines: length *= Size before the last call is right. Left: y of move. In the exe both branches leave it on the x87 stack and the
 // common code after them stores it. About 30 variants in all: length in both branches, y as a local, ?:, chained assignments.
+// Round 10: the inline Mag(x, y) of mathutil.h changes nothing, x and y as floats with it: 128 lines.
 // 0x00508250
 void DrawSparks()
 {
