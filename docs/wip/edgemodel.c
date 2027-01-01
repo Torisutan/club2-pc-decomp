@@ -131,6 +131,14 @@ void gfxEdgePacket::DrawVolume(const gfxShadowLight *light, float distance, cons
 //   T &Grow(int step) { if (Count == Size) Resize(Size + step); return Data[Count++]; }
 // It is not in atl/array.h because its declaration alone changes Resize of mcPreRaceCamAnim (0x00497660).
 // Makes a packet of what was collected and empties the lists.
+// In place of the method, so that the draft compiles.
+template <class T> inline T &Grow(atArray<T> &array, int step)
+{
+	if (array.GetCount() == array.GetSize())
+		array.Resize(array.GetSize() + step);
+	return array.Append();
+}
+
 #define FINISH_PACKET() { \
 	gfxEdgePacket &packet = packets[PacketCount++]; \
 	int k; \
@@ -205,10 +213,10 @@ void gfxEdgeModel::Read(datBaseTokenizer &t)
 	int j;
 	vertexMap.Clear();
 	for (j = 0; j < vertexCount; j++)
-		vertexMap.Grow(256) = -1;
+		Grow(vertexMap, 256) = -1;
 	triangleMap.Clear();
 	for (j = 0; j < triangleCount; j++)
-		triangleMap.Grow(256) = -1;
+		Grow(triangleMap, 256) = -1;
 	for (i = 0; i < edgeCount; i++) {
 		bool newTriangle0 = true;
 		bool newTriangle1 = true;
@@ -257,10 +265,10 @@ void gfxEdgeModel::Read(datBaseTokenizer &t)
 			FINISH_PACKET()
 			vertexMap.Clear();
 			for (j = 0; j < vertexCount; j++)
-				vertexMap.Grow(256) = -1;
+				Grow(vertexMap, 256) = -1;
 			triangleMap.Clear();
 			for (j = 0; j < triangleCount; j++)
-				triangleMap.Grow(256) = -1;
+				Grow(triangleMap, 256) = -1;
 			newVertex00 = newVertex01 = newVertex02 = newVertex10 = newVertex11 = newVertex12 = newTriangle0 = newTriangle1 = true;
 		}
 

@@ -1,5 +1,6 @@
 // Not exact yet, from src/age/ph/simulator.cpp.
 #include "ph/simulator.h"
+#include "ph/phmath.h"
 
 // 13 variants. Differs in the operand order of two products (row b and row c times Velocity.x).
 // Round 7 (17 variants): Mechanical changes (order of locals, terms and statements) bring nothing.

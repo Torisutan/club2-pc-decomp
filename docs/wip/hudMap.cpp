@@ -8,6 +8,7 @@
 #include "gfx/texture.h"
 #include "gfx/viewport.h"
 #include "mcai/manager.h"
+#include "mcai/brain.h"
 #include "mcgame/carmodel.h"
 #include "mcgame/carpickups.h"
 #include "mcgame/carsim.h"

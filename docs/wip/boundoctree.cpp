@@ -1,5 +1,6 @@
 // Not exact yet, from src/age/ph/boundoctree.cpp.
 #include "ph/boundoctree.h"
+#include "vector/vector4.h"
 #include "ph/impact.h"
 #include "ph/polytree.h"
 
