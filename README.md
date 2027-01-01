@@ -11,7 +11,7 @@ The project is at an early stage. The source does not link to a playable game.
 
 ## Progress
 
-Byte-identical: **74.2 %** of the code bytes, **94.3 %** of the functions, third-party libraries not counted (2027-01-01)
+Byte-identical: **74.3 %** of the code bytes, **94.4 %** of the functions, third-party libraries not counted (2027-01-01)
 
 | Folder | Functions | Bytes |
 |---|---:|---:|
@@ -36,7 +36,7 @@ Byte-identical: **74.2 %** of the code bytes, **94.3 %** of the functions, third
 | `src/age/vector` | 140 | 28,464 |
 | `src/age/vehicle` | 210 | 34,752 |
 | `src/age/zipfile` | 39 | 5,824 |
-| `src/mcai` | 938 | 146,960 |
+| `src/mcai` | 942 | 149,392 |
 | `src/mcaudio` | 284 | 37,360 |
 | `src/mcbanger` | 115 | 16,448 |
 | `src/mceffects` | 167 | 38,720 |
@@ -48,7 +48,7 @@ Byte-identical: **74.2 %** of the code bytes, **94.3 %** of the functions, third
 | `src/mcraceed` | 100 | 35,296 |
 | `src/mcui` | 391 | 79,104 |
 | Made by the compiler from these (`tools/generated.py`) | 1,307 | 103,984 |
-| **Total** | **9,347** | **1,570,064** |
+| **Total** | **9,351** | **1,572,496** |
 
 Measured against the engine and game code: 9,909 functions, 2,116,544 bytes with padding. Third-party code linked into the exe does not
 count: the C runtime, GameSpy (493 functions, 69,280 bytes) and zlib 1.1.3 (18 functions, 10,000 bytes; all byte-identical, in `src/zlib`).

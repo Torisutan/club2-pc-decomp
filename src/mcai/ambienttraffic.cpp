@@ -550,6 +550,32 @@ void aiAmbientCreator::ChooseTypes(aiAmbientTraffic *traffic)
 		SetType(i, traffic->ChooseType(i, traffic->GetNumTypes()));
 }
 
+// The last statement of the loop does nothing. The exe has the call (0x004E759B), probably of a debug message that was compiled out.
+// 0x004E74D0
+bool aiAmbientTraffic::LoadTypes(const char *city)
+{
+	Table.Load(city, CurrentRace.GetTimeOfDayName());
+	short count = Table.GetCount();
+	if (count > 0) {
+		Types.SetCount(count);
+		for (int i = 0; i < GetNumTypes(); i++) {
+#line 0x353
+			Types[i] = NEW aiAmbientVehicleType;
+			GetType(i)->Load(Table.GetEntry(i)->Name, Table.GetEntry(i)->Count);
+			NumVehicles += Table.GetEntry(i)->Count;
+			Table.GetEntry(i);
+		}
+	}
+	if (count < 1) {
+		Types.SetCount(1);
+#line 0x365
+		Types[0] = NEW aiAmbientVehicleType;
+		GetType(0)->Load("va_accord_l", 300);
+		NumVehicles = 300;
+	}
+	return true;
+}
+
 // 0x004E7630
 int aiAmbientTraffic::ChooseType(const aiRoad *road, int numTypes)
 {

@@ -392,29 +392,3 @@ void aiAmbientTraffic::Update()
 			NETMGR->SendAmbientEvents(true);
 	}
 }
-
-// 2 variants. EXACT, but only with the last statement of the loop, which does nothing: probably a debug message that was compiled out.
-// 0x004E74D0
-bool aiAmbientTraffic::LoadTypes(const char *city)
-{
-	Table.Load(city, CurrentRace.GetTimeOfDayName());
-	short count = Table.GetCount();
-	if (count > 0) {
-		Types.SetCount(count);
-		for (int i = 0; i < GetNumTypes(); i++) {
-#line 0x353
-			Types[i] = NEW aiAmbientVehicleType;
-			GetType(i)->Load(Table.GetEntry(i)->Name, Table.GetEntry(i)->Count);
-			NumVehicles += Table.GetEntry(i)->Count;
-			Table.GetEntry(i);
-		}
-	}
-	if (count < 1) {
-		Types.SetCount(1);
-#line 0x365
-		Types[0] = NEW aiAmbientVehicleType;
-		GetType(0)->Load("va_accord_l", 300);
-		NumVehicles = 300;
-	}
-	return true;
-}
