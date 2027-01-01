@@ -658,3 +658,35 @@ void aiRaceLine::FUN_004b8ee0(float radius, bool drifts, float driftRadius, bool
 	SetCurve(curve, limit);
 }
 
+// Which of the circles is between the others, on the side that the curve turns to.
+// 0x004B9550
+bool aiRaceLine::FUN_004b9550()
+{
+	float outer = 1.0f / OuterRadius;
+	float exit = 1.0f / ExitRadius;
+	float corner = 1.0f / CornerRadius;
+	if ((exit > 0.0f && outer >= exit && exit >= corner) || (exit < 0.0f && outer <= exit && exit <= corner)) {
+		SetCurve(OuterRadius, true);
+	} else if ((exit > 0.0f && outer >= corner && corner >= exit) || (exit < 0.0f && outer <= corner && corner <= exit)) {
+		SetCurve(OuterRadius, true);
+	} else if ((exit > 0.0f && corner >= outer && outer >= exit) || (exit < 0.0f && corner <= outer && outer <= exit)) {
+		if (!InnerDrifts || fabsf(InnerDriftRadius) > fabsf(OuterRadius))
+			SetCurve(OuterRadius, true);
+		else
+			SetCurve(InnerDriftRadius, true);
+	} else if ((exit > 0.0f && corner >= exit && exit >= outer) || (exit < 0.0f && corner <= exit && exit <= outer)) {
+		if (InnerDrifts && !(fabsf(ExitRadius) < fabsf(InnerDriftRadius)))
+			SetCurve(InnerDriftRadius, true);
+		else
+			SetCurve(ExitRadius, true);
+	} else if ((exit > 0.0f && exit >= corner && corner >= outer) || (exit < 0.0f && exit <= corner && corner <= outer)) {
+		FUN_004b8520();
+	} else if ((exit > 0.0f && exit >= outer && outer >= corner) || (exit < 0.0f && exit <= outer && outer <= corner)) {
+		if (TurnCos > SlightTurnCos)
+			SetCurve(OuterRadius, true);
+		else
+			FUN_004b8ee0(OuterRadius, InnerDrifts, InnerDriftRadius, true);
+	} else
+		return false;
+	return true;
+}

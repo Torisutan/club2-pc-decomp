@@ -6,6 +6,7 @@
 #include "data/timemgr.h"
 
 // phInertialCS::UpdateSample: only isClamped is set to 0 in another place (4 of 425 instructions). 12 variants.
+// Round 9 (2 more): a reference to MaxAngSpeed 12 lines, the 0 as a statement of its own still 4.
 // 0x00596470
 void phInertialCS::UpdateSample(float seconds)
 {
@@ -73,6 +74,7 @@ void phInertialCS::UpdateSample(float seconds)
 // variants.
 // Round 8: DotProduct for ax and w in the second cross product leave 12 lines.
 // Round 9: 5 variants: none below 12 lines.
+// Round 9, second try (5 more): AngVelocity in place of w, AngMomentum % w, components in Set: 8 lines at best, each form turns other products.
 // 0x00595C40
 void phInertialCS::GetLocalAcceleration(const Vector3 &position, Vector3 &acceleration)
 {

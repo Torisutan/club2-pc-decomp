@@ -33,6 +33,7 @@ void aiRailNetwork::MarkCurves()
 }
 
 // Not exact: 10 versions. Only the last loop is different: test [ebx + ecx + 0x1b] for [ecx + ebx + 0x1b].
+// Round 9, 20 versions: GetNode(i), a pointer, a reference, an inline test, short i, a flags local, WaitNodes[NumWaitNodes++]: no change.
 // 0x004FC600
 bool aiRailNetwork::LoadNetwork(const char *city, bool lights)
 {

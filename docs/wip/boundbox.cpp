@@ -376,6 +376,7 @@ void ClipToFace(float t, int face, Vector3 &halfSize, float margin, Vector3 &sta
 }
 
 // Limit reached. Only the first two terms of the x row of the last Transform3x3 (normal) are exchanged.
+// Round 9: 10 lines with Dot3x3, 139 with TransformVector.
 // 0x005A90D0
 bool phBoundBox::TestImpactSphere(phImpact *impact)
 {
@@ -1244,6 +1245,7 @@ bool phBoundBox::TestHotdog(const Vector3 &center, const Vector3 &axis, float ra
 // the function, and NumBoxImpacts, BestTime, MaxTime and BestDepth not static (static ones are stored later; they may be static members of the
 // class). Left: the slots of directionB, world and positionA, the address of EdgeFaces[edgeA][0] in a register of its own, a few sums.
 // HasSameSign of boundpolyhedron.cpp is (~a ^ b); here (a ^ ~b) gives the order of the original.
+// Round 9: NumBoxImpacts and the others as static class members give the same code as plain globals (103 lines).
 // 0x005ADA70
 bool phBoundBox::TestImpactBox(phImpact *impact)
 {

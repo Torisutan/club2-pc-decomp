@@ -23,6 +23,7 @@ extern bool SuspensionStop; // 0x006C5211
 // and groupings for the sum, Min() or ?: for the limit, doubles, reuse of the parameters, permute.py.
 // The suspension displacement for an intersection at this distance along the probe.
 // Round 7 (8 variants): *=, +=, and the sum the other way round give the same 5 lines.
+// Round 9 (15 more): limit written with Min, with a return of its own, sums in statements of their own, the limit after distance: 5 lines at best.
 // 0x0056D500
 float vehWheel::FUN_0056d500(float distance, float cosAngle)
 {

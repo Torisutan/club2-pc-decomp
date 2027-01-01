@@ -5,6 +5,7 @@
 // Round 7 (11 variants): With turn = push 8 lines.
 // Round 8: a vector of its own for the part leaves 4 lines: only the operands of axis.x * turn.x. 14 variants.
 // Round 9: 5 variants: none below 4 lines.
+// Round 9 (2 more): DotProduct with six floats: 28 lines.
 // 0x00597490
 bool phConstrainedICS::CanPush(const phImpactContact &contact, bool isA, const Vector3 &push) const
 {
@@ -100,6 +101,7 @@ void phConstrainedICS::ApplyRotationLimit()
 // in the last Dot3x3 (retail y, z, x). phInertialCS::UpdateContacts is exact with the same change: change and angImpulse are
 // copies that are transformed in place.
 // The same as in the base class, but the changes of the velocities go through the directions that are held.
+// Round 9: 18 lines; TransformVector 26, Set 29, = 69.
 // 0x00596BF0
 void phConstrainedICS::UpdateContacts(float seconds)
 {

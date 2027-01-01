@@ -1,6 +1,7 @@
 // aiStateChase::GetGoal, 16 variants. 16 lines of 247 differ: the order of the squares in the length of the velocity, and distance is
 // loaded before the direction in the two sideways products.
 // Another 2 after the class of the target was corrected: the same 16.
+// Round 9, 12 more (Length, Set, copy constructor, order of the factors): no change.
 // 0x004BAB20
 bool aiStateChase::GetGoal(Vector3 &position, Vector3 &direction, float &speed)
 {

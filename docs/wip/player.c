@@ -11,6 +11,9 @@
 #include "ph/collider.h"
 #include "vector/mathutil.h"
 
+// UpdateRemote: 4 lines, only the two factors of the x product in rotation.Dot are swapped. velocityDelta.Mag() is written twice: that is what
+// leaves the float on the x87 stack (late fstp st(0)) in the exe. Tried for the product: goalRotation.Dot, MakeClosest (is not expanded), written
+// out in both orders, a local for the result, the order of the declarations; 18 variants in all.
 // Moves the car of another player towards where its machine says that it is.
 // 0x00469590
 void mcPlayer::UpdateRemote()
@@ -83,7 +86,7 @@ void mcPlayer::UpdateRemote()
 		if (settings->Velocity.Snap && speedError > settings->Velocity.SnapLimit) {
 			velocity.Set(goalVelocity);
 			velocityChanged = true;
-		} else if (settings->Velocity.Smooth && speedError > settings->Velocity.SmoothLimit) {
+		} else if (settings->Velocity.Smooth && velocityDelta.Mag() > settings->Velocity.SmoothLimit) {
 			velocity.AddScaled(velocityDelta, settings->Velocity.GetPart(speedError));
 			velocityChanged = true;
 		}

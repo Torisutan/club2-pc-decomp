@@ -12,8 +12,10 @@
 #include "vector/matrix44.h"
 #include "vector/vector2.h"
 
-// 11 variants: only the order of the products differs in the length of ownVelocity (x, z, y in the exe) and in the dot product, and fabs
-// stands a few instructions later.
+// 16 lines, all operands of the same sums; the rest is right since fabs() stands for fabsf(). The exe adds the squares of ownVelocity as
+// x, z, y (ours z, x, y; with Vector3(x, y + 3.0f, z) for sparkVelocity x, y, z) and has normal first in two products of the dot product.
+// About 45 variants: Dot/DotProduct, Mag/Length, operands swapped, order and place of the declarations, Set/Zero/=, InvScale, Add.
+// Compiled alone (not at its place in the source file) the first loop differs much more.
 // 0x00506DA0
 void FUN_00506da0(const phImpact &impact, const phInst *inst, const Vector3 &velocity, const Matrix34 &matrix, float groundY,
 	const phCollider *collider)
@@ -74,7 +76,7 @@ void FUN_00506da0(const phImpact &impact, const phInst *inst, const Vector3 &vel
 			Vector4 colorDeath(0.8f, 0.7f, 0.5f, 0.0f);
 			Vector4 colorBirth(0.8f, 0.7f, 0.5f, 1.0f);
 			Vector3 velocityVar(2.0f, 2.0f, 2.0f);
-			Vector3 sparkVelocity(ownVelocity.x, ownVelocity.y + 3.0f, ownVelocity.z);
+			Vector3 sparkVelocity = ownVelocity + Vector3(0.0f, 3.0f, 0.0f);
 			FUN_005052b0(count / num, position, sparkVelocity, velocityVar, colorBirth, colorDeath, 1.0f,
 				position.y - ownVelocity.y * datTimeManager::GetSeconds() * 2.0f, 0.2f);
 		}
@@ -83,7 +85,7 @@ void FUN_00506da0(const phImpact &impact, const phInst *inst, const Vector3 &vel
 		float dot = relative.Dot(normal) / speed;
 		float limit = normal.y > 0.5f ? 0.7f : 0.6f;
 		if (dot < limit && dot > -limit) {
-			float energy = fabsf(ownVelocity.Mag2() - otherVelocity.Mag2()) * 6.0f;
+			float energy = (float)fabs(ownVelocity.Mag2() - otherVelocity.Mag2()) * 6.0f;
 			ownVelocity.Scale(0.8f);
 			int count = (int)(energy * 0.01f);
 			if (count > 50)
@@ -212,6 +214,9 @@ static float GetAngle(float y, float x)
 }
 
 // 10 variants: the y of move stays on the x87 stack in the exe, where ours goes through memory.
+// Round 9 (9 more, 40 lines): x and y as floats, Vector2, Zero(), Vector3 set after the if: no change, or another frame (0x88).
+// Now 32 lines: length *= Size before the last call is right. Left: y of move. In the exe both branches leave it on the x87 stack and the
+// common code after them stores it. About 30 variants in all: length in both branches, y as a local, ?:, chained assignments.
 // 0x00508250
 void DrawSparks()
 {
@@ -296,7 +301,8 @@ void DrawSparks()
 				alpha = (screen.w - 0.5f) * alpha * 2.0f;
 			float size = spark->Size * 0.5f;
 			unsigned int color = LerpColor(spark->ColorBirth, spark->ColorDeath, t, alpha);
-			FUN_0057bf60(0, angle, spark->Position.x, spark->Position.y, spark->Position.z, length * spark->Size + size, size, color);
+			length *= spark->Size;
+			FUN_0057bf60(0, angle, spark->Position.x, spark->Position.y, spark->Position.z, length + size, size, color);
 		} else {
 			unsigned int color = LerpColor(spark->ColorBirth, spark->ColorDeath, t);
 			FUN_0057bf60(0, 0.0f, spark->Position.x, spark->Position.y, spark->Position.z, spark->Size, spark->Size, color);

@@ -508,6 +508,162 @@ void mcUiListMenu::Move()
 	}
 }
 
+// Draws two lists, one fading into the other. They are the same one if the menu is not buffered.
+// 0x00461A20
+void mcUiListMenu::DrawLists(int list, int lastList, int cursorRow, int cursorRowInLast, float alpha, float fade, int x, int y,
+	int rowHeight, float progress, float pulse, int lastCursorRow, int lastCursorRowInLast)
+{
+	txtFormat format;
+	gfxViewport *viewport = gfxPipeline::m_Viewport;
+	gfxViewport::Window window = viewport->CurrentWindow;
+	Vector4 lastColor;
+	lastColor.Set(0.0f);
+	if (WordWrap)
+		format.Flags |= txtFormat::WORD_WRAP;
+	else
+		format.Flags &= ~txtFormat::WORD_WRAP;
+	format.Top = 0;
+	format.Left = 0;
+	format.Bottom = 100;
+	int top, first, last;
+	GetVisibleRows(list, cursorRow, y, top, first, last);
+	int lastTop, lastFirst, lastLast;
+	GetVisibleRows(lastList, cursorRowInLast, y, lastTop, lastFirst, lastLast);
+	Vector4 textureColor;
+	textureColor = Colors[ColorMultiplier];
+	textureColor.w *= alpha;
+	int count = Max(last - first, lastLast - lastFirst) + 1;
+	int left = x;
+	int height = BoundingBoxHeight;
+	if (y + height > gfxPipeline::m_iHeight)
+		height = gfxPipeline::m_iHeight - y;
+	viewport->SetWindow(0, y, gfxPipeline::m_iWidth, height, window.Near, window.Far);
+	for (int column = 0; column < ColumnCount; column++) {
+		int row = first;
+		int rowY = top;
+		int lastRowY = lastTop;
+		if (Columns[column].HasText) {
+			format.Right = Columns[column].Width - 1;
+			switch (Columns[column].AlignmentH) {
+			case mcUiListColumn::AlignCenter:
+				format.Flags = format.Flags & ~(txtFormat::LEFT | txtFormat::RIGHT) | txtFormat::CENTER;
+				break;
+			case mcUiListColumn::AlignLeft:
+				format.Flags = format.Flags & ~(txtFormat::CENTER | txtFormat::RIGHT) | txtFormat::LEFT;
+				break;
+			case mcUiListColumn::AlignRight:
+				format.Flags = format.Flags & ~(txtFormat::CENTER | txtFormat::LEFT) | txtFormat::RIGHT;
+				break;
+			}
+		}
+		for (int i = 0; i < count; i++) {
+			Cell *cell = row <= last && Counts[list] > 0 ? GetCell(row, column, list) : 0;
+			Cell *lastCell = fade != 1.0f && Counts[lastList] && row + lastFirst - first <= lastLast ?
+				GetCell(row + lastFirst - first, column, lastList) : 0;
+			if (Columns[column].HasText) {
+				Vector4 color;
+				GetItemColor(color, row, cursorRow, lastCursorRow, progress, pulse);
+				GetItemColor(lastColor, row + lastFirst - first, cursorRowInLast, lastCursorRowInLast, progress, pulse);
+				int same = cell && lastCell && !wcscmp(cell->Text, lastCell->Text);
+				bool fades = !same;
+				if (fades) {
+					color.w *= fade;
+					lastColor.w *= 1.0f - fade;
+				}
+				if (cell) {
+					color.w *= alpha;
+					format.SetPosition(0, 0);
+					Vector4 textColor = color;
+					if (row == MouseRow) {
+						textColor.x = Clamp(color.x * 1.35f, 0.0f, 1.0f);
+						textColor.y = Clamp(color.y * 1.35f, 0.0f, 1.0f);
+						textColor.z = Clamp(color.z * 1.35f, 0.0f, 1.0f);
+					}
+					format.Color = PackColor(textColor);
+					Font->Draw(left, rowY + Columns[column].OffsetY, cell->Text, TextZoom, TextZoom, &format, false, 0);
+				}
+				if (lastCell && fades == true) {	// the exe compares with 1 here
+					lastColor.w *= alpha;
+					format.SetPosition(0, 0);
+					format.Color = PackColor(lastColor);
+					Font->Draw(left, lastRowY + Columns[column].OffsetY, lastCell->Text, TextZoom, TextZoom, &format, false, 0);
+				}
+			} else if (cell && lastCell && cell->Texture == lastCell->Texture) {
+				DrawTexture(cell, textureColor, &Columns[column], left, rowY);
+			} else {
+				Vector4 color = textureColor;
+				Vector4 color2 = textureColor;
+				color.w *= fade;
+				color2.w *= 1.0f - fade;
+				DrawTexture(cell, color, &Columns[column], left, rowY);
+				DrawTexture(lastCell, color2, &Columns[column], left, lastRowY);
+			}
+			row++;
+			rowY += rowHeight;
+			lastRowY += rowHeight;
+		}
+		left += Columns[column].Width;
+	}
+	viewport->SetWindow(window.X, window.Y, window.Width, window.Height, window.Near, window.Far);
+}
+
+// The rows that the mouse wants the cursor to move.
+// 0x004621A0
+int mcUiListMenu::GetMouseLines(bool &fromWheel)
+{
+	int list = CurrentList;
+	int lines = 0;
+	bool clicked = false;
+	mcUiMouse *mouse = mcUiMouse::Instance;
+	int mouseX = mouse->GetX();
+	int mouseY = mouse->GetY();
+	int width = 0;
+	fromWheel = false;
+	for (int i = 0; i < ColumnCount; i++)
+		width += Columns[i].Width;
+	MouseRow = -1;
+	if (X < mouseX && X + width > mouseX && Y < mouseY && Y + BoundingBoxHeight > mouseY) {
+		int rowHeight = RowHeight;
+		int top, first, last;
+		GetVisibleRows(list, Cursors[list].Row, Y, top, first, last);
+		int left = X;
+		int count = last - first + 1;
+		int row = first;
+		int rowY = top;
+		for (int i = 0; i < count; i++, row++) {
+			if (left < mouseX && left + width > mouseX && rowY < mouseY && rowY + rowHeight > mouseY &&
+				!(GetItem(row, list)->Flags & ItemDisabled)) {
+				MouseRow = row;
+				if (ioMouse::GetPressedButtons() & 1) {
+					clicked = true;
+					lines = row - Cursors[list].Row;
+					Displayf("Clicked on line: %d (%d), itemsToGo: %d", i, row, lines);
+					ItemData->Index = row;
+					ItemData->Value = (int)GetItem(row, list)->Key;
+					datRef<uiEventData> data(ItemData);
+					SendEvent(mcUiListMenuClicked, data);
+				}
+			}
+			rowY += rowHeight;
+		}
+	}
+	if (clicked) {
+		if (lines) {
+			int start = Cursors[list].Row;
+			int step = lines > 0 ? 1 : -1;
+			int end = start + lines;
+			for (int row = start; row != end; row += step) {
+				if (GetItem(row, list)->Flags & ItemDisabled)
+					lines -= step;
+			}
+		}
+	} else if (ioMouse::HasWheel() && ioMouse::GetWheel()) {
+		lines = ioMouse::GetWheel() > 0 ? -1 : 1;
+		fromWheel = true;
+	}
+	return lines;
+}
+
 // 0x00462820
 void mcUiListMenu::Update()
 {

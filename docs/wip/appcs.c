@@ -3,6 +3,7 @@
 // Only the last copy (b and c of Camera go through pointers) and the load order of AppYPos * seconds differ. It is exact with an inline copy that uses Set for a and = for b and c, which nobody would write.
 // Matrix34::Set3x3 gives what is here, = for all three another function.
 // Round 7 (10 variants): Mechanical changes (order of locals, terms and statements) bring nothing.
+// Round 9: Set with three floats gives the same 32 lines, = for all three 572.
 // 0x0057D640
 void camAppCS::UpdateApproach()
 {

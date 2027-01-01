@@ -79,6 +79,7 @@ inline int HasOppositeSign(const float &a, const float &b) { return (*(const int
 
 void BackupDispByPenetration(Vector3 &start, const Vector3 &end, float penetration);
 
+// Round 9: 44 lines (10 without registers and offsets): retail does not load &points[i] again.
 // 0x005C0C60
 void phBoundOctree::TestSmallBound(const phBoundPolygonal *bound, const Matrix34 &matrix, const Matrix34 &lastMatrix, float margin,
 	bool useLast, phEdgeIntersection *intersections, int *count) const

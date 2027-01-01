@@ -1,4 +1,6 @@
-// 9 variants. Only the last three statements differ: retail loads sine and cosine once and keeps them on the FP stack, we multiply from memory.
+// SetCurve 0x004B81E0 waits for this one: it is exact when FollowCircle stands before it.
+// About 45 variants, 4 of 82 lines differ: cosf and sinf as arguments of Scale and AddScaled brought it from 22 to 4. Left: in newPosition.y
+// retail multiplies toCenter.y first and then direction.y (as in x and z), we the other way round.
 // Where the car is after it has driven the distance on a circle.
 // 0x004B6B80
 void FollowCircle(Vector3 &newPosition, Vector3 &newDirection, Vector3 center, float radius, Vector3 position, Vector3 direction,
@@ -6,21 +8,17 @@ void FollowCircle(Vector3 &newPosition, Vector3 &newDirection, Vector3 center, f
 {
 	radius = fabsf(radius);
 	float angle = distance / radius;
-	float cosine = cosf(angle);
 	Vector3 offset;
-	offset.x = (cosine - 1.0f) * radius;
-	float sine = sinf(angle);
-	offset.z = sine * radius;
+	offset.x = (cosf(angle) - 1.0f) * radius;
+	offset.z = sinf(angle) * radius;
 	Vector3 toCenter;
 	toCenter.Subtract(center, position);
 	toCenter.Normalize();
-	float back = -offset.x;
-	newPosition.x = toCenter.x * back + direction.x * offset.z + position.x;
-	newPosition.y = toCenter.y * back + direction.y * offset.z + position.y;
-	newPosition.z = toCenter.z * back + direction.z * offset.z + position.z;
-	newDirection.x = direction.x * cosine + toCenter.x * sine;
-	newDirection.y = direction.y * cosine + toCenter.y * sine;
-	newDirection.z = direction.z * cosine + toCenter.z * sine;
+	newPosition.Scale(toCenter, -offset.x);
+	newPosition.AddScaled(direction, offset.z);
+	newPosition.Add(position);
+	newDirection.Scale(toCenter, sinf(angle));
+	newDirection.AddScaled(direction, cosf(angle));
 }
 
 // 10 variants, 4 of 100 lines differ: which value -radius * normal.y loads first.
@@ -317,6 +315,8 @@ bool CurveToSegment(Vector3 &center, float &radius, const Vector3 &start, const 
 	return false;
 }
 
+// Round 9, 13 more: Max and a local for the clamped turn leave 89 to 91 lines. Retail calls the last Clamp (0x004503C0) where ours expands it,
+// so the original had more inline calls before it. That changes the whole end of the function.
 // 8 variants, 102 of 416 lines differ: the stack places of five floats, and the flag for the side is only in memory in retail, ours keeps it in dl.
 // 0x004B7C10
 void aiRaceLine::Drifts(bool &innerFound, float &innerRadius, bool &outerFound, float &outerRadius)
@@ -363,8 +363,8 @@ void aiRaceLine::Drifts(bool &innerFound, float &innerRadius, bool &outerFound, 
 	if (Position.Dist2(offset) > LastRadius * LastRadius) {
 		float share = outerDistance / (innerDistance + outerDistance);
 		float edge = share > 0.5f ? 1.0f - share : share;
-		float amount = 1.0f - edge * 3.0f;
-		if (amount > 0.0f && amount > 0.1f) {
+		float amount = Max(1.0f - edge * 3.0f, 0.0f);
+		if (amount > 0.1f) {
 			atSide = true;
 			sideRadius = (Left ? 1.0f : -1.0f) * (share < 0.5f ? 1.0f : -1.0f) / (amount * MaxCurvature);
 		}
@@ -372,10 +372,10 @@ void aiRaceLine::Drifts(bool &innerFound, float &innerRadius, bool &outerFound, 
 
 	bool turns = false;
 	float turnRadius = 0.0f;
-	turn = Clamp(turn * 10.0f, -1.0f, 1.0f);
-	if (fabsf(turn) > 0.01f) {
+	float side = Clamp(turn * 10.0f, -1.0f, 1.0f);
+	if (fabsf(side) > 0.01f) {
 		turns = true;
-		turnRadius = 1.0f / (turn * MaxCurvature);
+		turnRadius = 1.0f / (side * MaxCurvature);
 	}
 	bool found = turns | atSide | hit;
 	if (found) {
@@ -404,7 +404,7 @@ void aiRaceLine::Drifts(bool &innerFound, float &innerRadius, bool &outerFound, 
 	}
 }
 
-// 10 variants, 6 of 82 lines differ: when Center.y is loaded for the call to FollowCircle.
+// EXACT once FollowCircle 0x004B6B80 stands before it.
 // 0x004B81E0
 bool aiRaceLine::SetCurve(float radius, bool limit)
 {
@@ -493,20 +493,21 @@ bool aiRaceLine::FUN_004b8b30()
 	return false;
 }
 
-// 8 variants, 12 to 20 of 248 lines differ: Direction.x is loaded first in two dot products, and [this+0x1A0] is read before its address is taken.
+// About 25 variants, 4 of 248 lines differ: in the product of Direction and pP retail loads Direction.x first, but pP.y and pP.z.
+// Round 9: DotProduct for both products and the points before the ways brought it from 12 to 4.
 // 0x004B8F50
 void aiRaceLine::OutOfCorridor200(float &radius, Vector3 &center, bool &inside, bool &outside)
 {
 	inside = false;
 	outside = false;
-	Vector3 innerWay;
-	innerWay.Subtract(PiFar, Ci);
 	Vector3 inner;
 	inner.Set(Ci);
-	Vector3 outerWay;
-	outerWay.Subtract(PoFar, Co);
+	Vector3 innerWay;
+	innerWay.Subtract(PiFar, Ci);
 	Vector3 outer;
 	outer.Set(Co);
+	Vector3 outerWay;
+	outerWay.Subtract(PoFar, Co);
 	float outerDistance = DistanceLineToPoint(outer, outerWay, Position);
 	float innerDistance = DistanceLineToPoint(inner, innerWay, Position);
 	bool innerOut = IsOutside(PiFar, Ci, Position);
@@ -543,8 +544,8 @@ void aiRaceLine::OutOfCorridor200(float &radius, Vector3 &center, bool &inside, 
 	float side = (Left ? 1.0f : -1.0f) * (innerOut ? -1.0f : 1.0f);
 	if (!innerOut && !outerOut)
 		return;
-	float across = Direction.Dot(pP) * (outerOut ? 1.0f : -1.0f);
-	float along = -up.Dot(Direction);
+	float across = Direction.DotProduct(pP) * (outerOut ? 1.0f : -1.0f);
+	float along = -Direction.DotProduct(up);
 	float curve = GetReturnRadius(distance, across);
 	if (across > 0.17f) {
 		inside = false;
@@ -558,55 +559,8 @@ void aiRaceLine::OutOfCorridor200(float &radius, Vector3 &center, bool &inside, 
 	GetCenter(center, curve);
 }
 
-// 10 variants. Same tests; the compiler shares the SetCurve(OuterRadius) of the third test with that of the second one, ours the other way round.
-// Whether the middle one is between the others on the side that the curve turns to.
-// 0x004B9550
-bool aiRaceLine::FUN_004b9550()
-{
-	float outer = 1.0f / OuterRadius;
-	float exit = 1.0f / ExitRadius;
-	float corner = 1.0f / CornerRadius;
-	if ((exit > 0.0f && outer >= exit && exit >= corner) || (exit < 0.0f && outer <= exit && exit <= corner)) {
-		SetCurve(OuterRadius, true);
-		return true;
-	}
-	if ((exit > 0.0f && outer >= corner && corner >= exit) || (exit < 0.0f && outer <= corner && corner <= exit)) {
-		SetCurve(OuterRadius, true);
-		return true;
-	}
-	if ((exit > 0.0f && corner >= outer && outer >= exit) || (exit < 0.0f && corner <= outer && outer <= exit)) {
-		if (!InnerDrifts || fabsf(InnerDriftRadius) > fabsf(OuterRadius)) {
-			SetCurve(OuterRadius, true);
-			return true;
-		}
-		SetCurve(InnerDriftRadius, true);
-		return true;
-	}
-	if ((exit > 0.0f && corner >= exit && exit >= outer) || (exit < 0.0f && corner <= exit && exit <= outer)) {
-		if (InnerDrifts && !(fabsf(ExitRadius) < fabsf(InnerDriftRadius))) {
-			SetCurve(InnerDriftRadius, true);
-			return true;
-		}
-		SetCurve(ExitRadius, true);
-		return true;
-	}
-	if ((exit > 0.0f && exit >= corner && corner >= outer) || (exit < 0.0f && exit <= corner && corner <= outer)) {
-		FUN_004b8520();
-		return true;
-	}
-	if ((exit > 0.0f && exit >= outer && outer >= corner) || (exit < 0.0f && exit <= outer && outer <= corner)) {
-		if (TurnCos > SlightTurnCos) {
-			SetCurve(OuterRadius, true);
-			return true;
-		}
-		FUN_004b8ee0(OuterRadius, InnerDrifts, InnerDriftRadius, true);
-		return true;
-	}
-	return false;
-}
-
-// 14 variants. Only the place of the shared "return false" differs: right after the call of FUN_004b8a60 in retail, at the end in ours.
-// Another 20: every form of the conditions keeps the same block.
+// More than 40 variants. All instructions are the same; only the jump at 0x004B997D (FUN_004b88b0 is true) goes to the "return true" of the
+// same branch in retail, and to the one at the end of the function in ours.
 // 0x004B98C0
 bool aiRaceLine::ChooseCurve()
 {

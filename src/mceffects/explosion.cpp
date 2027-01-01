@@ -238,6 +238,38 @@ void mcExplosionSphere::Draw()
 	gfxRenderState::SetWorld(M34_IDENTITY);
 }
 
+// 0x005091A0
+void mcExplosionGlow::Draw()
+{
+	gfxRenderState::SetBlendSet(gfxBlendAdd, 128);
+	Matrix34 matrix;
+	matrix.Identity3x3();
+	matrix.d = Offset;
+	matrix.Dot(Owner->Matrix);
+	Vector3 right, up, position;
+	Matrix44 camera;
+	camera.a.Set(gfxRenderState::GetCamera().a);
+	camera.b.Set(gfxRenderState::GetCamera().b);
+	right.Set(camera.a.x, camera.a.y, camera.a.z);
+	up.Set(camera.b.x, camera.b.y, camera.b.z);
+	position = matrix.d;
+	right.Scale(Size);
+	up.Scale(Size);
+	gfxRenderState::SetTexture(Texture);
+	gfxRenderState::SetWorld(M34_IDENTITY);
+	vglColor((unsigned char)(Alpha * 255.0f) << 24 | 0xffff7f);
+	vglBegin(gfxTriangleStrip, 4);
+	vglTexCoord2f(0.0f, 0.0f);
+	vgl_VERTEX_VCT1(position + right - up);
+	vglTexCoord2f(0.0f, 1.0f);
+	vgl_VERTEX_VCT1(position + right + up);
+	vglTexCoord2f(1.0f, 0.0f);
+	vgl_VERTEX_VCT1(position - right - up);
+	vglTexCoord2f(1.0f, 1.0f);
+	vgl_VERTEX_VCT1(position - right + up);
+	vglEnd();
+}
+
 // 0x00509500
 void mcExplosionParticles::Load()
 {

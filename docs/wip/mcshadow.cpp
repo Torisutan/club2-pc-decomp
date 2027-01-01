@@ -2,6 +2,7 @@
 #include "../../src/mceffects/mcshadow.cpp"
 
 // 18 instructions differ, 10 variants: the order of the products where position is transformed (exe: y * b, z * c, x * a).
+// Round 9 (13 more): Dot, Set, TransformPoint, products through DotProduct with six floats: no change or worse.
 // 0x0050BB30
 void mcShadowModel::FindOutline(const Vector3 &position)
 {
@@ -40,6 +41,8 @@ void mcShadowModel::FindOutline(const Vector3 &position)
 
 // Only the frame differs, 12 variants: ours is 12 bytes larger, because the position of the camera gets a place of its own.
 // In the exe its z is where the parameter light was.
+// Now 6 lines: shadowLight.Position is set last. Left: the exe keeps the x of camera - matrix.d where the parameter matrix was, ours where
+// alpha was. About 30 variants.
 // 0x0050C0D0
 void mcCarShadow::DrawVolume(const Matrix34 &matrix, Vector3 light, float, float length, float alpha, bool stencil)
 {
@@ -59,9 +62,9 @@ void mcCarShadow::DrawVolume(const Matrix34 &matrix, Vector3 light, float, float
 	float shade = alpha * 0.05f * 255.0f;
 	unsigned int color = ((0xffffff00 | (unsigned char)shade) << 8 | (unsigned char)shade) << 8 | (unsigned char)shade;
 	gfxShadowLight shadowLight;
-	shadowLight.Position.Set(direction);
 	shadowLight.Unknown0c.Zero();
 	shadowLight.Unknown18 = -1.0f;
+	shadowLight.Position.Set(direction);
 	shadowLight.Directional = 1;
 	gfxRenderState::SetTexture(0, 0);
 	gfxRenderState::SetColorWrite(true, false);

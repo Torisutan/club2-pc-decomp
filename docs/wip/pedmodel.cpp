@@ -31,10 +31,6 @@
 
 // #line gives an allocation its original line number, which the exe holds.
 
-// From here on a person has the second and the third model.
-extern float Unknown006C39A0;
-extern float Unknown006C39A4;
-
 int FindPedAnimation(const char *name);                  // 0x00542920
 
 // The exe has an "add eax, 0x10" (the address of the animator) before the call of floor that has no effect. 8 variants.
@@ -129,37 +125,4 @@ void mcPedModelType::Load(const char *folder, const char *name, const char *exte
 	ImpactSound = NEW snd3DControl("impacts:ped");
 	ImpactSound->SetGroup(AUDIOMGR->ImpactGroup);
 	Texture = Data->Lods[0]->Shaders[0]->Texture0;
-}
-
-// The exe keeps color.w on the stack after the multiplications and reads color.y again, here it is the other way round. 9 variants.
-// Another 3 (color initialized with the light, Scale with two arguments): 44 or more.
-// 0x00542600
-void mcPedModel::Draw(int pass)
-{
-	if (IsInView()) {
-		float distance = Matrix.d.Dist((const Vector3 &)gfxRenderState::GetCamera().d);
-		if (distance < Unknown006C39A4)
-			Lod = 0;
-		else if (distance < Unknown006C39A0)
-			Lod = 1;
-		else
-			Lod = 2;
-		Vector4 color;
-		color = LEVEL->GetLight(Matrix.d, 1.4f, 3 - Lod);
-		color.Scale(1.3f);
-		if (color.x > 1.0f)
-			color.x = 1.0f;
-		if (color.y > 1.0f)
-			color.y = 1.0f;
-		if (color.z > 1.0f)
-			color.z = 1.0f;
-		if (color.w > 1.0f)
-			color.w = 1.0f;
-		gfxLight light;
-		light.Diffuse = color;
-		light.Direction.Set(0.0f, -0.99f, 0.0f);
-		gfxRenderState::SetLight(0, &light);
-		GetType()->Draw(this, pass);
-	}
-	SwapBuffers();
 }

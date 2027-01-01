@@ -7,6 +7,7 @@
 
 static float PathProbability = -1.0f;
 
+// Round 9: without the local point 88 lines, with point in the loop test 106, as it is 58.
 // 0x004AD010
 aiRoad *aiPathGraph::AdvanceCurrentIsect(int &shortcut)
 {

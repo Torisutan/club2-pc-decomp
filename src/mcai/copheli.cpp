@@ -144,6 +144,66 @@ bool aiCopHelicopter::UpdateLight()
 	return true;
 }
 
+// 0x004ADC20
+void aiCopHelicopter::Fly()
+{
+	float seconds = datTimeManager::GetSeconds();
+	Vector2 target(Target.x, Target.z);
+	Vector2 position(Position.x, Position.z);
+	Vector2 toTarget(target.x - position.x, target.y - position.y);
+	Vector3 oldPosition = Position;
+	float distance = sqrtf(toTarget.Mag2());
+	toTarget.Scale(1.0f / distance);
+
+	Vector2 velocity(Direction.x, Direction.z);
+	velocity.Scale(Speed);
+	velocity.AddScaled(toTarget, Acceleration * distance * seconds);
+	velocity.x += TargetAcceleration * TargetVelocity.x * seconds;
+	velocity.y += TargetAcceleration * TargetVelocity.z * seconds;
+	Vector2 newPosition;
+	newPosition.x = velocity.x * seconds + oldPosition.x;
+	newPosition.y = velocity.y * seconds + oldPosition.z;
+
+	// Not too close to the target and not too far away.
+	float minDistance = MinDistance;
+	float maxDistance = MaxDistance;
+	float radius;
+	mcAutoCopNode *area = aiCopMgr::FindRespawnImmuneArea(Vector3(newPosition.x, 0.0f, newPosition.y), radius);
+	if (area) {
+		target.x = area->Position.x;
+		target.y = area->Position.z;
+		minDistance = radius;
+		maxDistance = radius + 1.0f;
+	}
+	Vector2 offset(newPosition.x - target.x, newPosition.y - target.y);
+	distance = sqrtf(offset.Mag2());
+	if (distance < minDistance) {
+		Unknown24 = Max(Unknown24 - 1, 0);
+		offset.Scale(minDistance / distance);
+	} else if (distance > maxDistance) {
+		offset.Scale(maxDistance / distance);
+		Unknown24++;
+	}
+
+	if (!Pursuit.Racer && Path && !Path->IsAtEnd()) {
+		float height = Path->GetHeightOffset();
+		if (height != -1.0f)
+			Height = (height - LastHeight) * Fraction + Target.y + LastHeight;
+	} else {
+		Height = (FlightHeight + Target.y - Position.y) * datTimeManager::GetSeconds() * 0.333f + Position.y;
+	}
+	Position.Set(target.x, Height, target.y);
+	Position.x += offset.x;
+	Position.z += offset.y;
+
+	Direction.Subtract(Position, oldPosition);
+	Speed = Direction.Mag();
+	Direction.Scale(1.0f / Speed);
+	Speed /= seconds;
+	Speed -= Drag * Speed;
+	Speed = Clamp(Speed, 5.0f, 200.0f * MPH);
+}
+
 // 0x004ADF60
 bool aiCopHelicopter::NextRail()
 {

@@ -5,6 +5,7 @@
 
 // 3 instructions stand elsewhere (two fadd with Center come one or two instructions earlier in the exe), 10 variants.
 // Another 3: no change.
+// Round 9: +=, Add(a, b): no change; position + Center is worse.
 // 0x0050A040
 void mcParticleFog::Place()
 {

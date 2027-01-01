@@ -56,6 +56,7 @@ void hudMapLocal::ClampPosition(const Vector3 &position, const Vector3 &center, 
 // Two instructions stand one or two places later than in the exe: the multiplication by 0.5 for blink, and the load of this after the last
 // loop. With race->Type in place of GetType() the registers differ.
 // Round 7: 7 more variants without effect.
+// Round 9: 3 more (the copy of the position before blink, references for last and its background, blink in two steps): the same or worse.
 // 0x004A85E0
 void hudMap::DrawCheckpoints(const Matrix44 &view, const Matrix34 &player, bool all)
 {
@@ -128,6 +129,7 @@ void hudMap::DrawCheckpoints(const Matrix44 &view, const Matrix34 &player, bool 
 
 // The copies of the four Vector3 are scheduled in another order (16 lines).
 // Round 7: 4 variants without effect.
+// Round 9: 6 more (Set for goal, matrix or both: 26 to 40 lines; an inline with a reference to copy to, a pointer: the same; by value: 184).
 // 0x004A8A40
 void hudMap::DrawFlags(const Matrix44 &view, const Vector2 &direction, const Matrix34 &player)
 {

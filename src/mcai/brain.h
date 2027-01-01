@@ -174,6 +174,8 @@ public:
 
 	static bool DrawSpheres;                             // 0x00699065, the option brainspheres
 
+	float GetLineDistance(const Vector3 &position) { return Line.GetDistance(position); }	// our name
+
 protected:
 	bool WantsToUsePowerup();
 	bool TryUsePowerup();

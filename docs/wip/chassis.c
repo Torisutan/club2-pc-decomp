@@ -26,6 +26,7 @@
 // With a double constant only the size of the constant differs.
 // Round 7 (7 variants): Mechanical changes (order of locals, terms and statements) bring nothing.
 // Round 9: 2 variants: no change.
+// Round 9: another variable for the back wheels, int and double constants, if in place of ?:: only 0.0 (double) gets to 2 lines (qword for dword).
 // 0x0056A090
 void vehChassis::UpdateInputs()
 {

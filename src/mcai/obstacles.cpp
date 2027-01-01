@@ -15,6 +15,32 @@ static float LookAheadTime = 2.0f;                       // 0x00662924
 
 static Vector3 SortPosition;                             // 0x006990F4
 
+// What is known of the way from one obstacle to another one.
+enum {
+	WAY_FROM_LEFT = 1, WAY_LEFT_TO_LEFT = 2, WAY_LEFT_TO_RIGHT = 4,
+	WAY_FROM_RIGHT = 0x10, WAY_RIGHT_TO_LEFT = 0x20, WAY_RIGHT_TO_RIGHT = 0x40
+};
+
+static char Ways[MaxInWay][MaxInWay];                    // 0x00699088
+static int Depth;                                        // 0x006990EC
+static float BestCost;                                   // 0x006990F0
+static Vector3 BestPoint;                                // 0x00699100
+static Vector3 NearLeft[MaxInWay];                       // 0x00699120
+static Vector3 FarRight[MaxInWay];                       // 0x00699198
+static Vector3 FarLeft[MaxInWay];                        // 0x00699210
+static Vector3 FirstPoint;                               // 0x00699288
+static Vector3 NearRight[MaxInWay];                      // 0x00699298
+
+// 0x004BF9B0
+static bool SafeNormalize(Vector3 &v)
+{
+	float mag2 = v.Mag2();
+	if (mag2 < 0.001f)
+		return false;
+	v.Scale(mag2 != 0.0f ? 1.0f / sqrtf(mag2) : 0.0f);
+	return true;
+}
+
 // 0x004BFA30
 int aiOpponent::FindPathPoint(const Vector3 &position)
 {
@@ -28,6 +54,29 @@ int aiOpponent::FindPathPoint(const Vector3 &position)
 		}
 	}
 	return index;
+}
+
+// 0x004BFDA0
+float aiOpponent::GetPathDistance(const Vector3 &position)
+{
+	bool positive = false;
+	float best = FLT_MAX;
+	for (int i = 0; i < NumPathPoints - 1; i++) {
+		float distance;
+		if (i < NumPathPoints - 2)
+			distance = position.FlatDist2(Path[i]);
+		else
+			distance = FUN_00611450(Path[i], PathDirections[i], position);
+		if (distance < best) {
+			best = distance;
+			Vector3 normal(PathDirections[i].z, 0.0f, -PathDirections[i].x);
+			if (!(normal.FlatDot(position) > normal.FlatDot(Path[i])))
+				positive = true;
+			else
+				positive = false;
+		}
+	}
+	return (positive ? 1.0f : -1.0f) * sqrtf(best);
 }
 
 // 0x004BFE80
@@ -92,6 +141,73 @@ aiObstacle *aiOpponent::FindObstacle(const Vector3 &from, const Vector3 &to, flo
 			return InWay.Obstacles[i];
 	}
 	return 0;
+}
+
+// Goes on from a corner of an obstacle: straight to the goal, or past the next ones. The cost is how much the car has to turn.
+// 0x004C0210
+void aiOpponent::FindWay(const Vector3 &position, const Vector3 &direction, int obstacle, const Vector3 &nearCorner,
+	const Vector3 &farCorner, bool left, float cost)
+{
+	Vector3 toCorner = nearCorner;
+	toCorner.Subtract(position);
+	if (toCorner.FlatDot(direction) < 0.0f)
+		return;
+	toCorner.y = 0.0f;
+	if (!SafeNormalize(toCorner))
+		toCorner = direction;
+	cost += fabsf(toCorner.x * direction.z - toCorner.z * direction.x);
+	if (BestCost != FLT_MAX && cost > BestCost)
+		return;
+
+	bool blocked = FindObstacle(farCorner, Brain->Goal.Position, HalfWidth, -1) != 0;
+	if (blocked && Depth <= MaxRecursion && obstacle < InWay.Count - 1) {
+		Depth++;
+		for (int i = obstacle + 1; i < InWay.Count; i++) {
+			Vector3 toObstacle;
+			toObstacle.Subtract(InWay.Obstacles[i]->GetObstacleMatrix().d, position);
+			if (toObstacle.x * toCorner.x + toObstacle.y * toCorner.y + toObstacle.z * toCorner.z > 0.0f) {
+				if (left) {
+					if (!(Ways[obstacle][i] & WAY_FROM_LEFT)) {
+						if (!FindObstacle(farCorner, NearLeft[i], HalfWidth + ObstructionMargin, -1))
+							Ways[obstacle][i] |= WAY_LEFT_TO_LEFT;
+						if (!FindObstacle(farCorner, NearRight[i], HalfWidth + ObstructionMargin, -1))
+							Ways[obstacle][i] |= WAY_LEFT_TO_RIGHT;
+						Ways[obstacle][i] |= WAY_FROM_LEFT;
+					}
+					if (Ways[obstacle][i] & WAY_LEFT_TO_LEFT)
+						FindWay(farCorner, toCorner, i, NearLeft[i], FarLeft[i], true, cost);
+					if (Ways[obstacle][i] & WAY_LEFT_TO_RIGHT)
+						FindWay(farCorner, toCorner, i, NearRight[i], FarRight[i], false, cost);
+				} else {
+					if (!(Ways[obstacle][i] & WAY_FROM_RIGHT)) {
+						if (!FindObstacle(farCorner, NearLeft[i], HalfWidth + ObstructionMargin, -1))
+							Ways[obstacle][i] |= WAY_RIGHT_TO_LEFT;
+						if (!FindObstacle(farCorner, NearRight[i], HalfWidth + ObstructionMargin, -1))
+							Ways[obstacle][i] |= WAY_RIGHT_TO_RIGHT;
+						Ways[obstacle][i] |= WAY_FROM_RIGHT;
+					}
+					if (Ways[obstacle][i] & WAY_RIGHT_TO_LEFT)
+						FindWay(farCorner, toCorner, i, NearLeft[i], FarLeft[i], true, cost);
+					if (Ways[obstacle][i] & WAY_RIGHT_TO_RIGHT)
+						FindWay(farCorner, toCorner, i, NearRight[i], FarRight[i], false, cost);
+				}
+			}
+		}
+		Depth--;
+	} else {
+		Vector3 toGoal = Brain->Goal.Position;
+		toGoal.Subtract(farCorner);
+		if (SafeNormalize(toGoal)) {
+			float turn = fabsf(toGoal.x * toCorner.z - toGoal.z * toCorner.x);
+			if (blocked)
+				turn += 1.0f;
+			cost += turn;
+		}
+		if (cost < BestCost) {
+			BestCost = cost;
+			BestPoint = FirstPoint;
+		}
+	}
 }
 
 // 0x004C0630

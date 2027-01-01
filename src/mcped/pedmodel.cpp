@@ -8,6 +8,7 @@
 #include "cranimation/ragdolltype.h"
 #include "cranimation/skeldata.h"
 #include "data/random.h"
+#include "gfx/light.h"
 #include "gfx/model.h"
 #include "gfx/shader.h"
 #include "gfx/texture.h"
@@ -18,6 +19,10 @@
 #include "snd_control/control3d.h"
 
 // #line gives an allocation its original line number, which the exe holds.
+
+// From here on a person has the second and the third model.
+extern float Unknown006C39A0;
+extern float Unknown006C39A4;
 
 // 0x00541A70
 mcPedModelManager::~mcPedModelManager()
@@ -240,4 +245,35 @@ mcPedModel::mcPedModel() : Skeleton(22, true)
 	Matrix.Identity();
 	Variant = 0;
 	Changed = false;
+}
+
+// 0x00542600
+void mcPedModel::Draw(int pass)
+{
+	if (IsInView()) {
+		float distance = Matrix.d.Dist((const Vector3 &)gfxRenderState::GetCamera().d);
+		if (distance < Unknown006C39A4)
+			Lod = 0;
+		else if (distance < Unknown006C39A0)
+			Lod = 1;
+		else
+			Lod = 2;
+		Vector4 color;
+		color = LEVEL->GetLight(Matrix.d, 1.4f, 3 - Lod);
+		color.Scale(1.3f);
+		if (color.x > 1.0f)
+			color.x = 1.0f;
+		if (color.y > 1.0f)
+			color.y = 1.0f;
+		if (color.z > 1.0f)
+			color.z = 1.0f;
+		if (color.w > 1.0f)
+			color.w = 1.0f;
+		gfxLight light;
+		light.Diffuse.Set(color);
+		light.Direction.Set(0.0f, -0.99f, 0.0f);
+		gfxRenderState::SetLight(0, &light);
+		GetType()->Draw(this, pass);
+	}
+	SwapBuffers();
 }

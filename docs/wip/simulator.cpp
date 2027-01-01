@@ -5,6 +5,7 @@
 // Round 7 (17 variants): Mechanical changes (order of locals, terms and statements) bring nothing.
 // Round 8: functions with out parameters in all orders are worse (26 to 48 lines).
 // Round 9: 9 variants. One form of the dot products for both halves does not exist: each gives 8 or more lines.
+// Round 9 (4 more): DotProduct with six floats: 20 lines.
 // 0x00584A90
 void phSimulator::ApplyDamping(phArchetypeDamp *archetype, phCollider *collider)
 {

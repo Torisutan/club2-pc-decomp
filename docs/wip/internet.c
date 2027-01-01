@@ -1,15 +1,13 @@
 // Not exact yet. They belong in src/mcfe/internet.c, at their addresses.
 
-// The exe takes the third and the fourth byte with the same instructions as the first two (load the byte, then shift it to its place); ours puts
-// the mask and the shift together. 12 variants tried (one expression, locals, a loop, an inline for one byte).
-// Round 7: 8 more variants without effect.
+// With a loop all instructions are equal, but ours collects the number in eax and the exe in ecx. StartNat has the same loop written out, since a
+// loop is never expanded. 20 variants tried before the loop, 10 with it (types, shift as a loop variable or local, += and a reference).
 // 0x00418120
 inline int GetRandomNumber()
 {
-	int number = LocalRandom.irand() & 0xff;
-	number |= (LocalRandom.irand() & 0xff) << 8;
-	number |= (LocalRandom.irand() & 0xff) << 16;
-	number |= LocalRandom.irand() << 24;
+	int number = 0;
+	for (int i = 0; i < 4; i++)
+		number |= (LocalRandom.irand() & 0xff) << (i * 8);
 	return number;
 }
 
@@ -38,6 +36,7 @@ int mcFeInternet::FindMatchesByName(const wchar_t *name)
 
 // The exe swaps the bytes of the public address in another order (shifts the copy, masks the original) and has other registers in the last Set.
 // 10 variants tried.
+// Round 9: 7 more variants without effect (ip in two steps, unsigned short port, int ip, Set in each branch); 26 lines differ. Limit reached.
 // 0x004192A0
 int mcFeInternet::GetMatchAttributeAddress(int match, netAddress *address)
 {
@@ -64,16 +63,21 @@ int mcFeInternet::GetMatchAttributeAddress(int match, netAddress *address)
 	return RESULT_OK;
 }
 
-// The exe has GetRandomNumber inline here, although it calls it in Init; ours calls it. Not tried again since GetRandomNumber is not exact.
+// StartNat: the exe keeps the constant 2 (family and NAT_BUSY) in ebx, ours in esi (6 lines); all else is equal. The random number is a loop
+// written out here, and the address is built with the default constructor and Set. 14 variants tried (types and order of the locals,
+// order of the stores in the constructors).
 // 0x00419590
 void mcFeInternet::StartNat(int match)
 {
-	int cookie = GetRandomNumber();
+	int cookie = 0;
+	for (int i = 0; i < 4; i++)
+		cookie |= (LocalRandom.irand() & 0xff) << (i * 8);
 	NatCookie = cookie;
 	SBServer server = Lobby->Servers[match].Server;
 	unsigned int ip = SwapBytes(SBServerGetPublicInetAddress(server));
 	int port = SBServerGetPublicQueryPort(server);
-	netAddress address(ip, port);
+	netAddress address;
+	address.Set(ip, port);
 	Lobby->SendNatCookie(address, cookie);
 	Lobby->BeginNat(cookie, 1, Lobby);
 	NatState = NAT_BUSY;

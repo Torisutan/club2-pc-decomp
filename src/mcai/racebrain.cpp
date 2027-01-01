@@ -124,6 +124,29 @@ aiObstacle *aiRaceBrain::GetTarget()
 	return PersonalityTarget;
 }
 
+// 0x004BE6D0
+bool aiRaceBrain::CanBlock(const Vector3 &position, const Vector3 &velocity, const Vector3 &otherPosition, const Vector3 &otherVelocity)
+{
+	float speed = velocity.Mag();
+	float otherSpeed = otherVelocity.Mag();
+	if (Random.frand() > BlockChance)
+		return false;
+	if (speed == 0.0f || otherSpeed < BlockMinSpeed)
+		return false;
+	float invSpeed = 1.0f / speed;
+	if (velocity.Dot(otherVelocity) / otherSpeed * invSpeed < BlockMinCos)
+		return false;
+	if (otherSpeed * invSpeed < BlockMinSpeedRatio)
+		return false;
+	Vector2 direction(velocity.x, velocity.z);
+	direction.Normalize();
+	float distance = (otherPosition.x - position.x) * direction.x + (otherPosition.z - position.z) * direction.y;
+	if (distance < 0.0f && distance > -BlockMaxDistance
+		&& fabsf((otherPosition.x - position.x) * direction.y - (otherPosition.z - position.z) * direction.x) < BlockMaxSide)
+		return true;
+	return false;
+}
+
 // 0x004BE870
 bool aiRaceBrain::TryBlock(mcRacer *racer)
 {

@@ -1,9 +1,10 @@
 // Not exact yet, so not part of src/. Belongs into src/mcraceed/raceeditor.cpp, each at the place of its address.
 
-// The frame differs: ours is aligned to 8 bytes (and esp, -8), retail's is not, so all offsets and registers differ. The instructions and
-// their order are the same but for one product. Without one of the four Normalize calls ours is not aligned either. That position is a
-// Vector2 by value is proven by the exact caller, 0x0040F990.
-// Also tried: asinf once after the branches, a copy of the point, way with Set, distance and angle outside the loop, Dist before Normalize.
+// The frame differs: ours is aligned to 8 bytes (and esp, -8), retail's is not, so all offsets and registers differ. The size of the frame is the same.
+// Without one of the four Normalize calls ours is not aligned either. In the first branch the exe multiplies way.y only after the distance, and it
+// takes the (int) of the point before the one of the cursor. That position is a Vector2 by value is proven by the exact caller, 0x0040F990.
+// Tried: asinf once after the branches, a copy of the point, way with Set or Subtract, distance and angle outside the loop, Dist before Normalize
+// (frame 0x3c), angle before distance, locals for the two int, the conditions the other way round, cost without a local.
 // Goes to the nearest point in a direction. The further from that direction, the higher the cost.
 // 0x0040C590
 void mcRaceEditor::MovePoint(int direction, Vector2 position)
@@ -18,28 +19,28 @@ void mcRaceEditor::MovePoint(int direction, Vector2 position)
 		float y = Points[i].ScreenPosition.y;
 		float distance, angle;
 		if (direction == MOVE_LEFT) {
-			if (!((int)x < (int)position.x))
+			if ((int)x >= (int)position.x)
 				continue;
 			Vector2 way(Points[i].ScreenPosition.x - position.x, Points[i].ScreenPosition.y - position.y);
 			way.Normalize();
 			distance = position.Dist(Points[i].ScreenPosition);
 			angle = asinf(way.y) * 57.29578f;
 		} else if (direction == MOVE_RIGHT) {
-			if (!((int)x > (int)position.x))
+			if ((int)x <= (int)position.x)
 				continue;
 			Vector2 way(Points[i].ScreenPosition.x - position.x, Points[i].ScreenPosition.y - position.y);
 			way.Normalize();
 			distance = position.Dist(Points[i].ScreenPosition);
 			angle = asinf(way.y) * 57.29578f;
 		} else if (direction == MOVE_UP) {
-			if (!((int)position.y > (int)y))
+			if ((int)y >= (int)position.y)
 				continue;
 			Vector2 way(Points[i].ScreenPosition.x - position.x, Points[i].ScreenPosition.y - position.y);
 			way.Normalize();
 			distance = position.Dist(Points[i].ScreenPosition);
 			angle = asinf(way.x) * 57.29578f;
 		} else if (direction == MOVE_DOWN) {
-			if (!((int)position.y < (int)y))
+			if ((int)y <= (int)position.y)
 				continue;
 			Vector2 way(Points[i].ScreenPosition.x - position.x, Points[i].ScreenPosition.y - position.y);
 			way.Normalize();
@@ -66,6 +67,8 @@ void mcRaceEditor::MovePoint(int direction, Vector2 position)
 
 // 4 lines differ, only registers: retail has the intersection in eax for GetRoad, this in edx. About 15 variants without effect: a local for the
 // intersection, a pointer or a const reference to the point, road by (const) reference, position at the top, index, number or network in a local.
+// Round 9: about 20 more compiles. With point.GetIntersection() (now in raceeditor.h) the argument of GetRoad is in eax as in retail, but the
+// loads after it are then off by one register (12 lines). Limit reached.
 // 0x0040E3D0
 void mcRaceEditor::FUN_0040e3d0(mcCheckpoint *checkpoint, int index)
 {
@@ -792,14 +795,17 @@ void mcRaceEditor::WriteRaceFiles()
 	infoStream->Close();
 }
 
-// Same instructions but for about 40 places, frame 0xf4 bytes instead of 0xf8. What differs:
-// 1. Retail stores the first copy of Cursor (ebp+0x68) before the call of SetTexture and reads it from there after it, we keep it in edi and ebx;
-//    the second copy goes through two registers more. The other registers up to the end of the first loop follow from this.
-// 2. Retail multiplies iconScale and iconWidth again for textScale, we keep the product; it multiplies with 1.4 first, we with textScale.
-// 3. The two branches that set WayTime to 0 are not shared in retail.
-// Tried: Vector2 with = and with an initialization, one or two of them for the whole function, one variable for iconScale and textScale.
-// Our name. Draws the map again, larger around the cursor, then on both the places without a checkpoint, the cursor, the checkpoints and
-// a dot that runs along the way of the opponents.
+mcRaceEditor::DrawPoints. All 1,481 instructions and all registers are equal; 120 lines differ, only in the
+stack offset of six locals (retail/ours): half size of the enlarged part 0x58/0x5c, point of the first loop and textScale 0x5c/0x58,
+y and x of the checkpoint loop 0x24/0x28 and 0x28/0x24, scale 0x30/0x2c, 0x2c/0x30. Frame equal (0xF8).
+What brought it here: mcRacePoint::GetIntersection() instead of the member (turns eax/ecx/edx by one), one `i` for the loops,
+width/height shared by the first loop, the cursor and the checkpoints (texture size in locals of its own there),
+one variable textScale (no iconScale), width/height local in the way loop.
+A selected checkpoint is drawn in black with yellow text.
+Without effect or worse: x/y, half, color, scale, position, cursor or the point at function level, pointer instead of reference,
+order of declarations, getters for the other members, own sizes per loop.
+LIMIT FAR EXCEEDED (about 24 older variants and over 130 compiles in round 9, 45 of them random combinations): do not go on with
+permutations; only a new idea about which locals retail has.
 // 0x00410900
 void mcRaceEditor::DrawPoints()
 {
@@ -818,7 +824,7 @@ void mcRaceEditor::DrawPoints()
 	unsigned int cursorColor = PackColor(255, 255, 255, CursorAlpha);
 
 	Vector2 position;
-	position = Cursor;
+	position.Set(Cursor);
 	gfxRenderState::SetTexture(MapTexture);
 	Vector2 zoom;
 	zoom = position;
@@ -836,13 +842,15 @@ void mcRaceEditor::DrawPoints()
 	gfxDrawRect(ZoomLeft, ZoomTop, ZoomLeft + ZoomSize + 4, ZoomTop + ZoomSize + 4, (int)zoom.x, (int)(bottom + size), (int)(zoom.x + size),
 		(int)bottom, mapColor, 0, 0, 0.0f);
 
-	for (int i = 0; i < NumPoints; i++) {
+	int i;
+	int width, height;
+	for (i = 0; i < NumPoints; i++) {
 		mcRacePoint &point = Points[i];
 		if (point.Placed && NumOpponents > 0 || point.Checkpoint >= 0)
 			continue;
 		gfxRenderState::SetTexture(DotTexture);
-		int width = DotTexture->Width;
-		int height = DotTexture->Height;
+		width = DotTexture->Width;
+		height = DotTexture->Height;
 		int x = (int)point.ScreenPosition.x - width / 2;
 		int y = (int)point.ScreenPosition.y - height / 2;
 		unsigned int color;
@@ -855,7 +863,7 @@ void mcRaceEditor::DrawPoints()
 				formatf(text, sizeof(text), "Id: %d", point.Intersection);
 				gfxDrawFont(30, 30, text, -1);
 				if (!point.Placed) {
-					formatf(text, sizeof(text), "Rad: %d", (int)RAILNETWORK->GetRoad(point.Intersection)->LeftRadius);
+					formatf(text, sizeof(text), "Rad: %d", (int)RAILNETWORK->GetRoad(point.GetIntersection())->LeftRadius);
 					gfxDrawFont(100, 30, text, -1);
 				}
 			}
@@ -890,13 +898,13 @@ void mcRaceEditor::DrawPoints()
 	Vector2 cursor;
 	cursor = Cursor;
 	gfxRenderState::SetTexture(SelectTexture);
-	int width = SelectTexture->Width;
-	int height = SelectTexture->Height;
+	width = SelectTexture->Width;
+	height = SelectTexture->Height;
 	int x = (int)cursor.x - width / 2;
 	int y = (int)cursor.y - height / 2;
 	gfxDrawRect(x, y, x + width, y + height, 0, height, width, 0, cursorColor, 0, 0, 0.0f);
 	gfxRenderState::SetScissorRect(ZoomLeft, ZoomTop, ZoomSize + 4, ZoomSize + 4);
-	cursor = Cursor;
+	cursor.Set(Cursor);
 	position = cursor;
 	position.Subtract(MapOffset);
 	position.Scale(512.0f / MapSize);
@@ -909,9 +917,9 @@ void mcRaceEditor::DrawPoints()
 	}
 	gfxRenderState::SetScissorRect(0, 0, Width, Height);
 
-	for (int j = 0; j < mcRacePoint::GetCount(); j++) {
+	for (i = 0; i < mcRacePoint::GetCount(); i++) {
 		txtFontTex *font = SmallFont;
-		mcRacePoint &point = Points[Checkpoints[j]];
+		mcRacePoint &point = Points[Checkpoints[i]];
 		gfxRenderState::SetTexture(CheckpointTexture);
 		unsigned int color;
 		wchar_t text[10];
@@ -933,13 +941,14 @@ void mcRaceEditor::DrawPoints()
 			swprintf(text, UNICODE_COPY("%s"), UNICODE_COPY(number));
 		}
 		if (point.Selected) {
+			color = PackColor(0, 0, 0, alpha);
 			format.Color = PackColor(255, 252, 0, alpha);
 			if (ShowPointIds) {
 				char text[25];
 				formatf(text, sizeof(text), "Id: %d", point.Intersection);
 				gfxDrawFont(30, 30, text, -1);
 				if (!point.Placed) {
-					formatf(text, sizeof(text), "Rad: %d", (int)RAILNETWORK->GetRoad(point.Intersection)->LeftRadius);
+					formatf(text, sizeof(text), "Rad: %d", (int)RAILNETWORK->GetRoad(point.GetIntersection())->LeftRadius);
 					gfxDrawFont(100, 30, text, -1);
 				}
 			}
@@ -947,18 +956,18 @@ void mcRaceEditor::DrawPoints()
 			format.Color = PackColor(0, 0, 0, alpha);
 		}
 
+		int textureWidth = CheckpointTexture->Width;
+		int textureHeight = CheckpointTexture->Height;
+		height = textureHeight;
+		width = textureWidth;
 		float scale = point.Scale;
-		int width = CheckpointTexture->Width;
-		int height = CheckpointTexture->Height;
-		int drawWidth = width;
-		int drawHeight = height;
 		if (scale >= 1.0f) {
-			drawWidth = (int)(width * scale);
-			drawHeight = (int)(height * scale);
+			width = (int)(textureWidth * scale);
+			height = (int)(textureHeight * scale);
 		}
-		int x = (int)point.ScreenPosition.x - drawWidth / 2;
-		int y = (int)point.ScreenPosition.y - drawHeight / 2;
-		gfxDrawRect(x, y, x + drawWidth, y + drawHeight, 0, height, width, 0, color, 0, 0, 0.0f);
+		int x = (int)point.ScreenPosition.x - width / 2;
+		int y = (int)point.ScreenPosition.y - height / 2;
+		gfxDrawRect(x, y, x + width, y + height, 0, textureHeight, textureWidth, 0, color, 0, 0, 0.0f);
 
 		gfxRenderState::SetScissorRect(ZoomLeft, ZoomTop, ZoomSize + 4, ZoomSize + 4);
 		position = point.ScreenPosition;
@@ -966,19 +975,19 @@ void mcRaceEditor::DrawPoints()
 		position.Scale(512.0f / MapSize);
 		position.Subtract(zoom);
 		if (position.x < size && position.x > 0.0f && position.y < size && position.y > 0.0f) {
-			float iconScale = Zoom * 0.333333f + 1.0f;
-			float iconWidth = (float)width;
-			int half = (int)(iconScale * iconWidth) / 2;
+			float textScale = Zoom * 0.333333f + 1.0f;
+			float iconWidth = (float)textureWidth;
+			int half = (int)(textScale * iconWidth) / 2;
 			int x = (int)(position.x * Zoom) + ZoomLeft;
 			int y = (int)(position.y * Zoom) + ZoomTop;
-			gfxDrawRect(x - half, y - half, x + half, y + half, 0, height, width, 0, color, 0, 0, 0.0f);
+			gfxDrawRect(x - half, y - half, x + half, y + half, 0, textureHeight, textureWidth, 0, color, 0, 0, 0.0f);
 			format.SetPosition(0, 0);
 			int textWidth, textHeight;
 			font->Measure(textWidth, textHeight, text, 1.0f, 1.0f, &format);
-			float textScale = (iconScale * iconWidth - 4.0f) / textHeight;
+			textScale = (textScale * textureWidth - 4.0f) / textHeight;
 			font->Measure(textWidth, textHeight, text, textScale, textScale, &format);
 			if (textWidth >= half) {
-				textScale = half * 1.4f * textScale / textWidth;
+				textScale = (half * 1.4f) * textScale / textWidth;
 				font->Measure(textWidth, textHeight, text, textScale, textScale, &format);
 			}
 			font->Draw(x - textWidth / 2, y - textHeight / 2, text, textScale, textScale, &format, false, 0);
@@ -999,16 +1008,22 @@ void mcRaceEditor::DrawPoints()
 	}
 
 	if (ShowWays && mcRacePoint::GetCount() > 1 && NumOpponents > 0) {
-		if (NumLaps > 1 && WayTime >= mcRacePoint::GetCount() * 60)
+		int step;
+		if (NumLaps > 1 && WayTime >= mcRacePoint::GetCount() * 60) {
 			WayTime = 0;
-		else if (NumLaps <= 1 && WayTime >= (mcRacePoint::GetCount() - 1) * 60)
+			step = 0;
+		} else if (NumLaps <= 1 && WayTime >= (mcRacePoint::GetCount() - 1) * 60) {
 			WayTime = 0;
-		mcRaceWay &way = Ways[WayTime / 60];
-		for (int k = 0; k < way.NumSteps; k++) {
+			step = 0;
+		} else {
+			step = WayTime / 60;
+		}
+		mcRaceWay &way = Ways[step];
+		for (i = 0; i < way.NumSteps; i++) {
 			gfxRenderState::SetTexture(DotTexture);
 			int width = DotTexture->Width;
 			int height = DotTexture->Height;
-			int node = way.Steps[k].Node;
+			int node = way.Steps[i].Node;
 			if (node < RAILNETWORK->NumRoads) {
 				const Vector2 &road = RAILNETWORK->GetRoad(node)->Center;
 				position = road;

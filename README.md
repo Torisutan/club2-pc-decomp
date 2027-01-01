@@ -11,7 +11,7 @@ The project is at an early stage. The source does not link to a playable game.
 
 ## Progress
 
-Byte-identical: **73.5 %** of the code bytes, **94.1 %** of the functions, third-party libraries not counted (2027-01-01)
+Byte-identical: **74.2 %** of the code bytes, **94.3 %** of the functions, third-party libraries not counted (2027-01-01)
 
 | Folder | Functions | Bytes |
 |---|---:|---:|
@@ -36,19 +36,19 @@ Byte-identical: **73.5 %** of the code bytes, **94.1 %** of the functions, third
 | `src/age/vector` | 140 | 28,464 |
 | `src/age/vehicle` | 210 | 34,752 |
 | `src/age/zipfile` | 39 | 5,824 |
-| `src/mcai` | 925 | 140,176 |
+| `src/mcai` | 938 | 146,960 |
 | `src/mcaudio` | 284 | 37,360 |
 | `src/mcbanger` | 115 | 16,448 |
-| `src/mceffects` | 164 | 36,528 |
+| `src/mceffects` | 167 | 38,720 |
 | `src/mcfe` | 596 | 179,936 |
 | `src/mcgame` | 1695 | 305,296 |
 | `src/mchud` | 329 | 62,032 |
 | `src/mclevel` | 251 | 48,880 |
-| `src/mcped` | 142 | 18,768 |
+| `src/mcped` | 148 | 22,624 |
 | `src/mcraceed` | 100 | 35,296 |
-| `src/mcui` | 389 | 76,528 |
+| `src/mcui` | 391 | 79,104 |
 | Made by the compiler from these (`tools/generated.py`) | 1,307 | 103,984 |
-| **Total** | **9,323** | **1,554,656** |
+| **Total** | **9,347** | **1,570,064** |
 
 Measured against the engine and game code: 9,909 functions, 2,116,544 bytes with padding. Third-party code linked into the exe does not
 count: the C runtime, GameSpy (493 functions, 69,280 bytes) and zlib 1.1.3 (18 functions, 10,000 bytes; all byte-identical, in `src/zlib`).

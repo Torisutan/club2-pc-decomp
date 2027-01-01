@@ -3,6 +3,7 @@
 // Same instructions, but the code "Warningf; Displayf; return true" that both blocks share stands in the second block, in the exe in the
 // first one, and the second jumps back to it. 10 variants tried (else-if chains, early returns, an inline for the two calls).
 // Round 7: 2 more variants without effect.
+// Round 9: 3 more: bytes in Displayf no effect, "%s" one instruction more, if (!GameSpyReady) first 33 lines. Limit reached.
 // 0x00406C10
 bool mcNetManagerDerived::HandleForeignPacket(int peer, const netAddress &from, const void *data, int size)
 {

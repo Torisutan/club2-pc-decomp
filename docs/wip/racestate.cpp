@@ -1,9 +1,9 @@
 // Close to retail, not exact. Belongs into src/mcgame/racestate.cpp, before EnterState.
 
-// 0x004825B0, 1,488 bytes. The same instructions in the same order; differs in registers (edx, eax, ecx for retail's eax, ecx, edx) from the
-// first use of GAMESTATE without a network up to STATE_FIRST_FINISHED, and there `mov ecx, race` stands before the jump of
-// `CurrentRace.Unknown159 ||` in retail. The int results are the errors of mcMemCard.
-// if/else for the last ?: of seconds, ?: for the one with the Clock, 0 first, and result declared at the switch do not help.
+// 0x004825B0, 1,488 bytes: the same instructions, only registers differ (4 lines with registers masked): from the first use of GAMESTATE without
+// a network on the exe has eax, ecx, edx where ours has edx, eax, ecx. The int results are the errors of mcMemCard.
+// 13 variants: if/else or ?: for each choice of seconds, the two conditions the other way round, 0 first, one Clock.Reset(), result at other places.
+// Round 9: the two calls of Unknown98 in STATE_FIRST_FINISHED are written out (the compiler merges them, but sets ecx before the jump).
 // 0x004825B0
 void mcRaceStateDerived::Update()
 {
@@ -48,7 +48,9 @@ void mcRaceStateDerived::Update()
 			if (race->Players[NETMGR->GetMyIndex()].Finished && !splash->IsActive(hudSplashMgr::WIN) && !splash->IsActive(hudSplashMgr::LOSE))
 				race->Unknown98(true);
 		} else if (StateTime >= 3.3f) {
-			if (CurrentRace.Unknown159 || race->GetNumFinishedPlayers() == CurrentRace.GetNumPlayers())
+			if (CurrentRace.Unknown159)
+				race->Unknown98(true);
+			else if (race->GetNumFinishedPlayers() == CurrentRace.GetNumPlayers())
 				race->Unknown98(true);
 			StateTime = 0.0f;
 		}

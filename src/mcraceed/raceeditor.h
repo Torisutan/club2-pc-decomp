@@ -35,6 +35,7 @@ struct mcRacePoint {
 
 	void SetDifferentHeight(bool different) { DifferentHeight = different; }
 	void ToggleSelected() { Selected = !Selected; }
+	int GetIntersection() const { return Intersection; }
 	// Goes from one end to the other.
 	void AddTime(int seconds)
 	{

@@ -939,6 +939,7 @@ bool phBoundTerrain::TestImpactHotdog(phImpact *impact)
 	return impact->NumContacts > impact->NumOldContacts;
 }
 
+// Round 9 (5 more): TransformPoint for the corners (102 lines), DotProduct for the three dots and Transform3x3 for the normals change nothing. To compile it, put phEdgeHit, phCornerHit and HasOppositeSign above it.
 // 0x005C94E0, 20 variants, the right size and frame (1,315 instructions, 96 lines differ): the same code as 0x005BE090 in
 // boundquadtree.cpp with the cells of the terrain. First difference at instruction 102: the order of the terms in the y and z sums
 // of Transform(Vertices[i]) (retail x, z, y); the same in the products offset * normal and in EdgeNormal.Dot3x3. The y and z rows

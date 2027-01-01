@@ -11,8 +11,6 @@
 #include <float.h>
 #include <string.h>
 
-static bool DebugSteerSource;	// 0x00698710
-
 void SetNodeFlags(const aiRoad *road, unsigned char flags, bool on);
 aiRailNode *FindLastNode(const aiRoad *road, aiRailNode *node);
 void RemoveNode(unsigned short *nodes, int count, int index);
@@ -251,6 +249,7 @@ void aiSteerSource::AddSpheresFromSrcNodesToDestNodes(int segment, bool skipFirs
 
 // 10 variants, 64 lines: everything is equal up to the first call of AddSpheresFromSrcNodesToDestNodes. Our compiler joins the end of
 // the first two calls, retail the end of the first and the last.
+// Round 9, 15 more (return in each branch, singleRail assigned, direction.Dot(node), named vectors, one call at the end): none better.
 // 0x004AC030
 void aiSteerSource::AddRoadSpheres(int segment, aiRoad *road, bool skipFirst, bool singleRail, bool sort, const Vector2 &position,
 	int &numFrom, unsigned short *from, int &numTo, unsigned short *to, float speed)

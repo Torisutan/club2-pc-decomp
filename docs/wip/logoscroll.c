@@ -1,6 +1,9 @@
 // Functions of src/mcfe/logoscroll.c that are not EXACT yet; they need its includes and definitions.
 
-// Update: right size and frame, about 100 lines, mostly ecx and edx: retail keeps -1 in ecx while a new logo is made. The end of the loop (Position) and the two additions in frand(min, max) have another x87 order. 10 variants.
+// Update: right frame, 80 lines with registers and stack offsets masked. The exe keeps -1 in ecx while a new logo is made (ours writes it as a constant),
+// leaves the minimum of both frand(min, max) on the x87 stack (late fstp st(0)), and stores way.y before it loads it again.
+// Round 9: time - logo.Birth is written twice, that gives the late fstp of the last block. 20 variants: also Min and Max, way.Scale, a named age,
+// limits for frand as locals, the product of frand written out, Logos[] indexed again, both orders of the two sums with ParticleBorder.
 // 0x0043C0C0
 void mcFeLogoScroll::Update()
 {
@@ -69,8 +72,8 @@ void mcFeLogoScroll::Update()
 				float right = logo.GetRight() > other.GetRight() ? logo.GetRight() : other.GetRight();
 				float top = logo.Position.y < other.Position.y ? logo.Position.y : other.Position.y;
 				float bottom = logo.GetBottom() > other.GetBottom() ? logo.GetBottom() : other.GetBottom();
-				if (right - left < layer.ParticleBorder + logo.Size.x + other.Size.x &&
-					bottom - top < layer.ParticleBorder + other.Size.y + logo.Size.y)
+				if (right - left < layer.ParticleBorder + other.Size.x + logo.Size.x &&
+					bottom - top < layer.ParticleBorder + logo.Size.y + other.Size.y)
 					layer.NewLogoFits = false;
 			}
 			switch (logo.State) {
@@ -176,8 +179,7 @@ void mcFeLogoScroll::Update()
 			if (logo.State != StateFree) {
 				Vector2 speed(layer.SpeedX, layer.SpeedY);
 				speed.Add(logo.SpeedVar);
-				Vector2 way;
-				way.Scale(speed, time - logo.Birth);
+				Vector2 way(speed.x * (time - logo.Birth), speed.y * (time - logo.Birth));
 				logo.Position.Add(way, logo.Start);
 			}
 		}

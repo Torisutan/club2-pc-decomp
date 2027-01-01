@@ -3,6 +3,7 @@
 // KillPlayer: the same instructions, but the block "end = player + 1" is before the loop, while retail has it inside the loop, after
 // WaitForNet = false.
 // Round 7: 4 more variants without effect.
+// Round 9: 3 more: end = player + 1 as the initial value 3 lines but one instruction less; if (player != 0) first 10; ? : for end no effect.
 // 0x00491120
 void mcRaceCTF::KillPlayer(int player)
 {

@@ -17,7 +17,8 @@
 
 static unsigned int TrailColors[mcSlipstreamEffect::MaxTrailLength];	// 0x006C2428
 
-// 13 variants. The compiler keeps count on the stack and this in a register, the exe does it the other way round.
+// 2 lines (58 before): retail stores the models at [count], not at [i]. Left: the addresses of ModelPoints and Models are loaded in the other
+// order before the last loop. Without the reference point the order is right, but this is copied first (4 lines). About 30 variants.
 // 0x00514810
 void mcSlipstreamEffect::LoadModels(const char *carName)
 {
@@ -35,24 +36,26 @@ void mcSlipstreamEffect::LoadModels(const char *carName)
 	int count = 0;
 	for (int i = 0; i < MaxTrails; i++) {
 		formatf(name, sizeof(name), "%s_smoke_turbocharge%d_H", carName, i);
-		Models[i] = gfxGetModel("model", name, 0, 0x142);
-		if (Models[i])
+		Models[count] = gfxGetModel("model", name, 0, 0x142);
+		if (Models[count])
 			count++;
 	}
 	NumModels = count;
 	for (int i = 0; i < NumModels; i++) {
 		float smallest = 1000000.0f;
+		Vector3 &point = ModelPoints[i];
 		for (int j = 0; j < Models[i]->GetVertexCount(); j++) {
 			Vector3 position;
 			Models[i]->GetVertex(position, j);
 			if (position.z < smallest)
-				ModelPoints[i] = position;
+				point = position;
 		}
 	}
 }
 
 // 13 variants. The products with y and z of the position are added in the other order. With position.Set(...) the order is right, but
 // then the position is copied through another register.
+// Round 9 (7 more): Transform, a reference to the trail or its position, = for Positions, position in the loop: 14 lines at best.
 // 0x00514960
 void mcSlipstreamEffect::Update(mcSlipstreamEffect *effect)
 {
@@ -171,6 +174,7 @@ void mcSlipstreamEffect::Draw()
 
 // 10 variants. Only the products of four sums (the speed, the distance and the two points on the wheels) are added in another order.
 // The smoke moves with the car. BurnoutTime starts again while the car is burning out.
+// Round 9: Length() for the two sums, Dist(), Transform(): no change.
 // 0x00514110
 void mcSlipstreamEffect::UpdateSmoke()
 {

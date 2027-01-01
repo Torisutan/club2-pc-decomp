@@ -83,6 +83,69 @@ aiRail *aiRailNetwork::GetRails(int node, unsigned short &count)
 	return &Rails[Nodes[node].FirstRail];
 }
 
+// 0x004F9EE0
+int aiRailNetwork::FindRail(const Vector3 &position)
+{
+	int nearest = -1;
+	unsigned short roads[8];
+	int numRoads = Router->FindRoads(position, roads, 8);
+	float nearestDistance2 = FLT_MAX;
+	for (int i = 0; i < numRoads; i++) {
+		const aiRoad *road = &Roads[roads[i]];
+		for (int j = 0; j < road->NumRails; j++) {
+			int index = road->Rails[j];
+			const aiRail *rail = &Rails[index];
+			const Vector3 &start = Nodes[rail->StartNode].Position;
+			const Vector3 &end = Nodes[rail->EndNode].Position;
+			Vector3 direction(end);
+			direction.Subtract(start);
+			Vector3 fromStart;
+			fromStart.Subtract(position, start);
+			float distance2;
+			if (fromStart.FlatDot(direction) < 0.0f) {
+				distance2 = position.Dist2(start);
+			} else {
+				Vector3 fromEnd;
+				fromEnd.Subtract(position, end);
+				if (fromEnd.FlatDot(direction) > 0.0f) {
+					distance2 = position.Dist2(end);
+				} else {
+					direction.InvScale(rail->Length * 0.1f);
+					Vector3 way;
+					way.Subtract(position, start);
+					float side = direction.CrossY(way);
+					distance2 = side * side;
+				}
+			}
+			if (distance2 < nearestDistance2) {
+				nearestDistance2 = distance2;
+				nearest = index;
+			}
+		}
+	}
+	return nearest;
+}
+
+// 0x004FA0F0
+float aiRailNetwork::GetDistance(int index, const Vector3 &position)
+{
+	const aiRail *rail = &Rails[index];
+	const Vector3 &start = Nodes[rail->StartNode].Position;
+	const Vector3 &end = Nodes[rail->EndNode].Position;
+	Vector3 direction(end);
+	direction.Subtract(start);
+	Vector3 fromStart;
+	fromStart.Subtract(position, start);
+	if (fromStart.FlatDot(direction) < 0.0f)
+		return position.Dist2(start);
+	Vector3 fromEnd;
+	fromEnd.Subtract(position, end);
+	if (fromEnd.FlatDot(direction) > 0.0f)
+		return position.Dist(end);
+	direction.InvScale(rail->Length * 0.1f);
+	return direction.CrossY(position - start);
+}
+
 // 0x004FA230
 void aiRailNetwork::SetWait(int node, bool wait)
 {
@@ -140,6 +203,40 @@ bool aiRailNetwork::FindConnection(const aiRoad *from, const aiRoad *to, int *in
 		}
 	}
 	return false;
+}
+
+// 0x004FA440
+float aiRailNetwork::GetDistance(const aiRoad *road, const Vector3 &position, bool sidewalks)
+{
+	float nearest = FLT_MAX;
+	int count = road->NumRails;
+	for (int i = 0; i < count; i++) {
+		unsigned short index = road->Rails[i];
+		const aiRail *rail = RAILNETWORK->GetRail(index);
+		if (rail->Flags & aiRail::FLAG_SIDEWALK && !sidewalks)
+			continue;
+		float distance = GetDistance(index, position);
+		if (distance < nearest)
+			nearest = distance;
+	}
+	return nearest;
+}
+
+// 0x004FA4C0
+aiRoad *aiRailNetwork::FindNearestNeighbor(const aiRoad *road, const Vector3 &position, bool sidewalks)
+{
+	float nearestDistance = FLT_MAX;
+	aiRoad *nearest = 0;
+	int count = road->NumNeighbors;
+	for (int i = 0; i < count; i++) {
+		aiRoad *neighbor = GetRoad(road->Neighbors[i]);
+		float distance = GetDistance(neighbor, position, sidewalks);
+		if (distance < nearestDistance) {
+			nearestDistance = distance;
+			nearest = neighbor;
+		}
+	}
+	return nearest;
 }
 
 // 0x004FA550

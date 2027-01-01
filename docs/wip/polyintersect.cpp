@@ -2,6 +2,7 @@
 
 // 10 variants. Only two registers are swapped: retail has Results in ecx and result in edx. The variables are in src/age/ph/polyintersect.cpp.
 // Round 8 (10 variants): pointer in place of the reference, a reference to Results[0], other operand orders: the same two registers.
+// Round 9 (two batches): Results[NumResults] written out (40), nested ifs (34), the count in a local, inline tests, a pointer to the first result: never below these 22.
 // 0x005D2E30
 void AddVertex(bool ofB)
 {

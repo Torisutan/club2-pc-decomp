@@ -18,6 +18,7 @@ static float MaxCosine = 0.98f;
 
 // The structure is right. 17 instructions differ: in the three dot products with offset the exe loads offset first and multiplies by the other
 // vector, and the z of relative stays on the x87 stack longer. Changing the sides of Dot changes nothing. 10 variants.
+// Round 9: Dot/DotProduct in all three places, Normalize, offset and relative initialized: no change or worse.
 // 0x005461C0
 int mcPedBrain::FindDanger()
 {

@@ -1,5 +1,6 @@
 
 // 9 variants: position.y is copied with mov, retail has fld and fstp; the registers after it differ because of that.
+// Round 9, 4 more (Set, members, other order): no better.
 // 0x004B1F20
 bool aiCop::Respawn()
 {

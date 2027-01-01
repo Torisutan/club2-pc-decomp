@@ -34,6 +34,8 @@ void mcMemCard::AddFile(const char *name)
 }
 
 // mcMemCard::DoCreate: edi and esi are swapped in the loop, so the registers after it differ too.
+// Round 9: 3 variants: without the local progress 58 lines; int i before the for and the arguments of stricmp turned round: no effect (46 lines,
+// only esi and edi, the index and its byte offset, are swapped).
 // 0x00406360
 void mcMemCard::DoCreate(int &result)
 {

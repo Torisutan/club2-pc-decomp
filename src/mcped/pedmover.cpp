@@ -15,6 +15,19 @@
 
 static Vector3 ProbeUp(0.0f, 1.0f, 0.0f);                // 0x006736D4
 
+// How far it may walk beside the middle, and how near things may count.
+static const float WideRadius = 0.75f;                   // 0x0064EC4C
+static const float MaxRadius = 1.0f;                     // 0x0064EC50
+static const float MaxOffset = 2.0f;                     // 0x0064EC54
+
+// Our name. Vector3::InvMag with the squares added in the other order: StartControlled has this one, UpdateWalking and UpdateControlled
+// the method.
+inline float InvMag(const Vector3 &v)
+{
+	float mag2 = Mag2(v.x, v.y, v.z);
+	return mag2 != 0.0f ? 1.0f / sqrtf(mag2) : 0.0f;
+}
+
 // 0x00543410
 mcPedMover::mcPedMover()
 {
@@ -187,6 +200,38 @@ void mcPedMover::UpdateMatrix()
 	Ped->Model.SetMatrix(matrix);
 }
 
+// The comparison with fabsf(0.0f) is in the exe.
+// 0x00543EA0
+void mcPedMover::Avoid(float part, float distance, const Matrix34 &matrix)
+{
+	float push = 0.0f;
+	const phInst *inst = Ped->FindNearestInst();
+	if (inst) {
+		Vector3 offset;
+		offset.Subtract(inst->GetPosition(), matrix.d);
+		float ahead = offset.Dot(matrix.c);
+		float side = offset.Dot(matrix.a);
+		if (ahead > 0.0f) {
+			float radius = inst->Archetype->Bound->GetRadius() + 0.5f;
+			if (inst->Archetype->TypeFlags & 0x2000)
+				radius = WideRadius;
+			else if (!(inst->Archetype->TypeFlags & 0x800) && radius > MaxRadius)
+				radius = MaxRadius;
+			if (side > 0.0f)
+				side = Min(side - radius, 0.0f);
+			else
+				side = Max(side + radius, 0.0f);
+			push = Max(distance, ahead) / ahead * side;
+		}
+	}
+	if (!inst)
+		Offset = Lerp(0.02f, Offset, WantedOffset);
+	else if (fabsf(0.0f) > fabsf(push))
+		Approach(Offset, Clamp(Offset, 0.0f, MaxOffset), 0.5f, datTimeManager::GetSeconds());
+	else
+		Approach(Offset, Clamp(push + Offset, 0.0f, MaxOffset), 0.5f, datTimeManager::GetSeconds());
+}
+
 // 0x005440A0
 void mcPedMover::TurnAround()
 {
@@ -272,6 +317,66 @@ bool mcPedMover::Start(unsigned short rail, float part)
 	return true;
 }
 
+// 0x005444B0
+void mcPedMover::UpdateWalking()
+{
+	Matrix34 matrix;
+	matrix.Set(Ped->Model.Matrix);
+	float part = Part;
+	if (Speed != 0.0f) {
+		float distance = datTimeManager::GetSeconds() * Speed;
+		Part += distance * InvSpeed;
+		if (Part >= 1.0f) {
+			ForgetGround();
+			int wait = RAILNETWORK->GetNode(Rail->EndNode)->Flags & aiRailNode::FLAG_WAIT;
+			Part -= 1.0f;
+			float invLength = 1.0f / (NextRail->Length * 0.1f);
+			Part *= invLength * Length;
+			if (Rail->Occupied.Add(-5.0f) < 0.0f)
+				Rail->Occupied.Set(0.0f);
+			Rail = NextRail;
+			Rail->Occupied.Add(5.0f);
+			NextRail = ChooseNextRail(Rail);
+			if (!NextRail) {
+				Ped->Deactivate();
+				return;
+			}
+			if (wait && Rail->Length > 50)
+				Ped->Brain.NextState = mcPedBrain::STATE_WAITING;
+			else if (Ped->Brain.State != mcPedBrain::STATE_WALKING)
+				Ped->Brain.NextState = mcPedBrain::STATE_WALKING;
+			InitCurve();
+			if (Rail == NextRail)
+				Backward = !Backward;
+		}
+		RAILNETWORK->Obstacles->Remove(Ped);
+		if (RAILNETWORK->GetRoad(Rail->Road)->Type == aiRoad::TYPE_INTERSECTION)
+			RAILNETWORK->Obstacles->Update(Ped);
+		Avoid(part, distance, matrix);
+		if (Rail->Flags & aiRail::FLAG_FLAT) {
+			EvaluateFlat(Part, Position, Direction);
+			Position.y = RAILNETWORK->GetNode(EndNode)->Position.y;
+		} else {
+			Evaluate(Part, Position, Direction);
+			FindGround(Position);
+		}
+	}
+	InvSpeed = Direction.InvMag();
+	Direction.Normalize();
+	Side.Set(Direction.z, 0.0f, -Direction.x);
+	Side.Scale(Offset);
+	matrix.a.Set(Direction.z, 0.0f, -Direction.x);
+	matrix.a.Normalize();
+	matrix.b.Set(YAXIS);
+	matrix.c.Set(Direction.x, 0.0f, Direction.z);
+	matrix.d.Add(Position, Side);
+	Ped->Model.SetMatrix(matrix);
+	const aiRailNode *node = RAILNETWORK->GetNode(Rail->StartNode);
+	if (node->Flags & aiRailNode::FLAG_WAIT && node->NumRails > 0 && Part > 0.25f && Rail->Length > 50 &&
+		Ped->Brain.State != mcPedBrain::STATE_RUNNING)
+		Ped->Brain.NextState = mcPedBrain::STATE_RUNNING;
+}
+
 // 0x00544870
 void mcPedMover::UpdateJumping()
 {
@@ -289,6 +394,133 @@ void mcPedMover::UpdateJumping()
 	FindGround(Position);
 	matrix.a.Set(Direction.z, 0.0f, -Direction.x);
 	matrix.a.Normalize();
+	matrix.b.Set(YAXIS);
+	matrix.c.Set(Direction.x, 0.0f, Direction.z);
+	matrix.d.Add(Position, Side);
+	Ped->Model.SetMatrix(matrix);
+}
+
+// 0x00544A20
+void mcPedMover::UpdateReturning()
+{
+	Matrix34 matrix;
+	matrix.Set(Ped->Model.Matrix);
+	if (Speed != 0.0f) {
+		float distance = datTimeManager::GetSeconds() * Speed;
+		Part += distance * InvSpeed;
+		if (Part >= 1.0f) {
+			ForgetGround();
+			if (Rail && NextRail) {
+				InitCurve();
+				Part = Ped->Brain.GetSavedPart();
+				Ped->Brain.NextState = mcPedBrain::STATE_WALKING;
+			} else if (Path.IsRoute()) {
+				InitCurve(Position, Direction, Path.GetNodePosition(), Path.GetNodeDirection());
+				Part = 0.0f;
+				Ped->Brain.NextState = mcPedBrain::STATE_CONTROLLED;
+			} else {
+				Part = 1.0f;
+				Ped->Brain.NextState = mcPedBrain::STATE_STANDING;
+			}
+			Ped->Brain.Returning = false;
+		}
+		Avoid(Part, distance, matrix);
+		Evaluate(Part, Position, Direction);
+		ForgetGround();
+		FindGround(Position);
+	}
+	InvSpeed = Direction.InvMag();
+	Direction.Normalize();
+	Offset = 0.0f;
+	Side.Set(Direction.z, 0.0f, -Direction.x);
+	Side.Scale(Offset);
+	matrix.a.Set(Direction.z, 0.0f, -Direction.x);
+	matrix.b.Set(YAXIS);
+	matrix.c.Set(Direction.x, 0.0f, Direction.z);
+	matrix.d.Add(Position, Side);
+	Ped->Model.SetMatrix(matrix);
+}
+
+// 0x00544C90
+bool mcPedMover::StartControlled(mcControlledPed *controlled)
+{
+	Matrix34 matrix;
+	WantedOffset = 0.0f;
+	Offset = 0.0f;
+	Position.Zero();
+	Direction.Zero();
+	Side.Zero();
+	Path.Reset();
+	mcPedBrain &brain = Ped->Brain;
+	brain.NextState = Path.GetStartState();
+	Position = Path.GetPosition();
+	Direction = Path.GetDirection();
+	IdleTime = Path.GetStartTime();
+	InitCurve(Position, Direction, Path.GetNodePosition(), Path.GetNodeDirection());
+	Part = 0.0f;
+	FindGround(Position);
+	if (controlled->NumVariants > 1)
+		Part = Random.frand();
+	InvSpeed = InvMag(Direction);
+	Direction.Scale(InvSpeed);
+	matrix.a.Set(Direction.z, 0.0f, -Direction.x);
+	matrix.a.Normalize();
+	matrix.b.Set(YAXIS);
+	matrix.c.Set(Direction.x, 0.0f, Direction.z);
+	matrix.d.Add(Position, Side);
+	Ped->Model.SetMatrix(matrix);
+	ForgetGround();
+	return true;
+}
+
+// 0x00544EA0
+void mcPedMover::UpdateControlled()
+{
+	Matrix34 matrix;
+	matrix.Set(Ped->Model.Matrix);
+	float part = Part;
+	if (Speed != 0.0f) {
+		float distance = datTimeManager::GetSeconds() * Speed;
+		Part += distance * InvSpeed;
+		if (Part >= 1.0f) {
+			ForgetGround();
+			IdleTime = Path.GetNodeTime();
+			int state = Path.GetNodeState();
+			if (state == mcPedBrain::STATE_CONTROLLED)
+				IdleTime = 0.0f;
+			else if (IdleTime < 0.0f)
+				state = mcPedBrain::STATE_CONTROLLED;
+			Ped->Brain.NextState = state;
+			if (!Path.Advance()) {
+				if (state == mcPedBrain::STATE_CONTROLLED) {
+					Warningf("mcPedMover::UpdateControlled() -- Last state can't be walking");
+					Ped->Brain.NextState = mcPedBrain::STATE_STANDING;
+				}
+				return;
+			}
+			float length = Length;
+			InitCurve(Position, Direction, Path.GetNodePosition(), Path.GetNodeDirection());
+			if (state == mcPedBrain::STATE_CONTROLLED) {
+				Part -= 1.0f;
+				float invLength = 1.0f / length;
+				Part *= invLength * Length;
+				if (Part > 1.0f)
+					Part = 0.0f;
+			} else {
+				Part = 0.0f;
+			}
+		}
+		Avoid(part, distance, matrix);
+		Evaluate(Part, Position, Direction);
+		if (!Flat)
+			FindGround(Position);
+	}
+	InvSpeed = Direction.InvMag();
+	Direction.Normalize();
+	float offset = Clamp(Offset, -1.0f, 1.0f);
+	Side.Set(Direction.z, 0.0f, -Direction.x);
+	Side.Scale(offset);
+	matrix.a.Set(Direction.z, 0.0f, -Direction.x);
 	matrix.b.Set(YAXIS);
 	matrix.c.Set(Direction.x, 0.0f, Direction.z);
 	matrix.d.Add(Position, Side);

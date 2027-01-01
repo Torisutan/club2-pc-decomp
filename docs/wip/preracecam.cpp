@@ -7,6 +7,7 @@
 
 // One instruction is at another place: retail stores the "c:\\" of dir just before the call of formatf, we do it before the rest of dir is cleared.
 // Tried: the other order of dir and name, a const dir, a list of characters, strcpy after memset, "" or { 0 }, a local for the name of the race.
+// Round 9: 3 more without effect: a reference to CurrentRace, &dir[0], dir before name.
 // 0x00496EA0
 void TakeScreenShot()
 {

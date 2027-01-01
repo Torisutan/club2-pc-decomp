@@ -1,31 +1,6 @@
-// aiRaceBrain::CanBlock, 10 variants. 17 lines of 127 differ: retail loads dx and dz and multiplies them by the members of direction,
-// ours does it the other way round.
-// 0x004BE6D0
-bool aiRaceBrain::CanBlock(const Vector3 &position, const Vector3 &velocity, const Vector3 &otherPosition, const Vector3 &otherVelocity)
-{
-	float speed = velocity.Mag();
-	float otherSpeed = otherVelocity.Mag();
-	if (Random.frand() > BlockChance)
-		return false;
-	if (speed == 0.0f || otherSpeed < BlockMinSpeed)
-		return false;
-	float invSpeed = 1.0f / speed;
-	if (velocity.Dot(otherVelocity) / otherSpeed * invSpeed < BlockMinCos)
-		return false;
-	if (otherSpeed * invSpeed < BlockMinSpeedRatio)
-		return false;
-	Vector2 direction(velocity.x, velocity.z);
-	direction.Normalize();
-	float dz = otherPosition.z - position.z;
-	float dx = otherPosition.x - position.x;
-	float distance = direction.x * dx + direction.y * dz;
-	if (distance < 0.0f && distance > -BlockMaxDistance
-		&& fabsf(direction.y * dx - direction.x * dz) < BlockMaxSide)
-		return true;
-	return false;
-}
-// aiRaceBrain::CanRam, 10 variants. 43 lines differ: as in CanBlock, and the order of the products with the side vector.
-// With (float)fabs in place of fabsf for cosine 31 lines differ.
+// aiRaceBrain::CanRam, 28 variants, 14 lines differ: only the place of the shared "return false": retail has it right after the first test of
+// cosine, ours at the end. Round 9: the differences written out in both products instead of dx and dz (as in CanBlock) brought it from 31
+// to 14; the tests nested, split or turned round: no better.
 // 0x004BE8D0
 bool aiRaceBrain::CanRam(const Vector3 &position, const Vector3 &velocity, const Vector3 &otherPosition, const Vector3 &otherVelocity, bool always)
 {
@@ -58,17 +33,14 @@ bool aiRaceBrain::CanRam(const Vector3 &position, const Vector3 &velocity, const
 		return false;
 	Vector2 direction(velocity.x, velocity.z);
 	direction.Normalize();
-	float dx = otherPosition.x - position.x;
-	float dz = otherPosition.z - position.z;
-	float side = dx * direction.y - dz * direction.x;
-	float distance = dx * direction.x + dz * direction.y;
+	float side = (otherPosition.x - position.x) * direction.y - (otherPosition.z - position.z) * direction.x;
+	float distance = (otherPosition.x - position.x) * direction.x + (otherPosition.z - position.z) * direction.y;
 	if (distance > RamMinDistance && distance < RamMaxDistance
 		&& fabsf(side) > RamMinSide && fabsf(side) < RamMaxSide)
 		return true;
 	return false;
 }
-// aiRaceBrain::CanFishtail, 10 variants. 43 lines differ: as in CanBlock, and the order of the products with the side vector.
-// With (float)fabs in place of fabsf for cosine 31 lines differ.
+// aiRaceBrain::CanFishtail: the same function and the same 14 lines as CanRam.
 // 0x004BEBB0
 bool aiRaceBrain::CanFishtail(const Vector3 &position, const Vector3 &velocity, const Vector3 &otherPosition, const Vector3 &otherVelocity,
 	bool random)
@@ -98,10 +70,8 @@ bool aiRaceBrain::CanFishtail(const Vector3 &position, const Vector3 &velocity, 
 		return false;
 	Vector2 direction(velocity.x, velocity.z);
 	direction.Normalize();
-	float dx = otherPosition.x - position.x;
-	float dz = otherPosition.z - position.z;
-	float side = dx * direction.y - dz * direction.x;
-	float distance = dx * direction.x + dz * direction.y;
+	float side = (otherPosition.x - position.x) * direction.y - (otherPosition.z - position.z) * direction.x;
+	float distance = (otherPosition.x - position.x) * direction.x + (otherPosition.z - position.z) * direction.y;
 	if (distance > FishtailMinDistance && distance < FishtailMaxDistance
 		&& fabsf(side) > FishtailMinSide && fabsf(side) < FishtailMaxSide)
 		return true;

@@ -994,6 +994,110 @@ void aiAmbientVehicle::GetWayAhead(float &distance, float &width, Vector3 &point
 	}
 }
 
+// 0x004F0080
+bool aiAmbientVehicle::DriveOnRail(bool &braking, float seconds)
+{
+	if (Speed == 0.0f && !Unknown07A) {
+		braking = true;
+		return true;
+	}
+	float distance = seconds * Speed;
+	if (distance != 0.0f) {
+		RailPart = distance * InvRailLength + RailPart;
+		if (RailPart >= 1.0f) {
+			RailPart -= 1.0f;
+			if (LaneChange == 2) {
+				LaneChange = 0;
+				float invLength = 1.0f / (Rail->Length * 0.1f);
+				RailPart = invLength * CurveLength * RailPart + LaneChangePart;
+				SetCurve();
+			} else {
+				float invLength = 1.0f / (NextRail->Length * 0.1f);
+				RailPart = invLength * CurveLength * RailPart;
+				LeaveRail(Rail, Type);
+				Rail = NextRail;
+				EnterRail(Rail, Type);
+				if (!ChooseNextRail()) {
+					Stop();
+					return false;
+				}
+				SetCurve();
+			}
+		}
+	}
+	Vector3 oldPosition = Position;
+	Vector3 direction(0.0f, 0.0f, 0.0f);
+	GetFlatCurve(RailPart, Position, direction);
+	if (!Unknown07A && Distance >= 2 && Rail->Flags & aiRail::FLAG_FLAT) {
+		Position.y = RAILNETWORK->GetNode(Rail->EndNode)->Position.y;
+		Matrix.b.Set(0.0f, 1.0f, 0.0f);
+	} else if (Distance > 1 || !FindGround()) {
+		Position.y = GetRailHeight(RailPart);
+		Vector3 up;
+		GetRailDirection(up);
+		up.Cross(Matrix.a);
+		up.Scale(-1.0f);
+		Matrix.b.Lerp(0.5f, Matrix.b, up);
+		Matrix.b.Normalize();
+	}
+	InvRailLength = direction.InvMag();
+	direction.Scale(InvRailLength);
+	Vector3 back = Direction;
+	if (Trailer)
+		back.Scale(direction.Dot(Direction) * distance - Type->AxleOffset);
+	else
+		back.Scale(direction.Dot(Direction) * distance - Type->AxleOffset * 2.0f);
+	back.Add(oldPosition);
+	Direction = Position;
+	Direction.Subtract(back);
+	Direction.Normalize();
+	if (Unknown07A) {
+		FlattenDirection();
+		direction = Direction;
+	}
+	SteerAngle = (int)(Clamp(Direction.CrossY(direction), -PI * 0.25f, PI * 0.25f) * (256.0f / PI)) & 0x1ff;
+	WaitTime = 0.0f;
+	return true;
+}
+
+// 0x004F04E0
+void aiAmbientVehicle::DriveOnPath(float seconds)
+{
+	if (!Unknown078)
+		return;
+	mcControlledPath &path = RaceVehicle->Path;
+	if (Speed == 0.0f && !Unknown07A)
+		return;
+	float distance = seconds * Speed;
+	RailPart = distance * InvRailLength + RailPart;
+	if (RailPart >= 1.0f) {
+		RailPart = 0.0f;
+		path.Next();
+		if (path.IsAtEnd()) {
+			Unknown078 = false;
+			return;
+		}
+		SetReturnCurve(Position, Direction, path.GetTarget(), path.GetTargetDirection());
+	}
+	Vector3 oldPosition = Position;
+	Vector3 direction(0.0f, 0.0f, 0.0f);
+	GetFlatCurve(RailPart, Position, direction);
+	FindGround();
+	InvRailLength = direction.InvMag();
+	direction.Scale(InvRailLength);
+	Vector3 back = Direction;
+	if (Trailer)
+		back.Scale(direction.Dot(Direction) * distance - Type->AxleOffset);
+	else
+		back.Scale(direction.Dot(Direction) * distance - Type->AxleOffset * 2.0f);
+	back.Add(oldPosition);
+	Direction = Position;
+	Direction.Subtract(back);
+	Direction.Normalize();
+	SteerAngle = (int)(Clamp(Direction.CrossY(direction), -PI * 0.25f, PI * 0.25f) * (256.0f / PI)) & 0x1ff;
+	WaitTime = 0.0f;
+}
+
 // 0x004F0740
 void aiAmbientVehicle::UpdateStopped(float seconds)
 {
@@ -1350,4 +1454,44 @@ void aiAmbientVehicle::UpdateBrakes(aiObstacle *obstacle, float distance2, bool 
 		if (Speed < Unknown00699868)
 			Speed = 0.0f;
 	}
+}
+
+// 0x004F1DA0
+void aiAmbientVehicle::Update(float seconds)
+{
+	Lights &= LIGHT_BLINK;
+	UpdateSmoke(seconds);
+	if (Damage >= DAMAGE_STOP) {
+		BlinkHazardLights();
+		return;
+	}
+	aiObstacle *lists[9];
+	Vector3 point;
+	Vector3 direction;
+	float distance = 0.0f;
+	float width = 0.0f;
+	GetWayAhead(distance, width, point, direction, lists);
+	IsBlocked = false;
+	float distance2 = distance * distance;
+	FindObstacle(direction, width, lists, distance2, distance2);
+	bool braking = false;
+	UpdateBrakes(Obstacle, distance2, braking, seconds);
+	if (Speed != 0.0f && !(Lights & LIGHT_BRAKE)) {
+		float way = seconds * Speed;
+		FrontWheelTurn = (FrontWheelTurn + (int)(way * Type->WheelSpin)) & 0x1ff;
+	}
+	if (List == aiAmbientVehicleType::LIST_RACE) {
+		UpdatePathSpeed(braking, seconds);
+		DriveOnPath(seconds);
+	} else {
+		UpdateRailSpeed(braking, seconds);
+		if (!DriveOnRail(braking, seconds))
+			return;
+		UpdateLights(braking);
+	}
+	LastMatrix = Matrix;
+	UpdateMatrix();
+	UpdateTrailer();
+	RAILNETWORK->Obstacles->Update(this);
+	PHLEVEL->UpdateObject(LevelIndex);
 }

@@ -85,6 +85,7 @@ void phBallLink::GetInvMassMatrix(const phLinkState *states, const Vector3 &posi
 // Differs in the order of the squares in two Mag2() and one product. 11 variants.
 // Round 8: offset.Length2() (sum through the helper DotProduct) leaves 6 lines: the place of the last square of offset2. 16 variants.
 // Round 9: turn.Length2() and axis.DotProduct(push) leave 4 lines. 4 variants by hand.
+// Round 9 (5 more): Mag2 with three floats for turn and offset: 26 lines or more.
 // 0x0059C340
 void phElbowLink::Push(phLinkState *states, Vector3 &push, const Vector3 &position) const
 {

@@ -1,18 +1,18 @@
-// 10 variants: only registers (Brain in eax, ours in ecx) and the order of two factors in FlatDot differ.
+// 20 variants, 8 lines differ: only the order of the two x factors in both FlatDot (GetBackward() at both places instead of a local brought
+// it from 34 to 8). Member, free function, both orders, components as parameters: no change.
 // 0x004B0A20
 float aiOpponent::GetCornerSpeed(const Vector3 &direction)
 {
-	const Vector3 &backward = Car->GetBackward();
 	if (Brain->RaceLine < aiBrain::DefaultRaceLine) {
 		// How straight it goes on: 1 if both turns are less than 15 degrees, a guess.
-		float straight = (1.0f - FlatDot(backward, direction)) * 0.508666f * ((1.0f + FlatDot(Goal.Direction, direction)) * 0.508666f);
+		float straight = (1.0f - FlatDot(Car->GetBackward(), direction)) * 0.508666f * ((1.0f + FlatDot(Goal.Direction, direction)) * 0.508666f);
 		straight = Clamp(straight, 0.0f, 1.0f);
 		if (straight > 0.999f)
 			return MaxLinearSpeed * MPH;
 		return ((MaxTurnSpeed - MinTurnSpeed) * straight + MinTurnSpeed) * MPH;
 	}
 
-	Vector3 flat = backward;
+	Vector3 flat = Car->GetBackward();
 	flat.y = 0.0f;
 	flat.Normalize();
 	float cosine = Clamp(fabsf(FlatDot(flat, direction)), -0.99999f, 0.99999f);
@@ -32,6 +32,8 @@ float aiOpponent::GetCornerSpeed(const Vector3 &direction)
 }
 
 // 10 variants: the same code, but the stack frame is 0x54 bytes, ours 0x3C (the vectors of the inner block share places), and `this` is in ebp, ours in edi.
+// Round 9, 20 more: 256 lines, 48 without the stack places; `this` is right now. In retail the vector target and the results of operator- and
+// operator* have places of their own, ours share one. The move to the side as an inline function: frame 0x40, 175 lines, but 79 real ones.
 // 0x004B0D80
 void aiOpponent::Update()
 {

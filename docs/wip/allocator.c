@@ -51,6 +51,7 @@ void memMemoryAllocator::GetStats(memMemStats *stats, bool display)
 // Writes the first 32 bytes of a block to the log.
 // Round 7 (6 variants): Mechanical changes (order of locals, terms and statements) bring nothing.
 // Round 8 (4 variants, 10 in all: limit): retail uses the parameter itself as the moving pointer; 4 lines now, only the index differs (retail [ebx + esi], ours [esi + ebx]). Not tried: const char *data as the parameter in allocator.h (both callers pass a char *), with (unsigned char)data[i].
+// Round 9: const char * and const unsigned char * as the parameter in allocator.h, i[data], locals of the pointer: no change, or 18 lines. Nothing left to try.
 // 0x00576690
 void memMemoryAllocator::DumpBlock(const void *block, int size)
 {

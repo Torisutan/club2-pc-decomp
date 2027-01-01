@@ -43,6 +43,7 @@ bool mcRaceBase::LoadBangers(datBaseTokenizer &tokenizer)
 // LoadAutoCopNodes: one operand: the store to Radius2 is [ebx+edx+0Ch], retail has [edx+ebx+0Ch].
 // The same with a pointer to the node for SetRadius only; with one for both calls, or without the local radius, more differs.
 // Round 7: 5 more variants without effect.
+// Round 9: 3 more: an inline for position and radius 27 lines, one for the position no effect, without the local radius 24. Limit reached.
 // 0x00484130
 bool mcRaceBase::LoadAutoCopNodes(datBaseTokenizer &tokenizer)
 {
@@ -165,6 +166,7 @@ void mcRaceBase::PlacePlayers(const Vector4 *position)
 
 // FUN_00485560: the loop over the players counts from TimeLeft (+8), retail from Finished (+4). One alignment jump.
 // Players[i] without the pointer, a local for Finished and a nested if do not change that.
+// Round 9: 5 more variants (TimeLeft without the local time, a reference, Players + i, the pointer before IsValid): the same, or 28 lines.
 // 0x00485560
 void mcRaceBase::FUN_00485560()
 {

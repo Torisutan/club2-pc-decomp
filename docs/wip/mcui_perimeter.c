@@ -5,6 +5,10 @@
 #include "mcui/mouse.h"
 #include "ui/base.h"
 
+// mcUiPerimeter::Update: in the loop over the pictures i and the pointer are in edi and ebp, in the exe the other way round; all other differences are
+// registers that follow from it, and one push that stands earlier (5 lines with registers masked).
+// 14 variants: copies of the color (Set, =, member by member), a reference or uiRef for the picture, pictures as pointer to Items or without a local,
+// one i for both loops or two, if/else for the color.
 // 0x0045BAE0
 void mcUiPerimeter::Update()
 {
@@ -30,18 +34,12 @@ void mcUiPerimeter::Update()
 			const Vector4 *color = i < ImageBarTopLeft ? &Color : i < ImageGlowTop ? &BarColor : &GlowColor;
 			Vector4 topBarColor, bottomBarColor;
 			if (i == ImageBarBottomLeft || i == ImageBarBottomRight) {
-				float opacity = color->w;
-				bottomBarColor.x = color->x;
-				bottomBarColor.y = color->y;
-				bottomBarColor.z = color->z;
-				bottomBarColor.w = opacity * BottomBarOpacity;
+				bottomBarColor.Set(*color);
+				bottomBarColor.w *= BottomBarOpacity;
 				color = &bottomBarColor;
 			} else if (i == ImageBarTopLeft || i == ImageBarTopRight) {
-				float opacity = color->w;
-				topBarColor.x = color->x;
-				topBarColor.y = color->y;
-				topBarColor.z = color->z;
-				topBarColor.w = opacity * TopBarOpacity;
+				topBarColor.Set(*color);
+				topBarColor.w *= TopBarOpacity;
 				color = &topBarColor;
 			}
 			pictures->Items[i]->SetBlendColor(*color, 0);
