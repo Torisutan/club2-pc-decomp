@@ -2,6 +2,8 @@
 #include "mcped/pedbrain.h"
 
 #include <string.h>
+#include "cranimation/animation.h"
+#include "data/timemgr.h"
 #include "mcfe/cheatcodes.h"
 #include "mcped/pedmodel.h"
 
@@ -25,6 +27,27 @@ void mcPedAnimator::Play(int animation, bool loop, int frame, bool ownMovement)
 	Loop = loop;
 	OwnMovement = ownMovement;
 	Finished = false;
+}
+
+// 0x00542840
+void mcPedAnimator::Update(mcPedModelType *type)
+{
+	const crAnimation *animation = type->Data->GetAnimation(Animation);
+	Speed = datTimeManager::GetSeconds() * 30.0f;
+	if (animation) {
+		float step = Speed;
+		float count = animation->FrameCount;
+		if (count < Speed)
+			step = count;
+		if (Speed + Frame >= count) {
+			if (Loop)
+				Frame = step + Frame - count;
+			Finished = true;
+		} else {
+			Finished = false;
+			Frame = step + Frame;
+		}
+	}
 }
 
 // 0x005428F0

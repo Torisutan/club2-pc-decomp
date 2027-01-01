@@ -13,6 +13,7 @@
 #include "vector/matrix34.h"
 
 // 11 variants: one lea stands one instruction later than in the exe.
+// 4 more (sums the other way round, named, member by member): no change or worse.
 // 0x005044E0
 void mcTracers::Update(float seconds)
 {
@@ -42,6 +43,7 @@ void mcTracers::Update(float seconds)
 }
 
 // 10 variants: y and z of the second point are added the other way round (velocity + position), then the two stores move.
+// 4 more (the same as in Update): no change or worse.
 // 0x00504730
 void mcTracers::DrawLines()
 {

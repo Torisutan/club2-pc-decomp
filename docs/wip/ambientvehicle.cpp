@@ -71,6 +71,7 @@ void aiAmbientVehicle::SetCurve()
 }
 
 // 10 variants. Only the mov ecx, esi before the call of UpdateObstacleMatrix stands one instruction earlier in retail.
+// Another 5: no change.
 // 0x004EEEA0
 void aiAmbientVehicle::PlaceMatrix()
 {
@@ -85,26 +86,6 @@ void aiAmbientVehicle::PlaceMatrix()
 	if (Trailer)
 		SetTrailerMatrix(Matrix);
 	LastMatrix.Set(Matrix);
-}
-
-// 9 variants. The factors of the last Cross are in the other order.
-// 0x004EF340
-const Matrix34 &aiAmbientVehicle::UpdateMatrix()
-{
-	Matrix.c = Direction;
-	Matrix.c.Scale(-1.0f);
-	Matrix.a.Cross(Direction, Matrix.b);
-	float mag2 = Matrix.a.Mag2();
-	if (mag2 > 0.0f) {
-		if (mag2 < 1.0f)
-			Matrix.a.InvScale(sqrtf(mag2));
-	} else {
-		Matrix.a.Set(1.0f, 0.0f, 0.0f);
-	}
-	Matrix.b.Cross(Matrix.c, Matrix.a);
-	Matrix.d.AddScaled(Position, Direction, -Type->AxleOffset);
-	UpdateObstacleMatrix();
-	return GetObstacleMatrix();
 }
 
 // 6 variants. As UpdateMatrix, and Mag2 adds the squares in another order.
@@ -386,6 +367,7 @@ void aiAmbientVehicle::Update(float seconds)
 }
 
 // 10 variants. Only the address of WheelPositions[i]: retail adds the type first, then the index.
+// Another 3, one with the type named: no change.
 // 0x004F1250
 void aiAmbientVehicle::UpdateCollider(float seconds)
 {

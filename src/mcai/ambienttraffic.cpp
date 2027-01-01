@@ -40,8 +40,9 @@ extern int Unknown00662C30;
 extern float MinLaneChange2;                             // 0x00662C1C
 extern int MaxPlaces;                                    // 0x00662C38, that FindPlace tries
 extern bool Unknown00662C18;                             // if they change lanes at all
+extern float MaxHeightDifference;                        // 0x00662C10, our name
 extern bool Paused;                                      // 0x00699480, for tests, a guess
-extern int FadeStep;                                     // 0x00699484, for this frame
+static int FadeStep;                                     // 0x00699484, for this frame
 
 // 0x004E5A20
 bool aiAmbientCreator::IsFull()
@@ -236,6 +237,26 @@ int aiAmbientTraffic::GetPlayerDistanceClass(const Vector3 &position)
 	return 3;
 }
 
+// 0x004E6220
+aiObstacle *aiAmbientTraffic::FindObstacle(aiAmbientVehicle *vehicle, const Vector3 &position, const Vector3 &start,
+	const Vector3 &direction, float distance, float width)
+{
+	if (vehicle->Collider)
+		return 0;
+	aiObstacle *lists[9];
+	aiObstacleGrid *grid = RAILNETWORK->Obstacles;
+	grid->GetNeighbors(grid->GetCell(position), lists);
+	for (int i = 0; i < 9; i++) {
+		for (aiObstacle *obstacle = lists[i]; obstacle; obstacle = obstacle->Next) {
+			if (obstacle != vehicle && fabs(obstacle->GetObstacleMatrix().d.y - position.y) < MaxHeightDifference
+				&& position.Dist2(obstacle->GetObstacleMatrix().d) < distance * distance
+				&& FUN_00611450(start, direction, obstacle->GetObstacleMatrix().d) < width * width)
+				return obstacle;
+		}
+	}
+	return 0;
+}
+
 // 0x004E6350
 bool aiAmbientTraffic::Deactivate(aiAmbientVehicle *vehicle)
 {
@@ -333,6 +354,28 @@ void aiAmbientTraffic::FUN_004e6540()
 		Types[i]->Lists[aiAmbientVehicleType::LIST_RACE].Vehicles.Clear();
 	}
 	Displayf("Finished Releasing Race Layer Ambient Vehicle Pool");
+}
+
+// 0x004E65C0
+void aiAmbientTraffic::LoadRaceTypes(mcRaceBase *race)
+{
+	Displayf("Started Loading Race Specific Ambient Types ..");
+	int numAmbients = race->ControlledAmbients.GetCount();
+	short counts[40] = { 0 };
+	int i;
+	for (i = 0; i < numAmbients; i++) {
+		int type = Table.Find(race->ControlledAmbients[i].Model);
+		counts[type]++;
+	}
+	for (i = 0; i < Types.GetCount(); i++) {
+		short count = counts[i];
+		if (count > 0) {
+			Types[i]->Lists[aiAmbientVehicleType::LIST_RACE].Vehicles.Resize(count);
+			if (!Types[i]->Loaded)
+				Types[i]->Load(count);
+		}
+	}
+	Displayf("Finished Loading Race Specific Ambient Types ..");
 }
 
 // 0x004E6680
@@ -449,6 +492,24 @@ int aiAmbientTraffic::ActivateVehicle(int index, int type, unsigned short rail, 
 	return -1;
 }
 
+// 0x004E6C70
+void aiAmbientTraffic::MakeWay(aiAmbientVehicle *vehicle, const Vector3 &position, const Vector3 &direction)
+{
+	Vector3 offset;
+	offset.Subtract(position, vehicle->GetObstacleMatrix().d);
+	Vector3 right = direction;
+	right.RotateY(-PI / 2.0f);
+	float side = right.DotProduct(offset);
+	BreakLoose(vehicle);
+	float limit = 1.0f;
+	if (!(RAILNETWORK->Flags & aiRailNetwork::FLAG_LEFT_LANES))
+		limit = -1.0f;
+	if (side > limit)
+		vehicle->Side = -1;
+	else
+		vehicle->Side = 1;
+}
+
 // 0x004E7110
 void aiAmbientTraffic::TryToChangeLanes(aiAmbientVehicle *vehicles, int index, const Vector3 &direction, unsigned short rail, float angle, float part)
 {
@@ -532,6 +593,49 @@ void aiRaceVehiclePool::Destroy()
 	}
 	Types = 0;
 	Table = 0;
+}
+
+// 0x004E7DC0
+void aiAmbientTraffic::Reset()
+{
+	aiAmbientVehicle::FUN_004ec410();
+	Creator.Reset();
+	if (CurrentRace.AmbientDensity && CurrentRace.Unknown162) {
+		int i;
+		Unknown118 = 0;
+		FadeStep = 0;
+		for (i = 0; i < NumVehicles; i++)
+			Vehicles[i].LeaveTraffic();
+		for (i = 0; i < GetNumTypes(); i++)
+			GetType(i)->SortLists();
+		aiAmbientCollider::ResetAll();
+		aiAmbientVehicle::ResetEffects();
+		NumToCreate = InitialCreate;
+		NextLaneChange = 0;
+		Unknown114 = 0;
+		Creator.Reset();
+		ChooseTypes();
+		Frame = 0;
+		NumActive = 0;
+		Unknown80 = 2;
+		Unknown81 = 0;
+		MergeMgr->Reset();
+		Unknown84 = 0;
+		Unknown88 = 15;
+	}
+	int count = RaceVehicles.GetCount();
+	for (int i = 0; i < count; i++)
+		RaceVehicles[i].Reset();
+	RacePool.ResetNext();
+	NumActive = 0;
+	AMBIENTAUDIO->Reset();
+	ClearCounts();
+	Unknown8F = false;
+	NextFar = 0;
+	FarSeconds = 0.0f;
+	Unknown8D = true;
+	Unknown8E = true;
+	FUN_004e72e0();
 }
 
 // 0x004E7F30

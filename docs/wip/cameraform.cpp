@@ -2,6 +2,7 @@
 
 // FormRoadEllipsoidCamera: one addition loads its operands in the other order; retail has "fld center.y", "fadd CameraHeight".
 // 10 variants were tried.
+// Round 7: 4 more variants without effect.
 // 0x00473250
 bool mcMovieDirector::FormRoadEllipsoidCamera(int road, mcCameraEllipsoid &ellipsoid)
 {

@@ -4,6 +4,7 @@
 #include "ph/materialmgr.h"
 #include "ph/mathinertia.h"
 #include "data/tokenizer.h"
+#include "data/resource.h"
 #include "vector/mathutil.h"
 
 // Our name.
@@ -51,6 +52,12 @@ phMaterial *phBoundHotdog::GetMaterial(int index, int part) const
 	return Material;
 }
 
+// 0x005CA980
+phBoundHotdog::phBoundHotdog(datResource &resource) : phBound(resource)
+{
+	Material = (phMaterial *)resource.Translate((int)Material, MAKE_MAGIC('P', 'M', 'T', '0'));
+}
+
 // 0x005CA9F0
 void phBoundHotdog::CalculateExtents()
 {
@@ -88,6 +95,14 @@ Vector3 phBoundHotdog::ComputeAngInertia(float mass) const
 	Vector3 angInertia;
 	ComputeHotdogAngInertia(mass, HotdogRadius, Length, angInertia);
 	return angInertia;
+}
+
+// 0x005CAB50
+float phBoundHotdog::GetExtent(const Vector3 &direction) const
+{
+	Vector3 unit(direction);
+	unit.Normalize();
+	return unit.DotProduct(Offset) + fabsf(direction.y) * Length * 0.5f + HotdogRadius;
 }
 
 // 0x005CAD60

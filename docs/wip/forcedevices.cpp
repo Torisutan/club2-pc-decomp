@@ -13,6 +13,7 @@ BOOL CALLBACK ioForceDevices::EnumDeviceProc(const DIDEVICEINSTANCEA *instance, 
 	return DIENUM_STOP;
 }
 
+// Round 7 (6 variants): The compiler drops the null test of &context in every form that was tried.
 // 0x006024C0
 BOOL CALLBACK ioForceDevices::EnumForceAxisProc(const DIDEVICEOBJECTINSTANCEA *object, void *context)
 {

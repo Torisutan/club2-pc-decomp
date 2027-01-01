@@ -1,7 +1,10 @@
-// 10 variants: the relative speed (retail reads InertialCS->Velocity from one register, ours keeps a second pointer to it), the
-// place of the read of Matrix.b.y and the operand order of two dot products differ. Needs the headers mcai/distance.h,
+// Round 8, 10 variants: the frame and the 885 instructions are right, 20 lines differ, all of them the order of the parts of a sum. First
+// difference: in normal.Dot(Car->Matrix.b) retail adds z before y. The others: otherVelocity.Mag2() (retail z, y, x) and the distance to the
+// force field. GetICS() for the velocity and otherVelocity before matrix put the rest right.
+// Needs the headers mcai/distance.h,
 // input/forcefeedback.h, mcbanger/forcefield.h, mceffects/chunks.h, mcgame/carpickups.h, mcgame/carstuck.h, mcgame/control.h,
 // mcgame/player.h, mcgame/playercamera.h, mcgame/racebase.h, ph/impact.h, vector/mathutil.h and vehicle/wheel.h.
+// Round 9: 9 variants: none below 20 lines.
 // 0x004D0630
 void mcCarDamage::Virtual28(phImpact *impact, phInst *inst)
 {
@@ -45,8 +48,8 @@ void mcCarDamage::Virtual28(phImpact *impact, phInst *inst)
 	}
 
 	Vector3 velocity(0.0f, 0.0f, 0.0f);
-	Matrix34 matrix(Car->Matrix);
 	Vector3 otherVelocity(0.0f, 0.0f, 0.0f);
+	Matrix34 matrix(Car->Matrix);
 	if (collider && collider->InertialCS)
 		collider->InertialCS->GetLocalVelocity(position, velocity, part);
 	if (other && other->InertialCS)
@@ -126,12 +129,10 @@ void mcCarDamage::Virtual28(phImpact *impact, phInst *inst)
 		}
 
 		Vector3 relative;
-		if (other) {
-			const Vector3 &otherSpeed = other->InertialCS->Velocity;
-			relative = Vector3(Sim->Collider->InertialCS->Velocity.x - otherSpeed.x, Sim->Collider->InertialCS->Velocity.y - otherSpeed.y, Sim->Collider->InertialCS->Velocity.z - otherSpeed.z);
-		} else {
-			relative = Sim->Collider->InertialCS->Velocity;
-		}
+		if (other)
+			relative = Sim->GetICS()->Velocity - other->InertialCS->Velocity;
+		else
+			relative = Sim->GetICS()->Velocity;
 		float relativeSpeed = relative.Mag();
 		if (relativeSpeed > 5.0f) {
 			float slide = relative.Dot(normal) / relativeSpeed;
@@ -162,7 +163,7 @@ void mcCarDamage::Virtual28(phImpact *impact, phInst *inst)
 				bool onRoof = false;
 				if (matrix.b.y < 0.7f)
 					onRoof = true;
-				float ownSpeed = sqrtf(Mag2(Sim->Collider->InertialCS->Velocity.x, Sim->Collider->InertialCS->Velocity.y, Sim->Collider->InertialCS->Velocity.z));
+				float ownSpeed = Sim->GetICS()->Velocity.Mag();
 				if (ownSpeed - 0.000001f <= relativeSpeed && relativeSpeed <= ownSpeed + 0.000001f)
 					audio->Hit(force, false, true, onRoof, otherRacer);
 				else
@@ -178,7 +179,8 @@ void mcCarDamage::Virtual28(phImpact *impact, phInst *inst)
 		isForceField = true;
 		if (!((mcForceField *)inst)->UnknownFC)
 			return;
-		float strength = Clamp(1.0f - sqrtf(Dist2(inst->Matrix.d, Car->Matrix.d)) * 0.05f, 0.0f, 1.0f) * 3.2f;
+		float distance = inst->Matrix.d.Dist(Car->Matrix.d);
+		float strength = Clamp(1.0f - distance * 0.05f, 0.0f, 1.0f) * 3.2f;
 		impulse.Normalize();
 		impulse.Scale(GetMaxDamage() * GetScale(other) * strength);
 	}

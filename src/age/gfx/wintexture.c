@@ -37,6 +37,17 @@ gfxTexture::gfxTexture(gfxMipChain *mipChain)
 	sm_First = this;
 }
 
+// 0x005F9EF0
+gfxTexture::gfxTexture(datResource &resource)
+{
+	Name = 0;
+	RefCount = 1000000000;                               // never freed
+	Next = 0;
+	MipChain = (gfxMipChain *)resource.Translate((int)MipChain, MAKE_MAGIC('M', 'I', 'P', '0'));
+	if (Palette)
+		Palette = (gfxTexturePalette *)resource.Translate((int)Palette, MAKE_MAGIC('P', 'A', 'L', '0'));
+}
+
 // 0x005FA030
 void gfxTexture::Load(gfxImage *image)
 {

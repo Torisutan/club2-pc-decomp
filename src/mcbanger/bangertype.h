@@ -95,6 +95,7 @@ public:
 	unsigned char Drivable;                             // +0x147
 	unsigned char Far;                                  // +0x148
 
+	float GetRotationLim() const { return RotationLim; }
 	bool HasEffect(int effect) const { return (Effects >> effect & 1) != 0; }
 
 private:

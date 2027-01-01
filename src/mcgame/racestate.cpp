@@ -202,6 +202,11 @@ void mcRaceStateDerived::EnterCountdown()
 	Unknown0069C7D4 = true;
 }
 
+// 0x004819F0
+mcRaceStateDerived::~mcRaceStateDerived()
+{
+}
+
 // 0x004820A0
 void mcRaceStateDerived::EnterRacing()
 {

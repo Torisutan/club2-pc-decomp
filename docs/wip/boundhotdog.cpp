@@ -1,21 +1,5 @@
 // Not exact yet, from src/age/ph/boundhotdog.cpp.
 
-// 0x005CA980: 11 variants, one over the limit. As phBoundSphere(datResource &) and phBoundBox(datResource &): retail has the slot of
-// the resource file in ecx (with GetSlot(reference), an inline function that returns Loaded[reference >> 14], it is edx), and it
-// sets the vtable pointer between cmp and jle. Needs data/resource.h.
-phBoundHotdog::phBoundHotdog(datResource &resource) : phBound(resource)
-{
-	resource.PlaceReference(Material, MAKE_MAGIC('P', 'M', 'T', '0'));
-}
-
-// 0x005CAB50: 5 variants. The z and x terms of the dot product are swapped, as in phBoundSphere::GetExtent.
-float phBoundHotdog::GetExtent(const Vector3 &direction) const
-{
-	Vector3 unit(direction);
-	unit.Normalize();
-	return fabsf(direction.y) * Length * 0.5f + unit.Dot(Offset) + HotdogRadius;
-}
-
 // 0x005CABB0: 9 variants. The square of local.y and the registers of center and normal.
 bool phBoundHotdog::TestSphere(const Vector3 &center, float radius, Vector3 &position, Vector3 &normal, float &depth) const
 {
@@ -407,6 +391,7 @@ int phBoundHotdog::FindHits(const Vector3 &start, const Vector3 &end, float *t1,
 // 0x005CB7F0, 10 variants, the right size (3,056 bytes, 835 of 833 instructions; 64 lines differ): it belongs after 0x005CB390 and
 // needs ph/impact.h and vector/geometry.h. Open: the order of the terms in the first two sums of the last Transform3x3, and with it two
 // places with other FPU stack orders.
+// Round 9: Length2()/DotProduct() in places: 41 lines.
 // 0x005CB7F0
 bool phBoundHotdog::TestImpactHotdog(phImpact *impact)
 {
@@ -559,10 +544,10 @@ bool phBoundHotdog::TestImpactHotdog(phImpact *impact)
 		mag2 = normal.Mag2();
 		if (mag2 > 1e-6f) {
 			normal.InvScale(sqrtf(mag2));
-			if (normal.Dot(movement) < 0.0f)
+			if (normal.DotProduct(movement) < 0.0f)
 				normal.Negate();
 		} else {
-			mag2 = movement.Mag2();
+			mag2 = movement.Length2();
 			if (mag2 > 1e-6f)
 				normal.Scale(movement, 1.0f / sqrtf(mag2));
 			else

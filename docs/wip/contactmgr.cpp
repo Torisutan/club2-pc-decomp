@@ -3,6 +3,7 @@
 
 // phContactMgr::CalcNextOverSamples: ebx and ebp are the other way round, and retail keeps contact->B in a register of its own
 // that goes through the loop. 14 variants.
+// Round 7 (10 variants): Mechanical changes (order of locals, terms and statements) bring nothing.
 // 0x00593990
 void phContactMgr::CalcNextOverSamples()
 {

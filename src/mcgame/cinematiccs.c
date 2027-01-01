@@ -13,6 +13,11 @@ mcCinematicShot::mcCinematicShot()
 	DistMax = 5.0f;
 }
 
+// 0x0046DED0
+mcCinematicShot::~mcCinematicShot()
+{
+}
+
 // 0x0046DEE0
 void mcCinematicShot::FileIO(datParser &parser)
 {
@@ -20,6 +25,11 @@ void mcCinematicShot::FileIO(datParser &parser)
 	parser.AddValue("Offset", &Offset);
 	parser.AddValue("DistMin", &DistMin);
 	parser.AddValue("DistMax", &DistMax);
+}
+
+// 0x0046DF50
+mcCinematicCS::~mcCinematicCS()
+{
 }
 
 // 0x0046DFB0

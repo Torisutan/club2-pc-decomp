@@ -1,6 +1,7 @@
 // phContact::GetForce: registers and the order of the comparison differ. How the result is returned is not settled.
 #include "ph/contact.h"
 
+// Round 7 (5 variants): Mechanical changes (order of locals, terms and statements) bring nothing.
 // 0x005900A0
 Vector3 phContact::GetForce(const Vector3 *extra) const
 {
@@ -25,6 +26,7 @@ inline float Square(float x)
 	return x * x;
 }
 
+// Round 9: Length2()/DotProduct() in places: 568 lines.
 // 0x00590630
 bool phContact::CalcContactForce(const phImpact *impact, int index, const Vector3 &velocity, const Vector3 &velocityA, const Vector3 &velocityB,
 	bool isFirst, Vector3 &force, Matrix34 &gradient, float *damping, float seconds, float invSeconds)
@@ -47,11 +49,11 @@ bool phContact::CalcContactForce(const phImpact *impact, int index, const Vector
 			if (mag2 == 0.0f)
 				Unknown5C.Zero();
 			else
-				Unknown5C.Scale(slide, sqrtf(Unknown5C.Mag2() / mag2));
+				Unknown5C.Scale(slide, sqrtf(Unknown5C.Length2() / mag2));
 		}
 	}
 
-	float speed = velocity.Dot(Normal);
+	float speed = velocity.DotProduct(Normal);
 	float move = speed * damp;
 	Vector3 along(Normal);
 	along.Scale(speed);
@@ -205,7 +207,7 @@ bool phContact::CalcContactForce(const phImpact *impact, int index, const Vector
 			Vector3 changeA, changeB;
 			changeA.Subtract(velocityA, Unknown74);
 			changeB.Subtract(velocityB, Unknown80);
-			float changeA2 = changeA.Mag2();
+			float changeA2 = changeA.Length2();
 			float changeB2 = changeB.Mag2();
 			float product;
 			if (changeA2 <= 1e-6f || changeB2 <= 1e-6f || (product = changeB.Dot(changeA) - 1e-6f) <= 0.0f

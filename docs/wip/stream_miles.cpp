@@ -2,6 +2,7 @@
 // ReadNext: the same code, but retail keeps the offset in ebp and the page in eax, ours in eax and ecx (also with other forms of page and ReadSkip, 6 variants).
 #include "agesnd/stream_miles.h"
 
+// Round 7 (7 variants): Mechanical changes (order of locals, terms and statements) bring nothing.
 // 0x005DB0F0
 void milesStream::ReadNext(bool first)
 {

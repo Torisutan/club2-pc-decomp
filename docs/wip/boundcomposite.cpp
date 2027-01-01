@@ -1,49 +1,9 @@
 // Not exact yet, from src/age/ph/boundcomposite.cpp.
-#include "ph/boundcomposite.h"
-
-// Order of the terms in the length (5 variants).
-// 0x005A6270
-float phBoundComposite::ComputeRadius(const Matrix34 *matrices) const
-{
-	float radius = 0.0f;
-	for (int i = NumBounds - 1; i >= 0; i--) {
-		if (Bounds[i])
-			radius = ::Max(radius, Bounds[i]->GetWorldOffset(matrices[i]).Mag() + Bounds[i]->Radius);
-	}
-	return radius;
-}
-
-// Order of the terms of the last rotation (4 variants).
-// 0x005A6580
-bool phBoundComposite::TestPoint(const Vector3 &point, phIntersection *intersection) const
-{
-	if (WholeBound)
-		return WholeBound->TestPoint(point, intersection);
-	int best = -1;
-	Vector3 normal(ORIGIN);
-	float depth = FLT_MAX;
-	int index = 0;
-	int part = 0;
-	for (int i = 0; i < NumBounds; i++) {
-		if (Bounds[i]) {
-			Vector3 local;
-			Matrices[i].UnTransform(point, local);
-			if (Bounds[i]->TestPoint(local, intersection) && intersection->Depth < depth) {
-				depth = intersection->Depth;
-				normal.Set(intersection->Normal);
-				best = i;
-				index = intersection->Index;
-				part = i;
-			}
-		}
-	}
-	if (best >= 0) {
-		normal.Dot3x3(Matrices[best]);
-		intersection->Set(point, normal, 0.0f, depth, index, false, part);
-		return true;
-	}
-	return false;
-}
+#include "ph/bound.h"
+#include "ph/impact.h"
+#include "ph/intersection.h"
+#include "ph/materialmgr.h"
+#include "ph/mathinertia.h"
 
 // Order of the terms of the two matrix products (9 variants).
 // 0x005A6770
@@ -74,37 +34,6 @@ bool phBoundComposite::TestSegment(const phSegment *segment, phIntersection *int
 	if (hit)
 		intersection->Transform(Matrices[best]);
 	return hit;
-}
-
-// 8 variants. Differs only in the operand order of one product (min.y * m.b.z), twice.
-// 0x005A5E40
-void phBoundComposite::FUN_005a5e40()
-{
-	Min.Set(FLT_MAX, FLT_MAX, FLT_MAX);
-	Max.Set(-FLT_MAX, -FLT_MAX, -FLT_MAX);
-	for (int i = NumBounds - 1; i >= 0; i--) {
-		if (Bounds[i]) {
-			const Matrix34 &m = Matrices[i];
-			const Vector3 &min = Bounds[i]->Min;
-			const Vector3 &max = Bounds[i]->Max;
-			Min.x = ::Min(Min.x, ::Min(min.x * m.a.x, max.x * m.a.x) + ::Min(min.y * m.b.x, max.y * m.b.x)
-				+ ::Min(min.z * m.c.x, max.z * m.c.x) + m.d.x);
-			Min.y = ::Min(Min.y, ::Min(min.x * m.a.y, max.x * m.a.y) + ::Min(min.y * m.b.y, max.y * m.b.y)
-				+ ::Min(min.z * m.c.y, max.z * m.c.y) + m.d.y);
-			Min.z = ::Min(Min.z, ::Min(min.x * m.a.z, max.x * m.a.z) + ::Min(min.y * m.b.z, max.y * m.b.z)
-				+ ::Min(min.z * m.c.z, max.z * m.c.z) + m.d.z);
-			Max.x = ::Max(Max.x, ::Max(min.x * m.a.x, max.x * m.a.x) + ::Max(min.y * m.b.x, max.y * m.b.x)
-				+ ::Max(min.z * m.c.x, max.z * m.c.x) + m.d.x);
-			Max.y = ::Max(Max.y, ::Max(min.x * m.a.y, max.x * m.a.y) + ::Max(min.y * m.b.y, max.y * m.b.y)
-				+ ::Max(min.z * m.c.y, max.z * m.c.y) + m.d.y);
-			Max.z = ::Max(Max.z, ::Max(min.x * m.a.z, max.x * m.a.z) + ::Max(min.y * m.b.z, max.y * m.b.z)
-				+ ::Max(min.z * m.c.z, max.z * m.c.z) + m.d.z);
-		}
-	}
-	Offset.Average(Min, Max);
-	IsOffset = Offset.IsNonZero();
-	Unknown3C = sqrtf(::Max(Max.Mag2(), Min.Mag2()));
-	UpdateTolerance();
 }
 
 // 6 variants. Differs only in the order of the terms of two rows of the two Transform3x3 calls.

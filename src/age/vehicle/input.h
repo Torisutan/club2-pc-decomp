@@ -3,6 +3,9 @@
 
 #include "data/fileio.h"
 
+class phImpact;
+class phInst;
+
 // What the driver of a vehicle wants: the base class for a player's controller and for the computer's drivers. The class name is
 // from the exe, the other names are ours.
 class vehInput : public parFileIO {
@@ -14,7 +17,7 @@ public:
 	virtual const char *GetClassName() { return "vehInput"; }
 	virtual void Reset();
 	virtual void Update() {}
-	virtual void Virtual28(const void *, const void *) {}
+	virtual void Impact(const phImpact *, const phInst *) {}
 	virtual void Virtual2C(int) {}
 	virtual int Virtual30() { return 0; }
 	virtual void SetPlayer(int player) { Player = player; }

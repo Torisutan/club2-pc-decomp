@@ -15,6 +15,7 @@ class mcTrackCS;
 class mcReplayPointCS : public camPointCS {
 public:
 	mcReplayPointCS();
+	virtual ~mcReplayPointCS();
 
 	virtual void Update();
 

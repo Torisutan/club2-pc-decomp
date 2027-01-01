@@ -79,6 +79,7 @@ void mcCarModelType::LoadWheels(const char *folder, const char *name, bool highL
 
 // Only the place of three mov ecx after the random angles differs: retail has them after the fstp of the angle before. 10 variants
 // (order of the product, inline functions, a second vector).
+// Round 7: about 18 more variants; 12 lines differ, 2 with casts of the angles to float, which is a trick.
 // 0x004E1710
 void mcCarModelType::UpdatePanel(int panel, const Matrix34 &matrix, const Vector3 &velocity)
 {

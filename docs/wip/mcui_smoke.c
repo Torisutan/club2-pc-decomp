@@ -7,6 +7,7 @@
 
 // Right size. The two operands of an addition and of three multiplications have changed places (right and left in the first Add,
 // spread.y * viscosity, CellSize * MaxVelocity twice). About 22 versions.
+// Round 7: 4 more variants without effect.
 // 0x0045CB40
 void mcUiSmoke::Cell::Move(const mcUiSmoke *smoke, const Cell *old)
 {
@@ -63,6 +64,7 @@ void mcUiSmoke::Cell::Move(const mcUiSmoke *smoke, const Cell *old)
 }
 
 // 6 lines: the exe loads the scale of center and multiplies it by y, here y is multiplied by it in memory. About 22 versions.
+// Round 7: 17 more variants without effect.
 // 0x0045D9F0
 void mcUiSmoke::DrawVelocities()
 {

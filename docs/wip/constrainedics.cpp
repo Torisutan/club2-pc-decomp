@@ -2,6 +2,9 @@
 #include "ph/constrainedics.h"
 
 // Differs in the operand order of three products in turn.Cross(dir) and the dot after it. 14 variants.
+// Round 7 (11 variants): With turn = push 8 lines.
+// Round 8: a vector of its own for the part leaves 4 lines: only the operands of axis.x * turn.x. 14 variants.
+// Round 9: 5 variants: none below 4 lines.
 // 0x00597490
 bool phConstrainedICS::CanPush(const phImpactContact &contact, bool isA, const Vector3 &push) const
 {
@@ -13,9 +16,10 @@ bool phConstrainedICS::CanPush(const phImpactContact &contact, bool isA, const V
 				Vector3 axis;
 				axis.Set(dir);
 				axis.Cross(RotationDir);
-				contact.GetPart(isA, dir);
+				Vector3 normal;
+				contact.GetPart(isA, normal);
 				Vector3 turn(push);
-				turn.Cross(dir);
+				turn.Cross(normal);
 				return axis.Dot(turn) < 0.0f ? 1 : 0;
 			}
 		} else if (RotationDOF == 1) {
@@ -42,6 +46,8 @@ bool phConstrainedICS::CanPush(const phImpactContact &contact, bool isA, const V
 }
 
 // Differs in the order of three dot products and in the stack use of the first AddScaled (30 of 198 instructions). 11 variants.
+// Round 7 (10 variants): Mechanical changes (order of locals, terms and statements) bring nothing.
+// Round 8: DotProduct for the last speed leaves 22 lines.
 // 0x00597B30
 void phConstrainedICS::ApplyRotationLimit()
 {
@@ -80,54 +86,11 @@ void phConstrainedICS::ApplyRotationLimit()
 				axis.Normalize();
 				Vector3 turn;
 				Start.InverseTransform(AngVelocity, turn);
-				float speed = axis.Dot(turn);
+				float speed = axis.DotProduct(turn);
 				if (speed > 0.0f)
 					AngVelocity.AddScaled(axis, -((LimitElasticity + 1.0f) * speed));
 			}
 		}
-	}
-}
-
-// 10 variants. Differs only in the operand order of the products of torque.Cross(AngMomentum, AngVelocity) (18 instructions), as in the base class. Not tried: torque.Set(AngMomentum) and Cross(AngVelocity).
-// 0x00597700
-void phConstrainedICS::GetLocalAcceleration(const Vector3 &position, Vector3 &acceleration)
-{
-	Vector3 offset;
-	offset.Subtract(position, Matrix.d);
-	acceleration.Cross(AngVelocity, offset);
-	acceleration.Cross(AngVelocity, acceleration);	// sic, y and z are made from the new x
-	if (TranslationDOF > 0) {
-		Vector3 linear(Force);
-		linear.Scale(InvMass);
-		if (TranslationDOF == 1)
-			linear.Scale(TranslationDir, linear.Dot(TranslationDir));
-		else if (TranslationDOF == 2)
-			linear.SubtractScaled(TranslationDir, linear.Dot(TranslationDir));
-		acceleration.Add(linear);
-	}
-	Vector3 torque, turn;
-	if (RotationDOF == 1) {
-		torque.Set(Torque);
-		float x = torque.Dot(Matrix.a) * InvAngInertia.x;
-		float y = torque.Dot(Matrix.b) * InvAngInertia.y;
-		float z = torque.Dot(Matrix.c) * InvAngInertia.z;
-		turn.Scale(Matrix.a, x);
-		turn.AddScaled(Matrix.b, y);
-		turn.AddScaled(Matrix.c, z);
-		turn.Scale(RotationDir, turn.Dot(RotationDir));
-		turn.Cross(offset);
-		acceleration.Add(turn);
-	} else if (RotationDOF == 3) {
-		torque.Cross(AngMomentum, AngVelocity);
-		torque.Add(Torque);
-		float x = torque.Dot(Matrix.a) * InvAngInertia.x;
-		float y = torque.Dot(Matrix.b) * InvAngInertia.y;
-		float z = torque.Dot(Matrix.c) * InvAngInertia.z;
-		turn.Scale(Matrix.a, x);
-		turn.AddScaled(Matrix.b, y);
-		turn.AddScaled(Matrix.c, z);
-		turn.Cross(offset);
-		acceleration.Add(turn);
 	}
 }
 

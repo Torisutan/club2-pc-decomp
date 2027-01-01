@@ -212,7 +212,6 @@ public:
 	virtual void HandleCustomRace(mcCustomRacePacket *packet, int peer) {}
 	virtual void HandleStartCountdown(netPacket *packet, int peer) {}
 	virtual void HandleStopCountdown(netPacket *packet, int peer) {}
-	virtual void UpdateSendInterval() {}                 // +0x1F0
 
 	void WaitForSync(int phase);
 

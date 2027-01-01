@@ -40,6 +40,7 @@ public:
 	~hudDropCounter();
 
 	virtual const char *GetClassName() { return "hudDropCounter"; }
+	virtual void FileIO(datParser &parser) { hudElement::FileIO(parser); }
 	virtual void Draw();
 	virtual void Init(int player, hudHud *hud, int anchor);
 

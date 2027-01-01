@@ -3,6 +3,7 @@
 
 // hudSplashFade::Update: only the x87 stack differs. Retail stores `time` and loads it again (ours keeps it on the stack), and ends both uses of Lerp
 // with fadd, fxch, fstp where ours has faddp. Ranges as inline methods, other temporaries and `? :` changed neither.
+// Round 7: about 25 variants; 11 lines differ.
 // 0x0049CCE0
 void hudSplashFade::Update()
 {

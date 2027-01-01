@@ -1,29 +1,10 @@
 // Not exact yet, from src/age/ph/simulator.cpp.
 #include "ph/simulator.h"
 
-// 14 variants. Differs in the operand order of one product (Impulse.y * Normal.y) in the dot product.
-// 0x00581790
-bool phSimulator::FUN_00581790(phImpact *impact)
-{
-	float total = 0.0f;
-	int count = impact->NumContacts;
-	for (int i = 0; i < count; i++) {
-		phImpactContact &contact = impact->Contacts[i];
-		const Vector3 &n = contact.Normal;
-		float normal = contact.Impulse.Dot(n);
-		Vector3 slide(contact.Impulse.x - n.x * normal, contact.Impulse.y - n.y * normal, contact.Impulse.z - n.z * normal);
-		float mag = slide.Mag2();
-		mag = mag > 1e-6f ? sqrtf(mag) : 0.0f;
-		total += mag - fabsf(normal) * contact.Friction;
-		if (mag > 1e-12f)
-			contact.PushA.AddScaled(contact.Normal, slide, contact.Friction / mag);
-		else
-			contact.PushA.Set(contact.Normal);
-	}
-	return total > 0.0f;
-}
-
 // 13 variants. Differs in the operand order of two products (row b and row c times Velocity.x).
+// Round 7 (17 variants): Mechanical changes (order of locals, terms and statements) bring nothing.
+// Round 8: functions with out parameters in all orders are worse (26 to 48 lines).
+// Round 9: 9 variants. One form of the dot products for both halves does not exist: each gives 8 or more lines.
 // 0x00584A90
 void phSimulator::ApplyDamping(phArchetypeDamp *archetype, phCollider *collider)
 {
@@ -94,6 +75,8 @@ void phSimulator::ApplyDamping(phArchetypeDamp *archetype, phCollider *collider)
 }
 
 // 12 variants. Differs in one place: retail sets ecx for the last call one instruction earlier.
+// Round 7 (10 variants): Shared with other functions: the products of a sum of squares or a dot product come as y, z, x in retail and
+// as z, y, x here. Other forms of Mag2 and Dot do not help.
 // 0x00585EB0
 bool phSimulator::ApplyForce(int levelIndex, Vector3 &force, const Vector3 &position, float mass)
 {
@@ -137,44 +120,6 @@ bool phSimulator::ApplyForce(int levelIndex, Vector3 &force, const Vector3 &posi
 		return true;
 	}
 	return false;
-}
-
-// 14 variants. Differs in the operand order of the three products of rest.Scale.
-// 0x005860C0
-void phSimulator::ApplyImpulse(int levelIndex, const Vector3 &impulse, const Vector3 &position, int part)
-{
-	phCollider *collider;
-	int index;
-	switch (Level->States[levelIndex]) {
-	case phLevel::STATE_STATIC: {
-		float impulse2 = impulse.Mag2();
-		index = Level->Indices[levelIndex];
-		phInstBreakable *inst = (phInstBreakable *)Level->GetStaticInst(index);
-		if (TryToBreak(inst, 0, impulse2)) {
-			float limit = inst->Virtual20();
-			Vector3 rest(impulse);
-			float size = sqrtf(impulse2);
-			rest.Scale((size - sqrtf(limit)) / size);
-			FUN_005811c0(inst, rest, position);
-		} else {
-			phBound *bound = inst->Archetype->Bound;
-			if (bound->IsForceField())
-				((phBoundForceField *)bound)->ApplyImpulse(impulse, position, part);
-		}
-		return;
-	}
-	case phLevel::STATE_INACTIVE:
-		index = Level->Indices[levelIndex];
-		collider = Level->ActivateInactive(index);
-		break;
-	case phLevel::STATE_ACTIVE:
-		collider = Level->GetCollider(levelIndex);
-		break;
-	default:
-		return;
-	}
-	if (collider && collider->InertialCS)
-		collider->ApplyImpulse(impulse, position, part);
 }
 
 // 10 variants. The same instructions with other registers (this in edi, inst in ebp, instA in ebx).
@@ -244,110 +189,6 @@ void phSimulator::FUN_00586a10(phImpact *impact)
 		if (inst && TryToBreak((phInstBreakable *)inst, impact, 0.0f))
 			FUN_00586370(inst, impact);
 	}
-}
-
-// 11 variants. All instructions are equal except the operand order of one product: retail loads the seconds (0x006797CC) and multiplies with InvSamples (0x00674098), ours is the other way round with either order in the source.
-// 0x005871D0
-void phSimulator::Virtual0C()
-{
-	phImpact impact;
-	SampleSeconds = datTimeManager::GetSeconds();
-	if (phContact::AreContactsEnabled()) {
-		if (phContact::GetNumSamples() <= 1) {
-			ContactMgr->SetCMOversampleTime(datTimeManager::GetSeconds());
-			phContact::Unknown6C9028 = 1;
-		} else {
-			ContactMgr->SetCMOversampleTime(datTimeManager::GetSeconds() * phContact::GetInvSamples());
-			phContact::Unknown6C9028 = phContact::GetNumSamples();
-		}
-	}
-	for (int index = Level->GetFirstActive(); index != phInst::NoLevelIndex; index = Level->GetNextActive()) {
-		phCollider *collider = Level->GetActiveCollider(index);
-		phSleep *sleep = collider->Sleep;
-		if (!sleep || sleep->IsAwake() || sleep->GetUnknown10()) {
-			Vector3 center;
-			float radius;
-			collider->GetSphere(center, radius);
-			int types = collider->Inst->GetArchetype()->GetIncludeFlags();
-			bool isAsleep = sleep && !sleep->IsAwake() && sleep->GetUnknown10();
-			if (isAsleep)
-				types = 0x18;
-			if (Level->CullSphere(center, radius, types)) {
-				int i;
-				for (i = Level->NumCulledActive - 1; i >= 0; i--) {
-					phCollider *other = Level->GetCulledCollider(i);
-					// Two that are awake are tested once.
-					if (collider > other || (other->Sleep && !other->Sleep->IsAwake())) {
-						int held;
-						if (phContact::AreContactsEnabled() && collider->IsSlow && other->IsSlow
-							&& ContactMgr->TestHeldContact(collider, other, held)) {
-							ContactMgr->CalcHeldContacts(collider, other, held);
-						} else {
-							impact.Init(collider, other);
-							impact.SetUnknown08(!collider->IsSlow || !other->IsSlow);
-							if (impact.FindContacts()) {
-								if (phContact::AreContactsEnabled() && collider->IsSlow && other->IsSlow)
-									ContactMgr->AddHeldContact(&impact);
-								Virtual14(&impact);
-							}
-						}
-					}
-				}
-				for (i = Level->NumCulledInactive - 1; i >= 0; i--) {
-					phInst *inst = Level->GetCulledInactiveInst(i);
-					impact.Init(collider, inst, inst->GetArchetype()->GetBound());
-					impact.SetUnknown08(!collider->IsSlow || inst->HasOwnMatrix());
-					if (impact.FindContacts()) {
-						int inactiveIndex = Level->GetCulledInactive(i);
-						impact.SetCollider(Level->ActivateInactive(inactiveIndex));
-						Virtual14(&impact);
-					} else {
-						Level->GetCulledInactive(i);
-					}
-				}
-				for (i = Level->NumCulledStatic - 1; i >= 0; i--) {
-					phInst *inst = Level->GetCulledStaticInst(i);
-					if (!isAsleep || inst->HasOwnMatrix()) {
-						impact.Init(collider, inst, inst->GetArchetype()->GetBound());
-						impact.SetUnknown08(!collider->IsSlow || inst->HasOwnMatrix());
-						if (impact.FindContacts())
-							FUN_00586c00(&impact);
-					}
-				}
-				// All fixed objects together are one impact.
-				impact.Reset();
-				impact.SetColliderB(collider);
-				for (i = Level->NumCulledFixed - 1; i >= 0 && !impact.IsFull(); i--) {
-					phInst *inst = Level->GetCulledFixedInst(i);
-					int held;
-					if (phContact::AreContactsEnabled() && collider->IsSlow
-						&& ContactMgr->TestHeldContact(collider, inst, held)) {
-						ContactMgr->CalcHeldContacts(collider, inst, held);
-					} else {
-						impact.SetUnknown08(!collider->IsSlow);
-						impact.SetInstA(inst, inst->GetArchetype()->GetBound());
-						bool isFlipped = impact.SortBounds();
-						int first = impact.NumOldContacts;
-						bool isHit = impact.FindContacts();
-						if (isFlipped)
-							impact.Flip(first);
-						impact.SetContactInsts();
-						impact.StartContacts();
-						if (isHit && phContact::AreContactsEnabled() && collider->IsSlow)
-							ContactMgr->AddHeldContact(&impact);
-					}
-				}
-				if (impact.NumContacts > 0) {
-					impact.FUN_005c3560();
-					Virtual14(&impact);
-				}
-			}
-		}
-	}
-	if (Unknown20 > 0)
-		FUN_00586d00(&impact);
-	if (NumCollisions > 0)
-		FUN_00586eb0(&impact);
 }
 
 // 5 variants. What the function does: computes the impulses of all contacts together, or with fewer of them if that is not possible (a guess). Equal but for two places: velocity has the stack slot of angImpulse in retail (12 bytes less; using angImpulse itself gives other loads), and the squares of offset are added up in another order, with y2 kept in inertia.c.z.
@@ -430,6 +271,8 @@ void phSimulator::FUN_00585970(phImpact *impact, bool useFriction)
 // 8 versions (9 compiles with one that failed); needs #include "ph/phmath.h". 586 instructions in both, 22 lines of the comparison differ: only the order
 // of the terms in the y and z rows of matrixAB.Transform3x3(a.Impulse, change), in c1 and in the x row of matrixBB.Transform3x3(b.PushA, changeBB).
 // The impulses at both points of an impact with two contacts at once.
+// Round 8: DotProduct in c1 leaves 14 lines: the y and z rows of the first change, the x row of changeBB.
+// Round 9: 5 variants: none below 14 lines.
 // 0x00585120
 void phSimulator::FUN_00585120(phImpact *impact, bool useFriction)
 {
@@ -485,7 +328,7 @@ void phSimulator::FUN_00585120(phImpact *impact, bool useFriction)
 		float a1 = changeAA.Dot(a.Normal);
 		matrixBA.Transform3x3(b.PushA, changeBA);
 		float b1 = changeBA.Dot(a.Normal);
-		float c1 = -changeA.Dot(a.Normal);
+		float c1 = -changeA.DotProduct(a.Normal);
 		matrixAB.Transform3x3(a.PushA, changeAB);
 		float a2 = changeAB.Dot(b.Normal);
 		matrixBB.Transform3x3(b.PushA, changeBB);
@@ -525,6 +368,8 @@ bool FUN_005cf1a0(const float *values, float sum, int count, float *factors, con
 
 // The impulses at all contacts that give this impulse and this angular impulse together. Where that is not possible it only leaves
 // the two contacts that are furthest apart.
+// Round 8: Length2() for distance2 and InvScale leave 102 lines: the order of the squares of Dist2 and the cross product of rest and axis.
+// A vector for that product (own, total or center) gives more, 347 to 388.
 // 0x00583AB0
 bool phSimulator::FUN_00583ab0(phImpact *impact, const Vector3 &impulse, const Vector3 &angImpulse, bool isA)
 {
@@ -549,7 +394,7 @@ bool phSimulator::FUN_00583ab0(phImpact *impact, const Vector3 &impulse, const V
 		}
 	}
 	Vector3 rest(impulse);
-	rest.Scale(1.0f / (float)count);
+	rest.InvScale((float)count);
 	Vector3 share(rest);
 	rest.Cross(total);
 	rest.Add(angImpulse);
@@ -580,7 +425,7 @@ bool phSimulator::FUN_00583ab0(phImpact *impact, const Vector3 &impulse, const V
 			float furthest2 = -FLT_MAX;
 			int first = -1;
 			for (i = 0; i < count; i++) {
-				float distance2 = offsets[i].Mag2();
+				float distance2 = offsets[i].Length2();
 				if (distance2 > furthest2) {
 					furthest2 = distance2;
 					first = i;
@@ -953,6 +798,7 @@ bool phSimulator::FUN_005818a0(phImpact *impact)
 
 // Was in src/ behind a comment that hid it from match.py: not exact.
 // An instance broke: its pieces get what is left of the impulse.
+// Round 7 (10 variants): With count read after total2 22 lines in place of 30. Retail counts the second loop down.
 // 0x00586370
 void phSimulator::FUN_00586370(phInst *inst, phImpact *impact)
 {
@@ -1021,4 +867,110 @@ void phSimulator::FUN_00586370(phInst *inst, phImpact *impact)
 				broken->InertialCS->Push(push, ORIGIN, 0);
 		}
 	}
+}
+
+// 11 variants. All instructions are equal except the operand order of one product: retail loads the seconds (0x006797CC) and multiplies with InvSamples (0x00674098), ours is the other way round with either order in the source.
+// Round 7 (10 variants): Mechanical changes (order of locals, terms and statements) bring nothing.
+// Round 9: 2 more variants: no change.
+// 0x005871D0
+void phSimulator::Virtual0C()
+{
+	phImpact impact;
+	SampleSeconds = datTimeManager::GetSeconds();
+	if (phContact::AreContactsEnabled()) {
+		if (phContact::GetNumSamples() <= 1) {
+			ContactMgr->SetCMOversampleTime(datTimeManager::GetSeconds());
+			phContact::Unknown6C9028 = 1;
+		} else {
+			ContactMgr->SetCMOversampleTime(datTimeManager::GetSeconds() * phContact::GetInvSamples());
+			phContact::Unknown6C9028 = phContact::GetNumSamples();
+		}
+	}
+	for (int index = Level->GetFirstActive(); index != phInst::NoLevelIndex; index = Level->GetNextActive()) {
+		phCollider *collider = Level->GetActiveCollider(index);
+		phSleep *sleep = collider->Sleep;
+		if (!sleep || sleep->IsAwake() || sleep->GetUnknown10()) {
+			Vector3 center;
+			float radius;
+			collider->GetSphere(center, radius);
+			int types = collider->Inst->GetArchetype()->GetIncludeFlags();
+			bool isAsleep = sleep && !sleep->IsAwake() && sleep->GetUnknown10();
+			if (isAsleep)
+				types = 0x18;
+			if (Level->CullSphere(center, radius, types)) {
+				int i;
+				for (i = Level->NumCulledActive - 1; i >= 0; i--) {
+					phCollider *other = Level->GetCulledCollider(i);
+					// Two that are awake are tested once.
+					if (collider > other || (other->Sleep && !other->Sleep->IsAwake())) {
+						int held;
+						if (phContact::AreContactsEnabled() && collider->IsSlow && other->IsSlow
+							&& ContactMgr->TestHeldContact(collider, other, held)) {
+							ContactMgr->CalcHeldContacts(collider, other, held);
+						} else {
+							impact.Init(collider, other);
+							impact.SetUnknown08(!collider->IsSlow || !other->IsSlow);
+							if (impact.FindContacts()) {
+								if (phContact::AreContactsEnabled() && collider->IsSlow && other->IsSlow)
+									ContactMgr->AddHeldContact(&impact);
+								Virtual14(&impact);
+							}
+						}
+					}
+				}
+				for (i = Level->NumCulledInactive - 1; i >= 0; i--) {
+					phInst *inst = Level->GetCulledInactiveInst(i);
+					impact.Init(collider, inst, inst->GetArchetype()->GetBound());
+					impact.SetUnknown08(!collider->IsSlow || inst->HasOwnMatrix());
+					if (impact.FindContacts()) {
+						int inactiveIndex = Level->GetCulledInactive(i);
+						impact.SetCollider(Level->ActivateInactive(inactiveIndex));
+						Virtual14(&impact);
+					} else {
+						Level->GetCulledInactive(i);
+					}
+				}
+				for (i = Level->NumCulledStatic - 1; i >= 0; i--) {
+					phInst *inst = Level->GetCulledStaticInst(i);
+					if (!isAsleep || inst->HasOwnMatrix()) {
+						impact.Init(collider, inst, inst->GetArchetype()->GetBound());
+						impact.SetUnknown08(!collider->IsSlow || inst->HasOwnMatrix());
+						if (impact.FindContacts())
+							FUN_00586c00(&impact);
+					}
+				}
+				// All fixed objects together are one impact.
+				impact.Reset();
+				impact.SetColliderB(collider);
+				for (i = Level->NumCulledFixed - 1; i >= 0 && !impact.IsFull(); i--) {
+					phInst *inst = Level->GetCulledFixedInst(i);
+					int held;
+					if (phContact::AreContactsEnabled() && collider->IsSlow
+						&& ContactMgr->TestHeldContact(collider, inst, held)) {
+						ContactMgr->CalcHeldContacts(collider, inst, held);
+					} else {
+						impact.SetUnknown08(!collider->IsSlow);
+						impact.SetInstA(inst, inst->GetArchetype()->GetBound());
+						bool isFlipped = impact.SortBounds();
+						int first = impact.NumOldContacts;
+						bool isHit = impact.FindContacts();
+						if (isFlipped)
+							impact.Flip(first);
+						impact.SetContactInsts();
+						impact.StartContacts();
+						if (isHit && phContact::AreContactsEnabled() && collider->IsSlow)
+							ContactMgr->AddHeldContact(&impact);
+					}
+				}
+				if (impact.NumContacts > 0) {
+					impact.FUN_005c3560();
+					Virtual14(&impact);
+				}
+			}
+		}
+	}
+	if (Unknown20 > 0)
+		FUN_00586d00(&impact);
+	if (NumCollisions > 0)
+		FUN_00586eb0(&impact);
 }

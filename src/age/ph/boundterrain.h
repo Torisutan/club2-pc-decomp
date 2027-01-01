@@ -46,7 +46,9 @@ public:
 	virtual bool TestSegment(const phSegment *segment, phIntersection *intersection, float maxDistance) const;	// 0x005C77C0
 	virtual int FindIntersections(const phSegment *segment, phIntersection *in, phIntersection *out) const;	// 0x005C79B0
 	virtual bool TestSphere(const Vector3 &center, float radius, Vector3 &position, Vector3 &normal, float &depth) const;
+	virtual bool TestImpactBox(phImpact *impact) { return TestImpactGeometry(impact); }
 	virtual bool TestImpactGeometry(phImpact *impact);
+	virtual void PostLoadCompute() {}
 
 	// 0x005C9120, the edges of this bound against the polygons of the other
 	int TestEdges(const phBoundPolygonal *other, const Matrix34 &otherMatrix, phEdgeIntersection *intersections, int *count) const;
@@ -98,12 +100,15 @@ public:
 	phBoundTerrainOctree(datResource &resource);         // 0x005C5490
 	virtual ~phBoundTerrainOctree();                     // 0x005C3540
 
+	virtual bool TestSegment(const phSegment *segment, phIntersection *intersection, float maxDistance) const;	// 0x005C3F10
 	virtual bool TestSphere(const Vector3 &center, float radius, Vector3 &position, Vector3 &normal, float &depth) const;
 	virtual bool TestHotdog(const Vector3 &center, const Vector3 &axis, float radius, float length, Vector3 &position, Vector3 &normal,
 		float &depth, bool isSweep) const;
 	virtual bool TestImpactSphere(phImpact *impact);
 	virtual bool TestImpactHotdog(phImpact *impact);
+	virtual bool TestImpactBox(phImpact *impact) { return TestImpactGeometry(impact); }
 	virtual bool TestImpactGeometry(phImpact *impact);
+	virtual void PostLoadCompute() {}
 
 protected:
 	void ClearPolyBits() const;	// our name

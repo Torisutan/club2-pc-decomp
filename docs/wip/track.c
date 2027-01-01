@@ -1,6 +1,7 @@
 // Functions of src/age/fx/track.c that are not exact yet.
 
 // One fxch is missing where direction.z is scaled.
+// Round 7 (16 variants): One fxch where direction.z is scaled.
 // 0x005787A0
 void lvlTrackManager::Update(const Vector3 &position, const Vector3 &normal, lvlTrackType type)
 {
@@ -68,14 +69,3 @@ void lvlTrackManager::Update(const Vector3 &position, const Vector3 &normal, lvl
 	}
 }
 
-// Size is stored after add esp instead of before it.
-// 0x00578FE0
-lvlTrackManagerList::lvlTrackManagerList(int size)
-{
-#line 429
-	List = NEW lvlTrackManager *[size];
-	Size = size;
-	Count = 0;
-	Instance = this;
-	MaxDrawnVertices = 1024;
-}

@@ -272,6 +272,19 @@ void txtFontTex::Measure(int &width, int &height, const wchar_t *text, float sca
 	height = measured.Height;
 }
 
+// 0x005E0EA0
+txtFontTex::txtFontTex(datResource &resource)
+{
+	RefCount = 10000000;
+	int i;
+	for (i = 0; i < NumTextures; i++)
+		Textures[i] = (gfxTexture *)resource.Translate((int)Textures[i], MAKE_MAGIC('T', 'E', 'X', '0'));
+	for (i = 0; i < NumTextures; i++)
+		ShadowTextures[i] = (gfxTexture *)resource.Translate((int)ShadowTextures[i], MAKE_MAGIC('T', 'E', 'X', '0'));
+	resource.Place(Glyphs);
+	resource.Place(Name);
+}
+
 // 0x005E0FA0
 static void PlaceFontTex(datResource &resource)
 {

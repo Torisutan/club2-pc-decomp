@@ -41,6 +41,7 @@ public:
 	~hudRankDisplay();
 
 	virtual const char *GetClassName() { return "hudRankDisplay"; }
+	virtual void FileIO(datParser &parser) { hudElement::FileIO(parser); }
 	virtual void Draw();
 	virtual void Reset();
 	virtual void PositionChanged();

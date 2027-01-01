@@ -29,7 +29,7 @@ public:
 	virtual ~netPeerManager();
 	virtual void Reset();                                                                       // +0x04
 	virtual void RemovePeer(int peer);                                                          // +0x08
-	virtual int GetVersion();                                                                   // +0x0C
+	virtual int GetVersion() { return 0x117; }                                                                 // +0x0C
 	virtual void Join(const netAddress &host, const wchar_t *name, unsigned __int64 unknown3, int unknown5, const char *password);
 	virtual bool SendRel(netPacket *packet, unsigned int mask);                                 // +0x14
 	virtual int GetJoinFlags() { return 0; }                                                    // +0x18, for the welcome packet

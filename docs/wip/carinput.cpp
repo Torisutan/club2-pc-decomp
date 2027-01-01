@@ -1,11 +1,13 @@
 // aiCarInput::Impact, 10 variants. 74 lines of 132 differ, all in the registers and in the order of the loads at the start.
+// Another 7. With `const Vector3 &right = ...GetMatrix().a` most registers are right, but then behind is calculated from one load of the
+// matrix, where retail loads it twice (78 lines).
 // 0x004BBAA0
 void aiCarInput::Impact(const phImpact *impact, const phInst *other)
 {
 	if (other && CarSim->Speed > 25.0f && other->Archetype && (other->Archetype->TypeFlags & 0x800)) {
 		float behind = (other->Matrix.d.x - CarSim->GetICS()->Matrix.d.x) * CarSim->GetICS()->Matrix.c.x
 			+ (other->Matrix.d.z - CarSim->GetICS()->Matrix.d.z) * CarSim->GetICS()->Matrix.c.z;
-		float side = fabsf(FlatDot(CarSim->GetICS()->GetMatrix().a, impact->GetTotalImpulse(other)));
+		float side = fabsf(CarSim->GetICS()->GetMatrix().a.FlatDot(impact->GetTotalImpulse(other)));
 		if ((Car->GetSim()->IsBike() || behind > 1.0f) && side > 100.0f) {
 			float rate = (Clamp((CarSim->Speed - 40.2336f) * 0.0248548f, 0.0f, 1.0f) + 1.0f) * HitRate;
 			if (Car->GetSim()->IsBike())
@@ -16,7 +18,7 @@ void aiCarInput::Impact(const phImpact *impact, const phInst *other)
 				if (Car->Driver)
 					Car->Driver->Virtual2C(&push);
 				Car->GetSim()->SetMode(vehCarSim::MODE_WIPEOUT);
-				Car->GetDamage()->Unknown60 = Car->GetDamage()->Unknown24[6];
+				Car->GetDamage()->Unknown60 = Car->GetDamage()->WipeoutDelay;
 			}
 		}
 	}
@@ -110,6 +112,7 @@ inline float AddSpeed2(float speed, float speed2)
 	return speed * speed + speed2;
 }
 
+// Round 9: Length2()/DotProduct() in places: 74 lines.
 // 0x004BC270
 void aiCarInput::UpdateDriving()
 {
@@ -160,7 +163,7 @@ void aiCarInput::UpdateDriving()
 			for (int i = 0; i < NumPoints; i++)
 				Points[i].Add(position);
 			float side = Clamp(-(direction.z * matrix.c.x - direction.x * matrix.c.z), -1.0f, 1.0f);
-			steering = GetSteering(info, HandbrakeAllowed, speed, asinf(side), MaxSteering);
+			steering = ::GetSteering(info, HandbrakeAllowed, speed, asinf(side), MaxSteering);
 			float speedUp = AddSpeed2(Goal.Speed, SpeedUpScale * distance * 0.89408f);
 			float slowDown = AddSpeed2(Goal.Speed, SlowDownScale * distance * 0.89408f);
 			if (speed * speed > slowDown) {
@@ -190,7 +193,7 @@ void aiCarInput::UpdateDriving()
 			bool isFar = Goal.Unknown34 > 10.0f;
 			bool isAcross = fabsf(Car->GetBackward().Dot(Goal.Unknown28)) < 0.91f;
 			Vector3 right(Goal.Unknown28.z, 0.0f, -Goal.Unknown28.x);
-			bool isSame = SameSign(steering, -right.Dot(Car->GetBackward()));
+			bool isSame = SameSign(steering, -right.DotProduct(Car->GetBackward()));
 			if (!Car->GetSim()->IsBike() && isFast && isFar && isAcross && isSame && fabsf(steering) > 0.1f) {
 				handbrake = 1.0f;
 				steering = info->HandbrakeSteerMultiplier * steering;
@@ -199,7 +202,7 @@ void aiCarInput::UpdateDriving()
 	} else {
 		TurnRadiusScale = ReverseRadiusScale;
 		if (velocity.Dot(matrix.c) > -0.44704f) {
-			steering = GetSteering(info, HandbrakeAllowed, speed, asinf(Clamp(direction.z * matrix.c.x - direction.x * matrix.c.z, -1.0f, 1.0f)), MaxSteering);
+			steering = ::GetSteering(info, HandbrakeAllowed, speed, asinf(Clamp(direction.z * matrix.c.x - direction.x * matrix.c.z, -1.0f, 1.0f)), MaxSteering);
 			if (oldGear > 0) {
 				gear = 0;
 				GearTime = 0.0f;
@@ -211,7 +214,7 @@ void aiCarInput::UpdateDriving()
 			if (GearTime > 0.0f)
 				throttle = 0.5f;
 		} else {
-			steering = GetSteering(info, HandbrakeAllowed, speed, asinf(Clamp(-(direction.z * matrix.c.x - direction.x * matrix.c.z), -1.0f, 1.0f)), MaxSteering);
+			steering = ::GetSteering(info, HandbrakeAllowed, speed, asinf(Clamp(-(direction.z * matrix.c.x - direction.x * matrix.c.z), -1.0f, 1.0f)), MaxSteering);
 			if (oldGear > 1) {
 				gear = 1;
 				GearTime = 0.0f;

@@ -6,6 +6,8 @@
 // An object that moves less than this in a frame does not need the tests for fast objects.
 float phCollider::SlowMove = 0.0105f;
 
+// Round 7 (10 variants): Mechanical changes (order of locals, terms and statements) bring nothing.
+// Round 9: 6 variants. Retail adds the squares of the filtered velocity as x, y, z; Mag2(x, y, z) leaves 8 lines.
 // 0x005919A0
 bool phCollider::ComputeMaxMove()
 {

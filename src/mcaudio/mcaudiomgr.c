@@ -16,6 +16,13 @@
 
 #include <string.h>
 
+// 0x0052AA90
+void mcAudioMgr::Destroy()
+{
+	delete AUDIOMGR;
+	AUDIOMGR = 0;
+}
+
 // 0x0052B6F0
 void mcAudioMgr::Create(bool enabled)
 {

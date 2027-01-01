@@ -1,7 +1,7 @@
 // Functions of src/age/gfx/wiresphere.c that are not exact yet.
 
-// 2 lines differ: retail multiplies sinf(turn) by radius.z first, then by sine. Swapping the two in the source changes nothing. 10
-// variants.
+// 2 lines differ: retail multiplies sinf(turn) by radius.z first, then by sine. Swapping the two in the source changes nothing. 13
+// variants; a local for sinf(turn) * radius.z is worse (8 lines).
 // 0x005FBD90
 void DrawWireEllipsoid(const Vector3 &radius, const Matrix34 &matrix, int segments, bool bothWays)
 {

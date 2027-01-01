@@ -126,6 +126,33 @@ public:
 			return gfxClipped;
 		return gfxInside;
 	}
+	// True if both spheres are outside of the same side, and so everything between them. Our name, not inlined at 0x00491EB0.
+	bool IsCapsuleCulled(const Vector4 &start, const Vector4 &end)
+	{
+		float startRadius = start.w;
+		float endRadius = end.w;
+		Vector4 startCenter(start.x, start.y, start.z, 1.0f);
+		Vector4 endCenter(end.x, end.y, end.z, 1.0f);
+		Vector4 startNear, endNear;
+		startNear.Dot(startCenter, CullNear);
+		endNear.Dot(endCenter, CullNear);
+		if (startNear.x > startRadius && endNear.x > endRadius)
+			return true;
+		if (startNear.y > startRadius && endNear.y > endRadius)
+			return true;
+		if (startNear.z > startRadius && endNear.z > endRadius)
+			return true;
+		Vector4 startFar, endFar;
+		startFar.Dot(startCenter, CullFar);
+		endFar.Dot(endCenter, CullFar);
+		if (startFar.x > startRadius && endFar.x > endRadius)
+			return true;
+		if (startFar.y > startRadius && endFar.y > endRadius)
+			return true;
+		if (startFar.z > startRadius && endFar.z > endRadius)
+			return true;
+		return false;
+	}
 	// Only the near side and those on the left and on the right. The exe has a copy that is not inlined at 0x00521020. Our name.
 	bool IsSphereOutside(const Vector4 &sphere)
 	{
@@ -133,7 +160,13 @@ public:
 		float radius = sphere.w;
 		Vector4 nearSides;
 		nearSides.Dot(center, CullNear);
-		return nearSides.x > radius || nearSides.y > radius || nearSides.z > radius;
+		if (nearSides.x > radius)
+			return true;
+		if (nearSides.y > radius)
+			return true;
+		if (nearSides.z > radius)
+			return true;
+		return false;
 	}
 	// The same, not inlined.
 	gfxCullStatus IsSphereVisible(const Vector4 &sphere, float &distance);

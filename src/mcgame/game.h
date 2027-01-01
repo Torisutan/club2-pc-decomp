@@ -11,9 +11,11 @@
 class loadTransition : public parFileIO {
 public:
 	loadTransition();
+	virtual ~loadTransition() {}
 
 	virtual void FileIO(datParser &parser);
 	virtual const char *GetClassName();
+	virtual const char *GetDirName() { return "tune/city"; }
 
 	bool Restart;                                        // +0x0C
 	Vector4 FilterColor;                                 // +0x10

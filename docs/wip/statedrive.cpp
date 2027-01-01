@@ -1,4 +1,6 @@
 // aiStateDrive::GetGoal, 15 variants. 5 lines of 88 differ: retail multiplies both parts of way by 0.45 before it stores the first.
+// Another 5: no change.
+// Round 9: 2 variants: no change.
 // 0x004BAFB0
 bool aiStateDrive::GetGoal(Vector3 &position, Vector3 &direction, float &speed)
 {

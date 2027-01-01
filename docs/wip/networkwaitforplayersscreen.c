@@ -5,6 +5,7 @@
 
 // One instruction differs, in the second loop: the exe has test edx, edi for IsValid, here it is test edi, edx. 10 variants tried.
 // Takes the team from the last players of a team that has too many for the new number of players.
+// Round 7: 3 more variants without effect.
 // 0x004217E0
 void mcFeNetworkWaitForPlayersScreen::RemoveExtraTeamMembers(bool onlyPresent)
 {
@@ -48,7 +49,9 @@ void mcFeNetworkWaitForPlayersScreen::RemoveExtraTeamMembers(bool onlyPresent)
 	}
 }
 
-// One comparison differs: the exe loads the cursor row into ebp and tests it, here it is compared in memory with my index (0). 10 variants tried.
+// 2 lines differ, and the order of the source is a stopgap: the exe sets acceptText once, behind the test of the cursor row, and has that row in ebp,
+// the register of acceptText. Written like this (the text in both branches) our compiler does the same but sets ebp before the jump. With the assignment
+// once behind the if, teamText gets ebp and acceptText a place on the stack (37 lines). About 30 variants.
 // 0x004243E0
 void mcFeNetworkWaitForPlayersScreen::UpdatePerimeter()
 {
@@ -75,9 +78,12 @@ void mcFeNetworkWaitForPlayersScreen::UpdatePerimeter()
 						statusText = "BT_NAT_Waiting";
 				}
 				if (NETMGR->GetMyIndex() == 0) {
-					acceptText = "BT_ok_to_start_the_game";
-					if (items->Players->GetCursorRow() > 0)
+					if (items->Players->GetCursorRow() > 0) {
 						bootText = "BT_boot_player";
+						acceptText = "BT_ok_to_start_the_game";
+					} else {
+						acceptText = "BT_ok_to_start_the_game";
+					}
 				}
 				if (!HostLost)
 					chatText = "BT_to_show_chat_keyboard";

@@ -25,6 +25,7 @@ bool aiRaceBrain::CanBlock(const Vector3 &position, const Vector3 &velocity, con
 	return false;
 }
 // aiRaceBrain::CanRam, 10 variants. 43 lines differ: as in CanBlock, and the order of the products with the side vector.
+// With (float)fabs in place of fabsf for cosine 31 lines differ.
 // 0x004BE8D0
 bool aiRaceBrain::CanRam(const Vector3 &position, const Vector3 &velocity, const Vector3 &otherPosition, const Vector3 &otherVelocity, bool always)
 {
@@ -39,7 +40,7 @@ bool aiRaceBrain::CanRam(const Vector3 &position, const Vector3 &velocity, const
 	if (speed == 0.0f || otherSpeed < RamMinSpeed)
 		return false;
 	float invSpeed = 1.0f / speed;
-	float cosine = fabsf(velocity.Dot(otherVelocity) / otherSpeed * invSpeed);
+	float cosine = (float)fabs(velocity.Dot(otherVelocity) / otherSpeed * invSpeed);
 	float sideX = -otherVelocity.z;
 	float sideZ = otherVelocity.x;
 	if (sideX * position.x + sideZ * position.z - (sideX * otherPosition.x + sideZ * otherPosition.z) < 0.0f) {
@@ -67,6 +68,7 @@ bool aiRaceBrain::CanRam(const Vector3 &position, const Vector3 &velocity, const
 	return false;
 }
 // aiRaceBrain::CanFishtail, 10 variants. 43 lines differ: as in CanBlock, and the order of the products with the side vector.
+// With (float)fabs in place of fabsf for cosine 31 lines differ.
 // 0x004BEBB0
 bool aiRaceBrain::CanFishtail(const Vector3 &position, const Vector3 &velocity, const Vector3 &otherPosition, const Vector3 &otherVelocity,
 	bool random)
@@ -78,7 +80,7 @@ bool aiRaceBrain::CanFishtail(const Vector3 &position, const Vector3 &velocity, 
 	if (speed == 0.0f || otherSpeed < FishtailMinSpeed)
 		return false;
 	float invSpeed = 1.0f / speed;
-	float cosine = fabsf(velocity.Dot(otherVelocity) / otherSpeed * invSpeed);
+	float cosine = (float)fabs(velocity.Dot(otherVelocity) / otherSpeed * invSpeed);
 	float sideX = -otherVelocity.z;
 	float sideZ = otherVelocity.x;
 	if (sideX * position.x + sideZ * position.z - (sideX * otherPosition.x + sideZ * otherPosition.z) < 0.0f) {

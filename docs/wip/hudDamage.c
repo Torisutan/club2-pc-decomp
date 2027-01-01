@@ -13,6 +13,7 @@
 #include "vector/mathutil.h"
 #include "vector/matrix34.h"
 
+// Round 7: 8 variants; 16 lines differ. The order of the operands of the int sums does not follow the source.
 // 0x004A12B0
 void hudDamage::DrawPiece(float angle, Vector4 color, bool damaged, const Matrix34 &center, const Matrix34 &position)
 {
@@ -47,12 +48,16 @@ void hudDamage::DrawPiece(float angle, Vector4 color, bool damaged, const Matrix
 	vglEnd();
 }
 
+// Two stores differ: of the two copies of damage the exe stores the one that is limited to 1 later (at 14h) first, this stores rawDamage first. With
+// rawDamage first in the source the order is right, but both change places on the stack (28 lines). rawDamage right behind damage instead of behind the
+// limit put the rest right. About 18 variants.
 // 0x004A1840
 void hudDamage::Draw()
 {
 	if (!Visible)
 		return;
 	float damage = GetPlayer(Player)->GetCar()->GetDamage()->GetDamage() / GetPlayer(Player)->GetCar()->GetDamage()->GetMaxDamage();
+	float rawDamage = damage;
 	const hudDamageShared *shared = Shared.operator->();
 	gfxViewport *viewport = gfxPipeline::m_Viewport;
 	Matrix44 camera;
@@ -60,7 +65,6 @@ void hudDamage::Draw()
 	const hudDamageSharedNumViewports *sharedNumViewports = SharedNumViewports.operator->();
 	if (damage > 1.0f)
 		damage = 1.0f;
-	float rawDamage = damage;
 	float alpha;
 	if (damage < shared->BlinkThreshold)
 		alpha = 1.0f;

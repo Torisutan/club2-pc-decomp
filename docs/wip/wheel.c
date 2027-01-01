@@ -22,6 +22,7 @@ extern bool SuspensionStop; // 0x006C5211
 // 5 instructions: retail stores distance in its stack slot, ours keeps it in a register until the return. Tried: other names
 // and groupings for the sum, Min() or ?: for the limit, doubles, reuse of the parameters, permute.py.
 // The suspension displacement for an intersection at this distance along the probe.
+// Round 7 (8 variants): *=, +=, and the sum the other way round give the same 5 lines.
 // 0x0056D500
 float vehWheel::FUN_0056d500(float distance, float cosAngle)
 {

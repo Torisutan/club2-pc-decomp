@@ -2,6 +2,7 @@
 #define PH_BOUND_H
 
 #include "ph/config.h"
+#include "ph/polygon.h"
 #include "vector/matrix34.h"
 #include "vector/pack.h"
 
@@ -96,6 +97,7 @@ public:
 	float GetRadius() const { return Radius; }
 	const Vector3 &GetCentroid() const { return Centroid; }
 	float GetOverhang() const { return Unknown3C; }	// our name
+	bool IsCentroidSet() const { return HasCentroid ? true : false; }	// our name, not inlined at 0x00591440
 	void GetWorldOffset(const Matrix34 &matrix, Vector3 &offset) const;
 	Vector3 GetWorldOffset(const Matrix34 &matrix) const;
 	void GetWorldCentroid(const Matrix34 &matrix, Vector3 &centroid) const;	// our name
@@ -159,8 +161,6 @@ public:
 	phMaterial *Material;                // +0x54
 };
 
-class phPolygon;
-
 // An edge that two polygons share. phPolyPair in OpenMM2, code/midtown2/ph/phpolypair.h (GPL-3.0), is an older version.
 struct phPolyPair {
 	phPolyPair() { Vertex1 = 0; Vertex2 = 0; }
@@ -170,6 +170,8 @@ struct phPolyPair {
 	void Set(int vertex1, int vertex2) { Vertex1 = vertex1; Vertex2 = vertex2; }
 	unsigned short GetVertex1() const { return Vertex1; }	// our names, not inlined at 0x005A7FF0 and 0x005A8000
 	unsigned short GetVertex2() const { return Vertex2; }
+	unsigned short &RefVertex1() { return Vertex1; }	// our names, not inlined at 0x004016E0 and 0x005AEBC0
+	unsigned short &RefVertex2() { return Vertex2; }
 
 	unsigned short Vertex1;
 	unsigned short Vertex2;
@@ -284,6 +286,12 @@ protected:
 
 public:
 	int GetNumPolygons() const { return NumPolygons; }
+	// Our names, not inlined at 0x0053B350, 0x005AEBD0, 0x0050C8D0, 0x004B5020 and 0x005AEBE0.
+	int GetNumVertices() const { return NumVertices; }
+	int GetNumEdges() const { return NumEdges; }
+	const Vector3 &GetVertex(int index) const { return Vertices[index]; }
+	const phPolygon &GetPolygon(int index) const { return Polygons[index]; }
+	const phPolyPair &GetEdge(int index) const { return Edges[index]; }
 	const Vector3 *GetVertices() const { return Vertices; }
 	const phPolygon *GetPolygons() const { return Polygons; }
 
@@ -328,7 +336,9 @@ public:
 
 	// Files from before version 1.10. Our names.
 	bool LoadOldBinary(const char *name, const Vector3 *scale);	// 0x005B2D60
-	bool LoadOldASCII(const char *name, const Vector3 *scale);	// 0x005B3B40
+	bool LoadOldASCII(const char *name, const Vector3 *scale);	// 0x005B3B40, prefers the binary file if there is one
+	bool LoadAscii(const char *name, const Vector3 *scale);	// 0x005B2DD0
+	bool Load(datBaseTokenizer &tokenizer, int version);	// 0x005B1FE0
 
 	void ComputeEdges();	// adds the edges that the file did not have
 	void ComputeEdgeNums();	// the numbers of the edges in the polygons
@@ -340,6 +350,7 @@ protected:
 	void Init(int numVertices, int numMaterials, int numEdges, int numPolygons);
 	static int EdgeInList(int vertex1, int vertex2, int numEdges, const phPolyPair *edges);
 	void CalculateEdgeNormals();
+	void RemoveBadPolygons();	// our name, those without a unit normal
 	int LoadBinary(Stream *stream, const Vector3 *scale);
 
 	static char Version;                 // read from a binary file, but not used

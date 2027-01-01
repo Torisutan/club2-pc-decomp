@@ -43,6 +43,13 @@ public:
 
 	// Where the octree of a cell is in the array. -1 outside of the grid.
 	int GetCellIndex(int x, int z) const { return (z - MinZ) * Width - MinX + x; }
+	// The same for a cell that is counted from the first one. Our name.
+	int GetLocalIndex(int x, int z) const
+	{
+		if (x >= 0 && x < Width && z >= 0 && z < Depth)
+			return z * Width + x;
+		return -1;
+	}
 	int GetIndex(const Vector3 &position) const;
 	int GetFirstIndex(const Vector3 &start, const Vector3 &direction) const;
 	int GetNextIndex(int index, const Vector3 &start, const Vector3 &direction) const;	// along the segment, 0x005A4D00

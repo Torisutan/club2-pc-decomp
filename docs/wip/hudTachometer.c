@@ -13,6 +13,7 @@
 #include "vehicle/engine.h"
 #include "vehicle/sim.h"
 
+// Round 7: 5 variants; 14 lines differ.
 // 0x0049F920
 void hudTachometer::Draw()
 {

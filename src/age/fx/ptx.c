@@ -37,6 +37,27 @@ void fxParticles::Reset()
 	VisibleFrames = 30;
 }
 
+// 0x005776D0
+float fxParticles::GetDetail(const Vector3 &position)
+{
+	if (FarDetail == NearDetail)
+		return NearDetail;
+
+	float nearest = 1e13f;
+	for (int i = 0; i < CameraCount; i++) {
+		float distance = position.Dist2(Cameras[i]);
+		if (distance < nearest)
+			nearest = distance;
+	}
+
+	float t = (sqrtf(nearest) - NearDistance) / (FarDistance - NearDistance);
+	if (t < 0.0f)
+		t = 0.0f;
+	else if (t > 1.0f)
+		t = 1.0f;
+	return t * (FarDetail - NearDetail) + NearDetail;
+}
+
 // 0x00577A00
 void fxMeshCard::Init(int vertexCount, const fxMeshCardVertex *vertices, int rotations, int columns, int rows)
 {
@@ -90,6 +111,60 @@ fxMeshCard::~fxMeshCard()
 {
 	if (TexCoords)
 		delete TexCoords;
+}
+
+// 0x00577CA0
+void fxMeshCard::Draw(const asSparkPos *sparks, int count)
+{
+	while (count--) {
+		int frame = sparks->TexFrame;
+		int rotation = sparks->Rotation;
+		float radius = sparks->Radius;
+		const Vector2 *position = &Positions[(rotation & (Rotations - 1)) * MaxVertices];
+		const Vector2 *texCoord = &TexCoords[frame * MaxVertices];
+		const Matrix44 &camera = gfxRenderState::GetCamera();
+		vglColor(sparks->Color);
+		vglBegin(gfxTriangleFan, VertexCount);
+		for (int i = 0; i < VertexCount; i++) {
+			vglTexCoord2f(texCoord->x, texCoord->y);
+			float x = radius * position->x;
+			float y = radius * position->y;
+			vglVertex3f(x * camera.a.x + y * camera.b.x + sparks->Position.x,
+				x * camera.a.y + y * camera.b.y + sparks->Position.y,
+				x * camera.a.z + y * camera.b.z + sparks->Position.z);
+			texCoord++;
+			position++;
+		}
+		vglEnd();
+		sparks++;
+	}
+}
+
+// 0x00577DD0
+void fxMeshCard::DrawShadows(const asSparkPos *sparks, int count)
+{
+	while (count--) {
+		if (sparks->Flags & asBirthRule::FLAG_SHADOW && sparks->Position.y - sparks->Height > 0.01f) {
+			int frame = sparks->TexFrame;
+			int rotation = sparks->Rotation;
+			float radius = sparks->Radius;
+			const Vector2 *position = &Positions[(rotation & (Rotations - 1)) * MaxVertices];
+			const Vector2 *texCoord = &TexCoords[frame * MaxVertices];
+			// Byte 0 is passed as red. By the comment in the header it is blue: one of the two is wrong.
+			vglColor(PackColor((sparks->Color & 0xff) >> 1, sparks->Colors[1] >> 1, sparks->Colors[2] >> 1, sparks->Colors[3]));
+			vglBegin(gfxTriangleFan, VertexCount);
+			for (int i = 0; i < VertexCount; i++) {
+				vglTexCoord2f(texCoord->x, texCoord->y);
+				float x = radius * position->x;
+				float y = radius * position->y;
+				vglVertex3f(x + y * 0.0f + sparks->Position.x, x * 0.0f + y * 0.0f + sparks->Height, sparks->Position.z + (x * 0.0f + y));
+				texCoord++;
+				position++;
+			}
+			vglEnd();
+		}
+		sparks++;
+	}
 }
 
 // 0x00577F30

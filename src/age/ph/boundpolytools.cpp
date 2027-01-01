@@ -14,6 +14,17 @@ bool IsSimilar(const float &a, const float &b)
 	return false;
 }
 
+// How far a point moved, from the matrices of the last frame and of this one. The point is in the world, in this frame.
+// 0x005BDD50
+void FUN_005bdd50(const Matrix34 &last, const Matrix34 &matrix, const Vector3 &point, Vector3 &moved)
+{
+	Vector3 local;
+	last.UnTransform(point, local);
+	Matrix34 difference;
+	difference.Subtract(last, matrix);
+	moved.Dot(local, difference);
+}
+
 // 0x005BDE30
 void SetBoundTolerance(float tolerance)
 {

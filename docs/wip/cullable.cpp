@@ -6,7 +6,7 @@ void mcCullable::UpdateLod()
 		Lod = 0;
 		return;
 	}
-	float distance = Type->GetLodDistance();
+	float distance = Type->Manager->LodDistance;
 	const Vector3 &center = GetCenter();
 	const Vector4 &camera = gfxRenderState::GetCamera().d;
 	float dx = center.x - camera.x;
@@ -17,6 +17,7 @@ void mcCullable::UpdateLod()
 }
 
 // 9 variants: the exe tests the pass again after the call of DrawRoadLights (cmp edi, 1), ours knows it already.
+// Another 2 (switch, nested test): the same 6 lines or more.
 // 0x00517660
 void mcCullableManager::DrawAll()
 {

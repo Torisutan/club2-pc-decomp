@@ -36,7 +36,7 @@ public:
 
 	virtual void Restart() {}
 	virtual void Enter();                                // 0x004C2AC0, clears AtEnd
-	virtual void Exit() {}
+	virtual void Exit() = 0;
 	virtual bool GetGoal(Vector3 &position, Vector3 &direction, float &speed) = 0;
 	virtual bool GetSpheres(aiSteerSpheres &spheres, float &speed) { return false; }	// 0x004BB0E0
 	virtual const char *GetName() { return "None"; }     // 0x004BAEA0
@@ -52,6 +52,8 @@ class aiStateIdle : public aiState {
 public:
 	aiStateIdle(aiBrain *brain);                         // 0x004C2A00
 
+	virtual void Enter() {}
+	virtual void Exit() {}
 	virtual bool GetGoal(Vector3 &position, Vector3 &direction, float &speed);
 	virtual const char *GetName();
 };
@@ -89,6 +91,7 @@ public:
 
 	virtual void Restart();
 	virtual void Enter();
+	virtual void Exit() {}
 	virtual bool GetGoal(Vector3 &position, Vector3 &direction, float &speed);
 	virtual bool GetSpheres(aiSteerSpheres &spheres, float &speed);
 	void Rewind();                                       // 0x004BAED0, to where the car is now
@@ -119,6 +122,7 @@ public:
 
 	virtual void Restart();
 	virtual void Enter();
+	virtual void Exit() {}
 	virtual bool GetGoal(Vector3 &position, Vector3 &direction, float &speed);
 	virtual bool GetSpheres(aiSteerSpheres &spheres, float &speed);
 	virtual const char *GetName();
@@ -136,6 +140,7 @@ public:
 	aiStatePatrol(aiBrain *brain);                       // 0x004C1DB0
 
 	virtual void Enter();                                // 0x004C1DE0
+	virtual void Exit() {}
 	virtual bool GetGoal(Vector3 &position, Vector3 &direction, float &speed);
 	virtual const char *GetName();                       // 0x004C1DD0
 	virtual bool IgnoresObstacles() { return true; }     // 0x004BB570
@@ -149,6 +154,7 @@ public:
 	aiStatePatrolRoute(aiBrain *brain);                  // 0x004BB550
 
 	virtual void Enter();
+	virtual void Exit() {}
 	virtual const char *GetName();
 	virtual bool Update();
 	bool GetTarget(Vector3 &position);                   // 0x004BB230, the next intersection
@@ -160,6 +166,7 @@ public:
 	virtual ~aiStateChase();                             // 0x004BA770
 
 	virtual void Enter();
+	virtual void Exit() {}
 	virtual bool GetGoal(Vector3 &position, Vector3 &direction, float &speed);
 	virtual bool GetSpheres(aiSteerSpheres &spheres, float &speed);
 	virtual const char *GetName();
@@ -192,6 +199,7 @@ public:
 	virtual ~aiStateAttack();                            // 0x004C1590
 
 	virtual void Enter();                                // 0x004C15A0
+	virtual void Exit() {}
 	virtual bool GetGoal(Vector3 &position, Vector3 &direction, float &speed);
 	virtual const char *GetName();
 	virtual bool IgnoresObstacles() { return true; }     // 0x004BB570
@@ -205,6 +213,8 @@ class aiStateBlock : public aiState {
 public:
 	aiStateBlock(aiBrain *brain);                        // 0x004C1520
 
+	virtual void Enter() {}
+	virtual void Exit() {}
 	virtual bool GetGoal(Vector3 &position, Vector3 &direction, float &speed);
 	virtual const char *GetName();
 };
@@ -214,6 +224,7 @@ public:
 	aiStateAvoidSST(aiBrain *brain);                     // 0x004C13A0
 
 	virtual void Enter();
+	virtual void Exit() {}
 	virtual bool GetGoal(Vector3 &position, Vector3 &direction, float &speed);
 	virtual const char *GetName();
 

@@ -16,6 +16,7 @@ public:
 
 	virtual void HandleEvent(const uiRef<uiWidget> &sender, unsigned int event, const datRef<uiEventData> &data);
 	virtual void Update();
+	virtual void Draw();
 	virtual void FileIO(datParser &parser);
 	virtual const char *GetClassName() { return "mcFeNetworkLoginScreen"; }
 	virtual bool IsClass(const char *name) { if (!strcmp("mcFeNetworkLoginScreen", name)) return true; return mcUiGroup::IsClass(name); }
@@ -23,6 +24,7 @@ public:
 	virtual void Show();
 	virtual void Hide();
 	virtual bool IsMoving();
+	virtual bool Unknown44() { return false; }
 
 protected:
 	virtual void CreateWidgets();

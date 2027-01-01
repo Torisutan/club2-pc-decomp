@@ -1,4 +1,5 @@
-// These also need ph/boundsphere.h, vector/pack.h, mcai/trafficlight.h and mceffects/glass.h.
+// These also need ph/boundsphere.h, vector/pack.h, mcai/trafficlight.h, mceffects/glass.h, mcbanger/bangermgr.h and
+// mcbanger/forcefield.h.
 // 0x00474190
 // Only the order of the two products under the first square root differs.
 void mcBangerFixed::Init(const char *name, mcBangerType *type)
@@ -63,8 +64,10 @@ void mcBanger::Reset()
 	Unknown0F = 0;
 }
 
-// 0x004768F0
+// 26 lines. 2 variants: the type named, Dot3x3 in place of Transform3x3: 28.
 // Only the order of the products in the turned axis and base and index of one address (BirthRules[i]) differ.
+// Round 9: collider->Matrix in place of GetMatrix() leaves 24 lines. 6 variants: no other is better.
+// 0x004768F0
 void mcBanger::Update(bool addParticles)
 {
 	if (addParticles) {
@@ -108,7 +111,7 @@ void mcBanger::Update(bool addParticles)
 		mcHingeCollider *collider = (mcHingeCollider *)PHLEVEL->GetCollider(LevelIndex);
 		if (collider) {
 			Vector3 axis;
-			collider->GetMatrix().Transform3x3(Model.Type->UnknownAxis114, axis);
+			collider->Matrix->Transform3x3(Model.Type->UnknownAxis114, axis);
 			float angle = collider->RestoreAxis.Dot(axis);
 			if (collider->Sleep->IsAsleep() && fabsf(angle) > 0.02f)
 				collider->Sleep->Reset();
@@ -220,8 +223,8 @@ bool mcBangerFixed::Virtual18(phImpact *impact, phInst *other)
 	return true;
 }
 
-// 0x00474940
 // Only the order of a few instructions differs: the multiplication with the intensity, and the addresses of the two colours of the rule.
+// 0x00474940
 void mcBangerFixed::AddParticles(int index, float strength)
 {
 	const mcBangerType *type = Model.Type;
@@ -421,8 +424,9 @@ static int ScaleParticleCount(int count)
 	return count;
 }
 
-// 0x004762B0
 // Only the order of the products in y and z of the turned offset differs.
+// Round 9: 8 variants (Dot for Transform, the part, matrix or offset named, Set): none below 8 lines.
+// 0x004762B0
 void mcBanger::Init(const char *name, mcBangerType *type)
 {
 	Model.Init(LEVEL->PropFolder, type, name);
@@ -498,4 +502,192 @@ void mcBanger::Init(const char *name, mcBangerType *type)
 		aiTrafficLight *light = aiTrafficLightMgr::GetInstance()->FindNearest(Matrix.d);
 		light->SetAssociatedBanger(this);
 	}
+}
+
+// 70 of about 700 instructions differ, in four places: the two copies of the spark's position, the order of the products in the two
+// turned vectors (that of Init and Update too), one load after the call of Clamp, and which register holds the rule. 10 variants.
+// A bound of the type FORCESPHERE that is no mcForceField keeps the glass still: the velocity is set to 0 before the test.
+int Unknown00696854;									// how many bangers were too far away to break, only counted
+extern phInst *BreakInsts[];							// 0x006C9038, what an instance breaks into, for the level
+extern phCollider *BreakColliders[];					// 0x006C9060
+
+// Round 9: Model.Type->Spark without a local leaves 44 lines. 5 variants; first difference: retail loads two members of Spark->Position before it stores.
+// 0x00476C30
+bool mcBanger::Break(phImpact *impact, phLevel *level, phBreakResult &result)
+{
+	if (!Model.Type->HasEffect(mcBangerType::GLASS) && !Model.Type->Constrained) {
+		float distance2 = mcBangerManager::Get()->BreakDistance2;
+		if (!IsPlayerNear(distance2)) {
+			result.Type = phBreakResult::GONE;
+			Model.Prop.SetVisible(false);
+			Unknown00696854++;
+			Unknown0F = FLAG_GONE;
+			return true;
+		}
+	}
+
+	Unknown0F = FLAG_BROKEN;
+	Unknown0C = (unsigned short)(datTimeManager::GetElapsedTime() * 30.0f);
+	if (Model.Type->HasEffect(mcBangerType::EXPLOSION))
+		FUN_00508dd0(Matrix, 0.2f, 4.0f, 24000.0f, 7);
+
+	if (Model.Type->HasEffect(mcBangerType::SPARK)) {
+		Vector3 position;
+		position = Model.Type->Spark->GetPosition();
+		Matrix.Transform(position);
+		float life = Model.Type->Spark->Life;
+		Vector4 colorDeath;
+		colorDeath.Set(1.0f, 1.0f, 1.0f, 0.0f);
+		Vector4 colorBirth;
+		colorBirth.Set(1.0f, 1.0f, 1.0f, 1.0f);
+		FUN_005052b0((int)Model.Type->Spark->EmitRate, position, Model.Type->Spark->Velocity, Model.Type->Spark->VelocityVar,
+			colorBirth, colorDeath, life, Matrix.d.y, Model.Type->Spark->Keys[0].Radius.x);
+		if (Model.Type->ParticleSound && !Model.Type->ParticleSound->IsPlaying())
+			Model.Type->ParticleSound->StartImpact(position, AUDIOMGR->ImpactGroup, false);
+		if (Model.Type->Spark->Life > 3.0f)
+			PlayBreakSound(Model.Type->Spark->Life);
+		else
+			PlayBreakSound(20.0f);
+	} else {
+		PlayBreakSound(20.0f);
+	}
+
+	// the thing that hit it
+	Vector3 velocity(ORIGIN);
+	phInst *other = 0;
+	phCollider *collider;
+	if (impact) {
+		if (impact->GetCollider(this)) {
+			if (impact->GetCollider(this) == impact->ColliderA) {
+				collider = impact->ColliderB;
+				other = impact->InstB;
+			} else {
+				collider = impact->ColliderA;
+				other = impact->GetInstA(-1);
+			}
+		} else {
+			if (this == impact->GetInstA(-1)) {
+				collider = impact->ColliderB;
+				other = impact->InstB;
+			} else {
+				collider = impact->ColliderA;
+				other = impact->GetInstA(-1);
+			}
+		}
+		if (collider)
+			velocity.Set(collider->InertialCS->Velocity);
+	}
+
+	if (Model.Type->HasEffect(mcBangerType::GLASS)) {
+		Vector3 glassVelocity(0.0f, 0.0f, 0.0f);
+		if (impact && impact->ColliderA)
+			glassVelocity = impact->ColliderA->InertialCS->Velocity * 0.6f;
+		mcGlass *glass = GLASSMGR->Find(this);
+		Vector3 position(0.0f, 0.0f, 0.0f);
+		Matrix34 matrix, inverse;
+		matrix.Dot(Matrix, Model.Type->Glass->Matrix);
+		inverse.Inverse(matrix);
+		if (impact)
+			position = impact->Contacts[0].PositionB;
+		inverse.Transform(position);
+		glassVelocity.Dot3x3(inverse);
+		if (!impact) {
+			glass->ImpactVelocity = Vector3(0.0f, 0.0f, 0.0f);
+			glass->Impact = Vector3(0.0f, 0.0f, 0.0f);
+			glass->ImpactRadius = 0.5f;
+		} else if (other && other->Archetype->Bound->Type == phBound::FORCESPHERE) {
+			glassVelocity.Set(0.0f, 0.0f, 0.0f);
+			if (other->GetType() == mcForceField::FORCE_FIELD) {
+				glassVelocity = Matrix.d - other->Matrix.d;
+				float distance = glassVelocity.Mag();
+				glassVelocity.Scale(1.0f / distance);
+				glassVelocity.Scale(Clamp(1.0f - distance * 0.05f, 0.0f, 1.0f) * 17.0f);
+				inverse.Transform3x3(glassVelocity);
+			}
+			glass->ImpactVelocity = glassVelocity;
+			glass->Impact = Vector3(0.0f, 0.0f, 0.0f);
+			glass->ImpactRadius = 5.0f;
+		} else {
+			glass->ImpactVelocity = glassVelocity;
+			glass->Impact = position;
+			glass->ImpactRadius = 1.5f;
+		}
+		glass->Shatter();
+	}
+
+	// The particles fly with that thing.
+	Vector3 localVelocity;
+	Matrix.UnTransform3x3(velocity, localVelocity);
+	Vector3 ruleVelocity(ORIGIN);
+	int i;
+	for (i = 0; i < Model.Type->NumParticles; i++) {
+		mcBangerBirthRule *rule = Model.Type->BirthRules[i];
+		bool inherit = rule->InheritCollisionVelocity;
+		if (inherit) {
+			ruleVelocity.Set(rule->Velocity);
+			rule->Velocity = ruleVelocity + localVelocity;
+		}
+		AddParticles(i, 1.0f);
+		if (inherit)
+			Model.Type->BirthRules[i]->Velocity = ruleVelocity;
+	}
+
+	if (Unknown0E) {
+		result.Type = phBreakResult::PARTS;
+		result.Count = Unknown0E;
+		Model.Prop.SetVisible(false);
+		for (i = 0; i < Unknown0E; i++) {
+			mcBangerPart *part = &Parts[i];
+			part->Matrix.Set(Matrix);
+			Vector3 position;
+			part->Matrix.Transform(part->Offset, position);
+			part->Matrix.d.Set(position);
+			part->Prop.SetMatrix(&part->Matrix, false);
+			part->Prop.SetVisible(true);
+			part->SetFlags(0x10, true);
+			part->Parent = this;
+			BreakInsts[i] = part;
+		}
+		return true;
+	}
+
+	if (Model.Type->Animated) {
+		result.Type = phBreakResult::ANIMATED;
+		return false;
+	}
+
+	if (Model.Type->Constrained) {
+		mcHingeCollider *hinge = HINGECOLLIDERMGR.Get();
+		if (!hinge)
+			return false;
+		hinge->SetInst(this);
+		hinge->InitInertia();
+		hinge->Sleep->Restart();
+		phConstrainedICS *inertialCS = (phConstrainedICS *)hinge->InertialCS;
+		inertialCS->SetRotationDOF(1, Model.Type->RotationDir);
+		Matrix34 start;
+		GetStartMatrix(start);
+		inertialCS->SetRotationLimit(Model.Type->GetRotationLim(), &start);
+		inertialCS->SetTranslationDOF(0, Vector3(0.0f, 1.0f, 0.0f));
+		hinge->Reset();
+		hinge->StartTime = datTimeManager::GetElapsedTime();
+		Matrix.Transform3x3(Model.Type->UnknownAxis108, hinge->RestoreAxis);
+		level->AddActiveObject(hinge, false);
+		result.Count = 1;
+		BreakColliders[0] = hinge;
+		result.Type = phBreakResult::COLLIDER;
+		return true;
+	}
+
+	SetFlags(8, true);
+	if (Archetype->GetType() == mcArchetypeBreak::ARCHETYPE_BREAK) {
+		short seconds = ((mcArchetypeBreak *)Archetype)->DisappearsAfterBreak;
+		if (seconds > 0 && seconds <= 1) {
+			result.Type = phBreakResult::GONE;
+			Model.Prop.SetVisible(false);
+			return true;
+		}
+	}
+	result.Type = phBreakResult::SELF;
+	return true;
 }

@@ -224,6 +224,47 @@ int aiCopMgr::CountAll(const aiPursuit *pursuit)
 	return count;
 }
 
+// 0x004AA410
+int aiCopMgr::GetLevel(const aiSighting *sighting)
+{
+	int index = aiRailNetwork::Get()->FindRail(sighting->Racer->GetPosition());
+	if (index < 0)
+		return 0;
+	aiRail *rail = RAILNETWORK->GetRail(index);
+	aiRoad *road = RAILNETWORK->GetRoad(rail->Road);
+	float speed = sighting->Racer->GetVelocity().Mag();
+	if (speed > SpeedLimit * MPH)
+		return sighting->IsPlayer ? 4 : 3;
+
+	if (speed > WrongWaySpeed * MPH)
+		return sighting->IsPlayer ? 2 : 1;
+	switch (road->FindCurb(sighting->Racer->GetPosition())) {
+	case 1:
+		return sighting->IsPlayer ? 2 : 1;
+	case 2:
+		return sighting->IsPlayer ? 2 : 1;
+	}
+	switch (road->Type) {
+	case aiRoad::TYPE_RAILROAD:
+		if (aiRailNetwork::Get()->GetDistance(index, sighting->Racer->GetPosition()) < 10.0f)
+			return sighting->IsPlayer ? 2 : 1;
+		break;
+	case aiRoad::TYPE_ROAD:
+	case aiRoad::TYPE_FREEWAY:
+		if (aiRailNetwork::Get()->GetDistance(index, sighting->Racer->GetPosition()) < 10.0f) {
+			const Vector3 &start = RAILNETWORK->GetNode(rail->StartNode)->Direction;
+			const Vector3 &end = RAILNETWORK->GetNode(rail->EndNode)->Direction;
+			Vector3 direction(start.x, 0.0f, start.z);
+			direction.Add(end);
+			const Vector3 &backward = sighting->Racer->GetObstacleMatrix().c;
+			if (direction.x * backward.x + direction.z * backward.z > 0.0f)
+				return sighting->IsPlayer ? 2 : 1;
+		}
+		break;
+	}
+	return 0;
+}
+
 // 0x004AA5C0
 void aiCopMgr::ClearPursuits()
 {

@@ -99,9 +99,9 @@ void dgTrailerJoint::DoJointLimits(float lean, const Vector3 &leanAxis, float ro
 	float invSeconds = datTimeManager::GetInvSeconds();
 	Vector3 impulse, torque, angImpulse1, angImpulse2, arm, velocity1, velocity2, velocity;
 	impulse.Scale(force, seconds);
-	ICS1->FUN_00594bc0(invSeconds, torque);
+	ICS1->GetTorque(invSeconds, torque);
 	angImpulse1.Scale(torque, seconds);
-	ICS2->FUN_00594bc0(invSeconds, torque);
+	ICS2->GetTorque(invSeconds, torque);
 	angImpulse2.Scale(torque, seconds);
 	arm.Subtract(PremultipliedOffset, ICS1->Matrix.d);
 	angImpulse1.Add(arm % impulse);
@@ -149,8 +149,8 @@ void dgTrailerJoint::DoJointLimits(float lean, const Vector3 &leanAxis, float ro
 // 10 compiles. 1,185 instructions against 1,183, frame 0x3E0 against 0x3D0; 123 lines of the comparison differ. Equal up to the last turn.Dot3x3 of the
 // first object and nearly everywhere after it: retail keeps turn.x and turn.y of that one in memory (ours y and z), multiplies the velocity by the
 // time before it is stored, loads force before turn in the two cross products and stores force.x after the Add in the branch for the turning.
-// What helped most was a vector of its own for each purpose (offset1 and offset2 were first force and step); not tried: the same for the vector turn
-// (velocity and the two torques, without other changes).
+// What helped most was a vector of its own for each purpose (offset1 and offset2 were first force and step). Round 8: the
+// same for the two torques (push) helps too, for the velocity it does not.
 // Static members of dgTrailerJoint, our names.
 static float MinRoll = -0.1745f;		// 0x00673E60
 static float MaxRoll = 0.1745f;		// 0x00673E64
@@ -297,12 +297,13 @@ void dgTrailerJoint::Update()
 			BreakJoint();
 	}
 
-	turn.Subtract(PremultipliedOffset, ICS1->Matrix.d);
-	turn.Cross(force);
-	ICS1->AddTorque(turn);
-	turn.Subtract(ICS2->Matrix.d, PremultipliedOffset);
-	turn.Cross(force);
-	ICS2->AddTorque(turn);
+	Vector3 push;
+	push.Subtract(PremultipliedOffset, ICS1->Matrix.d);
+	push.Cross(force);
+	ICS1->AddTorque(push);
+	push.Subtract(ICS2->Matrix.d, PremultipliedOffset);
+	push.Cross(force);
+	ICS2->AddTorque(push);
 
 	// Both turn during this frame: the force as the mean of its directions in that time.
 	acceleration.Add(ICS1->AngVelocity, ICS2->AngVelocity);

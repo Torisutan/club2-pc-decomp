@@ -3,6 +3,8 @@
 // in one temporary. Both objects get the same share, so the push is only right for equal masses.
 #include "ph/joint.h"
 
+// Round 7 (10 variants): Mechanical changes (order of locals, terms and statements) bring nothing.
+// Round 9: 7 variants: none below 12 lines.
 // 0x00599A10
 void phJoint::Init(phJointedInertialCS *ics1, phJointedInertialCS *ics2, const Vector3 &offset1, const Vector3 &offset2)
 {

@@ -1,19 +1,9 @@
 // Functions of src/age/gfx/wintexture.c that are not exact yet.
 
-// 18 lines differ, only registers: retail keeps resource in edi, not ebx. Depends on datResource::Translate (data/resource.h).
-// 0x005F9EF0
-gfxTexture::gfxTexture(datResource &resource)
-{
-	Name = 0;
-	RefCount = 1000000000;                               // never freed
-	Next = 0;
-	MipChain = (gfxMipChain *)resource.Translate((int)MipChain, MAKE_MAGIC('M', 'I', 'P', '0'));
-	if (Palette)
-		Palette = (gfxTexturePalette *)resource.Translate((int)Palette, MAKE_MAGIC('P', 'A', 'L', '0'));
-}
-
 // 3 lines differ: retail has the 0x40000 in a block of its own after a jmp, ours loads it before the last test. The same in Create. 10
 // variants.
+// Round 7 (10 variants): Retail has the constant 0x40000 in a block of its own after a jmp. Tried: inline function, ?:, switch, bool,
+// |=.
 // 0x005F9FA0
 gfxTexture *gfxTexture::CreateFromMipChain(gfxMipChain *mipChain, gfxTexturePalette *palette)
 {
@@ -38,6 +28,7 @@ gfxTexture *gfxTexture::CreateFromMipChain(gfxMipChain *mipChain, gfxTexturePale
 }
 
 // 3 lines differ, see CreateFromMipChain. 10 variants.
+// Round 7 (4 variants): As CreateFromMipChain: the constant 0x40000 is in a block of its own in retail.
 // 0x005FA140
 gfxTexture *gfxTexture::Create(int width, int height, gfxImage::gfxImageFormat type, int mipmaps)
 {

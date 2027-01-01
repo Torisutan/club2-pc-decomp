@@ -66,23 +66,15 @@ public:
 	int Find(const ioValue *value) const
 	{
 		for (int i = 0; i < Count; i++)
-			if (Values[i] == value)
+			if (value == Values[i])
 				return i;
 		return -1;
-	}
-	// Do both come from the same button or axis?
-	bool IsSameInput(const ioValue *a, const ioValue *b) const
-	{
-		int i = Find(a);
-		int j = Find(b);
-		return i >= 0 && j >= 0 && Sources[i] == Sources[j] && Parameters[i] == Parameters[j];
 	}
 	bool Load(Stream *stream, int version);
 	bool Save(Stream *stream, int version);
 	bool Load(const char *name, int version);
 	bool Save(const char *name, int version);
 
-private:
 	enum { MAGIC = 0x50414D43 };    // CMAP
 
 	int Count;                              // +0x000

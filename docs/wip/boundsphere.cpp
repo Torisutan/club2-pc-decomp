@@ -1,50 +1,11 @@
 // Not exact yet, from src/age/ph/boundsphere.cpp.
 #include "ph/boundsphere.h"
 
-// Differs in the order of two terms of the dot product (11 variants).
-// 0x005A1400
-float phBoundSphere::GetExtent(const Vector3 &direction) const
-{
-	Vector3 v(direction);
-	v.Normalize();
-	return Offset.Dot(v) + Radius;
-}
-
-// Differs in where the vtable pointer is set and in one register; with a cast instead of PlaceReference only in the register (9
-// variants).
-// 0x005A0F60
-phBoundSphere::phBoundSphere(datResource &resource) : phBound(resource)
-{
-	resource.PlaceReference(Material, MAKE_MAGIC('P', 'M', 'T', '0'));
-}
-
-// Order of the terms of the length as in phBoundForceField::TestSegment, and one value stays on the FPU stack too long (2
-// variants).
-// 0x005A1C30
-bool phBoundSphere::TestSphere(const Vector3 &center, float radius, Vector3 &position, Vector3 &normal, float &depth) const
-{
-	Vector3 v(center);
-	if (IsOffset)
-		v.Subtract(Offset);
-	float distance2 = v.Mag2();
-	float totalRadius = Radius + radius;
-	if (totalRadius * totalRadius > distance2) {
-		float distance;
-		if (distance2 > 1e-12f) {
-			distance = sqrtf(distance2);
-			normal.Scale(v, 1.0f / distance);
-		} else {
-			distance = 0.0f;
-			normal.Set(0.0f, 1.0f, 0.0f);
-		}
-		depth = Radius + radius - distance;
-		position.SubtractScaled(center, normal, radius - depth);
-		return true;
-	}
-	return false;
-}
-
 // 10 variants. Differs only in the order of terms: UnTransform3x3 of end, the dot product (retail loads normal first) and the x row of the last Transform3x3.
+// Round 7 (10 variants): Mechanical changes (order of locals, terms and statements) bring nothing.
+// Round 8: DotProduct for the depth leaves 14 lines: the y and x products of UnTransform3x3 of end, and the x row of the last Transform3x3.
+// All other bodies of UnTransform3x3 give the same.
+// Round 9: 5 variants: none below 12 lines.
 // 0x005A1450
 bool phBoundSphere::TestImpactSphere(phImpact *impact)
 {
@@ -71,7 +32,7 @@ bool phBoundSphere::TestImpactSphere(phImpact *impact)
 		isHit = true;
 		movement.Normalize();
 		positionB.AddScaled(position, movement, depth);
-		depth = -(normal.Dot(movement) * depth);
+		depth = -(normal.DotProduct(movement) * depth);
 	} else if (TestSphere(end, radius, position, normal, depth)) {
 		isHit = true;
 		positionB.SubtractScaled(position, normal, depth);

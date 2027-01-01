@@ -135,6 +135,21 @@ int mcPropModelManager::GetCell(int x, int z) const
 	return LEVEL->CellsX * z + x;
 }
 
+// 0x005212D0
+void mcPropModel::InitLights()
+{
+	NumLights = ((mcPropModelType *)Type)->Data->GetNumLights();
+	if (NumLights) {
+#line 454
+		Lights = NEW mcLight *[NumLights];
+		memset(Lights, 0, NumLights * sizeof(*Lights));
+		for (int i = 0; i < NumLights; i++) {
+			const mcPropModelType *type = (mcPropModelType *)Type;
+			Lights[i] = LEVEL->AddLight(*Matrix, &type->Data->Lights[i]);
+		}
+	}
+}
+
 // 0x00521360
 void mcPropModel::FreeLights()
 {

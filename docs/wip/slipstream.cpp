@@ -75,6 +75,7 @@ void mcSlipstreamEffect::Update(mcSlipstreamEffect *effect)
 }
 
 // 12 variants. Only the sum of index and i * 64 is made the other way round (lea eax, [edx + ebx]), in both loops.
+// Another 5 and the automatic single edits: no change.
 // 0x00514AE0
 void mcSlipstreamEffect::Draw()
 {

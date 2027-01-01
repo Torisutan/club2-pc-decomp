@@ -69,7 +69,7 @@ public:
 
 	aiAmbientCollider();                                 // 0x004EA7A0
 	virtual ~aiAmbientCollider();                        // 0x004EA840
-	virtual void Virtual04();                            // 0x004E99C0
+	virtual void Virtual08();                            // 0x004E99C0
 
 	static void ClearFree();                             // 0x004E98E0
 	static void Create();                                // 0x004EA890
@@ -187,6 +187,7 @@ public:
 	float GetSuspensionTravel() const { return SuspensionTravel; }
 	float GetFrontLength() const { return FrontLength; }
 	float GetHalfWidth() const { return HalfSize.x; }
+	float GetHalfLength() const { return HalfSize.y; }
 	float GetVehicleRadius() const { return Radius; }
 
 	Vector3 BoundCenter;                                 // +0x038, a guess
@@ -282,6 +283,7 @@ public:
 	virtual mcCullableType *Get(const char *folder, const char *name, const char *extension);
 	virtual void Begin(int pass);                        // 0x004F3E90
 	virtual void End(int pass);                          // 0x004F4020
+	virtual void Draw(int pass) { mcCullableManager::Draw(pass); }
 };
 
 // A car of the traffic.
@@ -458,7 +460,13 @@ public:
 	char LaneChange;                                     // +0x187, 2 while it changes lanes
 	bool IsBlocked;                                      // +0x188
 	int TextureIndex;                                    // +0x18C, its color
-	int Unknown190[9];
+	// Nothing uses these. Their types are from the copy operator.
+	bool Unknown190;
+	bool Unknown191;
+	Vector3 Unknown194;
+	Vector3 Unknown1A0;
+	int Unknown1AC;
+	int Unknown1B0;
 };
 
 #endif

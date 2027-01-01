@@ -170,3 +170,52 @@ void vehPlayerInput::Playback()
 	CarSim->Transmission->SetCurrentGear(Gear);
 }
 
+// Rounds a value from 0 to 1 to what a byte of a recording can hold, and gives the byte too. Our name. The input class of the game has
+// the same two functions, and LINK merged them.
+// 0x0046AB20
+static float RoundToByte(float value, unsigned char *byte)
+{
+	*byte = (unsigned char)(value * 255.0f);
+	return *byte * (1.0f / 255.0f);
+}
+
+// The same for a value from -1 to 1.
+// 0x0046AB50
+static float RoundToSignedByte(float value, signed char *byte)
+{
+	*byte = (signed char)(value * 127.0f);
+	return *byte * (1.0f / 127.0f);
+}
+
+// 0x00568620
+void vehPlayerInput::Record()
+{
+	unsigned char throttle, brakes, handbrake, gear, flags;
+	signed char steering, pitch, roll;
+
+	SetThrottle(RoundToByte(Throttle, &throttle));
+	SetBrakes(RoundToByte(Brakes, &brakes));
+	SetHandbrake(RoundToByte(Handbrake, &handbrake));
+	SetSteering(RoundToSignedByte(Steering, &steering));
+	gear = (unsigned char)Gear;
+	Gear = gear;
+	flags = (unsigned char)Flags;
+	Flags = flags;
+	SetPitch(RoundToSignedByte(Pitch, &pitch));
+	SetRoll(RoundToSignedByte(Roll, &roll));
+
+	CarSim->Throttle = Throttle;
+	CarSim->Brakes = Brakes;
+	CarSim->Handbrake = Handbrake;
+	CarSim->Steering = Steering;
+	CarSim->Transmission->SetCurrentGear(Gear);
+
+	datReplay::RecordByte(throttle);
+	datReplay::RecordByte(brakes);
+	datReplay::RecordByte(handbrake);
+	datReplay::RecordByte(steering);
+	datReplay::RecordByte(gear);
+	datReplay::RecordByte(flags);
+	datReplay::RecordByte(pitch);
+	datReplay::RecordByte(roll);
+}

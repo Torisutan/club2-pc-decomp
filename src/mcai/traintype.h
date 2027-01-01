@@ -15,6 +15,7 @@ public:
 	virtual mcCullableType *Get(const char *folder, const char *name, const char *extension) { return 0; }
 	virtual void Begin(int pass);                        // 0x004F6E10
 	virtual void End(int pass);                          // 0x004F6E90
+	virtual void Draw(int pass) { mcCullableManager::Draw(pass); }
 };
 
 // The models of a carriage.

@@ -55,6 +55,7 @@ aiRoad *aiPathGraph::AdvanceCurrentIsect(int &shortcut)
 }
 
 // 8 variants: only the order of base and index in the addresses of Points[from].Edges[edge] differs ([ecx + eax + 0x16], retail [eax + ecx + 0x16]).
+// Another 9 (inline getters for point and edge, references, from as int): no change.
 // 0x004AD350
 bool aiPathGraph::Load(datBaseTokenizer &tokenizer, mcRaceBase *race)
 {

@@ -19,6 +19,7 @@ public:
 
 	virtual void FileIO(datParser &parser);
 	virtual const char *GetClassName();
+	virtual const char *GetDirName();
 
 	void Init(int player);
 	void Draw();

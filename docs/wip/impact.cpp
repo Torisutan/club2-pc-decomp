@@ -1,29 +1,11 @@
 // phImpact::GetTurn: only the addition to sum.y differs (retail fadd [sum.y], we get fld [sum.y] and fadd st(1)).
 #include "ph/impact.h"
 
-// 0x00592B50
-void phImpact::GetTurn(Vector3 &turn, const phCollider *collider) const
-{
-	const phInst *inst = collider->Inst;
-	Vector3 sum;
-	sum.Set(ORIGIN);
-	bool isA = collider == ColliderA;
-	for (int i = 0; i < NumContacts; i++) {
-		Vector3 offset;
-		if (isA)
-			offset.Subtract(Contacts[i].PositionA, ColliderA->InertialCS->Matrix.d);
-		else
-			offset.Subtract(Contacts[i].PositionB, ColliderB->InertialCS->Matrix.d);
-		Vector3 impulse;
-		GetImpulse(i, inst, impulse);
-		offset.Cross(impulse);
-		sum.Add(sum, offset);
-	}
-	turn.Set(sum);
-}
-
 // 9 variants. Differs in which of the first two rows of the second transform is written first, and in which share of the push stays on
 // the x87 stack.
+// Round 7 (10 variants): Mechanical changes (order of locals, terms and statements) bring nothing.
+// Round 8: Length2() for both leaves 15 lines.
+// Round 9: 4 variants: none below 15 lines.
 // 0x00592730
 void phImpact::ComputePushes(phImpactContact &contact, const Matrix34 &matrixA, const Matrix34 &matrixB) const
 {
@@ -35,7 +17,7 @@ void phImpact::ComputePushes(phImpactContact &contact, const Matrix34 &matrixA, 
 	}
 	Vector3 moveA(contact.Normal);
 	moveA.Dot3x3(matrixA);
-	float moveA2 = moveA.Mag2();
+	float moveA2 = moveA.Length2();
 	Vector3 moveB(contact.Normal);
 	moveB.Dot3x3(matrixB);
 	float moveB2 = moveB.Mag2();
@@ -68,29 +50,4 @@ void phImpact::ComputePushes(phImpactContact &contact, const Matrix34 &matrixA, 
 			contact.PushA.y -= contact.PushB.y;
 		contact.PushB.y = 0.0f;
 	}
-}
-
-// 6 variants. Differs only in the operand order of one product (velocity.x * Normal.x) in the second dot product.
-// 0x00592ED0
-void phImpact::LimitImpulse(int index, const Matrix34 &matrix, const Vector3 &velocity, float speed, float share, float maxSpeed)
-{
-	phImpactContact &contact = Contacts[index];
-	float normalImpulse = contact.Impulse.Dot(contact.Normal);
-	Vector3 normalPart(contact.Normal);
-	normalPart.Scale(normalImpulse);
-	Vector3 tangent(contact.Impulse);
-	tangent.Subtract(normalPart);
-	float tangent2 = tangent.Mag2();
-	float limit = normalImpulse * contact.Friction;
-	if (tangent2 > limit * limit) {
-		Vector3 direction(contact.Normal), result;
-		direction.AddScaled(tangent, contact.Friction / sqrtf(tangent2));
-		matrix.Transform3x3(direction, result);
-		float change = result.Dot(contact.Normal);
-		if (fabsf(change) >= 1e-5f)
-			contact.Impulse.Scale(direction, -(velocity.Dot(contact.Normal) / change * share));
-		else
-			contact.Impulse.Zero();
-	}
-	ScaleImpulse(contact, speed, maxSpeed);
 }

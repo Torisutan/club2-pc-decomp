@@ -382,6 +382,26 @@ void mcPauseMenu::ApplyDevice()
 	input->GetControl()->Update();
 }
 
+// i % count for a negative i too. The same as in input.c.
+template <class T>
+inline T Wrap(const T &i, const T &count)
+{
+	return i % count + (i < 0 ? count : 0);
+}
+
+// 0x0047D1E0
+void mcPauseMenu::ChangeDevice(int delta)
+{
+	int item = OptionsPopup->Selected;
+	CloseOptionsPopup();
+	int device = Device;
+	do
+		device = Wrap<int>(device + delta, MaxInputDevices);
+	while (device != Device && !InputDevices[device].Valid);
+	Device = device;
+	OpenOptions(item);
+}
+
 // 0x0047D250
 void mcPauseMenu::ToggleHud(int)
 {

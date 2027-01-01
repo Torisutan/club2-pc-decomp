@@ -135,6 +135,22 @@ void mcConfig::OpenAll(bool open)
 	AllAbilitiesOpen = open;
 }
 
+// 0x00539FD0
+bool mcConfig::IsAllOpen()
+{
+	if (!AllRacesOpen)
+		return false;
+	if (!AllCitiesOpen)
+		return false;
+	if (!AllVehiclesOpen)
+		return false;
+	if (!AllCustomizationOpen)
+		return false;
+	if (!AllAbilitiesOpen)
+		return false;
+	return true;
+}
+
 // 0x0053A010
 void mcConfig::AutoDetectSku()
 {

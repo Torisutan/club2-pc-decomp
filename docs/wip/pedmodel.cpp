@@ -38,6 +38,8 @@ extern float Unknown006C39A4;
 int FindPedAnimation(const char *name);                  // 0x00542920
 
 // The exe has an "add eax, 0x10" (the address of the animator) before the call of floor that has no effect. 8 variants.
+// Another with the animator named: no change.
+// Round 9: 1 variant: no change.
 // 0x00541C50
 int mcPedModel::GetFrame() const
 {
@@ -45,6 +47,7 @@ int mcPedModel::GetFrame() const
 }
 
 // Four instructions use other registers, all from the call of GetType on. 8 variants.
+// Another 4 (type of Data named, without manager): no better.
 // 0x00541C80
 void mcPedModelType::Load(const char *folder, const char *name, const char *extension)
 {
@@ -129,6 +132,7 @@ void mcPedModelType::Load(const char *folder, const char *name, const char *exte
 }
 
 // The exe keeps color.w on the stack after the multiplications and reads color.y again, here it is the other way round. 9 variants.
+// Another 3 (color initialized with the light, Scale with two arguments): 44 or more.
 // 0x00542600
 void mcPedModel::Draw(int pass)
 {

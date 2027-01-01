@@ -125,6 +125,7 @@ void aiCopHelicopter::DrawLight()
 }
 
 // 9 variants: only LightEnd.x + Position.x is added in the other order, retail loads LightEnd.x first.
+// Another 5: no change.
 // 0x004AE9F0
 void aiCopHelicopter::Search()
 {

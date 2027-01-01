@@ -1,30 +1,7 @@
 // Functions of src/age/fx/ptx.c that are not exact yet.
 
-// The terms of the sum in the squared distance are in another order.
-// 0x005776D0
-float fxParticles::GetDetail(const Vector3 &position)
-{
-	if (FarDetail == NearDetail)
-		return NearDetail;
-
-	float nearest = 1e13f;
-	for (int i = 0; i < CameraCount; i++) {
-		Vector3 offset;
-		offset.Subtract(position, Cameras[i]);
-		float distance = offset.Mag2();
-		if (distance < nearest)
-			nearest = distance;
-	}
-
-	float t = (sqrtf(nearest) - NearDistance) / (FarDistance - NearDistance);
-	if (t < 0.0f)
-		t = 0.0f;
-	else if (t > 1.0f)
-		t = 1.0f;
-	return t * (FarDetail - NearDetail) + NearDetail;
-}
-
-// The products of the matrix are in another order.
+// 4 lines differ: two factors and their lea in the first row of the matrix product. About 20 variants: both forms of Transform and Dot, a
+// reference to the position or the particle, Matrix in a local, spark before InitSpark.
 // 0x005778C0
 void fxParticles::Blast(int count, asBirthRule *rule)
 {
@@ -48,68 +25,14 @@ void fxParticles::Blast(int count, asBirthRule *rule)
 		spark.Color[1] = spark.Color[1] * Intensity;
 		spark.Color[2] = spark.Color[2] * Intensity;
 		if (Matrix)
-			Matrix->Transform(Positions[SparkCount].Position, Positions[SparkCount].Position);
+			Matrix->Transform(Positions[SparkCount].Position);
 		SparkCount++;
 	}
 }
 
-// The loads before the loop are in another order.
-// 0x00577CA0
-void fxMeshCard::Draw(const asSparkPos *sparks, int count)
-{
-	while (count--) {
-		int frame = sparks->TexFrame;
-		int rotation = sparks->Rotation;
-		float radius = sparks->Radius;
-		const Vector2 *texCoord = &TexCoords[frame * MaxVertices];
-		const Vector2 *position = &Positions[(rotation & (Rotations - 1)) * MaxVertices];
-		const Matrix44 &camera = gfxRenderState::GetCamera();
-		vglColor(sparks->Color);
-		vglBegin(gfxTriangleFan, VertexCount);
-		for (int i = 0; i < VertexCount; i++) {
-			vglTexCoord2f(texCoord->x, texCoord->y);
-			float x = radius * position->x;
-			float y = radius * position->y;
-			vglVertex3f(x * camera.a.x + y * camera.b.x + sparks->Position.x,
-				x * camera.a.y + y * camera.b.y + sparks->Position.y,
-				x * camera.a.z + y * camera.b.z + sparks->Position.z);
-			texCoord++;
-			position++;
-		}
-		vglEnd();
-		sparks++;
-	}
-}
-
-// The same, and the color is put together in another way.
-// 0x00577DD0
-void fxMeshCard::DrawShadows(const asSparkPos *sparks, int count)
-{
-	while (count--) {
-		if (sparks->Flags & asBirthRule::FLAG_SHADOW && sparks->Position.y - sparks->Height > 0.01f) {
-			int frame = sparks->TexFrame;
-			int rotation = sparks->Rotation;
-			float radius = sparks->Radius;
-			const Vector2 *texCoord = &TexCoords[frame * MaxVertices];
-			const Vector2 *position = &Positions[(rotation & (Rotations - 1)) * MaxVertices];
-			unsigned int color = sparks->Color;
-			vglColor(PackColor((color & 0xFF) >> 1, (color >> 8 & 0xFF) >> 1, (color >> 16 & 0xFF) >> 1, color >> 24));
-			vglBegin(gfxTriangleFan, VertexCount);
-			for (int i = 0; i < VertexCount; i++) {
-				vglTexCoord2f(texCoord->x, texCoord->y);
-				float x = radius * position->x;
-				float y = radius * position->y;
-				vglVertex3f(x + y * 0.0f + sparks->Position.x, x * 0.0f + y * 0.0f + sparks->Height, x * 0.0f + y + sparks->Position.z);
-				texCoord++;
-				position++;
-			}
-			vglEnd();
-		}
-		sparks++;
-	}
-}
-
-// Only registers, the place of pos in memory and the order of the squares in the length differ.
+// 98 lines, size and frame (0x34) right. First difference: retail keeps pos in memory and has edi free for alpha; ours has pos in edi.
+// The squares in the length: retail z, x, y; Mag gives y, z, x here and Length z, y, x (93 lines, but one instruction too many). About 20
+// variants: pos before or after the life, alpha as int or changed itself, the force in one or two statements, operators for the vectors.
 // 0x00578230
 void fxParticles::Update()
 {

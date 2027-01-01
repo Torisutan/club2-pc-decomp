@@ -13,9 +13,11 @@ class gfxModel;
 class mcSpotlight : public parFileIO {
 public:
 	mcSpotlight();                                       // 0x0050AEC0
+	virtual ~mcSpotlight() {}
 
 	virtual void FileIO(datParser &parser);
 	virtual const char *GetClassName();
+	virtual const char *GetDirName() { return "tune/vehicle"; }
 
 	float GetYScale() const { return YScale; }
 	float GetFalloff() const { return Falloff; }

@@ -32,6 +32,7 @@ public:
 	~hudChat();
 
 	virtual const char *GetClassName() { return "hudChat"; }
+	virtual void FileIO(datParser &parser) { hudElement::FileIO(parser); }
 	virtual void Draw();
 	virtual void Reset();
 	virtual void Update();

@@ -256,6 +256,27 @@ void phImpact::ScaleImpulse(phImpactContact &contact, float speed, float maxSpee
 	contact.Impulse.Scale(scale);
 }
 
+// 0x00592B50
+void phImpact::GetTurn(Vector3 &turn, const phCollider *collider) const
+{
+	const phInst *inst = collider->Inst;
+	Vector3 sum;
+	sum.Set(ORIGIN);
+	bool isA = collider == ColliderA;
+	for (int i = 0; i < NumContacts; i++) {
+		Vector3 offset;
+		if (isA)
+			offset.Subtract(Contacts[i].PositionA, ColliderA->InertialCS->Matrix.d);
+		else
+			offset.Subtract(Contacts[i].PositionB, ColliderB->InertialCS->Matrix.d);
+		Vector3 impulse;
+		GetImpulse(i, inst, impulse);
+		offset.Cross(impulse);
+		sum.Add(offset);
+	}
+	turn.Set(sum);
+}
+
 // 0x00592C90
 void phImpact::GetInvMassMatrix(int index, Matrix34 &matrix, int pushIndex) const
 {
@@ -337,4 +358,28 @@ void phImpact::ReplaceInst(phCollider *collider, const phInst *inst)
 		SetColliderA(collider);
 	else
 		SetColliderB(collider);
+}
+
+// 0x00592ED0
+void phImpact::LimitImpulse(int index, const Matrix34 &matrix, const Vector3 &velocity, float speed, float share, float maxSpeed)
+{
+	phImpactContact &contact = Contacts[index];
+	float normalImpulse = contact.Impulse.Dot(contact.Normal);
+	Vector3 normalPart(contact.Normal);
+	normalPart.Scale(normalImpulse);
+	Vector3 tangent(contact.Impulse);
+	tangent.Subtract(normalPart);
+	float tangent2 = tangent.DotProduct(tangent);
+	float limit = normalImpulse * contact.Friction;
+	if (tangent2 > limit * limit) {
+		Vector3 direction(contact.Normal), result;
+		direction.AddScaled(tangent, contact.Friction / sqrtf(tangent2));
+		matrix.Transform3x3(direction, result);
+		float change = result.Dot(contact.Normal);
+		if (fabsf(change) >= 1e-5f)
+			contact.Impulse.Scale(direction, -(velocity.Dot(contact.Normal) / change * share));
+		else
+			contact.Impulse.Zero();
+	}
+	ScaleImpulse(contact, speed, maxSpeed);
 }

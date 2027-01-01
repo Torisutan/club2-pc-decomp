@@ -10,6 +10,7 @@ static const float SpeedOfSound = 330.0f;
 
 // Differs only in two sums (24 lines): retail adds the x product last in side, and starts with the x square in lastDistance.
 // The pan is -1 to 1 from left to right in front of the listener, and up to 3 behind.
+// Round 8: DotProduct leaves 6 lines, all in side: retail adds y, z, x, this y, x, z. 9 variants.
 // 0x005D5D00
 void snd3DControl::ComputeSound(const sndListener &listener, const Vector3 &position, float *volume, float *pan)
 {
@@ -29,7 +30,7 @@ void snd3DControl::ComputeSound(const sndListener &listener, const Vector3 &posi
 		direction.Subtract(position, listener.Matrix.d);
 		float scale = 1.0f / distance;
 		direction.Scale(scale);
-		float side = direction.Dot(listener.Matrix.a);
+		float side = direction.DotProduct(listener.Matrix.a);
 		*pan = side;
 		if (mode == PanHalf) {
 			*pan = side * 0.5f;
@@ -64,6 +65,7 @@ void snd3DControl::ComputeSound(const sndListener &listener, const Vector3 &posi
 	}
 }
 
+// Round 7 (7 variants): Mechanical changes (order of locals, terms and statements) bring nothing.
 // 0x005D6280
 void snd3DControl::UpdateSound()
 {

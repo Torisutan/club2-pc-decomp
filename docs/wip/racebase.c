@@ -2,6 +2,7 @@
 
 // LoadBangers: the same instructions but one: matrix.d.Add(position) loads position.x first, retail loads matrix.d.x; y and z agree.
 // With Add(position, matrix.d) only the place of that fadd differs. Also tried: a reference to matrix.d, the sum with Set, operator+.
+// Round 7: 10 more variants without effect.
 // 0x004836B0
 bool mcRaceBase::LoadBangers(datBaseTokenizer &tokenizer)
 {
@@ -31,8 +32,8 @@ bool mcRaceBase::LoadBangers(datBaseTokenizer &tokenizer)
 				banger->LoadAnimation(j, animation);
 		}
 		if (create) {
-			banger->FUN_00477760();
-			banger->FUN_00474420();
+			banger->Reset();
+			banger->InitLights();
 		}
 	}
 	return true;
@@ -40,6 +41,7 @@ bool mcRaceBase::LoadBangers(datBaseTokenizer &tokenizer)
 
 // LoadAutoCopNodes: one operand: the store to Radius2 is [ebx+edx+0Ch], retail has [edx+ebx+0Ch].
 // The same with a pointer to the node for SetRadius only; with one for both calls, or without the local radius, more differs.
+// Round 7: 5 more variants without effect.
 // 0x00484130
 bool mcRaceBase::LoadAutoCopNodes(datBaseTokenizer &tokenizer)
 {
@@ -263,7 +265,7 @@ void mcRaceBase::UpdatePlaces()
 				if (d < distance)
 					distance = d;
 			}
-			OPPONENTMGR->GetOpponent(i - CurrentRace.NumPlayers)->Unknown58->DistanceToPlayer = distance;
+			OPPONENTMGR->GetOpponent(i - CurrentRace.NumPlayers)->Brain->DistanceToPlayer = distance;
 		}
 	}
 	if (CurrentRace.Teams) {
@@ -279,10 +281,12 @@ void mcRaceBase::UpdatePlaces()
 	}
 }
 
-// FUN_00489710: the race of the race editor. The same instructions in most places, 1,664 bytes too, but the first count is at
-// [esp+0x18], in retail at [esp+0x1C], where the heading is later; from there on other registers. In retail the branch for an
-// intersection also has its own stores to ResetPositions[0]. It needs GetGridOffset to be there without static: with a call the
-// compiler gives a static function its own calling convention.
+// FUN_00489710: the race of the race editor. 77 lines of 487 differ (206 before), 23 without registers; the frame and the stack places are right. What
+// helped: each branch stores ResetPositions[0] and the heading itself (the exe merges the heading behind the if), and the numbers of the two roads are
+// named before GetRoad. First difference: for a point on an intersection the exe copies center.y as a float and keeps it for both stores, this copies it
+// as an integer. Naming point->Intersection too puts the registers there right (33 lines), but then the two NEW share their tail, which the exe does not
+// do. The rest is ebp for a pointer that the exe has on the stack, and in the last loop [edi+edx] for [edx+edi]. It needs GetGridOffset to be there
+// without static: with a call the compiler gives a static function its own calling convention. About 25 variants.
 // 0x00489710
 bool mcRaceBase::FUN_00489710()
 {
@@ -317,9 +321,11 @@ bool mcRaceBase::FUN_00489710()
 		if (NumOpponents > 0) {
 			aiPathGraph *route = editor->FUN_00412b70(count);
 			route->Race = this;
-			aiRoad *road = RAILNETWORK->GetRoad(route->Points[0].Road);
+			int from = route->Points[0].Road;
+			aiRoad *road = RAILNETWORK->GetRoad(from);
 			Vector3 first(road->Center.x, 0.0f, road->Center.y);
-			road = RAILNETWORK->GetRoad(route->Points[1].Road);
+			int to = route->Points[1].Road;
+			road = RAILNETWORK->GetRoad(to);
 			direction.Set(road->Center.x, 0.0f, road->Center.y);
 			direction.Subtract(first);
 			direction.Normalize();
@@ -336,23 +342,30 @@ bool mcRaceBase::FUN_00489710()
 	int index = FUN_0040beb0() ? editor->FUN_0040dfe0(0) : 0;
 	mcRacePoint *point = &editor->Points[index];
 	Vector3 position;
+	float heading;
 	if (!point->Placed) {
 		aiRoad *road = RAILNETWORK->GetRoad(point->Intersection);
 		Vector2 center = road->Center;
+		position.y = RAILNETWORK->GetNode(RAILNETWORK->GetRail(road->Rails[0])->StartNode)->Position.y;
 		position.x = center.x;
 		position.z = center.y;
-		position.y = RAILNETWORK->GetNode(RAILNETWORK->GetRail(road->Rails[0])->StartNode)->Position.y;
+		Vector4 &start = ResetPositions[0];
+		start.x = position.x;
+		start.y = position.y;
+		start.z = position.z;
+		heading = atan2f(-direction.x, -direction.z);
+		start.w = heading;
 	} else {
 		position.Set(point->Position);
 		if (EditorCity == mcRaceConfig::CITY_TOKYO && (index == 117 || index == 118 || index == 119 || index == 120 || index == 121))
 			position.y += 8.0f;
+		Vector4 &start = ResetPositions[0];
+		start.x = position.x;
+		start.y = position.y;
+		start.z = position.z;
+		heading = atan2f(-direction.x, -direction.z);
+		start.w = heading;
 	}
-	Vector4 &start = ResetPositions[0];
-	start.x = position.x;
-	start.y = position.y;
-	start.z = position.z;
-	float heading = atan2f(-direction.x, -direction.z);
-	start.w = heading;
 
 	if (FUN_0040beb0() > 1) {
 		NumCheckpoints = FUN_0040beb0() - 1;
@@ -381,7 +394,7 @@ bool mcRaceBase::FUN_00489710()
 #line 884
 			OpponentInfo = NEW mcRaceOpponent[NumOpponents];
 			Opponents = NEW mcOpponentProgress[NumOpponents];
-			for (int i = 0; i < NumOpponents; i++) {
+			for (i = 0; i < NumOpponents; i++) {
 				OpponentInfo[i].Car = editor->OpponentCars[i];
 				Vector3 start(0.0f, 0.0f, 0.0f);
 				GetGridOffset(position, direction, i, NumOpponents, start);
@@ -417,14 +430,18 @@ bool mcRaceBase::FUN_00489710()
 	return true;
 }
 
-// The results, 4,224 bytes with the table of the switch, the same size as retail. It needs mchud/hudLapCounter.h. All is the same
-// but the registers and the places of locals on the stack: in the loop over Order retail keeps row - 1 in ebx, ours the size of the
-// first wide copy (UNICODE_COPY). Where USES_UNICODE stands (function or block) makes no difference to that.
+// The results, 4,224 bytes with the table of the switch, the same size as retail. It needs mchud/hudLapCounter.h. 243 lines of 1,249 differ (810
+// before); the frame is right now. What helped: ->Text in place of ->GetText() for the best lap (it frees one place on the stack), and the three parts
+// of the time declared at the top. The rest is registers and places on the stack. First difference: the place of multiplier, 0x60 for 0x5C. The cause is
+// in the loop over Order: retail keeps row - 1 in ebx through the whole body, and the size of the first wide copy and the pointer to ResultText[i] on
+// the stack; this does the opposite. Without effect: the places of USES_UNICODE and of the declarations, a name for row - 1 or Order[i], a named pointer
+// to the text. Disable(row) before row++ is much worse. About 25 variants.
 // 0x00487370
 void mcRaceBase::UnknownA4(bool accept)
 {
 	int row = 0;
 	int i;
+	int minutes, seconds, hundredths;
 	char text[64];
 	PAUSEMENU->CloseAllBut(PAUSEMENU->Popup);
 	Popup = PAUSEMENU->Popup;
@@ -529,9 +546,9 @@ void mcRaceBase::UnknownA4(bool accept)
 				float time = Racers[Order[i]]->Time;
 				if (time > 1.0f) {
 					USES_UNICODE;
-					int minutes = (int)(time / 60.0f);
-					int seconds = (int)time % 60;
-					int hundredths = (int)(time * 100.0f) % 100;
+					minutes = (int)(time / 60.0f);
+					seconds = (int)time % 60;
+					hundredths = (int)(time * 100.0f) % 100;
 					if (minutes > 99) {
 						minutes = 99;
 						seconds = 59;
@@ -540,8 +557,7 @@ void mcRaceBase::UnknownA4(bool accept)
 					formatf(ResultText[i], sizeof(ResultText[i]), "%i:%02i:%02i", minutes, seconds, hundredths);
 					Popup->SetItem(UNICODE_COPY(ResultText[i]), row, 1, NullCallback, NullCallback, true, 0);
 				} else {
-					const wchar_t *timeUp = STRINGTABLE.Get("hud_time_up")->Text;
-					Popup->SetItem(timeUp, row, 1, NullCallback, NullCallback, true, 0);
+					Popup->SetItem(STRINGTABLE.Get("hud_time_up")->GetText(), row, 1, NullCallback, NullCallback, true, 0);
 				}
 			} else {
 				formatf(text, sizeof(text), "incomplete");
@@ -581,9 +597,9 @@ void mcRaceBase::UnknownA4(bool accept)
 					if (time == 10000.0f)
 						formatf(ResultText[i], sizeof(ResultText[i]), "N/A");
 					else {
-						int minutes = (int)(time / 60.0f);
-						int seconds = (int)time % 60;
-						int hundredths = (int)(time * 100.0f) % 100;
+						minutes = (int)(time / 60.0f);
+						seconds = (int)time % 60;
+						hundredths = (int)(time * 100.0f) % 100;
 						if (minutes > 99) {
 							minutes = 99;
 							seconds = 59;
@@ -661,37 +677,4 @@ void mcRaceBase::UnknownA4(bool accept)
 		Popup->InputDisabled = true;
 	POPUPMGR->Open(Popup, true);
 	mcPopup::UseModelTexture = true;
-}
-
-// Was in src/ behind a comment that hid it from match.py: not exact.
-// Where a car stands in the starting grid, from the middle of four: two rows with two cars. Our name.
-// 0x004830E0
-void GetGridOffset(const Vector3 &position, const Vector3 &direction, int index, int count, Vector3 &offset)
-{
-	Vector3 front(direction.x, direction.y, direction.z);
-	Vector3 back(-direction.x, direction.y, -direction.z);
-	Vector3 right(direction.z, direction.y, -direction.x);
-	Vector3 left(-direction.z, direction.y, direction.x);
-	switch (index) {
-	case 0:
-		front.Scale(4.0f);
-		left.Scale(4.0f);
-		offset.Add(left, front);
-		break;
-	case 1:
-		front.Scale(4.0f);
-		right.Scale(4.0f);
-		offset.Add(right, front);
-		break;
-	case 2:
-		back.Scale(4.0f);
-		right.Scale(4.0f);
-		offset.Add(right, back);
-		break;
-	case 3:
-		back.Scale(4.0f);
-		left.Scale(4.0f);
-		offset.Add(left, back);
-		break;
-	}
 }

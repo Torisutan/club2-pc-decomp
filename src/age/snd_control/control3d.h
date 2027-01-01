@@ -43,7 +43,13 @@ public:
 	virtual void Play();
 	virtual void Stop();
 	virtual float GetVolume();
-	virtual float GetFrequency() { return HardwareDoppler ? Frequency : Frequency * DopplerScale; }
+	virtual float GetFrequency()
+	{
+		float frequency = Frequency;
+		if (!HardwareDoppler)
+			frequency *= DopplerScale;
+		return frequency;
+	}
 	virtual void Update(unsigned short changes);
 	virtual void Update();
 

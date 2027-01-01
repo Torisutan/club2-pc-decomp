@@ -10,6 +10,7 @@
 class mcTrackCS : public camTrackCS {
 public:
 	mcTrackCS();
+	virtual ~mcTrackCS();
 
 	virtual void FileIO(datParser &parser);
 	virtual void AfterLoad();

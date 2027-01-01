@@ -1,6 +1,7 @@
 // Functions of src/age/net/peermanager.c that are not EXACT yet; they need its includes and definitions.
 
 // netPeerManager::UpdateTraffic: two x87 instructions of the first loop come later than in retail (the order of fsub, add and fld).
+// Round 7 (10 variants): weights[rate] stored after the SendRates line: 3 lines in place of 4.
 // 0x005E3C10
 void netPeerManager::UpdateTraffic()
 {
@@ -25,6 +26,8 @@ void netPeerManager::UpdateTraffic()
 }
 
 // netPeerManager::SendRefusal: the store of the first PeerIndex = 0 comes one instruction later than in retail.
+// Round 7 (10 variants): With Size before Command in the constructor of netQuitPacket 2 lines are left: PeerIndex is stored one place
+// late.
 // 0x005E4B80
 bool netPeerManager::SendRefusal(const netAddress &address, int reason)
 {
@@ -34,6 +37,7 @@ bool netPeerManager::SendRefusal(const netAddress &address, int reason)
 }
 
 // netPeerManager::CheckUnreliable: retail pushes esi before the first test, ours only where it is needed.
+// Round 7 (4 variants): Retail pushes esi only after the first test. else, a negated test and nested tests are worse.
 // 0x005E51D0
 bool netPeerManager::CheckUnreliable(netPacket *packet, int peer)
 {
@@ -62,6 +66,8 @@ bool netPeerManager::CheckUnreliable(netPacket *packet, int peer)
 }
 
 // netPeerManager::ProcessAck: base and index are swapped in the addresses of Peers[peer].
+// Round 7 (6 variants): Base and index of Peers[peer] are swapped. Inline getters, pointer arithmetic and a local for the mask change
+// nothing.
 // 0x005E6690
 void netPeerManager::ProcessAck(unsigned int ack, int peer)
 {

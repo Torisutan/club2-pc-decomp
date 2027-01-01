@@ -47,6 +47,8 @@ bool mcMovieDirector::IsCameraBlocked(bool ignoreCar) const
 }
 
 // StartSpecialCamera: the "lea ecx, start" for the call stands one instruction earlier in retail, before "fmul PI". 10 variants were tried.
+// Round 7: 5 more variants without effect.
+// 3 more (the length, the speed or the time as a named float): no change.
 // 0x004704A0
 bool mcMovieDirector::StartSpecialCamera()
 {
@@ -72,6 +74,8 @@ bool mcMovieDirector::StartSpecialCamera()
 }
 
 // StartFinishCamera: in end.Add the "fmul 0.3" stands a few instructions later than in retail. 10 variants were tried.
+// Round 7: 8 more variants without effect (the factor as a direct expression, Set(a + b)).
+// 2 more (the height as a named float): no change.
 // 0x004705A0
 void mcMovieDirector::StartFinishCamera()
 {

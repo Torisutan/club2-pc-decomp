@@ -18,6 +18,7 @@ public:
 
 	virtual void HandleEvent(const uiRef<uiWidget> &sender, unsigned int event, const datRef<uiEventData> &data);
 	virtual void Update();
+	virtual void Draw();
 	virtual void FileIO(datParser &parser);
 	virtual const char *GetClassName() { return "mcFeHostSelectScreen"; }
 	virtual bool IsClass(const char *name) { if (!strcmp("mcFeHostSelectScreen", name)) return true; return mcUiGroup::IsClass(name); }
@@ -50,6 +51,7 @@ public:
 
 protected:
 	virtual void CreateWidgets();
+	virtual void DeleteWidgets();
 
 private:
 	enum { TextNone, TextSearching, TextNoGames };

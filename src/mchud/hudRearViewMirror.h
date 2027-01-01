@@ -71,6 +71,7 @@ public:
 	~hudRearViewMirror();
 
 	virtual const char *GetClassName() { return "hudRearViewMirror"; }
+	virtual void FileIO(datParser &parser) { hudElement::FileIO(parser); }
 	virtual void Draw();
 	virtual void PositionChanged();
 	virtual void Init(int player, hudHud *hud, int anchor);

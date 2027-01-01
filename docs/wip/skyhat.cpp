@@ -1,4 +1,6 @@
 // 10 variants: only the place of one mov (color is loaded before the fmul by 0.5)
+// Another 6: no change.
+// 3 more (the half as a named float): worse, 5 instructions fewer than retail.
 // 0x00520F00
 void mcSkyhat::GetClearColor(Vector3 &color) const
 {

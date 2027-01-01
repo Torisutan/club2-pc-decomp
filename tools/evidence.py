@@ -52,7 +52,13 @@ def ghidra_starts(program):
     return {a for a in found if TEXT <= a < TEXT_END}
 
 
-NOT_STARTS = {0x005DF210, 0x00605EA0}  # a loop in crBoneData::Load_v101, the jump tables of InputWindowProc
+# a loop in crBoneData::Load_v101, the jump tables of InputWindowProc, the catch handler of vector<Rule>::_Insert_n
+NOT_STARTS = {0x005DF210, 0x00605EA0, 0x00540340}
+
+
+def jump_table(image, before, va):
+    """Whether four pointers into the function before it stand at va: its jump table, which Ghidra can take for code."""
+    return all(before <= word < va for word in struct.unpack_from("<4I", image.mem, va - BASE))
 
 
 def starts(image, known):
@@ -220,6 +226,7 @@ def main():
     out = ROOT / "docs/evidence"
     out.mkdir(parents=True, exist_ok=True)
     funcs = [va for va in funcs if va not in NOT_STARTS]
+    funcs = [va for before, va in zip([0, *funcs], funcs) if not jump_table(image, before, va)]
     (out / "functions.tsv").write_text("addr\n" + "".join(f"{a:08x}\n" for a in funcs))
     (out / "names.tsv").write_text("addr\tname\tsource\n" + "".join(f"{a:08x}\t{n}\t{s}\n" for (a, n), s in sorted(names.items())))
     print(f"{len(funcs)} functions, {len(crt_names)} CRT functions, {len(names) - len(crt_names)} other names, {lost} not placed")

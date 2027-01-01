@@ -12,6 +12,8 @@ extern float LeaveRadius;
 extern float LookAheadTime;
 
 // Not exact: Radius and radius are added in the other order (2 lines). 9 versions tried.
+// Another 8 (sum named, in a method, radius as reference): no change.
+// Round 9: 2 variants: no change.
 // 0x00502E30
 bool aiFeedView::IsOutside(int zone, const Vector2 &position, float radius)
 {
@@ -21,6 +23,7 @@ bool aiFeedView::IsOutside(int zone, const Vector2 &position, float radius)
 }
 
 // Not exact: the second store of the first center comes before that of the radius in the exe. 10 versions tried.
+// Another 17 (Set, member by member, Zero, a radius method, Vector2 centers): always these 2 lines.
 // 0x00502C90
 void aiFeedView::SetTrafficZones()
 {

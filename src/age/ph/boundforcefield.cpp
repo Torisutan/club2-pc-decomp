@@ -81,6 +81,35 @@ bool phBoundForceField::Update()
 	return false;
 }
 
+// 0x005A24E0
+bool phBoundForceField::TestSegment(const phSegment *segment, phIntersection *intersection, float maxDistance) const
+{
+	if (Active) {
+		phSegment local;
+		local.StartPos.Subtract(segment->StartPos, Position);
+		local.EndPos.Subtract(segment->EndPos, Position);
+		float radius2 = Radius * Radius;
+		if (local.StartPos.Length2() < radius2)
+			return false;
+		Vector3 direction;
+		direction.Subtract(local.EndPos, local.StartPos);
+		float t1, t2;
+		if (!SegmentToSphereIntersections(local.StartPos, direction, radius2, &t1, &t2) || t1 > maxDistance)
+			return false;
+		if (!intersection)
+			return true;
+		if (segment->Flag == 3)
+			return true;
+		Vector3 normal, position;
+		normal.Scale(direction, t1);
+		normal.Add(local.StartPos);
+		position.Lerp(t1, local.StartPos, local.EndPos);
+		intersection->Set(position, normal, t1, 0.0f, 0, true, 0);
+		return true;
+	}
+	return false;
+}
+
 // The force is the part of the sphere that the field covers, times ForceCoef over the square of the distance (type 0) or that
 // gets weaker to the edge (type 1).
 // 0x005A2660

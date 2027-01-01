@@ -128,6 +128,38 @@ void camTrackCS::UpdateHill()
 	}
 }
 
+// 0x0057A460
+void camTrackCS::PreApproach()
+{
+	vehSim *sim = Sim;
+	if (!sim || !AppAppOn)
+		return;
+
+	float rate = AppXZPos;
+	float seconds = datTimeManager::GetSeconds();
+	float slow = MinAppXZPos;
+	float fast = MaxAppXZPos;
+	float goal;
+	if (slow > 0.0f) {
+		float amount = MaxSpeed != MinSpeed ? Ramp(Speed, MinSpeed, MaxSpeed) : 0.0f;
+		goal = Lerp(amount, fast, slow);
+		if (Loose || Unknown18C)
+			goal = slow;
+	} else
+		goal = fast;
+	if (sim->Aero->Scale < 1.0f)
+		goal *= sim->Aero->Scale;
+	if (HitFrames > 0)
+		goal = fast;
+	if (ReverseOn == 0 && sim->Transmission->CurrentGear == 0)
+		goal = 20.0f;
+	if (goal < rate)
+		Approach(rate, goal, GetAppDec(), seconds);
+	else if (goal > rate)
+		Approach(rate, goal, GetAppInc(), seconds);
+	AppXZPos = rate;
+}
+
 // 0x0057AA80
 void camTrackCS::FileIO(datParser &parser)
 {

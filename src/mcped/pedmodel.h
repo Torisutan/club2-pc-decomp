@@ -85,6 +85,7 @@ public:
 	virtual ~mcPedModelManager();
 	virtual void Begin(int pass);
 	virtual void End(int pass);
+	virtual void Draw(int pass) { mcCullableManager::Draw(pass); }	// 0x00541AC0
 
 	mcCullable **Unknown24;                              // +0x24, one for each part of the city, a guess
 };

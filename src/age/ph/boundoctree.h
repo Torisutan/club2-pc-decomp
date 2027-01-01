@@ -27,6 +27,7 @@ public:
 	phBoundOctree(datResource &resource);                // 0x005C3360
 	virtual ~phBoundOctree();                            // 0x005C33B0
 
+	virtual bool TestPoint(const Vector3 &point, phIntersection *intersection) const { return false; }
 	virtual bool TestSegment(const phSegment *segment, phIntersection *intersection, float maxDistance) const;	// 0x005C3310
 	virtual bool TestSphere(const Vector3 &center, float radius, Vector3 &position, Vector3 &normal, float &depth) const;	// 0x005C2740
 	virtual bool TestHotdog(const Vector3 &center, const Vector3 &axis, float radius, float length, Vector3 &position, Vector3 &normal,
@@ -34,6 +35,7 @@ public:
 	virtual bool TestSegments(phSegmentGroup &group) const;	// 0x005C3340
 	virtual bool TestImpactSphere(phImpact *impact);	// 0x005C2ED0
 	virtual bool TestImpactHotdog(phImpact *impact);	// 0x005C2FE0
+	virtual bool TestImpactBox(phImpact *impact) { return TestImpactGeometry(impact); }
 	virtual bool TestImpactGeometry(phImpact *impact);	// 0x005C33E0
 	virtual bool LoadBinary_v110(datBaseTokenizer &tokenizer);	// 0x005C0C20
 	virtual bool LoadASCII_v110(datBaseTokenizer &tokenizer);	// 0x005C22F0
@@ -63,6 +65,7 @@ public:
 	phBoundQuadtree(datResource &resource);              // 0x005C06B0
 	virtual ~phBoundQuadtree();                          // 0x005C06A0
 
+	virtual bool TestPoint(const Vector3 &point, phIntersection *intersection) const { return false; }
 	virtual bool TestSegment(const phSegment *segment, phIntersection *intersection, float maxDistance) const;	// 0x005C0AB0
 	virtual bool TestSphere(const Vector3 &center, float radius, Vector3 &position, Vector3 &normal, float &depth) const;	// 0x005BFF20
 	virtual bool TestHotdog(const Vector3 &center, const Vector3 &axis, float radius, float length, Vector3 &position, Vector3 &normal,
@@ -70,6 +73,7 @@ public:
 	virtual bool TestSegments(phSegmentGroup &group) const;	// 0x005C0AE0
 	virtual bool TestImpactSphere(phImpact *impact);	// 0x005C0700
 	virtual bool TestImpactHotdog(phImpact *impact);	// 0x005C0810
+	virtual bool TestImpactBox(phImpact *impact) { return TestImpactGeometry(impact); }
 	virtual bool TestImpactGeometry(phImpact *impact);	// 0x005C0B30
 	virtual bool LoadBinary_v110(datBaseTokenizer &tokenizer);	// 0x005BE050
 	virtual bool LoadASCII_v110(datBaseTokenizer &tokenizer);	// 0x005BF800

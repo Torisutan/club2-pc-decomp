@@ -1,6 +1,7 @@
 // Functions of src/age/memory/allocator.c that are not exact yet.
 
 // One address has its two registers in the other order in the second step of the unrolled loop.
+// Round 7 (10 variants): Mechanical changes (order of locals, terms and statements) bring nothing.
 // 0x00575F30
 void memMemoryAllocator::GetStats(memMemStats *stats, bool display)
 {
@@ -48,6 +49,7 @@ void memMemoryAllocator::GetStats(memMemStats *stats, bool display)
 
 // The index of data[i] has its two registers in the other order, and there is one stack slot less.
 // Writes the first 32 bytes of a block to the log.
+// Round 7 (6 variants): Mechanical changes (order of locals, terms and statements) bring nothing.
 // 0x00576690
 void memMemoryAllocator::DumpBlock(const void *block, int size)
 {
@@ -177,6 +179,7 @@ void *memMemoryAllocator::Allocate(unsigned int size, bool isArray, const char *
 }
 
 // Heap and HeapOffset are loaded in the other order before the last two checks.
+// Round 7 (6 variants): Mechanical changes (order of locals, terms and statements) bring nothing.
 // 0x00576E90
 void memMemoryAllocator::Free(void *block, bool isArray)
 {

@@ -26,6 +26,8 @@
 
 // #line gives an allocation its original line number, which the exe holds.
 
+// 8 lines differ: for the size of Cells the exe loads MaxItems, then columnCount (the argument) into edi, and multiplies both registers; here it is
+// listCount * ColumnCount (the member) * MaxItems. The argument there moves listCount from ebp to edi from the top on (54 lines). About 17 variants.
 // 0x00462430
 mcUiListMenu::mcUiListMenu(const char *name, int columnCount, int maxItems, int priority, bool buffered, const char *font, bool wordWrap)
 	: uiVisual(name, 0, 0, 0), Buffered(buffered), MaxItems(maxItems), ColumnCount(columnCount), Columns(0), Items(0), Cells(0),

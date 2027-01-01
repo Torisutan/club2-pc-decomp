@@ -109,7 +109,7 @@ bool mcCar::Virtual18(phImpact *impact, phInst *other)
 		}
 	}
 	if (Input)
-		Input->Virtual28(impact, other);
+		Input->Impact(impact, other);
 	if (Driver && GetSim()->Mode == vehCarSim::MODE_DRIVE)
 		Driver->Virtual30(impact, other);
 	if (Damage) {

@@ -34,6 +34,11 @@ mcTrackCS::mcTrackCS()
 	SSSpeed = 0.0f;
 }
 
+// 0x0046F0C0
+mcTrackCS::~mcTrackCS()
+{
+}
+
 // 0x0046F0D0
 void mcTrackCS::AfterLoad()
 {

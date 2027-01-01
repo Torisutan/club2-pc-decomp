@@ -10,6 +10,7 @@ class vehSim;
 class mcWipeoutCS : public camBaseCS {
 public:
 	mcWipeoutCS();
+	virtual ~mcWipeoutCS();
 
 	virtual void FileIO(datParser &parser);
 	virtual const char *GetClassName() { return "mcWipeoutCS"; }	// 0x0046E560

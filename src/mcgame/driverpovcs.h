@@ -10,6 +10,7 @@
 class mcPovCS : public camPovCS {
 public:
 	mcPovCS();
+	virtual ~mcPovCS();
 
 	virtual void FileIO(datParser &parser);
 	virtual void AfterLoad();

@@ -1,3 +1,4 @@
+// 16 lines. 4 variants: the other order of player and found, a pointer or reference to the banger: 20 or more.
 // 0x00478300
 // Two registers are swapped (the player and the number of players), and in one address base and index.
 void mcBangerManager::Update()
@@ -16,7 +17,7 @@ void mcBangerManager::Update()
 	}
 	Vector3 position = PLAYERMGR->GetPlayer(player)->GetMatrix().d;
 	float distance2 = UpdateDistance2;
-	bool addParticles = SWPTX->Unknown00;
+	bool addParticles = SWPTX->Birth;
 	if (Unknown00662808) {
 		PHLEVEL->SetCullSphere(position, sqrtf(distance2), 1 << phLevel::STATE_INACTIVE | 1 << phLevel::STATE_STATIC);
 		for (phInst *inst = PHLEVEL->GetFirstCulled(); inst; inst = PHLEVEL->GetNextCulled()) {

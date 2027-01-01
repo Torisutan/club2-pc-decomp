@@ -1,7 +1,10 @@
 #include "agesnd/stream.h"
 #include "agesnd/system.h"
+#include "core/file.h"
 #include "core/new.h"
 #include "core/output.h"
+#include "data/pager.h"
+#include "zipfile/zipfile.h"
 
 int sndStream::Unknown6D09F0;
 int sndStream::Count;
@@ -26,6 +29,22 @@ void sndStream::SetZipFile(const char *name)
 	sndSystem::Parameters.Int[1] = 0;
 	strcpy(sndSystem::Parameters.Text, name);
 	sndSystem::AddCommand(STREAM_COMMAND, STREAM_SET_ZIPFILE, sndSystem::Parameters.Int, sndTextCommandSize(name));
+}
+
+// 0x005D8070
+bool sndStream::FindFile(const char *name, unsigned int *start, unsigned int *size)
+{
+	bool found = false;
+	coreFileMethods *methods = CurrentFileMethods;
+	CurrentFileMethods = zipFile::GetMethods();
+	datPager pager;
+	if (datPager::FindFile(name, pager, 0)) {
+		*start = pager.FirstPage << datPager::PageShift;
+		*size = pager.PageCount << datPager::PageShift;
+		found = true;
+	}
+	CurrentFileMethods = methods;
+	return found;
 }
 
 // #line gives an allocation its original line number, which the exe holds.

@@ -1,41 +1,3 @@
-// 9 variants: only the order in which Dist2 adds the squares differs.
-// Looks at the roads that a road leads to, and at theirs, for the closest rail that is on the way of someone.
-// 0x004B1A90
-void aiCop::FindRespawnRail(int depth, const aiRoad *road, const Matrix34 &matrix, const Vector2 &position, const Vector2 &direction,
-	float minCos, unsigned short *rail, float *distance, int *tries)
-{
-	for (int i = 0; i < road->NumNeighbors; i++) {
-		aiRoad *neighbor = RAILNETWORK->GetRoad(road->Neighbors[i]);
-		Vector2 way(neighbor->Center.x - position.x, neighbor->Center.y - position.y);
-		float invLength = way.InvMag();
-		way.Scale(invLength);
-		float cos = -(way.x * direction.x + way.y * direction.y);
-		if (minCos < 0.0f)
-			cos = 1.0f;
-		if (cos > minCos) {
-			for (int j = 0; j < neighbor->NumRails; j++) {
-				unsigned short index = neighbor->Rails[j];
-				aiRail *next = RAILNETWORK->GetRail(index);
-				if (!(next->Flags & aiRail::FLAG_IGNORE)) {
-					if (--*tries <= 0)
-						return;
-					const Vector3 &start = RAILNETWORK->GetNode(next->StartNode)->Position;
-					if (matrix.d.Dist2(start) > 300.0f * 300.0f && aiCopMgr::IsRespawnAllowed(start)) {
-						float nextDistance = RAILNETWORK->Router->FindDistance(next, matrix.d) / cos;
-						if (nextDistance < *distance) {
-							*distance = nextDistance;
-							*rail = index;
-						}
-					}
-				}
-			}
-			if (depth)
-				FindRespawnRail(depth - 1, neighbor, matrix, position, direction, minCos, rail, distance, tries);
-			if (*tries <= 0)
-				return;
-		}
-	}
-}
 
 // 9 variants: position.y is copied with mov, retail has fld and fstp; the registers after it differ because of that.
 // 0x004B1F20
@@ -64,7 +26,7 @@ bool aiCop::Respawn()
 			if (road->Type == aiRoad::TYPE_ROAD || road->Type == aiRoad::TYPE_FREEWAY) {
 				int i;
 				for (i = 0; i < road->NumRails; i++)
-					if (!(RAILNETWORK->GetRail(road->Rails[i])->Flags & aiRail::FLAG_IGNORE))
+					if (!(RAILNETWORK->GetRail(road->Rails[i])->Flags & aiRail::FLAG_SIDEWALK))
 						break;
 				if (i != road->NumRails) {
 					unsigned short rail = 0xffff;

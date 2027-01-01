@@ -11,6 +11,7 @@ public:
 
 	virtual void Load();
 	virtual void Unload();
+	virtual void Reload() {}
 	virtual const char *GetName();
 
 private:

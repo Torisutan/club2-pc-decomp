@@ -1,10 +1,5 @@
 // Goes into src/age/gfx/geometry.c: PackColor5551 after DrawSkinned(const Matrix34 *), AddPs2Packet before gfxGeometry::Add,
 // Create with what stands before it after CreateBuffers.
-// AddPs2Packet: the whole function, 890 instructions, retail 889. Retail has address in edi and the offsets of the parts and Ps2Write in ebp,
-// ours the other way round, and that makes the other differences (registers, a few loads earlier or later). 10 variants: destination before, after
-// or without a variable; packet % 3 in packet, address or a variable; the sphere as a vector or three floats; the order around blendTotal.
-// PackColor5551 is exact, but static: without this caller it is not in the object file.
-// GetRed to GetAlpha are calls in retail, before the loop: the compiler knows that they only make an address.
 #include "gfx/geometry.h"
 #include "gfx/cpv.h"
 #include "gfx/dx9pipe.h"
@@ -68,6 +63,17 @@ struct Ps2Blend {
 	int Unknown18[2];                                    // never set
 };
 
+// Our name.
+inline const void *GetVertexPart(const void *vertices, int index, int stride, int offset)
+{
+	return (const char *)vertices + (index & 0x7fff) * stride + offset;
+}
+
+// The whole function, 889 instructions as in retail, 118 lines left. The first difference is the cause of most: retail has address in edi and Ps2Write in ebp,
+// ours the other way round. About 45 variants: destination before, after or without a variable, packet % 3 in packet, address or a variable, the sphere as a
+// vector or three floats, where p is set, Ps2Write not static (much worse). What counted: the vertices as references in the loops that copy them.
+// PackColor5551 is exact, but static: without this caller it is not in the object file.
+// GetRed to GetAlpha are calls in retail, before the loop: the compiler knows that they only make an address.
 // 0x005F7C00
 void gfxGeometry::AddPs2Packet(int packet, unsigned int fvf, const void *vertices, const unsigned short *indices, unsigned short indexCount,
 	int matrixCount, const unsigned char *matrices, bool strip, bool sphere, int weightCount, const gfxBoneWeight *weights)
@@ -130,7 +136,7 @@ void gfxGeometry::AddPs2Packet(int packet, unsigned int fvf, const void *vertice
 			*p++ = VIF_UNPACK(0x75004000, destination, indexCount);
 			unsigned short *dest = (unsigned short *)p;
 			for (unsigned int i = 0; i < indexCount; i++) {
-				const Vector2 &tex = *(const Vector2 *)((const char *)vertices + (indices[i] & 0x7fff) * stride + offset);
+				const Vector2 &tex = *(const Vector2 *)GetVertexPart(vertices, indices[i], stride, offset);
 				dest[i * 2] = (tex.x + 8.0f) * 4096.0f;
 				dest[i * 2 + 1] = (tex.y + 8.0f) * 4096.0f;
 			}
@@ -146,7 +152,10 @@ void gfxGeometry::AddPs2Packet(int packet, unsigned int fvf, const void *vertice
 			*p++ = VIF_UNPACK(0x74000000, destination, indexCount);
 			Vector2 *dest = (Vector2 *)p;
 			for (unsigned int i = 0; i < indexCount; i++)
-				dest[i] = *(const Vector2 *)((const char *)vertices + (indices[i] & 0x7fff) * stride + offset);
+				{
+				const Vector2 &tex = *(const Vector2 *)GetVertexPart(vertices, indices[i], stride, offset);
+				dest[i] = tex;
+			}
 			p += indexCount * 2;
 			Ps2Size += 24;
 		}
@@ -162,13 +171,13 @@ void gfxGeometry::AddPs2Packet(int packet, unsigned int fvf, const void *vertice
 		if (gfxGeometryHeap == 8) {
 			*p++ = VIF_UNPACK(0x6e004000, destination, indexCount);
 			for (unsigned int i = 0; i < indexCount; i++)
-				*p++ = *(const int *)((const char *)vertices + (indices[i] & 0x7fff) * stride + offset);
+				*p++ = *(const int *)GetVertexPart(vertices, indices[i], stride, offset);
 		}
 		else if (gfxGeometryHeap == 5) {
 			*p++ = VIF_UNPACK(0x6f004000, destination, indexCount);
 			unsigned short *dest = (unsigned short *)p;
 			for (unsigned int i = 0; i < indexCount; i++) {
-				unsigned int color = *(const unsigned int *)((const char *)vertices + (indices[i] & 0x7fff) * stride + offset);
+				unsigned int color = *(const unsigned int *)GetVertexPart(vertices, indices[i], stride, offset);
 				dest[i] = PackColor5551(GetRed(color), GetGreen(color), GetBlue(color), GetAlpha(color));
 			}
 			p += indexCount + 1 >> 1;
@@ -190,7 +199,7 @@ void gfxGeometry::AddPs2Packet(int packet, unsigned int fvf, const void *vertice
 			*p++ = VIF_UNPACK(0x7a004000, destination, indexCount);
 			unsigned char *dest = (unsigned char *)p;
 			for (unsigned int i = 0; i < indexCount; i++) {
-				const Vector3 &normal = *(const Vector3 *)((const char *)vertices + (indices[i] & 0x7fff) * stride + offset);
+				const Vector3 &normal = *(const Vector3 *)GetVertexPart(vertices, indices[i], stride, offset);
 				dest[i * 3] = (normal.x * (127.0f / 128.0f) + 1.0f) * 128.0f;
 				dest[i * 3 + 1] = (normal.y * (127.0f / 128.0f) + 1.0f) * 128.0f;
 				dest[i * 3 + 2] = (normal.z * (127.0f / 128.0f) + 1.0f) * 128.0f;
@@ -208,7 +217,7 @@ void gfxGeometry::AddPs2Packet(int packet, unsigned int fvf, const void *vertice
 			*p++ = VIF_UNPACK(0x79004000, destination, indexCount);
 			unsigned short *dest = (unsigned short *)p;
 			for (unsigned int i = 0; i < indexCount; i++) {
-				const Vector3 &normal = *(const Vector3 *)((const char *)vertices + (indices[i] & 0x7fff) * stride + offset);
+				const Vector3 &normal = *(const Vector3 *)GetVertexPart(vertices, indices[i], stride, offset);
 				dest[i * 3] = (normal.x * (32767.0f / 32768.0f) + 1.0f) * 32768.0f;
 				dest[i * 3 + 1] = (normal.y * (32767.0f / 32768.0f) + 1.0f) * 32768.0f;
 				dest[i * 3 + 2] = (normal.z * (32767.0f / 32768.0f) + 1.0f) * 32768.0f;
@@ -225,7 +234,10 @@ void gfxGeometry::AddPs2Packet(int packet, unsigned int fvf, const void *vertice
 			*p++ = VIF_UNPACK(0x78000000, destination, indexCount);
 			Vector3 *dest = (Vector3 *)p;
 			for (unsigned int i = 0; i < indexCount; i++)
-				dest[i] = *(const Vector3 *)((const char *)vertices + (indices[i] & 0x7fff) * stride + offset);
+				{
+				const Vector3 &normal = *(const Vector3 *)GetVertexPart(vertices, indices[i], stride, offset);
+				dest[i] = normal;
+			}
 			p += indexCount * 3;
 			Ps2Size += 32;
 		}
@@ -254,13 +266,13 @@ void gfxGeometry::AddPs2Packet(int packet, unsigned int fvf, const void *vertice
 			*p++ = VIF_UNPACK(0x6d004000, destination, indexCount);
 			unsigned short *dest = (unsigned short *)p;
 			for (unsigned int i = 0; i < indexCount; i++) {
-				const Vector3 &position = *(const Vector3 *)((const char *)vertices + (indices[i] & 0x7fff) * stride);
+				const Vector3 &position = *(const Vector3 *)GetVertexPart(vertices, indices[i], stride, 0);
 				dest[i * 4] = (position.x - x + (1 << whole)) * (1 << fraction);
 				dest[i * 4 + 1] = (position.y - y + (1 << whole)) * (1 << fraction);
 				dest[i * 4 + 2] = (position.z - z + (1 << whole)) * (1 << fraction);
 				dest[i * 4 + 3] = indices[i] & 0x8000;
 				if (matrixCount)
-					dest[i * 4 + 3] |= *(const int *)((const char *)vertices + (indices[i] & 0x7fff) * stride + sizeof(Vector3));
+					dest[i * 4 + 3] |= *(const int *)GetVertexPart(vertices, indices[i], stride, sizeof(Vector3));
 			}
 			p += indexCount * 2;
 			*p++ = VifOffsetOff;
@@ -274,10 +286,11 @@ void gfxGeometry::AddPs2Packet(int packet, unsigned int fvf, const void *vertice
 		else {
 			*p++ = VIF_UNPACK(0x6c000000, destination, indexCount);
 			for (unsigned int i = 0; i < indexCount; i++) {
-				*(Vector3 *)&p[i * 4] = *(const Vector3 *)((const char *)vertices + (indices[i] & 0x7fff) * stride);
+				const Vector3 &position = *(const Vector3 *)GetVertexPart(vertices, indices[i], stride, 0);
+				*(Vector3 *)&p[i * 4] = position;
 				p[i * 4 + 3] = indices[i] & 0x8000;
 				if (matrixCount)
-					p[i * 4 + 3] |= *(const int *)((const char *)vertices + (indices[i] & 0x7fff) * stride + sizeof(Vector3));
+					p[i * 4 + 3] |= *(const int *)GetVertexPart(vertices, indices[i], stride, sizeof(Vector3));
 			}
 			p += indexCount * 4;
 			*p++ = 0x68010028;
@@ -355,9 +368,11 @@ inline int GetIndex(datBaseTokenizer &t, int version)
 	return version <= 10 ? t.GetInt() : version == 11 ? t.GetShort() : t.GetByte();
 }
 
-// The whole function, 813 instructions, retail 814. Calls, branches and constants agree; the registers and the places of some loads do not.
-// Retail has packetCount in ebp before the loop and puts the else part of "mtx" after the end of the function. 4 variants: order of the
-// offsets, binary or text first, nested tests for the strips, the vertex of "reskin" inside the branches.
+// The whole function, 813 instructions, retail 814; the frame (0xB8) is right. Calls, branches and constants agree, the registers do not:
+// from the top, retail has packetCount in ebp, the geometry in edi and colorOffset in ebx for the whole function; ours keeps 0 in edi and
+// packetCount in ebx. Retail puts the else part of "mtx" after the end of the function. About 24 variants: order of the offsets and
+// chained assignments, binary or text first, nested tests for the strips, the vertex of "reskin" inside the branches, own loop variables,
+// the vertex from its index, "mtx" tested the other way round or read before the test (worse), two calls of Add (worse frame).
 // 0x005F8F90
 gfxGeometry *gfxGeometry::Create(datBaseTokenizer &t, int version, bool noColors, bool sphere, int packetCount, const Vector3 *positions,
 	const Vector3 *normals, const unsigned int *colors, const Vector2 *tex1s, const Vector2 *tex2s, int blendCount, const Vector4 *bounds, int)

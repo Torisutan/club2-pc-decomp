@@ -288,6 +288,18 @@ void *HashTable::Access(const char *name)
 	return 0;
 }
 
+// 0x00612550
+bool HashTable::Access(const char *name, const void **data)
+{
+	int hash = Hash(name);
+	for (HashEntry *entry = Table[hash]; entry; entry = entry->Next)
+		if (!strcmp(entry->Name, name)) {
+			*data = entry->Data;
+			return true;
+		}
+	return false;
+}
+
 // 0x006125D0
 void HashTable::Recompute(int size)
 {

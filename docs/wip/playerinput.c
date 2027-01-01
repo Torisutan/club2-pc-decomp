@@ -1,7 +1,7 @@
 // Not exact: functions of src/age/vehicle/playerinput.c.
 #include "vehicle/playerinput.h"
 #include "vehicle/engine.h"
-#include "vehicle/sim.h"
+#include "vehicle/chassis.h"
 #include "vehicle/transmission.h"
 #include "data/replay.h"
 #include "data/timemgr.h"
@@ -23,6 +23,7 @@ inline float vehPlayerInput::SmoothSteering(float steering, float goal)
 }
 
 // 0x00568020: 12 lines, only registers around the calls of Upshift and Downshift and the last CurrentGear.
+// Round 7 (5 variants): An inline GetCurrentGear() and an inline SetGear() change nothing.
 // 0x00568020
 void vehPlayerInput::UpdateMouse()
 {
@@ -56,57 +57,6 @@ void vehPlayerInput::UpdateMouse()
 	Gear = CarSim->Transmission->CurrentGear;
 
 	Pitch = (ioKeyboard::KeyDown(KEY_S) ? -1.0f : 0.0f) + (ioKeyboard::KeyDown(KEY_X) ? 1.0f : 0.0f);
-}
-
-// 0x00568620: the same instructions, some stores of the results are one or two places earlier in ours.
-// Rounds a value from 0 to 1 to what a byte of a recording can hold, and gives the byte too. Our name. The input class of the game has
-// the same two functions, and LINK merged them.
-// 0x0046AB20
-static float RoundToByte(float value, unsigned char *byte)
-{
-	*byte = (unsigned char)(value * 255.0f);
-	return *byte * (1.0f / 255.0f);
-}
-
-// The same for a value from -1 to 1.
-// 0x0046AB50
-static float RoundToSignedByte(float value, signed char *byte)
-{
-	*byte = (signed char)(value * 127.0f);
-	return *byte * (1.0f / 127.0f);
-}
-
-// 0x00568620
-void vehPlayerInput::Record()
-{
-	unsigned char throttle, brakes, handbrake, gear, flags;
-	signed char steering, pitch, roll;
-
-	Throttle = RoundToByte(Throttle, &throttle);
-	Brakes = RoundToByte(Brakes, &brakes);
-	Handbrake = RoundToByte(Handbrake, &handbrake);
-	Steering = RoundToSignedByte(Steering, &steering);
-	gear = (unsigned char)Gear;
-	Gear = gear;
-	flags = (unsigned char)Flags;
-	Flags = flags;
-	Pitch = RoundToSignedByte(Pitch, &pitch);
-	Roll = RoundToSignedByte(Roll, &roll);
-
-	CarSim->Throttle = Throttle;
-	CarSim->Brakes = Brakes;
-	CarSim->Handbrake = Handbrake;
-	CarSim->Steering = Steering;
-	CarSim->Transmission->SetCurrentGear(Gear);
-
-	datReplay::RecordByte(throttle);
-	datReplay::RecordByte(brakes);
-	datReplay::RecordByte(handbrake);
-	datReplay::RecordByte(steering);
-	datReplay::RecordByte(gear);
-	datReplay::RecordByte(flags);
-	datReplay::RecordByte(pitch);
-	datReplay::RecordByte(roll);
 }
 
 // 0x00568760: only registers around the calls of Upshift and Downshift and the last CurrentGear, and some more registers.
@@ -155,6 +105,7 @@ void vehPlayerInput::UpdateKeyboard()
 }
 
 // 0x005689E0: 16 lines, only registers around the calls of Upshift and Downshift and the last CurrentGear.
+// Round 7 (10 variants): Mechanical changes (order of locals, terms and statements) bring nothing.
 // 0x005689E0
 void vehPlayerInput::UpdatePad()
 {

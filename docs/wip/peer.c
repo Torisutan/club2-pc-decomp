@@ -1,6 +1,7 @@
 // Functions of src/age/net/peer.c that are not EXACT yet; they need its includes and definitions.
 
 // netPeer::UpdateTraffic: only the operand order of "rate * weight" differs in five of the eight places of the unrolled loop.
+// Round 7 (7 variants): Mechanical changes (order of locals, terms and statements) bring nothing.
 // 0x005E7460
 void netPeer::UpdateTraffic(float seconds, const float *weights)
 {

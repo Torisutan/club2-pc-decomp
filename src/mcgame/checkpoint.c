@@ -4,13 +4,16 @@
 #include "core/output.h"
 #include "data/args.h"
 #include "data/parser.h"
+#include "data/random.h"
 #include "data/timemgr.h"
+#include "gfx/color.h"
 #include "gfx/draw.h"
 #include "gfx/model.h"
 #include "gfx/pipeline.h"
 #include "gfx/rstate.h"
 #include "gfx/shader.h"
 #include "gfx/texture.h"
+#include "gfx/vgl.h"
 #include "mceffects/mcshadow.h"
 #include "mcgame/mcdata.h"
 #include "mcgame/racemgr.h"
@@ -35,6 +38,10 @@ static gfxMaterial IconMaterials[mcCP::NumKinds];
 static gfxMaterial SmokeMaterials[mcCP::NumKinds];
 static Vector3 DiscVertices[32];
 
+static float GoalSmoke;                                  // where the smoke of all goals is, goes up and down between 0 and 2
+static bool ShowCheckpoints = true;
+static bool GoalSmokeRises = true;
+
 // 0x00492020
 void FreeCheckpointModels()
 {
@@ -54,6 +61,170 @@ void FreeCheckpointModels()
 		if (Looks[j])
 			delete Looks[j];
 	}
+}
+
+// 0x004922F0
+void DrawGoal(const Vector3 &position, float height, float radius, bool flag, bool ctf)
+{
+	if (!ShowCheckpoints)
+		return;
+	gfxRenderState::SetAlphaBlend(true);
+	gfxRenderState::SetBlendSet((gfxBlendSet)2, 128);
+	gfxRenderState::SetZCompare(gfxCompareLessEqual);
+	gfxRenderState::SetZWriteEnable(false);
+	gfxRenderState::SetLighting(false);
+	gfxRenderState::SetFog(false);
+	gfxRenderState::SetTexture(NoiseTexture);
+	Matrix34 world;
+	world.Identity3x3();
+	world.d = position;
+	gfxRenderState::SetWorld(world);
+	mcCP *look = Looks[mcCP::CTF_PICKUP];
+	if (!flag)
+		look = Looks[mcCP::CTF_DROPOFF];
+
+	if (GoalSmokeRises)
+		GoalSmoke += datTimeManager::GetSeconds() * look->m_smokeRate;
+	else
+		GoalSmoke -= datTimeManager::GetSeconds() * look->m_smokeRate;
+	if (GoalSmoke > 2.0f)
+		GoalSmokeRises = !GoalSmokeRises;
+	else if (GoalSmoke <= 0.0f)
+		GoalSmokeRises = !GoalSmokeRises;
+
+	gfxRenderState::SetCull(gfxCullNone);
+	if (LightModel) {
+		gfxRenderState::SetColor(PackColor(look->m_lightColor));
+		gfxRenderState::SetBlendSet((gfxBlendSet)7, 128);
+		Matrix34 matrix;
+		Vector3 camera((const Vector3 &)gfxRenderState::GetCamera().d);
+		matrix.d = world.d;
+		matrix.c = camera - matrix.d;
+		matrix.c.y = 0.0f;
+		matrix.c.Normalize();
+		matrix.b.Set(0.0f, 1.0f, 0.0f);
+		matrix.a.Cross(matrix.c, matrix.b);
+		matrix.Scale(radius, height * 0.5f, radius);
+		gfxRenderState::SetWorld(matrix);
+		LightModel->Draw(LightModel->Shaders, 1);
+	}
+
+	gfxRenderState::SetTexture(NoiseTexture);
+	gfxRenderState::SetBlendSet((gfxBlendSet)11, 128);
+	Matrix34 matrix;
+	matrix.Identity3x3();
+	matrix.d = position;
+	matrix.d.y += height * 0.5f;
+	matrix.d.y -= height * 0.5f;
+	matrix.c = (const Vector3 &)gfxRenderState::GetCamera().d - world.d;
+	matrix.c.y = 0.0f;
+	matrix.c.Normalize();
+	matrix.b.Set(0.0f, 1.0f, 0.0f);
+	matrix.a.Cross(matrix.c, matrix.b);
+	matrix.Scale(radius, height * 0.5f, radius);
+	gfxRenderState::SetWorld(matrix);
+	float smokeScale = height * 0.05f;
+	gfxRenderState::SetTexTransform(0, 2, false, 0, 0);
+	gfxRenderState::SetColor(PackColor(look->m_smoke1Color));
+	Matrix44 smoke;
+	smoke.Identity();
+	smoke.b.Scale(smokeScale);
+	smoke.c.x = GoalSmoke;
+	gfxRenderState::SetTexMatrix(0, smoke);
+	SmokeModel->Draw(SmokeModel->Shaders, 1);
+	smoke.Identity();
+	smoke.c.x = -GoalSmoke;
+	smoke.b.Scale(smokeScale);
+	gfxRenderState::SetTexMatrix(0, smoke);
+	gfxRenderState::SetColor(PackColor(look->m_smoke2Color));
+	SmokeModel->Draw(SmokeModel->Shaders, 1);
+	gfxRenderState::SetTexTransform(0, 0, false, 0, 0);
+
+	int icon;
+	if (flag)
+		icon = ctf ? ICON_FLAG : ICON_BOMB;
+	else
+		icon = ICON_CHECKER;
+	Matrix34 iconMatrix;
+	iconMatrix.Identity3x3();
+	iconMatrix.d.Set(position);
+	if (flag)
+		iconMatrix.Rotate(iconMatrix.b, datTimeManager::GetElapsedTime() * -2.0f);
+	else {
+		iconMatrix.a.Set((const Vector3 &)gfxRenderState::GetCamera().a);
+		iconMatrix.b.Set((const Vector3 &)gfxRenderState::GetCamera().b);
+		iconMatrix.c.Set((const Vector3 &)gfxRenderState::GetCamera().c);
+	}
+	iconMatrix.Scale(look->m_iconScale);
+	iconMatrix.d.y += look->m_iconHeight;
+	IconShadows[icon].SetMatrix(iconMatrix);
+	gfxRenderState::SetBlendSet((gfxBlendSet)11, 128);
+	gfxRenderState::SetWorld(M34_IDENTITY);
+	gfxRenderState::SetBlendSet((gfxBlendSet)7, 128);
+	gfxRenderState::SetColor(0xffffffff);
+	IconShadows[icon].FindOutline((const Vector3 &)gfxRenderState::GetCamera().d);
+	if (IconShadows[icon].NumOutlineEdges) {
+		for (int i = 0; i < IconShadows[icon].NumEdges; i++) {
+			if (IconShadows[icon].Edges[i].IsOutline) {
+				vglBegin(gfxLines, 2);
+				float t = (float)i / IconShadows[icon].NumEdges;
+				Vector3 start, end;
+				start = IconShadows[icon].Vertices[IconShadows[icon].Edges[i].Vertices[0]];
+				end = IconShadows[icon].Vertices[IconShadows[icon].Edges[i].Vertices[1]];
+				start.Dot(IconShadows[icon].Matrix);
+				end.Dot(IconShadows[icon].Matrix);
+				Vector3 point;
+				point.Lerp(LocalRandom.frand(), start, end);
+				vglColor(look->m_lineStartColor);
+				vglTexCoord2f(0.0f, t);
+				vgl_VERTEX_VCT1(world.d);
+				vglColor(look->m_lineEndColor);
+				vglTexCoord2f(1.0f, t);
+				vgl_VERTEX_VCT1(point);
+				vglEnd();
+			}
+		}
+		for (i = 0; i < IconShadows[icon].NumEdges; i++) {
+			if (IconShadows[icon].Edges[i].IsOutline) {
+				vglBegin(gfxTriangles, 3);
+				Vector3 start, end;
+				start = IconShadows[icon].Vertices[IconShadows[icon].Edges[i].Vertices[0]];
+				end = IconShadows[icon].Vertices[IconShadows[icon].Edges[i].Vertices[1]];
+				float light = LocalRandom.frand() * 0.25f + 0.25f;
+				start.Dot(IconShadows[icon].Matrix);
+				end.Dot(IconShadows[icon].Matrix);
+				vglTexCoord2f(GoalSmoke, 0.0f);
+				vglColor3f(light * look->m_lineStartColor.x, light * look->m_lineStartColor.y, light * look->m_lineStartColor.z);
+				vgl_VERTEX_VCT1(world.d);
+				vglTexCoord2f(GoalSmoke, 1.0f);
+				vglColor3f(light * look->m_lineEndColor.x, light * look->m_lineEndColor.y, light * look->m_lineEndColor.z);
+				vgl_VERTEX_VCT1(start);
+				vglTexCoord2f(GoalSmoke + 1.0f, 1.0f);
+				vgl_VERTEX_VCT1(end);
+				vglEnd();
+			}
+		}
+	}
+
+	float light = LocalRandom.frand() * (look->m_iconColor.w * 0.2f) + 0.8f;
+	Matrix44 noise;
+	noise.Identity();
+	noise.c.Set(0.0f, fmodf(datTimeManager::GetElapsedTime() * 0.2f, 1.0f), 0.0f, 0.0f);
+	noise.a.Scale(0.25f);
+	noise.b.Scale(0.25f);
+	noise.d.Scale(0.25f);
+	gfxRenderState::SetTexTransform(0, 2, false, 0, 0);
+	gfxRenderState::SetTexMatrix(0, noise);
+	gfxRenderState::SetWorld(IconShadows[icon].Matrix);
+	gfxRenderState::SetColor(PackColor(light * look->m_iconColor.x, light * look->m_iconColor.y, light * look->m_iconColor.z));
+	gfxRenderState::SetAlphaBlend(true);
+	gfxRenderState::SetBlendSet((gfxBlendSet)7, 128);
+	if (IconModels[icon])
+		IconModels[icon]->Draw(IconModels[icon]->Shaders, 1);
+	vglColor3f(light * look->m_iconColor.x, light * look->m_iconColor.y, light * look->m_iconColor.z);
+	IconShadows[icon].DrawOutline();
+	gfxRenderState::SetTexTransform(0, 0, false, 0, 0);
+	gfxRenderState::SetCull(gfxCullClockwise);
 }
 
 // 0x005C3560

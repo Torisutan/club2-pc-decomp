@@ -2,6 +2,7 @@
 
 // Init: 8 lines differ, all at the start: retail loads car into eax and povCamera into edx, our code povCamera into eax and index into edx.
 // 11 variants were tried (the order of the assignments).
+// Round 7: 5 more variants without effect.
 // 0x0046EDF0
 void mcReplayCam::Init(int index, mcCar *car, camViewCS *view, camCarCS *povCamera)
 {

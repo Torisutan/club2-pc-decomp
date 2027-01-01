@@ -1,12 +1,7 @@
-// Differs: the exe stores the 0 of y after x * CellSize, here before it (10 variants).
-// 0x00517D60
-void CellToPosition(int x, int z, Vector3 &center)
-{
-	float half = CellSize * 0.5f;
-	center.Set(x * CellSize + half, 0.0f, z * CellSize + half);
-}
 
 // Differs: the exe keeps count in a register and jumps out with jne/jmp instead of je (10 variants).
+// With FarthestLight, FarthestDistance, NumFoundLights and Unknown006C2630 static, as they now are in level.cpp, only 10 lines
+// differ (132 before): retail loads count to eax before the jump. Another 10 variants of the loop end changed nothing.
 // 0x00518130
 void mcLevel::FindLightsInCell(int x, int z, const Vector3 &position, mcLight **lights, float *distances, int count)
 {
@@ -44,6 +39,7 @@ void mcLevel::FindLightsInCell(int x, int z, const Vector3 &position, mcLight **
 }
 
 // Differs: the exe has the store of color.x between the two factors 0.02 and AmbientTweakConstant swapped (stopped, more than 10 variants).
+// Another 4 (type or scale named, Scale with two arguments): no better.
 // 0x005198F0
 Vector4 mcLevel::GetLight(const Vector3 &position, float brightness, int count)
 {

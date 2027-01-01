@@ -19,6 +19,12 @@ inline float Mag2(float x, float y, float z)
 	return x * x + y * y + z * z;
 }
 
+// Our name.
+inline float DotProduct(float ax, float ay, float az, float bx, float by, float bz)
+{
+	return ax * bx + ay * by + az * bz;
+}
+
 class Vector3 {
 public:
 	float x, y, z;
@@ -91,7 +97,12 @@ public:
 	void Dot3x3Transpose(const Matrix34 &m);
 	void DotTranspose(const Vector3 &v, const Matrix34 &m);
 	float Dot(const Vector3 &v) const { return x * v.x + y * v.y + z * v.z; }
-	float Mag2() const { return Dot(*this); }
+	// Our name. The exe has dot products in two orders, so there was a second method. The copies of Matrix34::UnTransform use this one.
+	float DotProduct(const Vector3 &v) const { return ::DotProduct(x, y, z, v.x, v.y, v.z); }
+	float Mag2() const { return x * x + y * y + z * z; }
+	// Our names. The same for squares: the exe has them in both orders too.
+	float Length2() const { return ::DotProduct(x, y, z, x, y, z); }
+	float Length() const { return sqrtf(Length2()); }
 	float Mag() const { return sqrtf(Mag2()); }
 	float Dist2(const Vector3 &v) const	// not inlined at 0x0046E850
 	{
@@ -117,7 +128,12 @@ public:
 	float InvMag() const { float mag2 = Mag2(); return mag2 != 0.0f ? 1.0f / sqrtf(mag2) : 0.0f; }
 	void Normalize() { Scale(InvMag()); }
 	void Normalize(const Vector3 &v) { Scale(v, v.InvMag()); }
-	bool IsZero() const { return x == 0.0f && y == 0.0f && z == 0.0f; }	// not inlined at 0x004D7E70
+	bool IsZero() const	// not inlined at 0x004D7E70
+	{
+		if (x == 0.0f && y == 0.0f && z == 0.0f)
+			return true;
+		return false;
+	}
 	bool IsNonZero() const
 	{
 		if (x != 0.0f || y != 0.0f || z != 0.0f)

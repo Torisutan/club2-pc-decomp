@@ -24,45 +24,10 @@
 
 void GetMapBounds(int city, Vector3 &min, Vector3 &max);
 
-// The stack slots of min and max are the other way round (4 lines).
-// 0x004A6150
-void hudMap::Init(int player, hudHud *hud, int anchor)
-{
-	hudElement::Init(player, hud, anchor, "map");
-	Vector3 min, max;
-	GetMapBounds(CurrentRace.City, min, max);
-	Left = max.x;
-	Bottom = max.z;
-	Right = min.x;
-	Top = min.z;
-	Width = min.x - max.x;
-	Height = min.z - max.z;
-	const char *name;
-	switch (CurrentRace.City) {
-	case mcRaceConfig::CITY_LA:
-		name = "hud_map_la";
-		break;
-	case mcRaceConfig::CITY_PARIS:
-		name = "hud_map_paris";
-		break;
-	default:
-		Warningf("hudMap: no hud map defined for city %s.", CityNames[CurrentRace.City]);
-	case mcRaceConfig::CITY_TOKYO:
-		name = "hud_map_tokyo";
-		break;
-	}
-	CityTexture = gfxGetTexture(name, false, false);
-	if (!CityTexture)
-		return;
-	IconTexture = gfxGetTexture("hud_map_damage", false, false);
-	Viewport = gfxPipeline::CreateViewport();
-	UpdateViewport();
-	SetReady(true);
-}
-
 // In Scale the exe loads the factor before y (2 lines). It is exact with the root written out for each of x, y and z in a Set, which
 // nobody would write.
 // What is outside of the round map goes to its border.
+// Round 7: more than 20 variants without effect (Scaled as in DrawDamage of racedetonate.cpp, direct expressions, Set(a + b)).
 // 0x004A6B30
 void hudMapLocal::ClampPosition(const Vector3 &position, const Vector3 &center, Vector3 &out)
 {
@@ -90,6 +55,7 @@ void hudMapLocal::ClampPosition(const Vector3 &position, const Vector3 &center, 
 
 // Two instructions stand one or two places later than in the exe: the multiplication by 0.5 for blink, and the load of this after the last
 // loop. With race->Type in place of GetType() the registers differ.
+// Round 7: 7 more variants without effect.
 // 0x004A85E0
 void hudMap::DrawCheckpoints(const Matrix44 &view, const Matrix34 &player, bool all)
 {
@@ -103,7 +69,7 @@ void hudMap::DrawCheckpoints(const Matrix44 &view, const Matrix34 &player, bool 
 	const mcPlayerProgress *progress = &race->Players[Player];
 	gfxRenderState::SetCamera(view);
 	gfxRenderState::SetTexture(IconTexture);
-	if (FUN_0053d6f0(race->GetType())) {
+	if (IsOrderedRace(race->GetType())) {
 		if (progress->Finished)
 			return;
 		const mcCheckpoint *next = 0;
@@ -141,7 +107,7 @@ void hudMap::DrawCheckpoints(const Matrix44 &view, const Matrix34 &player, bool 
 		color.w *= blink;
 		background.w *= blink;
 		DrawCheckpoint(color, matrix, player, background);
-	} else if (FUN_0053d710(race->GetType()) || race->GetType() == 12) {
+	} else if (IsUnorderedRace(race->GetType()) || race->GetType() == 12) {
 		if (progress->Finished)
 			return;
 		Matrix34 matrix;
@@ -161,6 +127,7 @@ void hudMap::DrawCheckpoints(const Matrix44 &view, const Matrix34 &player, bool 
 }
 
 // The copies of the four Vector3 are scheduled in another order (16 lines).
+// Round 7: 4 variants without effect.
 // 0x004A8A40
 void hudMap::DrawFlags(const Matrix44 &view, const Vector2 &direction, const Matrix34 &player)
 {
@@ -218,6 +185,7 @@ void hudMap::DrawFlags(const Matrix44 &view, const Vector2 &direction, const Mat
 }
 
 // The cop branch: ebp and edi are swapped, and the exe loads SharedAllTypes once, before the test of the lights (18 lines).
+// Round 7: 10 more variants without effect; 20 lines differ. Needs a getter for mcRaceHookmen::FollowShown, which is private: IsFollowShown() is not in the header yet.
 // 0x004A90B0
 void hudMap::DrawOpponents(const Matrix44 &view, const Vector2 &direction)
 {
@@ -233,13 +201,13 @@ void hudMap::DrawOpponents(const Matrix44 &view, const Vector2 &direction)
 	for (i = 0; i < numOpponents; i++) {
 		aiOpponent *opponent = OPPONENTMGR->GetOpponent(i);
 		if (opponent->Kind == aiOpponent::KIND_COP) {
-			if (opponent->Unknown58->Virtual24()) {
+			if (opponent->Brain->GetTarget()) {
 				const mcCar *car = opponent->Car;
 				DrawTriangle(car->GetModel()->UnknownA164 && car->GetModel()->IsLightOn(10) ? SharedAllTypes->CopColor1 : SharedAllTypes->CopColor2,
 					car->Matrix, GetTriangleZoom());
 			}
 		} else {
-			const aiUnknown58 *driver = opponent->Unknown58;
+			const aiBrain *driver = opponent->Brain;
 			if (flagRace && opponent->Car->Pickups->HasFlag)
 				carrier = i;
 			else if (driver->Hookman < 0) {
@@ -256,11 +224,11 @@ void hudMap::DrawOpponents(const Matrix44 &view, const Vector2 &direction)
 	bool clamp = type == mcRaceConfig::TYPE_HOOKMEN || type == 3;
 	for (i = 0; i < numOpponents; i++) {
 		aiOpponent *opponent = OPPONENTMGR->GetOpponent(i);
-		int hookman = opponent->Unknown58->Hookman;
+		int hookman = opponent->Brain->Hookman;
 		if (hookman < 0)
 			continue;
-		if (opponent->Unknown58->Unknown08 == 2 && race->Type == mcRaceConfig::TYPE_HOOKMEN && ((mcRaceHookmen *)race)->Unknown10F0 &&
-			opponent->Unknown58->FUN_004afa50())
+		if (opponent->Brain->Type == aiBrain::TYPE_HOOKMAN && race->Type == mcRaceConfig::TYPE_HOOKMEN && ((mcRaceHookmen *)race)->IsFollowShown() &&
+			((aiHookman *)opponent->Brain)->FUN_004afa50())
 			continue;
 		const char *name = CityData[CurrentRace.City].HookmanNames[hookman];
 		DrawRacer(opponent, SharedAllTypes->HookmanColor, direction, player, false, clamp, false);

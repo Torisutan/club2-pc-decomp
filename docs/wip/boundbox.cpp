@@ -2,31 +2,9 @@
 // Not exact yet, from src/age/ph/boundbox.cpp.
 #include "ph/boundbox.h"
 
-// The x of both additions of Offset has its operands in the other order (10 variants).
-// 0x005A8EB0
-void phBoundBox::CalculateExtents()
-{
-	Max.Scale(Size, 0.5f);
-	Min.Negate(Max);
-	Radius = Max.Mag();
-	Max.Add(Offset);
-	Min.Add(Offset);
-	Unknown3C = sqrtf(::Max(Max.Mag2(), Min.Mag2()));
-	UpdateTolerance();
-}
-
-// As phBoundSphere(datResource &): one register in the reference, and the order of two instructions (6 variants). With a cast
-// in place of PlaceReference only the register differs.
-// 0x005AD850
-phBoundBox::phBoundBox(datResource &resource) : phBoundPolygonal(resource)
-{
-	resource.PlaceReference(Material, MAKE_MAGIC('P', 'M', 'T', '0'));
-	Edges = EdgeVertices;
-	CalculateExtents();
-}
-
 // Same code, but retail keeps the distance in a slot of its own and we reuse the slot of the first argument (7 variants).
 // The face with the smallest distance to the point.
+// Round 7 (8 variants): Mechanical changes (order of locals, terms and statements) bring nothing.
 // 0x005A83A0
 int FindNearestFace(const Vector3 &halfSize, const Vector3 &point)
 {
@@ -193,49 +171,8 @@ void FindNearestPart(const Vector3 &halfSize, const Vector3 &point, int *type, i
 	}
 }
 
-// Moves a point with a body, from its last matrix to its new one. In another file, the names of the parameters are ours.
-void FUN_005bdd50(const Matrix34 &last, const Matrix34 &matrix, const Vector3 &point, Vector3 &moved);
-
-static int NumBoxImpacts;                // -1 if the boxes are apart
-static float BestTime;
-static float MaxTime;
-static float BestDepth;
-
-// 10 variants. Differs only in the order of two terms of the dot product: written in place as x * x + z * z + y * y it is exact,
-// through Dot not (as phBoundForceField::TestSegment).
-// Whether an impact is better than the one that has been found. The point moves with both boxes: its way along the normal and the
-// depth give the time since the impact.
-// 0x005A9E50
-bool IsBetterImpact(const Vector3 &point, const Vector3 &normal, float depth, const Matrix34 &lastA, const Matrix34 &a, const Matrix34 &lastB,
-	const Matrix34 &b, float tolerance)
-{
-	Vector3 pointA, pointB, way;
-	FUN_005bdd50(lastA, a, point, pointA);
-	FUN_005bdd50(lastB, b, point, pointB);
-	way.Subtract(pointB, pointA);
-	float distance = way.Dot(normal);
-	float penetration = depth - tolerance;
-	float time, newDepth;
-	if (distance > 0.0f) {
-		if (penetration > 0.0f) {
-			time = penetration / distance;
-			newDepth = penetration;
-		} else {
-			time = 0.0f;
-			newDepth = 0.0f;
-		}
-	} else {
-		time = FLT_MAX;
-		newDepth = penetration;
-	}
-	if (NumBoxImpacts > 0 && ((BestTime < MaxTime && BestTime <= time) || BestDepth <= newDepth))
-		return false;
-	BestTime = time;
-	BestDepth = newDepth;
-	return true;
-}
-
 // 10 variants. Differs only in the order of the first two terms of the x row of the last Transform3x3 (normal).
+// Round 9: 4 variants: no change.
 // 0x005A90D0
 bool phBoundBox::TestImpactSphere(phImpact *impact)
 {
@@ -535,9 +472,6 @@ void FUN_005bd9d0(const Vector3 &startA, const Vector3 &endA, const Vector3 &dir
 	const Vector3 &directionB, Vector3 &normal, Vector3 &positionA, Vector3 &positionB, float *distance, bool *isHit);
 bool IsBetterImpact(const Vector3 &point, const Vector3 &normal, float depth, const Matrix34 &a, const Matrix34 &lastA, const Matrix34 &b,
 	const Matrix34 &lastB, float tolerance);
-static int NumBoxImpacts;                // -1 if the boxes are apart
-static float BestTime;
-static float MaxTime;
 
 // The vertices of one box in the other. 0x005A9F70, our name.
 void FindBoxVertexImpacts(const Vector3 &halfSize, const Vector3 &lastOffset, const Vector3 &offset, phImpact *impact, bool isFirst,
@@ -1027,7 +961,6 @@ bool phBoundBox::TestHotdog(const Vector3 &center, const Vector3 &axis, float ra
 #include "ph/polyintersect.h"
 bool IsBetterImpact(const Vector3 &point, const Vector3 &normal, float depth, const Matrix34 &a, const Matrix34 &lastA, const Matrix34 &b,
 	const Matrix34 &lastB, float tolerance);
-static int NumBoxImpacts;                // -1 if the boxes are apart
 
 // The vertex with these signs: 1 if x is positive, 2 for y and 4 for z.
 static const int SignVertices[8] = { 6, 7, 5, 4, 2, 3, 1, 0 };

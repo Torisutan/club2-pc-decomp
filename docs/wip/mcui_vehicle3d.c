@@ -1,6 +1,6 @@
-// Not exact. RenderIcon: 19 lines differ, all from the place where the camera looks down at LookAtHeight. The exe keeps the height on the
-// x87 stack and drops it (fstp st(0)) after the store of c.y, and stores c.z last. About 15 versions.
-// Set(d.x, d.y - lookAt, d.z, d.w) gives the right order of the stores, but fsubr and no fstp st(0).
+// Not exact. RenderIcon: 4 lines differ (0 without registers and stack slots). The exe multiplies a.y * b.x in the last product of Cross3, this b.x * a.y.
+// The four members of camera.c written one by one are right (18 lines before). About 30 versions; no effect: the operands of the products of
+// Cross3 in any order, written out in place, a reference to camera.b; locals for all three sums, Set() and a negative z are worse.
 // The rest of the file is in src/mcui/vehicle3d.c.
 #include "mcui/vehicle3d.h"
 #include "core/output.h"
@@ -59,8 +59,10 @@ void mcUiVehicle3d::RenderIcon(int icon, float alpha, bool current)
 	camera.d.y = vehicle.ViewerHeight;
 	camera.d.z = vehicle.ViewerDistance;
 	float lookAt = vehicle.LookAtHeight;
-	camera.c.Set(camera.d);
-	camera.c.y -= lookAt;
+	camera.c.x = camera.d.x;
+	camera.c.y = camera.d.y - lookAt;
+	camera.c.z = camera.d.z;
+	camera.c.w = camera.d.w;
 	camera.c.Normalize3();
 	camera.a.Set(camera.c.z, 0.0f, -camera.c.x, 0.0f);
 	camera.a.Normalize3();

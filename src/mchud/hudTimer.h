@@ -45,6 +45,7 @@ public:
 	~mcHudTimer();
 
 	virtual const char *GetClassName() { return "mcHudTimer"; }
+	virtual void FileIO(datParser &parser) { hudElement::FileIO(parser); }
 	virtual void Draw();
 	virtual void Reset();
 	virtual void PositionChanged();

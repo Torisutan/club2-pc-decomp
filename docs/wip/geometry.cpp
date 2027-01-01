@@ -2,22 +2,9 @@
 #include "vector/geometry.h"
 #include "vector/matrix34.h"
 
-// Only the operand order of the last dot product differs (8 instructions). It is exact with
-// -(d.y * normal.y + d.x * normal.x + normal.z * d.z), which nobody would write.
-// 0x0060E320
-float DistanceLineToPoint(const Vector3 &start, const Vector3 &dir, const Vector3 &point)
-{
-	Vector3 d;
-	d.Subtract(start, point);
-	Vector3 normal;
-	normal.Cross(d, dir);
-	normal.Cross(dir);
-	normal.Normalize();
-	return -normal.Dot(d);
-}
-
 // The operand order in the cross tests and one pointer load differ (14 instructions).
 // Segment to box around the origin.
+// Round 7 (10 variants): With operator % for the cross products 12 lines in place of 14.
 // 0x0060F620
 bool FUN_0060f620(const Vector3 &start, const Vector3 &end, const Vector3 &halfSize)
 {
@@ -58,6 +45,7 @@ bool FUN_0060f620(const Vector3 &start, const Vector3 &end, const Vector3 &halfS
 // kept in the division, and retail stores t to memory and loads it again before *t2 = t.
 // Tried: all term orders of d.Dot(bDir), d.Dot(e) and e.Mag2() (15 lines left with zyx, xyz, yxz), t and e.Mag2() in shared or separate
 // variables, *t2 = t chained. d is reused as the point on the first segment, which fixed the stack.
+// Round 8: DotProduct in three places, 24 lines from 40.
 // 0x00610870
 bool FUN_00610870(const Vector3 &a, const Vector3 &aDir, const Vector3 &b, const Vector3 &bDir, float *t1, float *t2)
 {
@@ -67,12 +55,12 @@ bool FUN_00610870(const Vector3 &a, const Vector3 &aDir, const Vector3 &b, const
 		Vector3 d, e;
 		d.Set(a);
 		d.Subtract(b);
-		d.SubtractScaled(bDir, d.Dot(bDir) * inv);
+		d.SubtractScaled(bDir, d.DotProduct(bDir) * inv);
 		e.Set(aDir);
-		e.SubtractScaled(bDir, aDir.Dot(bDir) * inv);
+		e.SubtractScaled(bDir, aDir.DotProduct(bDir) * inv);
 		float eMag2 = e.Mag2();
 		if (eMag2 > 1e-6f)
-			*t1 = -(d.Dot(e) / eMag2);
+			*t1 = -(d.DotProduct(e) / eMag2);
 		else
 			*t1 = 0.5f;
 
@@ -85,19 +73,6 @@ bool FUN_00610870(const Vector3 &a, const Vector3 &aDir, const Vector3 &b, const
 	float t = FindTValueSegToPoint(a, aDir, b);
 	*t1 = t;
 	return t > 0.0f && t < 1.0f;
-}
-
-// Segment to an axis-aligned box. Only one fstp (s.z) is placed ten instructions too early, also now that SegmentToBoxIntersections is in
-// the same file. Tried: s.Set and Subtract, a local for the result, s before halfSize, another order of the declarations.
-// 0x006112B0
-int FUN_006112b0(const Vector3 &start, const Vector3 &dir, const Vector3 &boxMin, const Vector3 &boxMax,
-	float *t1, float *t2, Vector3 *normal1, Vector3 *normal2, int *side1, int *side2)
-{
-	Vector3 center, halfSize, s;
-	center.Average(boxMin, boxMax);
-	halfSize.Subtract(boxMax, center);
-	s.Subtract(start, center);
-	return SegmentToBoxIntersections(s, dir, halfSize, t1, t2, normal1, normal2, side1, side2);
 }
 
 // Segment to a box around the origin. Right size, only the registers of side and dir are swapped (esi and edi) and hasMax = false is
@@ -200,103 +175,6 @@ bool FUN_0060f800(const Vector3 &start, const Vector3 &dir, const Vector3 &halfS
 	if (t2)
 		*t2 = tMax;
 	return true;
-}
-
-// Right size; the order of the terms of the first distance (retail z, x, y) and the squared length in the last loop differ. Retail
-// stores dx, dy, dz with fst and calculates on the stack. That is the code of an inlined middle.Dist2(*point), which shares the
-// differences with the lines after it: with it and d.Subtract + AddScaled only copies of dist2 and r2 were left, but the frame was 16
-// bytes too big. Not tried: Dist2 together with the three floats. Place: before IsPointBehindPlane. 10 variants.
-// Ritter's bounding sphere: starts with the pair of extreme points that is farthest apart and grows it over the others.
-// 0x0060D540
-void ComputeBoundSphere(int count, const Vector3 *points, int stride, Vector3 *min, Vector3 *max, Vector3 *center, float *radius)
-{
-	if (count <= 0) {
-		if (min)
-			min->Set(0.0f, 0.0f, 0.0f);
-		if (max)
-			max->Set(0.0f, 0.0f, 0.0f);
-		if (center)
-			center->Set(0.0f, 0.0f, 0.0f);
-		if (radius)
-			*radius = 0.0f;
-		return;
-	}
-
-	Vector3 minX, maxX, minY, maxY, minZ, maxZ;
-	maxX.Set(0.0f, 0.0f, 0.0f);
-	minX.Set(0.0f, 0.0f, 0.0f);
-	maxY.Set(0.0f, 0.0f, 0.0f);
-	minY.Set(0.0f, 0.0f, 0.0f);
-	maxZ.Set(0.0f, 0.0f, 0.0f);
-	minZ.Set(0.0f, 0.0f, 0.0f);
-	minX.x = minY.y = minZ.z = 1e8f;
-	maxX.x = maxY.y = maxZ.z = -1e8f;
-
-	int i;
-	const Vector3 *point = points;
-	for (i = 0; i < count; i++) {
-		if (point->x < minX.x || (point->x == minX.x && point->y <= minX.y && point->z <= minX.z))
-			minX = *point;
-		if (point->x > maxX.x || (point->x == maxX.x && point->y >= maxX.y && point->z >= maxX.z))
-			maxX = *point;
-		if (point->y < minY.y || (point->y == minY.y && point->x <= minY.x && point->z <= minY.z))
-			minY = *point;
-		if (point->y > maxY.y || (point->y == maxY.y && point->x >= maxY.x && point->z >= maxY.z))
-			maxY = *point;
-		if (point->z < minZ.z || (point->z == minZ.z && point->x <= minZ.x && point->y <= minZ.y))
-			minZ = *point;
-		if (point->z > maxZ.z || (point->z == maxZ.z && point->x >= maxZ.x && point->y >= maxZ.y))
-			maxZ = *point;
-		point = (const Vector3 *)((const char *)point + stride);
-	}
-
-	float distX = minX.Dist2(maxX);
-	float distY = minY.Dist2(maxY);
-	float distZ = minZ.Dist2(maxZ);
-	Vector3 middle, d;
-	if (distX > distY && distX > distZ) {
-		middle = minX;
-		middle.Add(maxX);
-		middle.Scale(0.5f);
-		d.Subtract(middle, maxX);
-	} else if (distY > distX && distY > distZ) {
-		middle = minY;
-		middle.Add(maxY);
-		middle.Scale(0.5f);
-		d.Subtract(middle, maxY);
-	} else {
-		middle = minZ;
-		middle.Add(maxZ);
-		middle.Scale(0.5f);
-		d.Subtract(middle, maxZ);
-	}
-	float r2 = d.Mag2();
-	float r = sqrtf(r2);
-
-	point = points;
-	for (i = 0; i < count; i++) {
-		float dx = middle.x - point->x;
-		float dy = middle.y - point->y;
-		float dz = middle.z - point->z;
-		float dist2 = Mag2(dx, dy, dz);
-		if (dist2 > r2) {
-			float dist = sqrtf(dist2);
-			r = (r + dist) * 0.5f;
-			r2 = r * r;
-			float scale = r / dist;
-			middle.Set(point->x + dx * scale, point->y + dy * scale, point->z + dz * scale);
-		}
-		point = (const Vector3 *)((const char *)point + stride);
-	}
-
-	if (min)
-		min->Set(minX.x, minY.y, minZ.z);
-	if (max)
-		max->Set(maxX.x, maxY.y, maxZ.z);
-	if (center)
-		center->Set(middle);
-	if (radius)
-		*radius = r;
 }
 
 // Right size and blocks. Retail keeps vertices only in eax at the start (ours hoists it into ebp, which shifts all registers), keeps

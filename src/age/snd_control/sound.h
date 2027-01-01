@@ -30,6 +30,8 @@ private:
 // A note of a program in a bank of samples.
 class sndSoundSfx : public sndSound {
 public:
+	virtual ~sndSoundSfx() {}
+
 	virtual int GetType() { return Sfx; }
 	virtual int IsLooped() { return Looped; }
 	virtual const char *GetName() { return Name; }
@@ -49,6 +51,8 @@ public:
 // A sequence that plays the samples of another bank.
 class sndSoundSong : public sndSound {
 public:
+	virtual ~sndSoundSong() {}
+
 	virtual int GetType() { return Song; }
 	virtual int IsLooped() { return 1; }
 	virtual const char *GetName() { return Name; }
@@ -63,6 +67,7 @@ public:
 class sndSoundStream : public sndSound {
 public:
 	sndSoundStream() { Looped = true; }
+	virtual ~sndSoundStream() {}
 
 	virtual int GetType() { return Stream; }
 	virtual int IsLooped() { return Looped; }

@@ -25,6 +25,8 @@ inline aiAmbientVehicle *aiRaceVehiclePool::GetVehicles()
 }
 
 // 10 variants. Retail keeps the x difference in memory and only z on the x87 stack.
+// Another 6: no change.
+// Round 9: 4 variants: none below 11 lines.
 // 0x004E5E90
 int aiAmbientTraffic::GetDistanceClass(const Vector3 &position)
 {
@@ -38,28 +40,9 @@ int aiAmbientTraffic::GetDistanceClass(const Vector3 &position)
 	return 3;
 }
 
-// 9 variants. Only the operand order of one lea (edx + esi for esi + edx) differs.
-// 0x004E65C0
-void aiAmbientTraffic::LoadRaceTypes(mcRaceBase *race)
-{
-	Displayf("Started Loading Race Specific Ambient Types ..");
-	int numAmbients = race->ControlledAmbients.GetCount();
-	short counts[40] = { 0 };
-	int i;
-	for (i = 0; i < numAmbients; i++)
-		counts[Table.Find(race->ControlledAmbients[i].Model)]++;
-	for (i = 0; i < Types.GetCount(); i++) {
-		short count = counts[i];
-		if (count > 0) {
-			Types[i]->Lists[aiAmbientVehicleType::LIST_RACE].Vehicles.Resize(count);
-			if (!Types[i]->Loaded)
-				Types[i]->Load(count);
-		}
-	}
-	Displayf("Finished Loading Race Specific Ambient Types ..");
-}
-
 // 10 variants. Retail does weight - share with fxch, fsub, fxch, fstp: the share is still alive on the x87 stack.
+// Another 5: no change.
+// Round 9: 1 variant: no change.
 // 0x004E6760
 int aiAmbientTraffic::ChooseType(unsigned char road, int numTypes)
 {
@@ -82,48 +65,6 @@ int aiAmbientTraffic::ChooseType(unsigned char road, int numTypes)
 	if (found != -1 && GetType(found)->Lists[aiAmbientVehicleType::LIST_TRAFFIC].GetLast())
 		return found;
 	return -1;
-}
-
-// 10 variants. Only the operand order of the z product differs.
-// 0x004E6C70
-void aiAmbientTraffic::MakeWay(aiAmbientVehicle *vehicle, const Vector3 &position, const Vector3 &direction)
-{
-	Vector3 offset;
-	offset.Subtract(position, vehicle->GetObstacleMatrix().d);
-	Vector3 right = direction;
-	right.RotateY(-PI / 2.0f);
-	float side = right.Dot(offset);
-	BreakLoose(vehicle);
-	float limit = 1.0f;
-	if (!(RAILNETWORK->Flags & aiRailNetwork::FLAG_LEFT_LANES))
-		limit = -1.0f;
-	if (side > limit)
-		vehicle->Side = -1;
-	else
-		vehicle->Side = 1;
-}
-
-// Not exact after 10 variants (this form not tried in it, but it solved the same spot in MakeWayForPlayer: `fabs(...) < MaxHeightDifference`):
-// retail loads MaxHeightDifference after the height and compares with fcompp, ours compares with
-// memory.
-// 0x004E6220
-aiObstacle *aiAmbientTraffic::FindObstacle(aiAmbientVehicle *vehicle, const Vector3 &position, const Vector3 &start,
-	const Vector3 &direction, float distance, float width)
-{
-	if (vehicle->Collider)
-		return 0;
-	aiObstacle *lists[9];
-	aiObstacleGrid *grid = RAILNETWORK->Obstacles;
-	grid->GetNeighbors(grid->GetCell(position), lists);
-	for (int i = 0; i < 9; i++) {
-		for (aiObstacle *obstacle = lists[i]; obstacle; obstacle = obstacle->Next) {
-			if (obstacle != vehicle && MaxHeightDifference > fabsf(obstacle->GetObstacleMatrix().d.y - position.y)
-				&& position.Dist2(obstacle->GetObstacleMatrix().d) < distance * distance
-				&& FUN_00611450(start, direction, obstacle->GetObstacleMatrix().d) < width * width)
-				return obstacle;
-		}
-	}
-	return 0;
 }
 
 // Not exact after 10 variants: retail runs into the loop over t without padding, ours jumps over 14 bytes of it; the registers for
@@ -326,50 +267,6 @@ void aiAmbientTraffic::ChangeSomeLanes(aiAmbientVehicle *vehicles, int count, in
 		if (!vehicle.LaneChange && right)
 			TryToChangeLanes(vehicles, i, direction, rail->Right, -PI / 2, part);
 	}
-}
-
-// 8 variants. Retail compares NumVehicles with 0 before the two stores above the loop.
-// 0x004E7DC0
-void aiAmbientTraffic::Reset()
-{
-	aiAmbientVehicle::FUN_004ec410();
-	Creator.Reset();
-	if (CurrentRace.AmbientDensity && CurrentRace.Unknown162) {
-		int i;
-		Unknown118 = 0;
-		FadeStep = 0;
-		for (i = 0; i < NumVehicles; i++)
-			Vehicles[i].LeaveTraffic();
-		for (i = 0; i < GetNumTypes(); i++)
-			GetType(i)->SortLists();
-		aiAmbientCollider::ResetAll();
-		aiAmbientVehicle::ResetEffects();
-		NumToCreate = InitialCreate;
-		NextLaneChange = 0;
-		Unknown114 = 0;
-		Creator.Reset();
-		ChooseTypes();
-		Frame = 0;
-		NumActive = 0;
-		Unknown80 = 2;
-		Unknown81 = 0;
-		MergeMgr->Reset();
-		Unknown84 = 0;
-		Unknown88 = 15;
-	}
-	int count = RaceVehicles.GetCount();
-	for (int i = 0; i < count; i++)
-		RaceVehicles[i].Reset();
-	RacePool.ResetNext();
-	NumActive = 0;
-	AMBIENTAUDIO->Reset();
-	ClearCounts();
-	Unknown8F = false;
-	NextFar = 0;
-	FarSeconds = 0.0f;
-	Unknown8D = true;
-	Unknown8E = true;
-	FUN_004e72e0();
 }
 
 // 10 variants. Retail has the 0 in ebp, not in ebx, and the slots of roads and done are swapped.

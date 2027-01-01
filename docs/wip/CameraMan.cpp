@@ -24,6 +24,8 @@ bool mcCameraMan::UpdateMove()
 }
 
 // GetPoint: one instruction differs: "fadd Center.y" stands one push earlier in retail. 10 variants were tried.
+// Round 7: 8 more variants without effect (Set(a + b) too).
+// 3 more (y as a named float, height += Center.y): no change.
 // 0x004723D0
 void mcCameraEllipsoid::GetPoint(const Matrix34 &target, const phInst *ignore, const Matrix34 *matrix, Vector3 &point)
 {

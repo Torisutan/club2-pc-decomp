@@ -39,6 +39,7 @@ public:
 	~mcHudClock();
 
 	virtual const char *GetClassName() { return "mcHudClock"; }
+	virtual void FileIO(datParser &parser) { hudElement::FileIO(parser); }
 	virtual void Draw();
 	virtual void Reset();
 	virtual void Init(int player, hudHud *hud, int anchor);

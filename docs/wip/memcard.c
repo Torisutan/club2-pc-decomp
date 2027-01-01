@@ -2,6 +2,7 @@
 
 // mcMemCard::AddFile: retail has inc [mem] for each of the two counters at the end, ours loads both, adds and stores. An inline
 // function that adds one to an int & gives the same bytes, but nothing else points to one.
+// Round 7: 4 more variants without effect.
 // 0x00405F70
 void mcMemCard::AddFile(const char *name)
 {
@@ -12,7 +13,7 @@ void mcMemCard::AddFile(const char *name)
 				Valid[index] = true;
 				formatf(Entries[index].Name, MaxName, "%s", name);
 				formatf(Entries[index].PlayerName, MaxPlayerName, "%s", Saves[index].Options.PlayerName);
-				Entries[index].Unknown34 = Saves[NumRead].Progress.Unknown14;
+				Entries[index].Unknown34 = Saves[NumRead].Progress.NextCity;
 				Entries[index].Unknown38 = Saves[NumRead].Progress.CountBeatenRaces();
 				Entries[index].Valid = true;
 			} else {

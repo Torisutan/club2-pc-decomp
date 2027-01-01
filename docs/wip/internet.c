@@ -2,6 +2,7 @@
 
 // The exe takes the third and the fourth byte with the same instructions as the first two (load the byte, then shift it to its place); ours puts
 // the mask and the shift together. 12 variants tried (one expression, locals, a loop, an inline for one byte).
+// Round 7: 8 more variants without effect.
 // 0x00418120
 inline int GetRandomNumber()
 {
@@ -14,6 +15,7 @@ inline int GetRandomNumber()
 
 // The exe has one more instruction: it copies the pointer to the one of the last character before the loop and again at its end, ours only
 // once, at the start of the loop. 9 variants tried.
+// Round 7: 5 more variants. One extra mov esi, eax is all that differs.
 // 0x004184A0
 int mcFeInternet::FindMatchesByName(const wchar_t *name)
 {

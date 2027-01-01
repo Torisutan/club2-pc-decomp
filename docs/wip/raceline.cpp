@@ -24,6 +24,7 @@ void FollowCircle(Vector3 &newPosition, Vector3 &newDirection, Vector3 center, f
 }
 
 // 10 variants, 4 of 100 lines differ: which value -radius * normal.y loads first.
+// Round 9: 1 variant: no change.
 // 0x004B70C0
 void FUN_004b70c0(Vector2 &position, const Vector2 &place, const Vector2 &way, float radius)
 {
@@ -48,6 +49,7 @@ void FUN_004b70c0(Vector2 &position, const Vector2 &place, const Vector2 &way, f
 }
 
 // 11 variants. Retail adds the terms of each dot product in the order y, z, x and works out 2 lengths before it compares.
+// Round 9: Length2()/DotProduct() in places: 69 lines.
 // 0x004B71D0
 bool aiRaceLine::FUN_004b71d0()
 {
@@ -60,7 +62,7 @@ bool aiRaceLine::FUN_004b71d0()
 		last.Add(Vector3(Place.Center.x, 0.0f, Place.Center.y), vp);
 		float lastRadius = LastRadius + 1.0f;
 		if (lastRadius * lastRadius <= Position.FlatDist2(last) &&
-			Mag2(vp.x, vp.y, vp.z) >= offset.Dot(vp) && Mag2(vp.x, vp.y, vp.z) >= offset.Dot(vp)) {
+			Mag2(vp.x, vp.y, vp.z) >= offset.DotProduct(vp) && Mag2(vp.x, vp.y, vp.z) >= offset.Dot(vp)) {
 			Vector3 normal(up.z, up.y, -up.x);
 			float side = offset.Dot(normal);
 			if (side > radius)
@@ -122,6 +124,7 @@ bool aiRaceLine::FUN_004b74e0()
 // 10 variants, 33 of 642 lines differ: which operand of a few sums and products is loaded first, and the sum of the two directions before out.Normalize.
 // The center of the circle that touches the ways from the corner to both other places.
 // Works out both sides of the road at each place, and which side is the inner one.
+// Round 9: Length2()/DotProduct() in places: 42 lines.
 // 0x004B5610
 void aiRaceLine::FUN_004b5610()
 {
@@ -216,7 +219,7 @@ void aiRaceLine::FUN_004b5610()
 		PiFar.Lerp(2.0f, Ci, Pi);
 		NoFar.Lerp(2.0f, Co, No);
 		NiFar.Lerp(2.0f, Ci, Ni);
-		Left = Vector3(up.z, 0.0f, -up.x).Dot(pP) > 0.0f;
+		Left = Vector3(up.z, 0.0f, -up.x).DotProduct(pP) > 0.0f;
 		if (HasThird) {
 			Ti.Add(corner, vn);
 			Ti.Add(vt);
@@ -232,6 +235,8 @@ void aiRaceLine::FUN_004b5610()
 
 // 10 variants, 19 of 183 lines differ: operand order in two dot products and length * length (retail: fld st(0), fmulp).
 // The widest circle through the inner corner that touches the outer sides of both ways.
+// Round 8: DotProduct for the test of nextNormal leaves 7 lines: length * length and the x product of length. 7 variants.
+// Round 9: 4 variants: none below 7 lines.
 // 0x004B6310
 bool IdealTurn(Vector3 &center, float &radius, Vector3 &tangent, const Vector3 &corner, const Vector3 &inner, const Vector3 &last,
 	const Vector3 &next)
@@ -244,7 +249,7 @@ bool IdealTurn(Vector3 &center, float &radius, Vector3 &tangent, const Vector3 &
 		lastNormal.Negate();
 	Vector3 nextNormal(next.z - corner.z, 0.0f, corner.x - next.x);
 	nextNormal.Normalize();
-	if (nextNormal.Dot(across) > 0.0f)
+	if (nextNormal.DotProduct(across) > 0.0f)
 		nextNormal.Negate();
 	if (nextNormal.Dot(lastNormal) > 0.9f)
 		return false;
@@ -601,6 +606,7 @@ bool aiRaceLine::FUN_004b9550()
 }
 
 // 14 variants. Only the place of the shared "return false" differs: right after the call of FUN_004b8a60 in retail, at the end in ours.
+// Another 20: every form of the conditions keeps the same block.
 // 0x004B98C0
 bool aiRaceLine::ChooseCurve()
 {

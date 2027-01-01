@@ -55,6 +55,7 @@ extern mcRaceState *RaceStateOwner;                      // 0x006C38A8
 class mcRaceStateDerived : public mcRaceState {
 public:
 	mcRaceStateDerived();
+	virtual ~mcRaceStateDerived();
 
 	static void Create();
 

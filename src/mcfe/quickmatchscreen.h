@@ -14,6 +14,8 @@ public:
 
 	virtual void HandleEvent(const uiRef<uiWidget> &sender, unsigned int event, const datRef<uiEventData> &data);
 	virtual void Update();
+	virtual void Draw();
+	virtual void FileIO(datParser &parser) { mcUiGroup::FileIO(parser); }
 	virtual const char *GetClassName() { return "mcFeQuickMatchScreen"; }
 	virtual bool IsClass(const char *name) { if (!strcmp("mcFeQuickMatchScreen", name)) return true; return mcUiGroup::IsClass(name); }
 

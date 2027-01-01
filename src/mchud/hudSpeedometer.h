@@ -45,6 +45,7 @@ public:
 	~hudSpeedometer();
 
 	virtual const char *GetClassName() { return "hudSpeedometer"; }
+	virtual void FileIO(datParser &parser) { hudElement::FileIO(parser); }
 	virtual void Draw();
 	virtual void PositionChanged();
 	virtual void Init(int player, hudHud *hud, int anchor);

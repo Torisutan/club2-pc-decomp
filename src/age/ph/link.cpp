@@ -4,7 +4,7 @@
 #include "vector/matrix34.h"
 
 #define MAX_ANG_SPEED 9.0f
-#define MAX_TURN (0.06f * PI)	// in one push
+#define MAX_TURN (10.8f * (PI / 180.0f))	// in one push
 
 // 0x0059A610
 phLinkState::phLinkState()
@@ -19,6 +19,94 @@ phLinkState::phLinkState()
 	Push.Zero();
 	LocalVelocity.Zero();
 	IsAtLimit = false;
+}
+
+// 0x0059B4F0
+void phBallLink::Push(phLinkState *states, Vector3 &push, const Vector3 &position) const
+{
+	phLinkState &state = states[Index];
+	if (Flex > 0.0f) {
+		float push2 = push.Mag2();
+		if (push2 > 0.0f) {
+			Vector3 offset;
+			offset.Set(position);
+			offset.Subtract(state.Global.Position);
+			float offset2 = offset.Mag2();
+			if (offset2 > 0.0f) {
+				Vector3 turn;
+				turn.Set(offset);
+				turn.Cross(push);
+				if (turn.Mag2() > offset2 * push2 * 0.03f) {
+					turn.InvScale(offset2);
+					Vector3 local;
+					state.Global.Rotation.InverseTransform(turn, local);
+					Quaternion rotation;
+					rotation.FromRotation(local);
+					rotation.Multiply(state.Relative);
+					if (fabsf(rotation.w) <= CosLimit) {
+						Vector3 axis;
+						axis.Set(rotation.x, rotation.y, rotation.z);
+						if (rotation.w < 0.0f)
+							axis.Negate();
+						axis.Normalize();
+						Quaternion limit;
+						// The original has x in place of z here.
+						limit.Set(axis.x * SinLimit, axis.y * SinLimit, axis.x * SinLimit, CosLimit);
+						rotation.Conjugate();
+						rotation.PreMultiply(limit);
+						turn.Set(rotation.x, rotation.y, rotation.z);
+						CenterOrient.Transform(turn, axis);
+						state.Parent->Rotation.Transform(axis, turn);
+						turn.Scale(rotation.GetAngle() / sqrtf(turn.Mag()));	// sic, one root too many
+					}
+					Vector3 move;
+					move.Set(turn);
+					move.Cross(offset);
+					if (move.DotProduct(push) > 0.0f) {
+						float turn2 = turn.Mag2();
+						if (turn2 > MAX_TURN * MAX_TURN)
+							turn.Scale(MAX_TURN / sqrtf(turn2));
+						state.Push.FUN_00609b80(turn);
+						move.Cross(turn, offset);
+						push.Scale(1.0f - move.DotProduct(push) / push2);
+						offset.Add(position, move);
+						phLink::Push(states, push, offset);
+						return;
+					}
+				}
+			}
+		}
+	}
+	phLink::Push(states, push, position);
+}
+
+// 0x0059BE40
+void phElbowLink::GetInvMassMatrix(const phLinkState *states, const Vector3 &position, Matrix34 &matrix, const Vector3 &normal) const
+{
+	const phLinkState &state = states[Index];
+	if (Flex > 0.0f) {
+		Vector3 axis;
+		state.GetAxis(axis);
+		bool canTurn = true;
+		if (state.IsAtLimit) {
+			Vector3 turn;
+			turn.Set(position);
+			turn.Subtract(state.Global.Position);
+			turn.Cross(normal);
+			canTurn = !SameSign(turn.DotProduct(axis), state.Relative.x - CenterAngle);
+		}
+		if (canTurn) {
+			Vector3 offset;
+			offset.Set(position);
+			offset.Subtract(state.Global.Position);
+			axis.Cross(offset);
+			offset.Scale(axis, Flex);
+			matrix.a.AddScaled(axis, offset.x);
+			matrix.b.AddScaled(axis, offset.y);
+			matrix.c.AddScaled(axis, offset.z);
+		}
+	}
+	phLink::GetInvMassMatrix(states, position, matrix, normal);
 }
 
 // 0x005C3560

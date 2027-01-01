@@ -91,6 +91,29 @@ void mcUiIconMenu::SetCursorColor(const Vector4 &color)
 	Colors[COLOR_CURSOR] = color;
 }
 
+// Our name: the exe has no copy that is not inlined.
+inline int Lerp(float t, int a, int b)
+{
+	return (int)(a + (b - a) * t);
+}
+
+// 0x00463670
+void mcUiIconMenu::Blend(const Icon *from, const Icon *to, Icon *result, float t)
+{
+	result->Index = to->Index;
+	result->Texture = to->Texture;
+	result->Rgba.Lerp(t, Colors[from->Color], Colors[to->Color]);
+	result->Color = to->Color;
+	result->Depth = Lerp(t, from->Depth, to->Depth);
+	result->PosX = Lerp(t, from->PosX, to->PosX);
+	result->PosY = Lerp(t, from->PosY, to->PosY);
+	float scaleX = Lerp(t, from->ScaleX, to->ScaleX);
+	result->ScaleX = scaleX;
+	float scaleY = Lerp(t, from->ScaleY, to->ScaleY);
+	result->ScaleY = scaleY;
+	result->Extra = to->Extra;
+}
+
 // 0x00463790
 void mcUiIconMenu::UpdateColors(Layout *layout)
 {

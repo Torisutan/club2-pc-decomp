@@ -17,17 +17,6 @@ float phBoundPolygonal::GetVolume() const
 	return volume * (1.0f / 3.0f);
 }
 
-// How far a point moved, from the matrices of the last frame and of this one. The point is in the world, in this frame.
-// 0x005BDD50: retail adds the products of the last three sums in the order y, z, x, ours z, y, x. 10 variants.
-void FUN_005bdd50(const Matrix34 &last, const Matrix34 &matrix, const Vector3 &point, Vector3 &moved)
-{
-	Vector3 local;
-	last.UnTransform(point, local);
-	Matrix34 difference;
-	difference.Subtract(last, matrix);
-	moved.Dot(local, difference);
-}
-
 // 0x005BDF30: the registers and offsets differ: retail sets the two flags of the last intersection directly in memory. 10 variants.
 void MakeBsInside(phEdgeIntersection *intersections, int count)
 {
@@ -283,6 +272,7 @@ bool phBoundPolygonal::TestImpactSphere(phImpact *impact)
 // calls it. Only the last two sign tests differ: retail loads closest.y (closest.z) first and stores both arguments, ours loses one of
 // the two dead stores. HasSameSign has to take its arguments by value.
 // Whether a segment misses the corner of a box around the origin that is nearest to it, by more than a distance and on the outside.
+// Round 7 (8 variants): Mechanical changes (order of locals, terms and statements) bring nothing.
 // 0x005B4080
 bool FUN_005b4080(const Vector3 &dir, const Vector3 &start, const Vector3 &halfSize, float distance)
 {
@@ -605,6 +595,7 @@ void DoEndPtSearch(int vertex, phEdgeIntersection *intersections, int count, phI
 // x in the original, here y, z, x (Dot3x3 gives the same).
 inline int HasOppositeSign(const float &a, const float &b) { return (*(const int *)&a ^ *(const int *)&b) & 0x80000000; }
 
+// Round 8: the nested test of dot in place of two continue, 277 lines of the comparison from 302.
 // 0x005B6790
 void phBoundPolygonal::TestBoundPolyPolyUseDotSmall(const phBoundPolygonal *other, const Matrix34 *matrix, const Matrix34 *lastMatrix,
 	const Matrix34 *otherMatrix, const Matrix34 *lastOtherMatrix, float margin, phEdgeIntersection *intersections, int *count,
@@ -656,22 +647,20 @@ void phBoundPolygonal::TestBoundPolyPolyUseDotSmall(const phBoundPolygonal *othe
 				Vector3 offset;
 				offset.Subtract(segment.Start, corner);
 				float dot = offset.Dot(normal);
-				if (!(dot > 0.0f)) {
-					if (dot <= margin * -1.5f)
-						continue;
+				if (!(dot > 0.0f) && dot > margin * -1.5f) {
 					BackupDispByPenetration(segment.Start, (const Vector3 &)points[vertex], margin);
 					offset.Subtract(segment.Start, corner);
 					dot = offset.Dot(normal);
-					if (!(dot > 0.0f))
-						continue;
 				}
-				float change = dot - dots[vertex];
-				if (change != 0.0f) {
-					float t = dot / change;
-					if (t < segment.Distance && polygon.DetectSegmentDirected(vertices, segment.Start, (const Vector3 &)points[vertex])) {
-						segment.Distance = t;
-						segment.Polygon = i;
-						segment.Depth = -dots[vertex];
+				if (dot > 0.0f) {
+					float change = dot - dots[vertex];
+					if (change != 0.0f) {
+						float t = dot / change;
+						if (t < segment.Distance && polygon.DetectSegmentDirected(vertices, segment.Start, (const Vector3 &)points[vertex])) {
+							segment.Distance = t;
+							segment.Polygon = i;
+							segment.Depth = -dots[vertex];
+						}
 					}
 				}
 			}

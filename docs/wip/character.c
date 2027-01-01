@@ -61,87 +61,6 @@ void mcRider::LoadPaints(gfxModel *model, const char *name, bool isPlayer)
 	}
 }
 
-// 10 variants: only the order of the squares in the length of the normal differs
-// 0x004D8150
-bool mcRider::Virtual30(phImpact *impact, phInst *other)
-{
-	if (Ragdoll) {
-		if (Animation && PHLEVEL->States[other->LevelIndex] == phLevel::STATE_FIXED) {
-			// The average of the normals, or the first one if they point against each other.
-			const Vector3 &first = impact->Contacts[0].Normal;
-			Vector3 normal = first;
-			int i;
-			for (i = 1; i < impact->NumContacts; i++)
-				normal.Add(impact->Contacts[i].Normal);
-			if (i > 1) {
-				float mag = normal.Mag();
-				if (mag > 0.001f)
-					normal.Scale(1.0f / mag);
-				else
-					normal = first;
-			}
-			Up.Negate(normal);
-			if (Action == CRASH_FLYING || Action == FLY_OVER || Action == FLY_FRONT || Action == FLY_BACK || Action == FLY_LEFT || Action == FLY_RIGHT) {
-				if (Action == FLY_OVER)
-					SetAction(IMPACT_OVER, PLAY_HOLD);
-				else if (Action == FLY_FRONT)
-					SetAction(IMPACT_FRONT, PLAY_HOLD);
-				else if (Action == FLY_BACK)
-					SetAction(IMPACT_BACK, PLAY_HOLD);
-				else if (Action == FLY_LEFT)
-					SetAction(IMPACT_LEFT, PLAY_HOLD);
-				else if (Action == FLY_RIGHT)
-					SetAction(IMPACT_RIGHT, PLAY_HOLD);
-				else
-					SetAction(CRASH_CRINGE, PLAY_ONCE);
-				WipeoutSound->Play(AUDIOMGR->CarImpactGroup);
-				return true;
-			}
-		}
-	} else if (!Animation && CarSim->Mode == vehCarSim::MODE_DRIVE) {
-		Vector3 impulse(impact->GetTotalImpulse(CarSim->GetInst()));
-		float mag = impulse.Mag();
-		if (mag < 500.0f)
-			return false;
-		if (CarSim->Speed < 5.0f)
-			return false;
-		const phInst *inst = CarSim->GetInst();
-		float side = impulse.Dot(inst->Matrix.a);
-		if (mag > 700.0f) {
-			if (impulse.Dot(inst->Matrix.c) > 560.0f) {
-				if (Steer != STEER_FORWARD && NextSteer != STEER_FORWARD && NextSteer != STEER_LEFT && NextSteer != STEER_RIGHT) {
-					NextSteer = STEER_FORWARD;
-					BlendRate = 6.0f;
-				}
-			} else if (side > 70.0f) {
-				if (NextSteer != STEER_FORWARD && NextSteer != STEER_LEFT && NextSteer != STEER_RIGHT) {
-					NextSteer = STEER_LEFT;
-					BlendRate = 4.0f;
-				}
-			} else if (side < -70.0f) {
-				if (NextSteer != STEER_FORWARD && NextSteer != STEER_LEFT && NextSteer != STEER_RIGHT) {
-					NextSteer = STEER_RIGHT;
-					BlendRate = 4.0f;
-				}
-			} else {
-				if (NextSteer != STEER_SLOW && NextSteer != STEER_FORWARD && NextSteer != STEER_LEFT && NextSteer != STEER_RIGHT) {
-					NextSteer = STEER_SLOW;
-					BlendRate = 4.0f;
-				}
-			}
-		}
-		if (other && (other->GetArchetype()->TypeFlags & 0x200)) {
-			if (fabsf(side) > 350.0f)
-				SetAction(IMPACT_LEG_FLAIL, PLAY_ONCE);
-			else if (side > 70.0f)
-				SetAction(IMPACT_ARM_LEFT, PLAY_ONCE);
-			else if (side < -70.0f)
-				SetAction(IMPACT_ARM_RIGHT, PLAY_ONCE);
-		}
-	}
-	return true;
-}
-
 // 10 variants, same size; the only difference is the last product of the dot product in speed: retail loads Matrix.c.x and multiplies with
 // Velocity.x, ours the other way round. Velocity.Dot(Matrix.c) and a named reference to the matrix were worse. The order of such a product
 // also changes with the variables that are declared around it.
@@ -154,6 +73,9 @@ bool mcRider::Virtual30(phImpact *impact, phInst *other)
 #include "vector/mathutil.h"
 #include "vehicle/transmission.h"
 
+// Round 8, about 21 variants: frame right, 20 lines differ. First difference: the operands of the x product of speed (retail loads Matrix.c.x
+// first); then the registers of both comparisons of Frame with Animation->GetLastFrame(). The code around it has no influence.
+// Round 9: 4 variants: none better.
 // 0x004D9AB0
 void mcRider::Update()
 {

@@ -2,6 +2,7 @@
 
 // 2 lines differ: retail loads left before it stores the 1.0f of d.w. Locals for the products, a setter that takes 16 floats, other
 // orders of the statements and permute.py do not change that. Without the local z the code of Flags differs too.
+// Round 7 (10 variants): Mechanical changes (order of locals, terms and statements) bring nothing.
 // 0x005FA3F0
 void gfxViewport::Ortho(float left, float right, float bottom, float top, float nearClip, float farClip)
 {
@@ -19,6 +20,7 @@ void gfxViewport::Ortho(float left, float right, float bottom, float top, float 
 
 // 14 lines differ, only the order: retail stores each negated float before it loads the next address. Locals for the other floats, a
 // setter that takes 16 floats, a constructor, component stores and a second matrix do not change that.
+// Round 7 (10 variants): Mechanical changes (order of locals, terms and statements) bring nothing.
 // 0x005FA730
 void gfxViewport::ComputeCullPlanes(const Matrix44 *view)
 {
@@ -43,6 +45,7 @@ void gfxViewport::ComputeCullPlanes(const Matrix44 *view)
 
 // 10 lines differ, only the order: retail loads the address of m_Projection before it stores NearClip and FarClip, and pops edi
 // before it subtracts nearClip.
+// Round 7 (10 variants): Mechanical changes (order of locals, terms and statements) bring nothing.
 // 0x005FA8B0
 void gfxViewport::Perspective(float fov, float aspect, float nearClip, float farClip)
 {

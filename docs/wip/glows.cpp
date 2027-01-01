@@ -216,6 +216,7 @@ void mcGlow::DrawMask(const Matrix34 &matrix, float width, float height, glowSam
 }
 
 // 10 variants: the operand order when position is multiplied by distance, and the place of three instructions
+// With three assignments in place of position.Set 11 lines differ (19 before). Another 4: no change.
 // 0x0051DDD0
 void mcGlow::DrawSun(float, float, float, float, float, float)
 {
@@ -234,7 +235,9 @@ void mcGlow::DrawSun(float, float, float, float, float, float)
 	position.RotateZ(SunElevation);
 	position.RotateY(SunRot);
 	float distance = gfxPipeline::m_Viewport->GetFarClip() - 20.0f;
-	position.Set(position.x * distance, position.y * distance, position.z * distance);
+	position.x *= distance;
+	position.y *= distance;
+	position.z *= distance;
 	position += (const Vector3 &)gfxRenderState::GetCamera().d;
 	Matrix34 matrix;
 	matrix = Camera;

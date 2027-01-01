@@ -1,6 +1,8 @@
 // Functions of src/age/cranimation/ragdollmgr.c that are not exact yet.
 
 // Only registers differ.
+// Round 7 (6 variants): this is in ebx in retail, in edi here. With the comparison of GetNumBounds the other way round the registers
+// are right, but then the two calls are swapped (11 lines).
 // 0x0057DD50
 crRagdollType *crRagdollMgr::AddType(const char *name, const crSkeletonData *skeleton)
 {

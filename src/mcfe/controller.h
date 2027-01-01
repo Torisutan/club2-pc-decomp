@@ -22,6 +22,7 @@ public:
 	~mcFeController();                                   // 0x0044AE10
 
 	virtual void Update();                               // 0x0044AE40
+	virtual void Draw() { uiGroup::Draw(); }             // 0x004414E0
 	virtual void FileIO(datParser &parser);              // 0x0044AB20
 	virtual const char *GetClassName() { return "mcFeController"; }
 	virtual bool IsClass(const char *name) { if (!strcmp("mcFeController", name)) return true; return uiGroup::IsClass(name); }

@@ -61,6 +61,7 @@ private:
 class hudSplashMoveToTimer : public hudSplashAnim {
 public:
 	hudSplashMoveToTimer();
+	virtual ~hudSplashMoveToTimer() {}
 
 	virtual void Reset();
 	virtual void Update();
@@ -141,6 +142,7 @@ protected:
 class hudSplashTranslatedText : public hudSplashText {
 public:
 	hudSplashTranslatedText(int player, const char *identifier, const char *name, hudSplashAnim *anim, const char *sound);
+	virtual ~hudSplashTranslatedText();
 
 	virtual const char *GetClassName() { return "hudSplashTranslatedText"; }
 	virtual void Draw(int offsetY);

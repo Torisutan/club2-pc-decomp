@@ -17,6 +17,7 @@
 #include "mcgame/mcdata.h"
 
 // Not exact: 10 versions. Only the operands of the first product (z) are in the other order.
+// Round 9: 5 variants: no change.
 // 0x004FBC70
 void aiRailNetwork::MarkCurves()
 {

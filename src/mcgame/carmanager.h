@@ -19,6 +19,7 @@ public:
 
 	virtual void Add(vehAutoCar *car);
 	virtual void Remove(vehAutoCar *car);
+	virtual void Reset() {}
 	virtual void Update();
 
 private:

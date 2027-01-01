@@ -44,6 +44,12 @@ phMaterial *phBoundSphere::GetMaterial(int index, int part) const
 	return Material;
 }
 
+// 0x005A0F60
+phBoundSphere::phBoundSphere(datResource &resource) : phBound(resource)
+{
+	Material = (phMaterial *)resource.Translate((int)Material, MAKE_MAGIC('P', 'M', 'T', '0'));
+}
+
 // 0x005A0FD0
 void phBoundSphere::SetRadius(float radius)
 {
@@ -161,6 +167,14 @@ bool phBoundSphere::SaveBinary_v110(datBaseTokenizer &tokenizer)
 	return true;
 }
 
+// 0x005A1400
+float phBoundSphere::GetExtent(const Vector3 &direction) const
+{
+	Vector3 v(direction);
+	v.Normalize();
+	return Offset.DotProduct(v) + Radius;
+}
+
 // 0x005A17E0
 int phBoundSphere::FindIntersections(const phSegment *segment, phIntersection *in, phIntersection *out) const
 {
@@ -225,6 +239,30 @@ bool phBoundSphere::TestSegment(const phSegment *segment, phIntersection *inters
 	normal.Normalize();
 	intersection->Set(position, normal, t1, 0.0f, 0, true, 0);
 	return true;
+}
+
+// 0x005A1C30
+bool phBoundSphere::TestSphere(const Vector3 &center, float radius, Vector3 &position, Vector3 &normal, float &depth) const
+{
+	Vector3 v(center);
+	if (IsOffset)
+		v.Subtract(Offset);
+	float distance2 = v.Length2();
+	float totalRadius = Radius + radius;
+	if (totalRadius * totalRadius > distance2) {
+		float distance;
+		if (distance2 > 1e-12f) {
+			distance = sqrtf(distance2);
+			normal.Scale(v, 1.0f / distance);
+		} else {
+			distance = 0.0f;
+			normal.Set(0.0f, 1.0f, 0.0f);
+		}
+		depth = Radius + radius - distance;
+		position.SubtractScaled(center, normal, radius - depth);
+		return true;
+	}
+	return false;
 }
 
 // 0x005A1D50

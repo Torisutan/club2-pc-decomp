@@ -10,6 +10,8 @@ float GetSign(float value);
 // Our name.
 inline float SquareSigned(float x) { return fabsf(x) * x; }
 
+// Round 7 (4 variants): UnTransform3x3 and Dot3x3Transpose, which are calls, are much worse.
+// Round 8: DotProduct (12 to 30 lines), other dot methods and functions with out parameters in all orders (39) are worse than this (8).
 // 0x00570F50
 void vehAero::Update()
 {

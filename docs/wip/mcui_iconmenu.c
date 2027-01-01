@@ -24,22 +24,6 @@ inline int Lerp(float t, int a, int b)
 	return (int)(a + (b - a) * t);
 }
 
-// Two instructions are swapped at the end: the exe drops the last float before it stores Extra. The same as Blend in centralmenu.c.
-// 0x00463670
-void mcUiIconMenu::Blend(const Icon *from, const Icon *to, Icon *result, float t)
-{
-	result->Index = to->Index;
-	result->Texture = to->Texture;
-	result->Rgba.Lerp(t, Colors[from->Color], Colors[to->Color]);
-	result->Color = to->Color;
-	result->Depth = Lerp(t, from->Depth, to->Depth);
-	result->PosX = Lerp(t, from->PosX, to->PosX);
-	result->PosY = Lerp(t, from->PosY, to->PosY);
-	result->ScaleX = Lerp(t, from->ScaleX, to->ScaleX);
-	result->ScaleY = Lerp(t, from->ScaleY, to->ScaleY);
-	result->Extra = to->Extra;
-}
-
 // The operands of one sum are swapped: the exe loads SlideOutShrinkPartLength before AnimStart for shrinkEnd. The order in the source does not
 // change it.
 // 0x004656C0

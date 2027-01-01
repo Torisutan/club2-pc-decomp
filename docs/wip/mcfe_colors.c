@@ -1,6 +1,7 @@
 // Functions of src/mcfe/colors.c that are not EXACT yet; they need its includes and definitions.
 
 // GetColor: 12 lines, all in the sum: retail loads result.y and .z and adds those of white, ours the other way round. 10 variants.
+// Round 7: about 16 more variants without effect.
 // 0x004356E0
 Vector4 mcFeColors::GetColor(int color, bool ignoreMessageMode)
 {

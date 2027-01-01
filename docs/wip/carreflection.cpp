@@ -11,6 +11,7 @@
 // 10 variants. The exe tests the flag before it subtracts nearClip, ours after it. With a static flag the test is right, but then the
 // load of farClip stands earlier.
 // Makes the matrix for a perspective, fov is in degrees.
+// Another 8: the best has 2 lines.
 // 0x00511D80
 void MakeProjection(float fov, float aspect, float nearClip, float farClip, Matrix44 &matrix)
 {

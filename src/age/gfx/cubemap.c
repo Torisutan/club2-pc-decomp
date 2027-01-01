@@ -17,8 +17,8 @@ static gfxTexture *LastTexture;
 static bool UseShaders;
 static IDirect3DVertexShader9 *VertexShader;
 static float LastPower;
-static bool Reflecting;
-static gfxTexture *WhiteTexture;
+bool Reflecting;
+gfxTexture *WhiteTexture;
 static IDirect3DPixelShader9 *PixelShader;
 static float ConstantY = 1.25f;
 static float ConstantZ = 1.0f;
@@ -109,6 +109,23 @@ void gfxCubeMap::GetConstants(float &y, float &w, float &z)
 	z = ConstantZ;
 }
 
+// 0x005E9AD0
+void gfxCubeMap::EndReflection()
+{
+	Reflecting = false;
+	gfxModelBindHook = 0;
+	gfxBeginShader = 0;
+	lpD3DDevice->SetFVF(D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_TEX1);
+	gfxSetPixelShader(0);
+	gfxSetRenderState(D3DRS_SPECULARENABLE, FALSE);
+	gfxSetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
+	gfxSetTextureStageState(1, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
+	gfxSetTextureStageState(1, D3DTSS_TEXCOORDINDEX, 1);
+	gfxSetTextureStageState(1, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_DISABLE);
+	lpD3DDevice->SetTexture(1, 0);
+	gfxDisableNextStage = true;
+}
+
 // 0x005E9BD0
 static void BindModel(int fvf)
 {
@@ -159,6 +176,28 @@ static void BeginShader(gfxMaterial *material, gfxTexture *texture0, gfxTexture 
 		LastTexture = texture0;
 		gfxRenderState::SetTexture(0, texture0);
 	}
+}
+
+// 0x005E9DB0
+gfxCubeMap::~gfxCubeMap()
+{
+	if (SavedTarget)
+		SavedTarget->Release();
+	if (SavedDepth)
+		SavedDepth->Release();
+	if (Viewport)
+		Viewport->Release();
+	if (SavedViewport)
+		SavedViewport->Release();
+	if (WhiteTexture && WhiteTexture->Release() == 0)
+		WhiteTexture = 0;
+	for (int i = 0; i < SideCount; i++) {
+		if (Sides[i])
+			Sides[i]->Release();
+		gfxReleaseResource(DepthSurfaces[i]);
+	}
+	gfxReleaseResource(Texture);
+	Texture = 0;
 }
 
 // 0x005E9E80

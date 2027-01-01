@@ -15,9 +15,10 @@ struct datResource {
 
 	// Turns an offset inside the resource into a pointer.
 	template <class T> void Place(T *&pointer) const { if (pointer) pointer = (T *)(Base + (int)pointer); }
-	// The same for a reference to a resource, of this file or another.
-	template <class T> void PlaceReference(T *&pointer, int magic) const { pointer = (T *)Translate((int)pointer, magic); }
+	// The same for a reference to a resource, of this file or another. Not a template: the constructors that use it stand at their place
+	// in the exe, and the compiler puts functions that use a template for the first time at the end.
 	void *Translate(int reference, int magic) const;
+	char *GetBase() const { return Base; }
 
 	char *Data;                                          // +0x00
 	char *Base;                                          // +0x04, what the offsets inside the resource count from
@@ -64,6 +65,7 @@ public:
 	int FUN_00614cf0(const void *resource);
 
 	static datResourceHeader *Loaded[Slots];
+	static datResourceHeader *GetLoaded(int reference) { return Loaded[reference >> 14]; }	// our name
 
 private:
 	friend class datResourceLoader;
@@ -81,9 +83,8 @@ private:
 inline void *datResource::Translate(int reference, int magic) const
 {
 	if (reference > 0xFFFF)
-		return datResourceHeader::Loaded[0]->FUN_00614c50(reference, magic, Base);
-	datResourceHeader *header = datResourceHeader::Loaded[reference >> 14];
-	return header->Translate(reference & datResourceHeader::NumberMask, magic);
+		return datResourceHeader::Loaded[0]->FUN_00614c50(reference, magic, GetBase());
+	return datResourceHeader::GetLoaded(reference)->Translate(reference & datResourceHeader::NumberMask, magic);
 }
 
 // The names of the resources in a resource file (.rnt), sorted.

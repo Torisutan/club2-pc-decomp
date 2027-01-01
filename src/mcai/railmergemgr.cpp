@@ -1,4 +1,6 @@
 // All names are ours, and so is the name of the file.
+#define ATL_MAP_FILE "../../../age/src\\atl/map.h"
+
 #include "mcai/railmerge.h"
 
 #include "core/output.h"
@@ -64,4 +66,28 @@ void aiMergeMgr::CreateMap()
 		NodeOfRail.Insert(node.Rails[0], i);
 		NodeOfRail.Insert(node.Rails[1], i);
 	}
+}
+
+// 0x004F6620
+void aiMergeMgr::CreateNodes(atArray<aiMerge> &merges, int count)
+{
+	Nodes.SetCount(count);
+	int numNodes = 0;
+	for (int i = 0; i < merges.GetCount(); i++) {
+		if (merges[i].GetNumRails() == aiMerge::NumRails) {
+			Nodes[numNodes].SetRails(merges[i]);
+			numNodes++;
+		}
+	}
+}
+
+// 0x004F66C0
+void aiMergeMgr::Init()
+{
+	atArray<aiMerge> merges;
+	merges.SetCount(RAILNETWORK->NumNodes);
+	int count = 0;
+	FindMerges(merges, count);
+	CreateNodes(merges, count);
+	CreateMap();
 }

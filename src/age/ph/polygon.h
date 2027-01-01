@@ -30,6 +30,8 @@ public:
 	void SetVertex(int corner, unsigned short vertex) { Vertices[corner] = vertex; }	// our name
 	void SetEdge(int side, unsigned short edge) { Edges[side] = edge; }	// our name, not inlined at 0x005A7FC0
 	void SetMaterial(unsigned char material) { Material = material; }	// our name, not inlined at 0x005A7FE0
+	const Vector3 &GetNormal() const { return Normal; }	// our name, not inlined at 0x004016E0
+	unsigned short GetEdge(int side) const { return Edges[side]; }	// our name, not inlined at 0x0059C750
 	unsigned short GetMaterial() const { return Material; }	// our name, not inlined at 0x005AEB90
 
 	static bool IsLoading;               // our name

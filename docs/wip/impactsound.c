@@ -9,6 +9,7 @@
 #include "vector/mathutil.h"
 
 // 4 lines, scheduling only (+0x72): retail loads 0.2 before the loop counter's add and compare, ours after them.
+// 3 variants: no change.
 // 0x0052CB90
 void mcImpactSound::Init()
 {

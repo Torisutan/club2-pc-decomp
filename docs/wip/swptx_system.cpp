@@ -11,187 +11,9 @@
 #include "vector/matrix34.h"
 #include <stdlib.h>
 
-// These draw a batch of squares that face the gfxRenderState::GetCamera().
-void FUN_0057bf20(int count);			// begins a batch
-int FUN_0057bf40(float value);		// rounds to the nearest integer
-void FUN_0057bf60(int tile, float angle, float x, float y, float z, float width, float height, unsigned int color);
-void FUN_0057c1f0();					// ends the batch
-void FUN_0057c200(int columns);			// the number of tiles in a row of the texture
-
-enum { BatchSize = 32 };
-
 inline int RandomInt(int min, int max)
 {
 	return LocalRandom.irand() % (max - min + 1) + min;
-}
-
-// EXACT, but the compiler only keeps it together with swPtxPool::Draw.
-inline int ClampColor(float value)
-{
-	return value >= 255.0f ? 255 : value <= 0.0f ? 0 : FUN_0057bf40(value);
-}
-
-// 0x00559770
-static unsigned int LerpColor(unsigned int a, unsigned int b, float t, float opacity)
-{
-	float alphaA = (float)(a >> 24);
-	float redA = (float)(a >> 16 & 0xFF);
-	float greenA = (float)(a >> 8 & 0xFF);
-	float blueA = (float)(a & 0xFF);
-	float redB = (float)(b >> 16 & 0xFF);
-	float greenB = (float)(b >> 8 & 0xFF);
-	float blueB = (float)(b & 0xFF);
-	float alphaB = (float)(b >> 24);
-	float red = (redB - redA) * t + redA;
-	float green = (greenB - greenA) * t + greenA;
-	float blue = (blueB - blueA) * t + blueA;
-	float alpha = ((alphaB - alphaA) * t + alphaA) * opacity;
-	int redInt = ClampColor(red);
-	int greenInt = ClampColor(green);
-	int blueInt = ClampColor(blue);
-	int alphaInt = ClampColor(alpha);
-	return PackColor(redInt, greenInt, blueInt, alphaInt);
-}
-
-// Turns an index that is a little outside the table around.
-inline int WrapKey(int key)
-{
-	if (key >= swPtxBirthRule::KeyCount)
-		key -= swPtxBirthRule::KeyCount;
-	if (key < 0)
-		key += swPtxBirthRule::KeyCount;
-	return key;
-}
-
-// The tile of a particle that goes through all of them, ten in a second.
-inline int GetTile(int tile, short start, short end)
-{
-	if (start == end)
-		return tile;
-	int result = (int)(datTimeManager::GetElapsedTime() * 10.0f + tile);
-	if (result > end)
-		result = (result - start) % (end - start) + start;
-	return result;
-}
-
-// Other registers: this is in ebp in the exe, in edi here. The count of the batch is in edi there.
-// 0x00559A10
-void swPtxPool::Draw(int)
-{
-	if (!ActiveCount)
-		return;
-
-	gfxCompare zCompare = gfxRenderState::GetZCompare();
-	gfxRenderState::SetZCompare(gfxCompareLessEqual);
-	bool zWrite = gfxRenderState::GetZWriteEnable();
-	gfxRenderState::SetZWriteEnable(false);
-	float unknown = gfxRenderState::GetUnknown008583E4();
-	gfxRenderState::FUN_005ee8f0(0.0f);
-	bool lighting = gfxRenderState::GetLighting();
-	gfxRenderState::SetLighting(false);
-	gfxCullMode cull = gfxRenderState::GetCull();
-	gfxRenderState::SetCull(gfxCullNone);
-	bool alphaBlend = gfxRenderState::GetAlphaBlend();
-	gfxRenderState::SetAlphaBlend(true);
-	gfxCompare alphaCompare = gfxRenderState::GetAlphaCompare();
-	gfxRenderState::SetAlphaCompare(gfxCompareGreater);
-	unsigned char alphaRef = gfxRenderState::GetAlphaRef();
-	gfxRenderState::SetAlphaRef(0);
-	gfxRenderState::SetLighting(false);
-	gfxRenderState::SetZCompare(gfxCompareLessEqual);
-	gfxRenderState::SetFog(true);
-	gfxRenderState::SetWorld(gfxIdentity);
-
-	int count, inBatch;
-	int drawn = 0;
-	gfxRenderState::SetBlendSet(gfxBlendNormal, 128);
-	gfxRenderState::SetTexture(Texture);
-	FUN_0057c200(Columns);
-	gfxRenderState::SetBlendSet(gfxBlendNormal, 128);
-	drawn = 0;
-	inBatch = 0;
-	count = VisibleCount;
-	if (count >= BatchSize)
-		count = BatchSize;
-	if (VisibleCount) {
-		FUN_0057bf20(count);
-		for (int i = 0; i < VisibleCount; i++) {
-			swPtxPoolParticle *particle = Visible[i];
-			if (particle->Age <= 1.0f) {
-				if (inBatch >= count) {
-					count = VisibleCount - drawn;
-					if (count >= BatchSize)
-						count = BatchSize;
-					if (!count)
-						break;
-					FUN_0057c1f0();
-					FUN_0057bf20(count);
-					inBatch = 0;
-				}
-				int key = FUN_0057bf40(particle->Age * swPtxBirthRule::KeyCount);
-				float turn = particle->RotateSpeed * particle->Age * swPtxBirthRule::KeyCount;
-				int angle = WrapKey(FUN_0057bf40(turn * -1.0f));
-				swPtxBirthRule *rule = particle->Rule;
-				int tile;
-				if (rule->CycleFrames)
-					tile = GetTile(particle->Tile, rule->StartTextureTile, rule->EndTextureTile);
-				else
-					tile = particle->Tile;
-				FUN_0057bf60(tile, rule->Keys[angle].Angle, particle->Position.x, particle->Position.y, particle->Position.z,
-					rule->Keys[key].Radius.x, rule->Keys[key].Radius.y, LerpColor(particle->ColorBirth, particle->ColorDeath, particle->Age, 1.0f));
-				drawn++;
-				inBatch++;
-			}
-		}
-		FUN_0057c1f0();
-	}
-	gfxRenderState::SetBlendSet((gfxBlendSet)2, 128);
-	drawn = 0;
-	inBatch = 0;
-	count = VisibleBlend2Count;
-	if (count >= BatchSize)
-		count = BatchSize;
-	if (VisibleBlend2Count) {
-		FUN_0057bf20(count);
-		for (int i = 0; i < VisibleBlend2Count; i++) {
-			swPtxPoolParticle *particle = VisibleBlend2[i];
-			if (particle->Age <= 1.0f) {
-				if (inBatch >= count) {
-					count = VisibleBlend2Count - drawn;
-					if (count >= BatchSize)
-						count = BatchSize;
-					if (!count)
-						break;
-					FUN_0057c1f0();
-					FUN_0057bf20(count);
-					inBatch = 0;
-				}
-				int key = (int)(particle->Age * swPtxBirthRule::KeyCount);
-				float turn = particle->RotateSpeed * particle->Age * swPtxBirthRule::KeyCount;
-			int angle = WrapKey((int)(turn * -1.0f));
-				swPtxBirthRule *rule = particle->Rule;
-				int tile;
-				if (rule->CycleFrames)
-					tile = GetTile(particle->Tile, rule->StartTextureTile, rule->EndTextureTile);
-				else
-					tile = particle->Tile;
-				FUN_0057bf60(tile, rule->Keys[angle].Angle, particle->Position.x, particle->Position.y, particle->Position.z,
-					rule->Keys[key].Radius.x, rule->Keys[key].Radius.y, LerpColor(particle->ColorBirth, particle->ColorDeath, particle->Age, 1.0f));
-				drawn++;
-				inBatch++;
-			}
-		}
-		FUN_0057c1f0();
-	}
-
-	gfxRenderState::SetZCompare(zCompare);
-	gfxRenderState::SetZWriteEnable(zWrite);
-	gfxRenderState::FUN_005ee8f0(unknown);
-	gfxRenderState::SetLighting(lighting);
-	gfxRenderState::SetCull(cull);
-	gfxRenderState::SetAlphaBlend(alphaBlend);
-	gfxRenderState::SetAlphaCompare(alphaCompare);
-	gfxRenderState::SetAlphaRef(alphaRef);
 }
 
 // The same as InitParticle, which has the same lines.
@@ -236,6 +58,8 @@ void swPtxPool::Birth(const Vector3 &position, int count, swPtxBirthRule *rule)
 }
 
 // offsetZ: the exe adds with fadd and pops the lower limit afterwards, ours has faddp. After it only the order differs.
+// Round 7 (3 variants): Vector3 locals for the offset and the velocity are much worse.
+// Round 8 (4 variants): an inline helper for -var to var, the sums the other way round, Position.Set earlier: no better or much worse.
 // 0x0055A6E0
 void swPtxSystem::InitParticle(swPtxParticle *particle)
 {
@@ -279,6 +103,8 @@ void swPtxSystem::Reset()
 }
 
 // Two instructions swapped: at the end of the loop the exe loads count before drawn.
+// Round 7 (6 variants): Tried: count declared before the loop, a for loop, Min(), count + drawn.
+// Round 8 (9 variants): if/else gives the same two lines; drawn += count after the end of the batch or in a for is worse.
 // 0x0055B420
 void swPtxSystem::DrawParticles()
 {
@@ -287,9 +113,9 @@ void swPtxSystem::DrawParticles()
 	swPtxParticle *particle = Active->GetNext(Group->Particles);
 	while (drawn < Count) {
 		int count = Count - drawn < BatchSize ? Count - drawn : BatchSize;
-		FUN_0057bf20(count);
+		fxBeginBillboards(count);
 		for (int i = count - 1; i >= 0; i--) {
-			int key = FUN_0057bf40(particle->Age * swPtxBirthRule::KeyCount);
+			int key = fxRoundToShort(particle->Age * swPtxBirthRule::KeyCount);
 			float turn = particle->RotateSpeed * particle->Age * swPtxBirthRule::KeyCount;
 			int angle = WrapKey((int)(turn * -1.0f));
 			swPtxBirthRule *rule = Rule;
@@ -307,6 +133,6 @@ void swPtxSystem::DrawParticles()
 			particle = particle->GetNext(Group->Particles);
 		}
 		drawn += count;
-		FUN_0057c1f0();
+		fxEndBillboards();
 	}
 }

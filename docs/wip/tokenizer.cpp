@@ -2,6 +2,7 @@
 
 // Same code up to the last loop. Retail loads `buffer` into edx once, before that loop, and uses it for the final 0 too; ours loads it
 // inside the loop and again at the end.
+// Round 7 (7 variants): Tried: while in place of for, a break, a copy of buffer, a test of length around the loop.
 // 0x00615640
 int datBaseTokenizer::GetTokenToChar(char *buffer, int size, char end)
 {

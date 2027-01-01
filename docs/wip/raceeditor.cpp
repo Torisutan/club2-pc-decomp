@@ -64,8 +64,8 @@ void mcRaceEditor::MovePoint(int direction, Vector2 position)
 	}
 }
 
-// One register differs: retail has the intersection in eax for GetRoad, this in edx.
-// Tried: a local for the intersection, a pointer or a const reference to the point, a const road, position at the top.
+// 4 lines differ, only registers: retail has the intersection in eax for GetRoad, this in edx. About 15 variants without effect: a local for the
+// intersection, a pointer or a const reference to the point, road by (const) reference, position at the top, index, number or network in a local.
 // 0x0040E3D0
 void mcRaceEditor::FUN_0040e3d0(mcCheckpoint *checkpoint, int index)
 {
@@ -96,11 +96,12 @@ void mcRaceEditor::FUN_0040e3d0(mcCheckpoint *checkpoint, int index)
 	checkpoint->Marker.Checkpoint = checkpoint;
 }
 
-// Retail calls mcRaceWay::Create (0x0040BD70); here the compiler expands it, which also changes the registers before it.
-// With a Create that is only declared the instructions are the same, but retail has steps in ebp and we have count there.
-// Tried: a method of mcRaceStep that sets all four members (in one or both places; closer, but Create is still expanded), getters for them,
-// count before result.
-// Finds the way from the last checkpoint to one of the points, the one that is reached first. Returns which.
+// Retail calls mcRaceWay::Create (0x0040BD70); here the compiler expands it, which also changes the registers before it. With a Create that is only
+// declared (test only) 2 of 269 instructions differ: the address of the step in the last loop, 4 without a method mcRaceStep::Copy. Needed for that:
+// start and current are two variables, numSteps is an unsigned short, index is set before last. Tried to keep Create from being expanded: constructor of
+// mcRaceStep with a list, with Clear(), Set() or setters, Create defined behind the class, a method CreateWay of the editor, 40 more inline calls in the
+// function: no effect; an empty destructor of mcRaceStep is wrong. Finds the way from the last checkpoint to one of the points, the one that is reached
+// first. Returns which.
 // 0x00411B80
 int mcRaceEditor::FindWay(int way, int numTargets, const int *targets, int from, const int *done)
 {
@@ -108,12 +109,13 @@ int mcRaceEditor::FindWay(int way, int numTargets, const int *targets, int from,
 	int count = RAILNETWORK->NumRoads + Race->NumPathFindingShortcuts;
 #line 4597
 	mcRaceStep *steps = NEW mcRaceStep[count];
-	int current = Points[from].Intersection;
-	steps[current].Node = current;
-	steps[current].Active = true;
-	steps[current].Previous = -1;
-	steps[current].Length = -1.0f;
+	int start = Points[from].Intersection;
+	steps[start].Node = start;
+	steps[start].Active = true;
+	steps[start].Previous = -1;
+	steps[start].Length = -1.0f;
 	Unknown2C8 = false;
+	int current = start;
 	do {
 		StepFrom(current, steps);
 		steps[current].Active = false;
@@ -135,16 +137,17 @@ int mcRaceEditor::FindWay(int way, int numTargets, const int *targets, int from,
 		}
 	} while (!Unknown2C8);
 
-	int last = steps[Points[targets[result]].Intersection].Previous;
-	int numSteps = 1;
+	int index = Points[targets[result]].Intersection;
+	int last = steps[index].Previous;
+	unsigned short numSteps = 1;
 	while (last >= 0) {
 		last = steps[last].Previous;
 		numSteps++;
 	}
-	Ways[way].Create((unsigned short)numSteps);
+	Ways[way].Create(numSteps);
 	Ways[way].NumSteps = numSteps;
-	int index = Points[targets[result]].Intersection;
-	for (int k = (unsigned short)numSteps - 1; k >= 0; k--) {
+	index = Points[targets[result]].Intersection;
+	for (int k = numSteps - 1; k >= 0; k--) {
 		mcRaceStep &step = Ways[way].Steps[k];
 		step.Node = steps[index].Node;
 		step.Previous = steps[index].Previous;
@@ -156,8 +159,8 @@ int mcRaceEditor::FindWay(int way, int numTargets, const int *targets, int from,
 	return result;
 }
 
-// Two instructions are in another order: retail has the lea for name before the push of "red".
-// Tried: 0 for false, a pointer to name, stream declared before.
+// 2 lines differ: retail has the lea of name before the push of "red". No effect: 0 for false, a pointer to name, &name[0], name declared before path,
+// stream declared before, extension in a local or a static array.
 // 0x00411EC0
 void mcRaceEditor::SaveRace(const mcEditorRace &race)
 {
@@ -186,9 +189,10 @@ void mcRaceEditor::SaveRace(const mcEditorRace &race)
 	}
 }
 
-// All instructions are right, only places on the stack differ: retail has the first point there after the one for SetScreenPosition.
-// Tried: point with Set, declared before map, map with its constructor, point passed itself, two floats in place of point.
-// Finds out where the points are on the screen.
+// All instructions are right, 26 lines have other stack slots. Retail: scale 0x10, height and the temporary for SetScreenPosition 0x14/0x18, the
+// unscaled x 0x1C, the scaled y and point.y share 0x24, width 0x28. Tried: point with Set, declared before map, map with its constructor, point passed
+// itself, two floats in place of point, point.Scale(map, scale) with point.Add(MapOffset) (all slots, 34 lines). Finds out where the points are on the
+// screen.
 // 0x0040EEF0
 bool mcRaceEditor::PlacePoints()
 {
@@ -257,9 +261,8 @@ bool mcRaceEditor::PlacePoints()
 	return true;
 }
 
-// Only two registers differ: retail has the current point in ebx and the place in the loops in ebp, here it is the other way around.
-// Tried: one i for both loops, a pointer to the point, no other, next inside the if.
-// Gives the current checkpoint a later or an earlier place in the order.
+// Only two registers differ: retail has the current point in ebx and the place in the loops in ebp, here it is the other way around. Tried, 10 variants:
+// one i for both loops, a pointer to the point, no other, next inside the if. Gives the current checkpoint a later or an earlier place in the order.
 // 0x00412870
 void mcRaceEditor::MoveCheckpoint(short step)
 {
@@ -297,11 +300,11 @@ void mcRaceEditor::MoveCheckpoint(short step)
 		FindWays();
 }
 
-// The part for races without an order is right. In the other one retail keeps index in a register during the search and stores it
-// after the loop, and goes through the points with a pointer; our compiler stores index at every step.
-// Tried: the call after the loop with a test of index, index declared before the loops, a copy of i for the call (then the search is like
-// retail, but index is not stored when nothing is found), a reference to the point.
-// Finds the ways between the checkpoints. In a race without an order each way leads to the checkpoint that is the nearest then.
+// Frame right, 232 instructions, retail 233, 43 lines differ (11 without registers). First difference: retail loads Ways into eax before it saves ebx,
+// ebp and edi. Then retail keeps way in ebx from the top and has i + 1 on the stack in the first loop. 16 variants: from shared by both parts and a
+// separate one in the first (this one) is nearest; one variable for way and from: 85 lines, 13 without registers; no effect: if (Ways) before the
+// delete, a return at the top, one i. Finds the ways between the checkpoints. In a race without an order each way leads to the checkpoint that is the
+// nearest then.
 // 0x004125B0
 void mcRaceEditor::FindWays()
 {
@@ -316,7 +319,7 @@ void mcRaceEditor::FindWays()
 #line 2279
 			Ways = NEW mcRaceWay[count];
 		}
-		int way = 0;
+		int from = 0;
 		if (RaceType != 7 && RaceType != 8 && RaceType != 9) {
 			int targets[MaxCheckpoints];
 			int done[MaxCheckpoints];
@@ -325,16 +328,17 @@ void mcRaceEditor::FindWays()
 				done[i] = 0;
 				targets[i] = FUN_0040dfe0(i + 1);
 			}
-			int from = FUN_0040dfe0(0);
-			for (; way < count; way++) {
-				int found = FindWay(way, count, targets, from, done);
-				from = targets[found];
+			int current = FUN_0040dfe0(0);
+			int way;
+			for (way = 0; way < count; way++) {
+				int found = FindWay(way, count, targets, current, done);
+				current = targets[found];
 				done[found] = 1;
 			}
 			done[0] = 0;
 			{
 				int target = FUN_0040dfe0(mcRacePoint::GetCount() - 1);
-				FindWay(way, 1, &target, from, done);
+				FindWay(way, 1, &target, current, done);
 			}
 		} else {
 			int targets[MaxCheckpoints];
@@ -343,7 +347,6 @@ void mcRaceEditor::FindWays()
 				done[i] = 0;
 				targets[i] = FUN_0040dfe0(i + 1);
 			}
-			int from = 0;
 			int checkpoint;
 			for (checkpoint = 0; checkpoint < mcRacePoint::GetCount(); checkpoint++) {
 				for (int index = 0; index < NumPoints; index++) {
@@ -368,70 +371,10 @@ void mcRaceEditor::FindWays()
 	}
 }
 
-// Same instructions for the most part. Retail has graph in edi, ours keeps it on the stack; the places of i, numWays and k on the stack
-// differ, and retail loads Points before it calls FindPoint.
-// Tried: no reference or one that is not const, pointer arithmetic for the point, i in the for, graph declared at the top.
-// 0x00412B70
-aiPathGraph *mcRaceEditor::FUN_00412b70(int &count)
-{
-	unsigned short i = 0;
-	if (!NumOpponents)
-		return 0;
-	int roads[1028];
-	int shortcuts[1028];
-	memset(shortcuts, -1, sizeof(shortcuts));
-	if (!Ways)
-		FindWays();
-	int numWays = NumLaps > 1 ? mcRacePoint::GetCount() : mcRacePoint::GetCount() - 1;
-	for (; i < numWays; i++) {
-		// A way begins where the one before it ends.
-		for (unsigned short j = i != 0; j < Ways[i].NumSteps; j++) {
-			int node = Ways[i].Steps[j].Node;
-			if (node < RAILNETWORK->NumRoads) {
-				if (RAILNETWORK->GetRoad(node)->Type == aiRoad::TYPE_INTERSECTION) {
-					roads[count] = node;
-					count++;
-				}
-			} else {
-				shortcuts[count - 1] = node - RAILNETWORK->NumRoads;
-			}
-		}
-	}
-#line 4821
-	aiPathGraph *graph = NEW aiPathGraph(count + 2);
-	graph->Clear(count);
-	aiPathPoint point;
-	for (unsigned short k = 0; k < count; k++) {
-		const mcRacePoint &racePoint = Points[FindPoint(RAILNETWORK->GetRoad(roads[k])->Center)];
-		point.Unknown02 = racePoint.Checkpoint >= 0;
-		point.Road = roads[k];
-		point.Speed = -1.0f;
-		point.Unknown08 = -1.0f;
-		if (k != count - 1) {
-			point.NumEdges = 1;
-			point.Edges[0].Probability = 1.0f;
-			int shortcut = shortcuts[k];
-			point.Edges[0].Shortcut = shortcut;
-			if (shortcut <= -1)
-				point.Edges[0].Shortcut = 0xffff;
-			point.Edges[0].Point = k + 1;
-		} else if (NumLaps > 1) {
-			point.NumEdges = 1;
-			point.Edges[0].Probability = 1.0f;
-			int shortcut = shortcuts[k];
-			point.Edges[0].Shortcut = shortcut;
-			if (shortcut <= -1)
-				point.Edges[0].Shortcut = 0xffff;
-			point.Edges[0].Point = 0;
-		}
-		graph->SetPoint(k, point);
-	}
-	return graph;
-}
-
-// Same instructions. Retail has the number of the line and selected in ebp and 0 and text in ebx, here it is the other way around; maxWidth, x
-// and font have other places on the stack.
-// Tried: GetText(), text and string or i declared at the top, textY inside the loop, maxWidth before left.
+// Same instructions and the same registers; only places on the stack differ: retail has maxWidth, x, font in this order from esp+0x20, ours x, font,
+// maxWidth. What helped: text set from GetText() in each branch, one x for all branches, left = x - 18 in the last one, top after maxWidth. No effect:
+// the place of the declarations of font, x and maxWidth, maxWidth = 236 in the last branch. About 20 variants in round 9. The comment above it in the
+// source: fades in the question or the message.
 // 0x0040CF50
 void mcRaceEditor::DrawDialog()
 {
@@ -445,12 +388,13 @@ void mcRaceEditor::DrawDialog()
 		return;
 
 	int y = MenuTop;
-	int top = MenuTop - 10;
+	int maxWidth = 0;
+	int top = y - 10;
 	unsigned int selected = DialogAlpha << 24 | 0xffffff;
 	int left = 0;
-	int maxWidth = 0;
 	int boxHeight;
 	int width, height;
+	int x;
 	float textY;
 	if (Dialog == DIALOG_EXIT) {
 		for (int i = 0; i < 3; i++) {
@@ -458,21 +402,20 @@ void mcRaceEditor::DrawDialog()
 			format.SetAlign(txtFormat::CENTER);
 			format.Flags |= txtFormat::WORD_WRAP;
 			format.SetPosition(0, 0);
-			txtStringData *string;
+			const wchar_t *text;
 			if (i == 0)
-				string = STRINGTABLE.Get("AreYouSure");
+				text = STRINGTABLE.Get("AreYouSure")->GetText();
 			else if (i == 1)
-				string = STRINGTABLE.Get("Yes");
+				text = STRINGTABLE.Get("Yes")->GetText();
 			else
-				string = STRINGTABLE.Get("No");
-			const wchar_t *text = string->Text;
+				text = STRINGTABLE.Get("No")->GetText();
 			if (DialogItem == i)
 				format.Color = selected;
 			else
 				format.Color = PackColor((int)(SecondColor.x * 255.0f), (int)(SecondColor.y * 255.0f), (int)(SecondColor.z * 255.0f), DialogAlpha);
 			font->Measure(width, height, text, 1.0f, 1.0f, &format);
 			textY = (float)y;
-			int x = Width / 2 - width / 2;
+			x = Width / 2 - width / 2;
 			font->Draw(0.0f, textY, text, 1.0f, 1.0f, &format, false, 0);
 			if (i == 1) {
 				Rects[14].Position.Set((float)x, textY);
@@ -492,19 +435,18 @@ void mcRaceEditor::DrawDialog()
 		for (int i = 1; i <= 2; i++) {
 			format.SetBox(0, 1000, 0, Width);
 			format.SetPosition(0, 0);
-			txtStringData *string;
+			const wchar_t *text;
 			if (i == 1)
-				string = STRINGTABLE.Get("RE_CHANGE_RACENAME");
+				text = STRINGTABLE.Get("RE_CHANGE_RACENAME")->GetText();
 			else
-				string = STRINGTABLE.Get("RE_KEEP_DEFAULT_NAME");
-			const wchar_t *text = string->Text;
+				text = STRINGTABLE.Get("RE_KEEP_DEFAULT_NAME")->GetText();
 			if (DialogItem == i)
 				format.Color = selected;
 			else
 				format.Color = PackColor((int)(SecondColor.x * 255.0f), (int)(SecondColor.y * 255.0f), (int)(SecondColor.z * 255.0f), DialogAlpha);
 			font->Measure(width, height, text, 1.0f, 1.0f, &format);
 			textY = (float)y;
-			int x = Width / 2 - width / 2;
+			x = Width / 2 - width / 2;
 			float textX = (float)x;
 			font->Draw(textX, textY, text, 1.0f, 1.0f, &format, false, 0);
 			if (i == 1) {
@@ -529,11 +471,12 @@ void mcRaceEditor::DrawDialog()
 			format.Flags |= txtFormat::WORD_WRAP;
 			format.Color = PackColor((int)(SecondColor.x * 255.0f), (int)(SecondColor.y * 255.0f), (int)(SecondColor.z * 255.0f), DialogAlpha);
 			font->Measure(width, height, text, 1.0f, 1.0f, &format);
-			int x = Width / 2 - 100;
+			x = Width / 2 - 100;
 			font->Draw((float)x, (float)y, text, 1.0f, 1.0f, &format, false, 0);
+			left = x - 18;
 			boxHeight = height + 20;
 			gfxRenderState::SetTexture(BorderTexture);
-			gfxDrawRect(x - 18, top, x - 18 + 236, top + boxHeight, 0, 128, 128, 0, selected, 0, 0, 0.0f);
+			gfxDrawRect(left, top, left + 236, top + boxHeight, 0, 128, 128, 0, selected, 0, 0, 0.0f);
 		}
 		return;
 	}
@@ -541,9 +484,11 @@ void mcRaceEditor::DrawDialog()
 	gfxDrawRect(left, top, left + maxWidth, top + boxHeight, 0, 128, 128, 0, selected, 0, 0, 0.0f);
 }
 
-// Same steps. Retail expands UNICODE_COPY for the last "--" as well, so the registers after it differ, and it loads Points into a register
-// before the addition for point. Tried: Text or GetText(), a const point, the text of the last "--" in a variable of its own or none.
-// Our name. The name of the race and what the current point is, below the enlarged part of the map.
+// The name of the race and what the current point is, below the enlarged part of the map. Our name. Same steps, frame right, 537 of 548 instructions.
+// First difference: retail loads Points into a register before the addition for point. The main one: retail expands UNICODE_COPY for the last "--", ours
+// calls AsciiToUnicode, and the registers after it differ. It is a limit for the whole function: with strcpy in place of formatf there, ours is expanded
+// too. Round 9, about 25 variants: y += 17 after SetPosition and UNICODE_COPY as the argument of Draw put 50 lines right. No effect: Text, texts without
+// a variable, X and Y in place of SetPosition, the condition inverted, CurrentPoint or Points in a local.
 // 0x00410250
 void mcRaceEditor::DrawInfo()
 {
@@ -564,11 +509,11 @@ void mcRaceEditor::DrawInfo()
 	const wchar_t *text = STRINGTABLE.Get("RE_RaceName")->GetText();
 	int y = ZoomTop + ZoomSize + 25;
 	font->Draw(0.0f, (float)y, text, 1.0f, 1.0f, &format, false, 0);
-	y += 17;
 	format.Flags = 0;
 	format.Color = color;
 	format.Left = 0;
 	format.SetPosition(0, 0);
+	y += 17;
 	char buffer[256];
 	formatf(buffer, sizeof(buffer), "%s", EditorRace.Name);
 	text = UNICODE_COPY(buffer);
@@ -621,16 +566,15 @@ void mcRaceEditor::DrawInfo()
 		font->Draw(0.0f, (float)y, time, 1.0f, 1.0f, &format, false, 0);
 	} else {
 		formatf(buffer, sizeof(buffer), "--");
-		text = UNICODE_COPY(buffer);
-		font->Draw(0.0f, (float)y, text, 1.0f, 1.0f, &format, false, 0);
+		font->Draw(0.0f, (float)y, UNICODE_COPY(buffer), 1.0f, 1.0f, &format, false, 0);
 	}
 	y += 25;
 	format.SetPosition(0, 0);
 	format.Color = titleColor;
 	text = STRINGTABLE.Get("RE_Ai")->GetText();
 	font->Draw(0.0f, (float)y, text, 1.0f, 1.0f, &format, false, 0);
-	format.Color = color;
 	y += 17;
+	format.Color = color;
 	format.SetPosition(0, 0);
 	if (HasPlacedPoint())
 		text = STRINGTABLE.Get("RE_Disabled")->GetText();
@@ -639,9 +583,12 @@ void mcRaceEditor::DrawInfo()
 	font->Draw(0.0f, (float)y, text, 1.0f, 1.0f, &format, false, 0);
 }
 
-// Same length of code, only registers: retail has graph in ebp, this in edi and the index of the first loop in ebx, we have ebx, ebp and edi. Retail sets graph to 0 together with count, before the test of NumOpponents, and keeps count in ebx in the loop of the waypoints (numWaypoints = count). Both written so give the stream a register (ebx) and a frame of 0x380 instead of 0x378 bytes; retail has the stream only on the stack. Tried: order and place of the declarations, one or two streams, nested ifs, points with and without locals.
-// Our name. Writes the race as the races of the game are written: one file with the course, the opponents and their way, one with the setting.
-// The path is one of the network of the developers.
+// Our name. Writes the race as the races of the game are written: one file with the course, the opponents and their way, one with the setting. The path
+// is one of the network of the developers. Frame right, 838 instructions, retail 832; without registers and stack slots 22 lines differ. First
+// difference: retail has graph in ebp (set to 0 before the test of NumOpponents, in the register that is also the 0 of the call of Create), this in edi
+// and the index of the first loop in ebx, and the stream only on the stack, at 0xD8 behind the tokenizer. Ours has ebx, ebp and edi. Written as retail
+// (graph = 0 at the top) the stream gets ebx and the frame grows to 0x380. Round 9, 13 more variants: numEdges behind the Put of its name is right; no
+// effect: graph or count before the first stream, one stream for both files, no local for the points.
 // 0x00412DD0
 void mcRaceEditor::WriteRaceFiles()
 {
@@ -802,9 +749,9 @@ void mcRaceEditor::WriteRaceFiles()
 				tokenizer.Put(-1.0f);
 				tokenizer.Put("\n", 0);
 			}
-			int numEdges = count - 1;
 			tokenizer.Put("\n", 0);
 			tokenizer.Put("\t\tnumEdges ", 0);
+			int numEdges = count - 1;
 			tokenizer.Put(numEdges);
 			tokenizer.Put("\n", 0);
 			for (int edge = 0; edge < numEdges; edge++) {
@@ -1085,253 +1032,4 @@ void mcRaceEditor::DrawPoints()
 
 	gfxRenderState::SetTexture(BorderTexture);
 	gfxDrawRect(ZoomLeft - 6, ZoomTop - 6, ZoomLeft + ZoomSize + 10, ZoomTop + ZoomSize + 10, 0, 128, 128, 0, mapColor, 0, 0, 0.0f);
-}
-
-// Only registers and slots in 67 lines of 2,100: in the loop for OpponentCars retail has option in edi and at ebp-0x10, and this at ebp-0x14;
-// we have option only at ebp-0x14 and this at ebp-0x10, and in the branch for the first car retail keeps the text of the car on the stack. For
-// "tune/ui/%dx%d" retail loads Height into ecx and Width into eax, we use eax and ecx. Tried: GetText() and Text, the text of the car and the
-// format as locals or not, the order and the scope of option, text and name.
-// Our name.
-// 0x00415FB0
-void mcRaceEditor::CreateMenu()
-{
-	USES_UNICODE;
-	HasMenu = true;
-#line 720
-	Menu = NEW mcRaceEditorMenu;
-	mcRaceEditorMenu *menu = Menu;
-#line 722
-	Base = NEW uiBase("reBase");
-	Base->SetLanguage("", LanguageID, 0, true);
-	uiInput::SetDefaultDevices(uiInput::Keyboard | uiInput::PadAll);
-	uiInput::SetDefaultScanCode(uiInput::Cancel, 1);
-#line 728
-	menu->Mouse = NEW mcUiMouse;
-#line 732
-	menu->Background = NEW mcUiBackground("EditorBack", 10);
-	SetWindow();
-	menu->Background->SetWindow(WindowX, WindowY, WindowWidth, WindowHeight);
-	char directory[100];
-	formatf(directory, sizeof(directory), "tune/ui/%dx%d", Width, Height);
-	Base->SetDirectory(directory);
-
-#line 752
-	menu->MapInput = NEW uiInput("mapInput", 0);
-	menu->MapInput->SetActive(true);
-
-#line 762
-	menu->Keyboard = NEW mcUiKeyboard("reKeyboard", 0);
-	menu->Keyboard->Hide(false);
-	menu->Keyboard->Create(9, 10, sizeof(EditorRace.Name), EditorRace.Name,
-		mcUiKeyboard::KEYS_DIGITS | mcUiKeyboard::KEYS_LETTERS | mcUiKeyboard::KEYS_8 | mcUiKeyboard::KEYS_10 | mcUiKeyboard::KEYS_20);
-#line 766
-	menu->KeyboardInput = NEW uiInput("reKeyboardInput", 0);
-	menu->KeyboardInput->SetActive(false);
-	menu->KeyboardInput->AddReceiver(menu->Keyboard, uiInputAny, &uiWidget::ReceiveEvent);
-
-#line 781
-	menu->AsyncIo = NEW mcUiAsyncIo;
-#line 782
-	menu->Smoke = NEW mcUiSmoke("reSMOKE", 40);
-
-#line 784
-	menu->FlowControl = NEW mcUiFlowControl;
-#line 785
-	menu->TextMenu = NEW mcUiCentralMenu("reTextMenu", 10);
-	menu->TextMenu->SetFlowControl(menu->FlowControl);
-#line 787
-	menu->Navigator = NEW mcUiNavigator("reNavigator", menu->FlowControl, menu->TextMenu);
-#line 788
-	menu->Perimeter = NEW mcUiPerimeter("rePerimeter", 20);
-#line 790
-	menu->Input = NEW uiInput("reInput", 0);
-	menu->Input->SetActive(false);
-	menu->Input->AddReceiver(menu->Navigator, uiInputAny, &uiWidget::ReceiveEvent);
-	menu->Navigator->SetInput(menu->Input);
-
-#line 800
-	menu->CarFlowControl = NEW mcUiFlowControl;
-#line 801
-	menu->CarMenu = NEW mcUiCentralMenu("reCarMenu", 10);
-	menu->CarMenu->SetFlowControl(menu->CarFlowControl);
-#line 803
-	menu->CarNavigator = NEW mcUiNavigator("reCarNavigator", menu->CarFlowControl, menu->CarMenu);
-#line 804
-	menu->CarHeading = NEW mcUiHeading("reCarMenuHeading", "CM_vehicles_single_player_Help", 10);
-#line 806
-	menu->CarInput = NEW uiInput("reCarInput", 0);
-	menu->CarInput->SetActive(false);
-	menu->CarInput->AddReceiver(menu->CarNavigator, uiInputAny, &uiWidget::ReceiveEvent);
-	menu->CarNavigator->SetInput(menu->CarInput);
-
-#line 815
-	menu->CarVehicles = NEW mcFeVehicle3d("reCarVehicles", 20);
-	menu->CarVehicles->SetFlowControl(menu->CarFlowControl);
-	menu->CarVehicles->SmokeName = "reSMOKE";
-	menu->CarNavigator->SetVehicles(menu->CarVehicles);
-
-#line 821
-	menu->RaceFlowControl = NEW mcUiFlowControl;
-#line 822
-	menu->RaceMenu = NEW mcUiCentralMenu("reRaceMenu", 10);
-	menu->RaceMenu->SetFlowControl(menu->RaceFlowControl);
-#line 824
-	menu->RaceNavigator = NEW mcUiNavigator("reRaceNavigator", menu->RaceFlowControl, menu->RaceMenu);
-#line 826
-	menu->RaceInput = NEW uiInput("reRaceInput", 0);
-	menu->RaceInput->SetActive(false);
-	menu->RaceInput->AddReceiver(menu->RaceNavigator, uiInputAny, &uiWidget::ReceiveEvent);
-	menu->RaceNavigator->SetInput(menu->RaceInput);
-
-#line 835
-	menu->AmbientDensity = NEW mcUiFlowControl::SelectionGroup(200, -1);
-	menu->AmbientDensity->AddOption("RO_Traffic_Density_None", 0, -1, 0, -1, true);
-	menu->AmbientDensity->AddOption("RO_Traffic_Density_Low", 0, -1, 0, -1, true);
-	menu->AmbientDensity->AddOption("RO_Traffic_Density_Medium", 0, -1, 0, -1, true);
-	menu->AmbientDensity->AddOption("RO_Traffic_Density_High", 0, -1, 0, -1, true);
-	menu->AmbientDensity->Select(AmbientDensity);
-
-#line 842
-	menu->PedestrianDensity = NEW mcUiFlowControl::SelectionGroup(200, -1);
-	menu->PedestrianDensity->SetNext(menu->AmbientDensity);
-	menu->PedestrianDensity->AddOption("RO_Pedestrian_Density_None", 0, 0, 0, -1, true);
-	menu->PedestrianDensity->AddOption("RO_Pedestrian_Density_On", 0, 3, 0, -1, true);
-	menu->PedestrianDensity->SelectValue(PedestrianDensity);
-
-	mcUnlocking &progress = PROGRESSMGR->Progress;
-	char name[80];
-	for (int i = 0; i < 2; i++) {
-#line 853
-		menu->OpponentCars[i] = NEW mcUiFlowControl::SelectionGroup(300, -1);
-		for (int j = 0; j < 32; j++) {
-			datRef<mcUiFlowControl::SelectionOption> option;
-			wchar_t text[80];
-			formatf(name, sizeof(name), "CM_%s", CarNames[j]);
-			if (i == 0) {
-				const wchar_t *format = UNICODE_COPY("%s %s");
-				swprintf(text, format, STRINGTABLE.Get("RE_Vehicle_Select_A")->GetText(), STRINGTABLE.Get(name)->GetText());
-			} else {
-				const wchar_t *format = UNICODE_COPY("%s %s");
-				swprintf(text, format, STRINGTABLE.Get("RE_Vehicle_Select_B")->GetText(), STRINGTABLE.Get(name)->GetText());
-			}
-			option = menu->OpponentCars[i]->AddOption(text, 0, -1, 0, -1, 0).Option;
-			option->SetValue(j);
-			option->Disabled = !progress.IsCarUnlocked(j);
-			option->SetPicture(j);
-		}
-		menu->OpponentCars[i]->Select(OpponentCars[i]);
-		if (i == 1)
-			menu->OpponentCars[1]->SetNext(menu->OpponentCars[0]);
-	}
-
-#line 879
-	menu->PlayerOnly = NEW mcUiFlowControl::SelectionGroup(200, -1);
-	menu->PlayerOnly->AddOption("RE_PlayerOnlyMessage", 0, 0, 0, -1, true);
-
-#line 882
-	menu->NumOpponents = NEW mcUiFlowControl::SelectionGroup(200, -1);
-	menu->NumOpponents->SetNext(menu->OpponentCars[0]);
-	menu->NumOpponents->SetNextMethod((mcUiFlowControl::SelectionGroup::NextMethod)&mcRaceEditor::GetCarsGroup, this);
-	menu->NumOpponents->AddOption("RO_AIPlayers_0", 0, 0, 0, -1, true);
-	menu->NumOpponents->AddOption("RO_AIPlayers_1", 0, 1, 0, -1, true);
-	menu->NumOpponents->AddOption("RO_AIPlayers_2", 0, 2, 0, -1, true);
-	menu->NumOpponents->AddOption("RO_AIPlayers_3", 0, 3, 0, -1, true);
-	menu->NumOpponents->AddOption("RO_AIPlayers_4", 0, 4, 0, -1, true);
-	menu->NumOpponents->SelectValue(NumOpponents == mcEditorRaces::NOT_SET ? 4 : NumOpponents);
-
-#line 894
-	menu->Timer = NEW mcUiFlowControl::SelectionGroup(200, -1);
-	menu->Timer->SetNext(menu->PedestrianDensity);
-	menu->Timer->AddOption("CM_time_global", 0, 2, 0, -1, true);
-	menu->Timer->AddOption("CM_time_local", 0, 1, 0, -1, true);
-	menu->Timer->AddOption("CM_no_time", 0, 0, 0, -1, true);
-	menu->Timer->SelectValue(Timer);
-
-#line 901
-	menu->NumLaps = NEW mcUiFlowControl::SelectionGroup(200, -1);
-	menu->NumLaps->SetNext(menu->Timer);
-	menu->NumLaps->AddOption("RE_ONE_LAP", 0, 1, 0, -1, true);
-	menu->NumLaps->AddOption("RE_TWO_LAP", 0, 2, 0, -1, true);
-	menu->NumLaps->AddOption("RE_THREE_LAP", 0, 3, 0, -1, true);
-	menu->NumLaps->AddOption("RE_FOUR_LAP", 0, 4, 0, -1, true);
-	menu->NumLaps->SelectValue(NumLaps);
-
-#line 909
-	menu->RaceType = NEW mcUiFlowControl::SelectionGroup(200, -1);
-	menu->RaceType->SetNextMethod((mcUiFlowControl::SelectionGroup::NextMethod)&mcRaceEditor::GetLapsGroup, this);
-	menu->RaceType->AddOption("CM_cp_ordered", 0, mcRaceConfig::TYPE_ORDERED, 0, -1, true);
-	menu->RaceType->AddOption("CM_cp_unordered", 0, mcRaceConfig::TYPE_UNORDERED, 0, -1, true);
-	menu->RaceType->SelectValue(RaceType - Timer);
-
-#line 915
-	menu->Weather = NEW mcUiFlowControl::SelectionGroup(200, -1);
-	menu->Weather->SetNext(menu->RaceType);
-	menu->Weather->AddOption("RO_Clear", 0, 0, 0, -1, true);
-	menu->Weather->AddOption("RO_Rain", 0, 2, 0, -1, true);
-	menu->Weather->AddOption("RO_Fog", 0, 1, 0, -1, true);
-	menu->Weather->SelectValue(Weather);
-
-#line 924
-	menu->TimeOfDay = NEW mcUiFlowControl::SelectionGroup(200, -1);
-	menu->TimeOfDay->SetNext(menu->Weather);
-	menu->TimeOfDay->AddOption("RO_Dusk", "ui_icon_time_dusk", 2, 0, -1, true);
-	menu->TimeOfDay->AddOption("RO_Midnight", "ui_icon_time_midnight", 1, 0, -1, true);
-	menu->TimeOfDay->AddOption("RO_Dawn", "ui_icon_time_dawn", 0, 0, -1, true);
-	menu->TimeOfDay->SelectValue(TimeOfDay);
-
-#line 934
-	menu->Pages = NEW mcUiFlowControl::SelectionGroup(100, 0);
-	menu->Pages->SetNextMethod((mcUiFlowControl::SelectionGroup::NextMethod)&mcRaceEditor::GetOpponentsGroup, this);
-	menu->Pages->AddOption("RE_RACE_OPTIONS", 0, -1, menu->TimeOfDay, -1, true);
-	menu->Pages->AddOption("RE_OPPONENT_OPTIONS", 0, -1, menu->NumOpponents, -1, true);
-	menu->Pages->Unknown50 = true;
-
-#line 940
-	menu->TestCar = NEW mcUiFlowControl::SelectionGroup(100, 0);
-	for (int car = 0; car < 32; car++) {
-		const char *carName = CarNames[car];
-		formatf(name, sizeof(name), "CM_%s", carName);
-		datRef<mcUiFlowControl::SelectionOption> option;
-		option = menu->TestCar->AddOption(name, 0, -1, 0, -1, true).Option;
-		option->SetValue(car);
-		option->Disabled = !progress.IsCarUnlocked(car);
-		option->SetPicture(car);
-		menu->CarVehicles->AddVehicle(0, carName, 0, car);
-	}
-	menu->TestCar->SelectValue(CurrentRace.Players[0].Car);
-
-#line 959
-	menu->Races = NEW mcUiFlowControl::SelectionGroup(100, 0);
-	menu->Races->AddOption("", 0, 0, 0, -1, true).Option->SetText(UNICODE_COPY(EditorRaces.Races[EditorCity * mcEditorRaces::RacesPerCity + 0].Name), true);
-	menu->Races->AddOption("", 0, 1, 0, -1, true).Option->SetText(UNICODE_COPY(EditorRaces.Races[EditorCity * mcEditorRaces::RacesPerCity + 1].Name), true);
-	menu->Races->AddOption("", 0, 2, 0, -1, true).Option->SetText(UNICODE_COPY(EditorRaces.Races[EditorCity * mcEditorRaces::RacesPerCity + 2].Name), true);
-	menu->Races->AddOption("", 0, 3, 0, -1, true).Option->SetText(UNICODE_COPY(EditorRaces.Races[EditorCity * mcEditorRaces::RacesPerCity + 3].Name), true);
-	menu->Races->AddOption("", 0, 4, 0, -1, true).Option->SetText(UNICODE_COPY(EditorRaces.Races[EditorCity * mcEditorRaces::RacesPerCity + 4].Name), true);
-	menu->Races->AddOption("", 0, 5, 0, -1, true).Option->SetText(UNICODE_COPY(EditorRaces.Races[EditorCity * mcEditorRaces::RacesPerCity + 5].Name), true);
-	menu->Races->AddOption("", 0, 6, 0, -1, true).Option->SetText(UNICODE_COPY(EditorRaces.Races[EditorCity * mcEditorRaces::RacesPerCity + 6].Name), true);
-	menu->Races->AddOption("", 0, 7, 0, -1, true).Option->SetText(UNICODE_COPY(EditorRaces.Races[EditorCity * mcEditorRaces::RacesPerCity + 7].Name), true);
-	menu->Races->AddOption("", 0, 8, 0, -1, true).Option->SetText(UNICODE_COPY(EditorRaces.Races[EditorCity * mcEditorRaces::RacesPerCity + 8].Name), true);
-	menu->Races->AddOption("", 0, 9, 0, -1, true).Option->SetText(UNICODE_COPY(EditorRaces.Races[EditorCity * mcEditorRaces::RacesPerCity + 9].Name), true);
-	menu->Races->AddOption("", 0, 10, 0, -1, true).Option->SetText(UNICODE_COPY(EditorRaces.Races[EditorCity * mcEditorRaces::RacesPerCity + 10].Name), true);
-	menu->Races->AddOption("", 0, 11, 0, -1, true).Option->SetText(UNICODE_COPY(EditorRaces.Races[EditorCity * mcEditorRaces::RacesPerCity + 11].Name), true);
-	menu->Races->AddOption("", 0, 12, 0, -1, true).Option->SetText(UNICODE_COPY(EditorRaces.Races[EditorCity * mcEditorRaces::RacesPerCity + 12].Name), true);
-	menu->Races->AddOption("", 0, 13, 0, -1, true).Option->SetText(UNICODE_COPY(EditorRaces.Races[EditorCity * mcEditorRaces::RacesPerCity + 13].Name), true);
-	menu->Races->AddOption("", 0, 14, 0, -1, true).Option->SetText(UNICODE_COPY(EditorRaces.Races[EditorCity * mcEditorRaces::RacesPerCity + 14].Name), true);
-
-	menu->RaceFlowControl->SetFirstGroup(menu->Races);
-	menu->RaceFlowControl->Reset();
-	menu->CarFlowControl->SetFirstGroup(menu->TestCar);
-	menu->CarFlowControl->Reset();
-	menu->FlowControl->SetFirstGroup(menu->Pages);
-	menu->FlowControl->Reset();
-
-	Base->Init();
-	Base->Load();
-	menu->TextMenu->Hide();
-	menu->CarMenu->Hide();
-	menu->CarHeading->Hide(false);
-	menu->RaceMenu->Hide();
-	menu->CarVehicles->PrepareForUsage();
-	Font = txtGetFontTex("navigator_large", false);
-	SmallFont = txtGetFontTex("arial12", false);
 }

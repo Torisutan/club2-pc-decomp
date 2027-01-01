@@ -27,6 +27,7 @@ static Vector3 CameraRight;
 
 // Same size and instructions: only the order of two factors in the y and z of the turned CameraUp differs (10 variants: Dot3x3, Transform3x3,
 // the order of the static variables). The compiler takes the products of CameraForward out of the loop.
+// Round 7 (3 variants): Without static for the variables, or with Transform3x3, 70 lines.
 // 0x0057BCA0
 void FUN_0057bca0()
 {
@@ -71,6 +72,7 @@ static inline void Vertex(float x, float y, float z, unsigned int color, const f
 
 // All instructions agree, but the load of x - rightX and the addition of upX for the last corner stand two and three instructions later than
 // in retail (9 variants: vectors, corners as arguments or written out, the order of the parameters, more names).
+// Round 7 (2 variants): Without static for the variables no change.
 // 0x0057BF60
 void FUN_0057bf60(int tile, float angle, float x, float y, float z, float width, float height, unsigned int color)
 {

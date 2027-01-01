@@ -4,6 +4,9 @@
 #include "vehicle/sim.h"
 
 // Moves the instance to where the inertial coordinate system is. Our name.
+// Round 7 (8 variants): Transform3x3 gives the same 8 lines.
+// Round 8: of 60 forms of the product only a function with the parameters (out, in, matrix), or a method of Matrix34 with (out, in), is
+// exact. Dot3x3, Transform3x3 and DotProduct in them leave the same 8 lines. No other function wants that form, so it is not in src/.
 // 0x005750D0
 void vehSim::UpdateInstMatrix()
 {
@@ -17,6 +20,8 @@ void vehSim::UpdateInstMatrix()
 }
 
 // Moves the instance to matrix, and the inertial coordinate system with it. Our name.
+// Round 7 (9 variants): Mechanical changes (order of locals, terms and statements) bring nothing.
+// Round 8: about 100 forms of the product and its place, none below 8 lines.
 // 0x005751A0
 void vehSim::SetInstMatrix(const Matrix34 &matrix)
 {

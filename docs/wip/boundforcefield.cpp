@@ -1,16 +1,21 @@
 // Not exact yet, from src/age/ph/boundforcefield.cpp.
 #include "ph/boundforcefield.h"
+#include "ph/impact.h"
+#include "ph/polygon.h"
 
 // Differs in the order of two terms of a dot product and where a value leaves the FPU stack (6 variants). phBoundSphere has the
 // same function.
 // The exe uses this function for phBoundSphere too.
+// Round 7 (7 variants): Mechanical changes (order of locals, terms and statements) bring nothing.
+// Round 8: Length2() leaves 2 lines: retail drops a value from the FPU stack one instruction earlier. 7 variants.
+// Round 9: 6 variants: always the early fstp st(0).
 // 0x005A2400
 bool phBoundForceField::TestPoint(const Vector3 &point, phIntersection *intersection) const
 {
 	Vector3 v(point);
 	if (IsOffset)
 		v.Subtract(Offset);
-	float distance2 = v.Mag2();
+	float distance2 = v.Length2();
 	if (distance2 > Radius * Radius)
 		return false;
 	if (intersection) {
@@ -23,6 +28,8 @@ bool phBoundForceField::TestPoint(const Vector3 &point, phIntersection *intersec
 }
 
 // Retail sets Active before the vtable pointer (7 variants).
+// Round 7 (5 variants): Also tried: an assignment in the body, before and after Init.
+// Round 9: The order would follow if Active belonged to a second base class with a constructor: bases come before the vtable pointer, members after it. Not tried.
 // 0x005A3540
 phBoundForceField::phBoundForceField() : Active(false)
 {
@@ -34,42 +41,12 @@ phBoundForceField::phBoundForceField() : Active(false)
 	MinForceRadius = 1.0f;
 }
 
-// Differs only in the order of two terms of the length: written in place as x * x + z * z + y * y it is exact, through Mag2 not
-// (28 forms of Mag2 tried).
-// 0x005A24E0
-bool phBoundForceField::TestSegment(const phSegment *segment, phIntersection *intersection, float maxDistance) const
-{
-	if (Active) {
-		phSegment local;
-		local.StartPos.Subtract(segment->StartPos, Position);
-		local.EndPos.Subtract(segment->EndPos, Position);
-		float radius2 = Radius * Radius;
-		if (local.StartPos.Mag2() < radius2)
-			return false;
-		Vector3 direction;
-		direction.Subtract(local.EndPos, local.StartPos);
-		float t1, t2;
-		if (!SegmentToSphereIntersections(local.StartPos, direction, radius2, &t1, &t2) || t1 > maxDistance)
-			return false;
-		if (!intersection)
-			return true;
-		if (segment->Flag == 3)
-			return true;
-		Vector3 normal, position;
-		normal.Scale(direction, t1);
-		normal.Add(local.StartPos);
-		position.Lerp(t1, local.StartPos, local.EndPos);
-		intersection->Set(position, normal, t1, 0.0f, 0, true, 0);
-		return true;
-	}
-	return false;
-}
-
 // 7 versions; needs #include "ph/polygon.h". The structure is right (616 lines against 605). Retail loads bound->Vertices again for every corner
 // where this keeps it (4 bytes more of locals), keeps the weight and the sum of type 0 in memory and the four totals on the FPU stack, and has other
 // orders of terms in the three Transforms. Two things helped: normal is also the vector of the loops, and scale and distance are used again.
 // The force on each polygon that faces the field: type 0 goes through the corners, weighted by how far they are outside of the nearest
 // point, type 1 takes the middle.
+// Round 9: Length2()/DotProduct() in places: 423 lines.
 // 0x005A28D0
 bool phBoundForceField::TestImpactGeometry(phImpact *impact)
 {
@@ -160,7 +137,7 @@ bool phBoundForceField::TestImpactGeometry(phImpact *impact)
 			Vector3 impulse;
 			impulse.Scale(normal, force);
 			if (HasDirection)
-				impulse.Scale(normal.Dot(Direction));
+				impulse.Scale(normal.DotProduct(Direction));
 			impact->AddForceContact(spherePosition, position, normal, 0.0f, phImpactContact::POINT_FACE, 0, i, impulse, true);
 		}
 		impact->HasImpulses = true;

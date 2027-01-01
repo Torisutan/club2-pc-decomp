@@ -272,6 +272,43 @@ bool aiCop::Join(const aiPursuit *pursuit)
 	return false;
 }
 
+// 0x004B1A90
+void aiCop::FindRespawnRail(int depth, const aiRoad *road, const Matrix34 &matrix, const Vector2 &position, const Vector2 &direction,
+	float minCos, unsigned short *rail, float *distance, int *tries)
+{
+	for (int i = 0; i < road->NumNeighbors; i++) {
+		aiRoad *neighbor = RAILNETWORK->GetRoad(road->Neighbors[i]);
+		Vector2 way(neighbor->Center.x - position.x, neighbor->Center.y - position.y);
+		float invLength = way.InvMag();
+		way.Scale(invLength);
+		float cos = -(way.x * direction.x + way.y * direction.y);
+		if (minCos < 0.0f)
+			cos = 1.0f;
+		if (cos > minCos) {
+			for (int j = 0; j < neighbor->NumRails; j++) {
+				unsigned short index = neighbor->Rails[j];
+				aiRail *next = RAILNETWORK->GetRail(index);
+				if (!(next->Flags & aiRail::FLAG_SIDEWALK)) {
+					if (--*tries <= 0)
+						return;
+					const Vector3 &start = RAILNETWORK->GetNode(next->StartNode)->Position;
+					if (matrix.d.Dist2(start) > 300.0f * 300.0f && aiCopMgr::IsRespawnAllowed(start)) {
+						float nextDistance = RAILNETWORK->Router->FindDistance(next, matrix.d) / cos;
+						if (nextDistance < *distance) {
+							*distance = nextDistance;
+							*rail = index;
+						}
+					}
+				}
+			}
+			if (depth)
+				FindRespawnRail(depth - 1, neighbor, matrix, position, direction, minCos, rail, distance, tries);
+			if (*tries <= 0)
+				return;
+		}
+	}
+}
+
 // 0x004B1CB0
 aiCop::aiCop(aiOpponent *opponent, aiPathGraph *pathGraph, aiShortcut *preRacePath, bool respawn, bool attackPlayersOnly, bool alongside,
 	bool block, bool nudge, bool ram)

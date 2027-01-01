@@ -9,7 +9,7 @@
 class mcCinematicShot {
 public:
 	mcCinematicShot();
-	virtual ~mcCinematicShot() {}
+	virtual ~mcCinematicShot();
 
 	void FileIO(datParser &parser);
 	void Set(float trackX, float trackY, float trackZ, float x, float y, float z, float distMin, float distMax)
@@ -33,6 +33,7 @@ public:
 	enum { SHOT_NONE = -1, SHOT_WHEELIE, SHOT_NOSIE, SHOT_SIDE, SHOT_BURNOUT, SHOT_AIR, SHOT_TURN, SHOT_REVERSE, NUM_SHOTS };
 
 	mcCinematicCS();
+	virtual ~mcCinematicCS();
 
 	virtual void FileIO(datParser &parser);
 	virtual void Reset() { mcTrackCS::Reset(); }         // 0x0046DF90

@@ -24,6 +24,8 @@
 
 // 0x0056A090: 10 lines: in the third use of Handbrake retail loads both ends of the ?: and stores once, ours stores in each.
 // With a double constant only the size of the constant differs.
+// Round 7 (7 variants): Mechanical changes (order of locals, terms and statements) bring nothing.
+// Round 9: 2 variants: no change.
 // 0x0056A090
 void vehChassis::UpdateInputs()
 {
@@ -86,6 +88,8 @@ void vehChassis::UpdateInputs()
 
 // 0x0056A760: 14 lines: operand order of the sums, and the alignment of a loop. An inline that adds to a matrix, used for only the
 // first two matrices, gives the retail bytes, but nothing explains why only those two would use it.
+// Round 7 (8 variants): Mechanical changes (order of locals, terms and statements) bring nothing.
+// Round 9: 4 variants: no change.
 // 0x0056A760
 void vehChassis::ApplyPush()
 {

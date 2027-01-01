@@ -30,6 +30,7 @@ void aiTrafficControl::CalculateIsectRoadIndex()
 }
 
 // Not exact: the counter of the outer loop gets ebx instead of a register of its own. 8 versions tried.
+// Round 9: With rail as a local 2 lines: retail loads it after the test of countB. 7 variants.
 // 0x00502670
 bool aiTrafficControl::CheckPair(short pair)
 {
@@ -45,8 +46,9 @@ bool aiTrafficControl::CheckPair(short pair)
 	int countB = 0;
 	FindRails(light, railsB, countB);
 	for (int i = 0; i < countA; i++) {
+		const aiRail *rail = railsA[i];
 		for (int j = 0; j < countB; j++) {
-			if (DoRailsCross(railsA[i], railsB[j]))
+			if (DoRailsCross(rail, railsB[j]))
 				return false;
 		}
 	}

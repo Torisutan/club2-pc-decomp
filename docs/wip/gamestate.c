@@ -59,7 +59,7 @@ void mcGameState::LoadRace(bool newRace)
 		ambients = true;
 	if (CurrentRace.Unknown159 != next->Unknown159)
 		ambients = true;
-	if (CurrentRace.Unknown164 != next->Unknown164 || (!CurrentRace.Unknown010 && next->Unknown010) || (CurrentRace.Unknown010 && !next->Unknown010))
+	if (CurrentRace.Unknown164 != next->Unknown164 || (!CurrentRace.PedestrianDensity && next->PedestrianDensity) || (CurrentRace.PedestrianDensity && !next->PedestrianDensity))
 		ambients = true;
 	if (ambients) {
 		race = true;
@@ -95,7 +95,7 @@ void mcGameState::LoadRace(bool newRace)
 		for (i = 0; i < next->NumPlayers; i++) {
 			const mcRaceConfig::Player &player = CurrentRace.Players[i];
 			const mcRaceConfig::Player &nextPlayer = next->Players[i];
-			if (player.Unknown00 != nextPlayer.Unknown00)
+			if (player.Car != nextPlayer.Car)
 				race = true;
 			if (player.Paint != nextPlayer.Paint)
 				race = true;

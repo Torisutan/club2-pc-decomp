@@ -18,6 +18,7 @@ public:
 	virtual void MakeModel();
 	virtual void MakeDamage();
 	virtual void MakeAudio();
+	virtual void MakeFeedback() {}
 
 	mcCar *Make();                                       // 0x004BF940
 

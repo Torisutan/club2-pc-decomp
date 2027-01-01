@@ -5,7 +5,6 @@
 #include "text/stringdata.h"
 
 struct txtFormat;
-class txtDrawBuffer;
 class txtFontTex;
 
 // A text of the string table.
@@ -14,7 +13,7 @@ public:
 	txtString();
 
 	void Set(const char *identifier);
-	void Draw(float x, float y, txtFormat *format, txtDrawBuffer *buffer);
+	void Draw(float x, float y, txtFormat *format, bool measureOnly);
 	void Measure(int &width, int &height, const txtFormat *format);
 	txtFontTex *GetFont() { return Data->GetFont(); }
 

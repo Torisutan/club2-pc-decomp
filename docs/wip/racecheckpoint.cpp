@@ -9,10 +9,10 @@
 void mcRaceCheckpoint::OpponentFinished(int opponent)
 {
 	USES_UNICODE;
-	if (!OPPONENTMGR->GetOpponent(opponent)->Unknown58->Unknown10->FUN_004acf50())
+	if (!OPPONENTMGR->GetOpponent(opponent)->Brain->PathGraph->IsAtEnd())
 		Errorf("mcRaceCheckpoint:OpponentFinished - before finishing path");
 	Displayf("mcRaceCheckpoint:OpponentFinished - %d, time %f, telports %d", opponent, RACESTATE->GetTime(),
-		(int)OPPONENTMGR->GetOpponent(opponent)->Unknown58->Unknown39C->GetTeleports());
+		(int)OPPONENTMGR->GetOpponent(opponent)->Brain->Race->Teleports);
 
 	for (int i = 0; i < CurrentRace.NumPlayers; i++) {
 		if (CurrentRace.Players[i].View != -1 && RACESTATE->State != mcRaceState::STATE_SAVE_TO_MEM_CARD &&

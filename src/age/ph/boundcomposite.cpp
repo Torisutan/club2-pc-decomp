@@ -60,6 +60,50 @@ void phBoundComposite::SetBound(int index, phBound *bound)
 	Bounds[index] = bound;
 }
 
+// 0x005A5E40
+void phBoundComposite::FUN_005a5e40()
+{
+	Min.Set(FLT_MAX, FLT_MAX, FLT_MAX);
+	Max.Set(-FLT_MAX, -FLT_MAX, -FLT_MAX);
+	for (int i = NumBounds - 1; i >= 0; i--) {
+		if (Bounds[i]) {
+			const Matrix34 &m = Matrices[i];
+			const Vector3 &min = Bounds[i]->Min;
+			const Vector3 &max = Bounds[i]->Max;
+			Min.x = ::Min(Min.x, ::Min(m.a.x * min.x, m.a.x * max.x) + ::Min(m.b.x * min.y, m.b.x * max.y)
+				+ ::Min(m.c.x * min.z, m.c.x * max.z) + m.d.x);
+			Min.y = ::Min(Min.y, ::Min(m.a.y * min.x, m.a.y * max.x) + ::Min(m.b.y * min.y, m.b.y * max.y)
+				+ ::Min(m.c.y * min.z, m.c.y * max.z) + m.d.y);
+			Min.z = ::Min(Min.z, ::Min(m.a.z * min.x, m.a.z * max.x) + ::Min(m.b.z * min.y, m.b.z * max.y)
+				+ ::Min(m.c.z * min.z, m.c.z * max.z) + m.d.z);
+			Max.x = ::Max(Max.x, ::Max(m.a.x * min.x, m.a.x * max.x) + ::Max(m.b.x * min.y, m.b.x * max.y)
+				+ ::Max(m.c.x * min.z, m.c.x * max.z) + m.d.x);
+			Max.y = ::Max(Max.y, ::Max(m.a.y * min.x, m.a.y * max.x) + ::Max(m.b.y * min.y, m.b.y * max.y)
+				+ ::Max(m.c.y * min.z, m.c.y * max.z) + m.d.y);
+			Max.z = ::Max(Max.z, ::Max(m.a.z * min.x, m.a.z * max.x) + ::Max(m.b.z * min.y, m.b.z * max.y)
+				+ ::Max(m.c.z * min.z, m.c.z * max.z) + m.d.z);
+		}
+	}
+	Offset.Average(Min, Max);
+	IsOffset = Offset.IsNonZero();
+	Unknown3C = sqrtf(::Max(Max.Mag2(), Min.Mag2()));
+	UpdateTolerance();
+}
+
+// 0x005A6270
+float phBoundComposite::ComputeRadius(const Matrix34 *matrices) const
+{
+	float radius = 0.0f;
+	for (int i = NumBounds - 1; i >= 0; i--) {
+		if (Bounds[i]) {
+			Vector3 offset;
+			offset.Set(Bounds[i]->GetWorldOffset(matrices[i]));
+			radius = ::Max(radius, offset.Length() + Bounds[i]->Radius);
+		}
+	}
+	return radius;
+}
+
 // 0x005A6300
 float phBoundComposite::GetVolume() const
 {
@@ -115,6 +159,37 @@ bool phBoundComposite::IsPolygonal(int part) const
 {
 	if (part >= 0 && Bounds[part])
 		return Bounds[part]->IsPolygonal(-1);
+	return false;
+}
+
+// 0x005A6580
+bool phBoundComposite::TestPoint(const Vector3 &point, phIntersection *intersection) const
+{
+	if (WholeBound)
+		return WholeBound->TestPoint(point, intersection);
+	int best = -1;
+	Vector3 normal(ORIGIN);
+	float depth = FLT_MAX;
+	int index = 0;
+	int part = 0;
+	for (int i = 0; i < NumBounds; i++) {
+		if (Bounds[i]) {
+			Vector3 local;
+			Matrices[i].UnTransform(point, local);
+			if (Bounds[i]->TestPoint(local, intersection) && intersection->Depth < depth) {
+				depth = intersection->Depth;
+				normal.Set(intersection->Normal);
+				best = i;
+				index = intersection->Index;
+				part = i;
+			}
+		}
+	}
+	if (best >= 0) {
+		normal.Dot3x3(Matrices[best]);
+		intersection->Set(point, normal, 0.0f, depth, index, false, part);
+		return true;
+	}
 	return false;
 }
 

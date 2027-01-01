@@ -38,6 +38,7 @@ public:
 	void Apply(Vector3 &position, Vector3 &angles, const crAnimFrame *const *frames) const;
 
 	float Weights[3];
+	int Unknown0C;
 };
 
 // A camera that flies over the city before the race.
@@ -67,7 +68,6 @@ private:
 
 	Matrix34 PosDir;                                     // +0x104
 	mcPreRaceCamFilter Filter;                           // +0x134
-	int Unknown140;
 	int State;                                           // +0x144
 	atArray<mcPreRaceCamAnim> Animations;                // +0x148
 };

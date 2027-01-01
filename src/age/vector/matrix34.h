@@ -130,18 +130,18 @@ inline void Matrix34::UnTransform(const Vector3 &in, Vector3 &out) const
 {
 	Vector3 v;
 	v.Subtract(in, d);
-	out.x = v.Dot(a);
-	out.y = v.Dot(b);
-	out.z = v.Dot(c);
+	out.x = v.DotProduct(a);
+	out.y = v.DotProduct(b);
+	out.z = v.DotProduct(c);
 }
 
 inline void Matrix34::UnTransform(Vector3 &v) const
 {
 	Vector3 u(v);
 	u.Subtract(d);
-	v.x = u.Dot(a);
-	v.y = u.Dot(b);
-	v.z = u.Dot(c);
+	v.x = u.DotProduct(a);
+	v.y = u.DotProduct(b);
+	v.z = u.DotProduct(c);
 }
 
 inline void Matrix34::Transform3x3(const Vector3 &in, Vector3 &out) const

@@ -22,6 +22,11 @@ aiTargetPlace::aiTargetPlace()
 	Velocity.Zero();
 }
 
+// 0x004BCFD0
+aiCTFBrain::~aiCTFBrain()
+{
+}
+
 // 0x004BD020
 void aiCTFBrain::Init()
 {

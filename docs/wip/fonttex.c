@@ -12,22 +12,10 @@
 #include <malloc.h>
 #include <string.h>
 
-// One register differs: in the first loop retail has the slot of the resource file in ecx, this has it in edx.
-// 0x005E0EA0
-txtFontTex::txtFontTex(datResource &resource)
-{
-	RefCount = 10000000;
-	int i;
-	for (i = 0; i < NumTextures; i++)
-		resource.PlaceReference(Textures[i], MAKE_MAGIC('T', 'E', 'X', '0'));
-	for (i = 0; i < NumTextures; i++)
-		resource.PlaceReference(ShadowTextures[i], MAKE_MAGIC('T', 'E', 'X', '0'));
-	resource.Place(Glyphs);
-	resource.Place(Name);
-}
-
-// Whole, 1,190 instead of 1,193 instructions. Open: registers and stack places. In the drawing loop retail keeps "used" in edi and "batch" in
-// memory, here it is the other way round; the width of fixed characters as a float is on the stack twice. 9 variants.
+// Whole, 1,190 instead of 1,193 instructions, frame right; without the stack places 61 lines differ. About 35 variants in all.
+// First difference: retail has count * 4 (for places) in memory, ours in ebx; then count is loaded into eax before the loop.
+// "cursorX += fixedSize" in the loop, next to fixedAdvance below, gives the two floats on the stack that retail has, but the frame gets
+// 4 bytes too large (67 lines). Without the variable fixedAdvance the frame is right, and 150 lines differ.
 // Our names.
 static const float TextOffsetX = 0.499f;
 static const float TextOffsetY = 0.499f;
@@ -328,9 +316,12 @@ void txtFontTex::Draw(float x, float y, const wchar_t *text, float scaleX, float
 				txtGlyphRect rects[128];
 				txtGlyphTexels texels[128];
 				short used = 0;
-				short batch = count - start;
-				if (batch > 128)
+				short batch;
+				short remaining = count - start;
+				if (remaining > 128)
 					batch = 128;
+				else
+					batch = remaining;
 				for (i = 0; i < batch; i++) {
 					short index = glyphs[start + i];
 					if (index >= 0 && textures[start + i] == texture) {

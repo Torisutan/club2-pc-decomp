@@ -42,6 +42,11 @@ const float aiRaceBrain::FishtailMinSpeedRatio = 0.95f;
 const float aiRaceBrain::FishtailMinSpeed = 17.88f;
 const float aiRaceBrain::FishtailChance = 1.0f;
 
+// 0x004BE510
+aiRaceBrain::~aiRaceBrain()
+{
+}
+
 // 0x004BE520
 bool aiRaceBrain::HasEscaped()
 {

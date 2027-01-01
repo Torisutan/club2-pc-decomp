@@ -8,6 +8,7 @@
 #include "mcgame/playermgr.h"
 
 // Not exact: the store of the vtable and of Unknown10 come before the push of the line number in the exe. 5 versions tried.
+// Another 4: no change.
 // 0x005018A0
 FeedRoadManager::FeedRoadManager(int kind) : Unknown10(0)
 {

@@ -51,6 +51,33 @@ gfxEdgePacket::~gfxEdgePacket()
 	delete[] Edges;
 }
 
+// 0x005EA2E0
+void gfxEdgePacket::GetNormals(const Vector3 *vertices, Vector3 *normals) const
+{
+	for (int i = 0; i < TriangleCount; i++) {
+		const Triangle &triangle = Triangles[i];
+		Vector3 side1, side2;
+		side1.Subtract(vertices[triangle.Vertex1], vertices[triangle.Vertex0]);
+		side2.Subtract(vertices[triangle.Vertex2], vertices[triangle.Vertex0]);
+		normals[i].Cross(side1, side2);
+	}
+}
+
+// 0x005EA3A0
+bool IsFrontFace(const Vector3 &vertex0, const Vector3 &vertex1, const Vector3 &vertex2)
+{
+	Vector3 side1, side2, normal, direction;
+	side1.Subtract(vertex1, vertex0);
+	side2.Subtract(vertex2, vertex0);
+	normal.Cross(side1, side2);
+	const Vector4 &camera = gfxRenderState::GetCamera().d;
+	direction.Set(camera.x, camera.y, camera.z);
+	direction.Subtract(vertex0);
+	if (direction.DotProduct(normal) < 0.0f)
+		return true;
+	return false;
+}
+
 // 0x005EA460
 void gfxEdgePacket::GetVertices(const Matrix34 *bones, Vector3 *vertices) const
 {

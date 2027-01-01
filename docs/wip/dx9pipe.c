@@ -2,6 +2,7 @@
 
 // 14 lines differ, only the order: retail stores Windowed and loads m_ZDepth earlier. Tried: other places of the statements,
 // a reference or a pointer to the struct, other forms of the conditions.
+// Round 7 (10 variants): Mechanical changes (order of locals, terms and statements) bring nothing.
 // 0x005EF1F0
 void gfxSetPresentationParameters()
 {

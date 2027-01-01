@@ -256,6 +256,27 @@ void phSimulator::FUN_005816c0(phInst *inst, phInertialCS *inertialCS, phCollide
 	inertialCS->SetVelocity(velocity);
 }
 
+// 0x00581790
+bool phSimulator::FUN_00581790(phImpact *impact)
+{
+	float total = 0.0f;
+	int count = impact->NumContacts;
+	for (int i = 0; i < count; i++) {
+		phImpactContact &contact = impact->Contacts[i];
+		float normal = contact.Impulse.Dot(contact.Normal);
+		const Vector3 &n = contact.Normal;
+		Vector3 slide(contact.Impulse.x - n.x * normal, contact.Impulse.y - n.y * normal, contact.Impulse.z - n.z * normal);
+		float mag = slide.Mag2();
+		mag = mag > 1e-6f ? sqrtf(mag) : 0.0f;
+		total += mag - fabsf(normal) * contact.Friction;
+		if (mag > 1e-12f)
+			contact.PushA.AddScaled(contact.Normal, slide, contact.Friction / mag);
+		else
+			contact.PushA.Set(contact.Normal);
+	}
+	return total > 0.0f;
+}
+
 // 0x005839B0
 bool phSimulator::RemoveDoubleContacts(phImpact *impact)
 {
@@ -394,6 +415,43 @@ bool phSimulator::TryToBreak(phInstBreakable *inst, phImpact *impact, float impu
 	if (limit >= 0.0f && total2 > limit && BreakInst(impact, inst))
 		return true;
 	return false;
+}
+
+// 0x005860C0
+void phSimulator::ApplyImpulse(int levelIndex, const Vector3 &impulse, const Vector3 &position, int part)
+{
+	phCollider *collider;
+	int index;
+	switch (Level->States[levelIndex]) {
+	case phLevel::STATE_STATIC: {
+		float impulse2 = impulse.Length2();
+		index = Level->Indices[levelIndex];
+		phInstBreakable *inst = (phInstBreakable *)Level->GetStaticInst(index);
+		if (TryToBreak(inst, 0, impulse2)) {
+			float limit = inst->Virtual20();
+			Vector3 rest(impulse);
+			float size = sqrtf(impulse2);
+			rest.Scale((size - sqrtf(limit)) / size);
+			FUN_005811c0(inst, rest, position);
+		} else {
+			phBound *bound = inst->Archetype->Bound;
+			if (bound->IsForceField())
+				((phBoundForceField *)bound)->ApplyImpulse(impulse, position, part);
+		}
+		return;
+	}
+	case phLevel::STATE_INACTIVE:
+		index = Level->Indices[levelIndex];
+		collider = Level->ActivateInactive(index);
+		break;
+	case phLevel::STATE_ACTIVE:
+		collider = Level->GetCollider(levelIndex);
+		break;
+	default:
+		return;
+	}
+	if (collider && collider->InertialCS)
+		collider->ApplyImpulse(impulse, position, part);
 }
 
 // 0x00586220

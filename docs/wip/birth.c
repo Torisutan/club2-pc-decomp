@@ -1,6 +1,7 @@
 // Functions of src/age/fx/birth.c that are not exact yet.
 
 // The byte DAlpha is stored after fstp st(0) in retail and before it here, the only difference.
+// Round 7 (10 variants): The byte DAlpha is stored on the other side of fstp st(0).
 // 0x00579530
 void asBirthRule::InitSpark(asSparkInfo *spark, fxParticles &particles, int index)
 {

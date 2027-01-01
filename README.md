@@ -11,48 +11,50 @@ The project is at an early stage. The source does not link to a playable game.
 
 ## Progress
 
-Byte-identical: **64.0 %** of the code bytes, **79.2 %** of the functions, third-party libraries not counted (2027-01-01)
+Byte-identical: **72.4 %** of the code bytes, **93.8 %** of the functions, third-party libraries not counted (2027-01-01)
 
 | Folder | Functions | Bytes |
 |---|---:|---:|
-| `src/age/agesnd` | 159 | 20,400 |
-| `src/age/atl` | 3 | 304 |
-| `src/age/cam` | 57 | 8,912 |
-| `src/age/core` | 51 | 4,208 |
+| `src/age/agesnd` | 160 | 20,512 |
+| `src/age/atl` | 4 | 464 |
+| `src/age/cam` | 58 | 9,296 |
+| `src/age/core` | 51 | 4,288 |
 | `src/age/cranimation` | 105 | 17,264 |
-| `src/age/data` | 267 | 28,496 |
-| `src/age/fx` | 36 | 5,376 |
-| `src/age/gfx` | 317 | 49,824 |
-| `src/age/input` | 119 | 23,056 |
+| `src/age/data` | 268 | 28,624 |
+| `src/age/fx` | 40 | 6,608 |
+| `src/age/gfx` | 322 | 50,928 |
+| `src/age/input` | 119 | 23,264 |
 | `src/age/memory` | 38 | 4,400 |
 | `src/age/model` | 5 | 656 |
 | `src/age/net` | 93 | 20,544 |
 | `src/age/parse` | 2 | 896 |
-| `src/age/ph` | 818 | 138,048 |
+| `src/age/ph` | 852 | 162,480 |
 | `src/age/snd_control` | 157 | 12,960 |
-| `src/age/swptx` | 37 | 10,416 |
-| `src/age/text` | 49 | 8,864 |
+| `src/age/swptx` | 40 | 12,256 |
+| `src/age/text` | 54 | 9,312 |
 | `src/age/ui` | 249 | 26,720 |
-| `src/age/vector` | 132 | 25,872 |
-| `src/age/vehicle` | 205 | 33,904 |
+| `src/age/vector` | 140 | 28,464 |
+| `src/age/vehicle` | 209 | 34,544 |
 | `src/age/zipfile` | 39 | 5,824 |
-| `src/mcai` | 906 | 130,608 |
-| `src/mcaudio` | 283 | 37,328 |
+| `src/mcai` | 924 | 135,440 |
+| `src/mcaudio` | 284 | 37,360 |
 | `src/mcbanger` | 114 | 14,960 |
 | `src/mceffects` | 164 | 36,528 |
-| `src/mcfe` | 588 | 166,208 |
-| `src/mcgame` | 1675 | 291,856 |
-| `src/mchud` | 327 | 61,760 |
-| `src/mclevel` | 248 | 48,656 |
-| `src/mcped` | 141 | 18,592 |
-| `src/mcraceed` | 98 | 26,720 |
-| `src/mcui` | 384 | 74,176 |
-| **Total** | **7,866** | **1,354,336** |
+| `src/mcfe` | 596 | 179,936 |
+| `src/mcgame` | 1693 | 303,280 |
+| `src/mchud` | 329 | 62,032 |
+| `src/mclevel` | 251 | 48,880 |
+| `src/mcped` | 142 | 18,768 |
+| `src/mcraceed` | 100 | 35,296 |
+| `src/mcui` | 389 | 76,528 |
+| Made by the compiler from these (`tools/generated.py`) | 1,306 | 103,872 |
+| **Total** | **9,297** | **1,533,184** |
 
-Measured against the engine and game code: 9,940 functions, 2,116,544 bytes with padding. Third-party code linked into the exe does not
-count: the C runtime, GameSpy (494 functions, 69,280 bytes) and zlib 1.1.3 (18 functions, 10,000 bytes; all byte-identical, in `src/zlib`).
+Measured against the engine and game code: 9,909 functions, 2,116,544 bytes with padding. Third-party code linked into the exe does not
+count: the C runtime, GameSpy (493 functions, 69,280 bytes) and zlib 1.1.3 (18 functions, 10,000 bytes; all byte-identical, in `src/zlib`).
 DirectX, Miles and Bink are DLLs, so they were never part of it. `src/age` is the engine (AGE, the Angel Game Engine), `src/mc*` the game.
-Functions that LINK merged count once.
+Functions that LINK merged count once. The row "Made by the compiler" has the destructors, inline methods and templates that the compiler
+generates from the source and that are byte-identical too; they have been counted since 2027-01-01.
 
 ## Layout
 

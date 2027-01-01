@@ -12,7 +12,6 @@ public:
 	~mcFeListMenu();
 
 	virtual void Update();
-	virtual void Init();
 
 	void SetIgnoresMessageMode(bool on) { IgnoresMessageMode = on; }
 	void SetCursorColor(float red, float green, float blue, float alpha) { CursorColor.Set(red, green, blue, alpha); }
@@ -87,6 +86,7 @@ public:
 
 	virtual void Update();
 	virtual void Draw();
+	virtual void Init() { mcFeListMenu::Init(); }        // 0x004465C0
 
 	virtual void Show();
 	virtual void Hide();

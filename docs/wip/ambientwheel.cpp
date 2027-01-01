@@ -4,6 +4,7 @@
 #include "ph/intersection.h"
 
 // Not exact: 28 lines, all x87 order: the operands of two dot products are swapped, retail keeps Compression and speed on the stack until after the force is computed, and the last product is one step earlier. 6 versions tried.
+// Round 8: DotProduct for rolling leaves 24 lines.
 // 0x004F8770
 void aiAmbientWheel::Update(const phIntersection &hit, const Vector3 &start, bool steers, bool trailer)
 {
@@ -19,7 +20,7 @@ void aiAmbientWheel::Update(const phIntersection &hit, const Vector3 &start, boo
 			Vehicle->GetWheelDirection(direction);
 			matrix.Transform3x3(direction);
 			Vector3 rolling;
-			rolling.Scale(direction, slip.Dot(direction));
+			rolling.Scale(direction, slip.DotProduct(direction));
 			slip.Subtract(rolling);
 		} else {
 			Vector3 rolling;

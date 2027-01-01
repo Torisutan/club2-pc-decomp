@@ -22,6 +22,7 @@ public:
 
 	virtual void FileIO(datParser &parser);              // 0x00513D40
 	virtual const char *GetClassName();                  // 0x00513E20
+	virtual const char *GetDirName() { return "tune/vehicle"; }
 
 	void Init(vehCarSim *carSim, const char *name);      // 0x00513410
 	void AddPipe(const Matrix34 &matrix, gfxModel *model);	// 0x005134D0

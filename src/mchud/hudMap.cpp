@@ -58,6 +58,41 @@ void GetMapBounds(int city, Vector3 &min, Vector3 &max)
 	}
 }
 
+// 0x004A6150
+void hudMap::Init(int player, hudHud *hud, int anchor)
+{
+	hudElement::Init(player, hud, anchor, "map");
+	Vector3 min, max;
+	GetMapBounds(CurrentRace.City, max, min);
+	Left = max.x;
+	Bottom = max.z;
+	Right = min.x;
+	Top = min.z;
+	Width = min.x - max.x;
+	Height = min.z - max.z;
+	const char *name;
+	switch (CurrentRace.City) {
+	case mcRaceConfig::CITY_LA:
+		name = "hud_map_la";
+		break;
+	case mcRaceConfig::CITY_PARIS:
+		name = "hud_map_paris";
+		break;
+	default:
+		Warningf("hudMap: no hud map defined for city %s.", CityNames[CurrentRace.City]);
+	case mcRaceConfig::CITY_TOKYO:
+		name = "hud_map_tokyo";
+		break;
+	}
+	CityTexture = gfxGetTexture(name, false, false);
+	if (!CityTexture)
+		return;
+	IconTexture = gfxGetTexture("hud_map_damage", false, false);
+	Viewport = gfxPipeline::CreateViewport();
+	UpdateViewport();
+	SetReady(true);
+}
+
 // 0x004A6240
 void hudMap::Draw()
 {

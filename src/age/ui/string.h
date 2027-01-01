@@ -22,7 +22,13 @@ class uiStringPointer : public uiStringBase {
 public:
 	uiStringPointer(const char *string) { Set(string); }
 	uiStringPointer(const uiStringPointer &other) { Set(other.String); }
-	virtual void Set(const char *string) { String = string ? (char *)string : ""; }
+	virtual void Set(const char *string)
+	{
+		if (string)
+			String = (char *)string;
+		else
+			String = "";
+	}
 
 	bool operator<(const uiStringPointer &other) const { return strcmp(String, other.String) < 0 ? true : false; }
 };

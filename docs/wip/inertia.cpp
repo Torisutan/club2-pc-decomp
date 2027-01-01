@@ -1,5 +1,8 @@
 // Not exact yet, from src/age/ph/inertia.cpp.
-#include "ph/inertia.h"
+#include "ph/collider.h"
+#include "ph/impact.h"
+#include "ph/mathinertia.h"
+#include "data/timemgr.h"
 
 // phInertialCS::UpdateContacts: 6 of 342 instructions differ. Retail has 4 more bytes of locals and loads velocity.y before
 // impulse.y once. 14 variants.
@@ -115,6 +118,8 @@ void phInertialCS::UpdateSample(float seconds)
 
 // phInertialCS::GetLocalAcceleration: the operands of some products are the other way round, and the last cross product. 10
 // variants.
+// Round 8: DotProduct for ax and w in the second cross product leave 12 lines.
+// Round 9: 5 variants: none below 12 lines.
 // 0x00595C40
 void phInertialCS::GetLocalAcceleration(const Vector3 &position, Vector3 &acceleration)
 {
@@ -130,9 +135,9 @@ void phInertialCS::GetLocalAcceleration(const Vector3 &position, Vector3 &accele
 	acceleration.AddScaled(Force, InvMass);
 
 	Vector3 torque;
-	torque.Cross(AngMomentum, AngVelocity);
+	torque.Cross(AngMomentum, w);
 	torque.Add(Torque);
-	float ax = torque.Dot(Matrix.a) * InvAngInertia.x;
+	float ax = torque.DotProduct(Matrix.a) * InvAngInertia.x;
 	float ay = torque.Dot(Matrix.b) * InvAngInertia.y;
 	float az = torque.Dot(Matrix.c) * InvAngInertia.z;
 	Vector3 turn;
@@ -141,17 +146,4 @@ void phInertialCS::GetLocalAcceleration(const Vector3 &position, Vector3 &accele
 	turn.AddScaled(Matrix.c, az);
 	turn.Cross(offset);
 	acceleration.Add(turn);
-}
-
-// phInertialCS::GetStoppingImpulse: only the order of the three products of change.x. 10 variants.
-// 0x00595800
-float phInertialCS::GetStoppingImpulse(const Vector3 &normal, float speed, const Vector3 &position)
-{
-	if (speed >= 0.0f)
-		return 0.0f;
-	Matrix34 matrix;
-	GetInvMassMatrix(position, matrix, true);
-	Vector3 change;
-	change.Dot3x3(normal, matrix);
-	return speed * (-1.0f / change.Dot(normal));
 }

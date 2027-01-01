@@ -26,6 +26,31 @@ void phPolygon::Copy(const phPolygon &polygon)
 	memcpy(Edges, polygon.Edges, sizeof(Edges));
 }
 
+// 0x005D1920
+void phPolygon::CalculateNormal(const Vector3 *vertices)
+{
+	unsigned char material = Material;
+	Vector3 a, b;
+	a.Subtract(vertices[Vertices[2]], vertices[Vertices[1]]);
+	b.Subtract(vertices[Vertices[0]], vertices[Vertices[1]]);
+	Normal.Cross(a, b);
+	Area = Normal.Length2();
+	if (Area > 1e-12f) {
+		float mag = sqrtf(Area);
+		Normal.Scale(1.0f / mag);
+		Area = mag * 0.5f;
+	}
+	if (Vertices[3]) {
+		const Vector3 &v3 = vertices[Vertices[3]];
+		a.Subtract(vertices[Vertices[0]], v3);
+		b.Subtract(vertices[Vertices[2]], v3);
+		Vector3 other;
+		other.Cross(a, b);
+		Area += other.Length() * 0.5f;
+	}
+	Material = material;
+}
+
 // 0x005D1AB0
 int phPolygon::TestSegmentDirected(const Vector3 *vertices, const phSegment &segment, phIntersection *intersection, float maxDistance) const
 {

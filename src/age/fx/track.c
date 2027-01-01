@@ -5,7 +5,7 @@
 #include "gfx/vgl.h"
 #include "vector/matrix44.h"
 
-static int MaxDrawnVertices = 1024;
+int MaxDrawnVertices = 1024;
 static const char *TextureNames[lvlTrackTypeCount] = { "None", "tire_track" };
 static gfxTexture *Textures[lvlTrackTypeCount];
 
@@ -122,6 +122,17 @@ void lvlTrackManager::Draw()
 		if (run > 1)
 			DrawStrip(index, run, fade, step);
 	}
+}
+
+// 0x00578FE0
+lvlTrackManagerList::lvlTrackManagerList(int size)
+{
+#line 429
+	List = NEW lvlTrackManager *[size];
+	Size = size;
+	Count = 0;
+	Instance = this;
+	MaxDrawnVertices = 1024;
 }
 
 // 0x00579030

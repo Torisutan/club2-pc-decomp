@@ -8,6 +8,7 @@
 #include "data/tokenizer.h"
 #include "ph/archmgr.h"
 #include "ph/phmath.h"
+#include "vector/vector4.h"
 
 // LINK keeps one copy of this and the constructor of txtStringTable.
 // 0x005E14F0

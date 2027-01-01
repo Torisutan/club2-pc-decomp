@@ -10,7 +10,7 @@
 class mcPowerUpGfx : public parFileIO {
 public:
 	mcPowerUpGfx();                                      // 0x005288E0
-	~mcPowerUpGfx() {}                                   // 0x00528990
+	virtual ~mcPowerUpGfx();                             // 0x00528990
 
 	virtual void FileIO(datParser &parser);              // 0x005289A0
 

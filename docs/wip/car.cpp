@@ -1,5 +1,6 @@
 // 0x004D1740: about 10 variants, the registers in the condition with the pause menu differ (retail loads RACEMGR before
 // GAMESTATE).
+// Round 7: 4 more variants; 28 lines differ. Round 8: 2 more (race before the test of IsOpponent, the pause in a local); 24 lines differ.
 // 0x004D1740
 void mcCar::Update()
 {
@@ -94,7 +95,7 @@ void mcCar::Update()
 		}
 	}
 	if ((Input->Flags & mcInput::FLAG_HORN) && CarWeapons)
-		GetModel()->FUN_004c4a30(false);
+		GetModel()->FireMissile(false);
 	if ((Input->Flags & mcInput::FLAG_HEADLIGHTS) && CarWeapons) {
 		GetAudio()->GunFires = true;
 		GetModel()->FireGuns(false);
@@ -102,6 +103,8 @@ void mcCar::Update()
 }
 
 // 0x004D1D40: 9 variants, retail sets the collider to 0 without a car simulation and tests it again.
+// Round 7: 3 more variants; 2 lines differ.
+// Round 9: 5 variants, also with an inline that returns 0 without a simulation: the compiler always removes that path.
 // 0x004D1D40
 void mcCar::GetLocalVelocity(const Vector3 &position, Vector3 &velocity) const
 {

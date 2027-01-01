@@ -27,6 +27,7 @@
 extern Vector2 SteerDirections[512];
 
 // Not exact: 10 versions. Only the place of mov ecx, eax before the call of AddType.
+// Another 4: no change.
 // 0x004F4F90
 aiAmbientVehicleType::aiAmbientVehicleType()
 {

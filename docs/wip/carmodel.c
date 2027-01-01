@@ -32,6 +32,8 @@ inline float GetSteps(float distance, float size)
 // IsInWater: see src/mcgame/carmodel.c.
 
 // 10 variants: the division of the distance by the size keeps the size on the stack in retail (fdiv st(1); fxch; fstp)
+// Round 7: more than 40 variants (Max, ? :, inlines by value and by reference, /=): at best these 8 lines. The pair fdiv st(1); fxch; fstp comes when
+// the quotient is not tested afterwards (aiRaceLine::GetReturnRadius 0x004B6CF0 is exact with it); with the test for the time warp we get fdivp.
 // 0x004C4600
 void mcCarModel::UpdateMissile()
 {
@@ -72,6 +74,7 @@ void mcCarModel::UpdateMissile()
 }
 
 // 10 variants: only the same division as in UpdateMissile (and the padding of the loop, which follows from the size)
+// Round 7: 14 more variants; 9 lines differ. See UpdateMissile.
 // 0x004C73C0
 void mcCarModel::UpdateExplosion()
 {
@@ -117,6 +120,7 @@ void mcCarModel::UpdateExplosion()
 }
 
 // 10 variants: order of the operands in one cross product and of the additions after LookAt
+// Round 7: about 10 more variants; 18 lines differ. Round 8: 6 more (way.Set with the sum, LookAt with the sum, from + move), none better.
 // 0x004CA500
 void mcCarModel::Update()
 {
@@ -225,9 +229,9 @@ void mcCarModel::UpdateWaterTrails()
 	WaterTrails[1].Draw();
 }
 
-// 10 variants: only the scheduling of the first sum (Matrix->a + up) differs, by one instruction. phInertialCS::GetVelocity() is
-// an inline accessor that returns Velocity as a const reference; it is not in collider.h yet, and without it the compiler shares
-// one pointer between the three reads, which retail does not. IsInWater is above.
+// 10 variants: only the scheduling of the first sum (Matrix->a + up) differs, by one instruction. An inline
+// accessor for phInertialCS::Velocity that returns a const reference makes no difference. Round 7: 10 more variants without effect. Round 8: 4 more; 12 lines differ.
+// IsInWater is above.
 // 0x004C6170
 void mcCarModel::UpdateShallowWater()
 {
@@ -235,7 +239,7 @@ void mcCarModel::UpdateShallowWater()
 		return;
 	Rain->Position = Matrix->d;
 	vehCarSim *carSim = CarSim;
-	Vector3 move = carSim->GetICS()->GetVelocity() * datTimeManager::GetSeconds();
+	Vector3 move = carSim->GetICS()->Velocity * datTimeManager::GetSeconds();
 	float amount = (carSim->Speed - 10.0f) * 0.04f;
 	if (amount > 1.0f)
 		amount = 1.0f;
@@ -254,10 +258,10 @@ void mcCarModel::UpdateShallowWater()
 		frontRight = carSim->WheelFrontLeft->WheelMatrix.d;
 	float side = 4.0f * amount;
 	Vector3 rightVelocity, leftVelocity;
-	rightVelocity = carSim->GetICS()->GetVelocity();
+	rightVelocity = carSim->GetICS()->Velocity;
 	const Vector3 &up = Matrix->b;
 	rightVelocity += (Matrix->a + up) * side;
-	leftVelocity = carSim->GetICS()->GetVelocity();
+	leftVelocity = carSim->GetICS()->Velocity;
 	leftVelocity += (-Matrix->a + Matrix->b) * side;
 	static float spew;                                   // 0x006993B0
 	int count = (int)amount;
@@ -307,8 +311,10 @@ void mcCarModel::UpdateShallowWater()
 // 9 variants. The size of the frame is right, 45 of 686 instructions differ: retail adds the products of velocity.Dot3x3 and
 // Mag in the order z, y, x (here x comes first), loads the three parts of velocity before it adds position to them for end, and
 // has two neighbours swapped in the last block. velocity as a copy of direction (direction.Scale in both branches) gives the
-// order z, y, x, but then the rest of the branches differs. It needs these headers too: mcai/ambientvehicle.h,
+// order z, y, x, but then the rest of the branches differs. Round 8, 10 more variants (? : into velocity, Set in the branches, other
+// orders of the declarations): none better, 53 lines differ. It needs these headers too: mcai/ambientvehicle.h,
 // mceffects/chunks.h, mcgame/car.h, mcgame/caraudio.h, ph/simulator.h.
+// Round 9: 6 variants: none below 53 lines.
 // 0x004C9A30
 void mcCarModel::FireGuns(bool back)
 {
@@ -376,9 +382,11 @@ void mcCarModel::FireGuns(bool back)
 
 // Needs also cranimation/bone.h, skeldata.h, skeleton.h, mcfe/cheatcodes.h, mcgame/car.h, cardriver.h, carmodeltype.h. Declaration:
 // private void UpdateEngineFire(). The name is ours.
-// 10 variants: 1457 of 1481 instructions, the same stack frame and all blocks exact but one: in the first branch of the loop over the keys
-// (unrolled 8 times) retail loads start in the order z, x, y before end, and end is in its own stack slot (+0x4C) and not in that of the other branch.
-// The copy of the sum of head.b and head.d to position is also scheduled differently.
+// Round 8, 22 more variants: the same 1481 instructions and stack frame, 40 lines differ, only registers. First difference: from the read of
+// Driver for the bone "head" to the end of that block our registers are one further in the order eax, edx, ecx. What helped: start by the
+// constructor with four values, Velocity * 1.0f for the sparks, and 5.0f - steps written twice. No effect: the bone, its index or its
+// matrix in a local, head by the copy constructor, head.d + head.b * 0.15f. With a local rider and no skeleton the registers at the end are
+// right, but retail keeps the skeleton in edi.
 // The smoke and the fire of an engine with much damage. On a bike, the head of the driver can burn.
 // 0x004C77F0
 void mcCarModel::UpdateEngineFire()
@@ -421,9 +429,8 @@ void mcCarModel::UpdateEngineFire()
 	for (i = 0; i < swPtxBirthRule::KeyCount; i++) {
 		float t = i * (1.0f / (swPtxBirthRule::KeyCount - 1));
 		if (t < 0.3333f) {
+			Vector4 start(EngineSmoke->Rule->GetColorBirth().x, EngineSmoke->Rule->GetColorBirth().y, EngineSmoke->Rule->GetColorBirth().z, 0.0f);
 			Vector4 end = EngineSmoke->Rule->GetColorBirth();
-			Vector4 start = EngineSmoke->Rule->GetColorBirth();
-			start.w = 0.0f;
 			Vector4 color;
 			color.Lerp(t * (1.0f / 0.3333f), start, end);
 			color.w *= amount;
@@ -440,9 +447,8 @@ void mcCarModel::UpdateEngineFire()
 	float fireLife = EngineFire->Rule->Life;
 	float smokeLife = EngineSmoke->Rule->Life;
 	if (steps < 5.0f) {
-		float scale = 5.0f - steps;
-		EngineFire->Rule->Life = fireLife * scale;
-		EngineSmoke->Rule->Life = smokeLife * scale;
+		EngineFire->Rule->Life = fireLife * (5.0f - steps);
+		EngineSmoke->Rule->Life = smokeLife * (5.0f - steps);
 	}
 	int count = (int)steps;
 	static float spew;                                   // 0x006993C4
@@ -457,7 +463,7 @@ void mcCarModel::UpdateEngineFire()
 	Vector3 sparksVelocity(EngineSparks->Rule->Velocity);
 	EngineFire->Rule->Velocity = carSim->GetICS()->Velocity * 0.75f + fireVelocity;
 	EngineSmoke->Rule->Velocity = carSim->GetICS()->Velocity * 0.75f + smokeVelocity;
-	EngineSparks->Rule->Velocity = carSim->GetICS()->Velocity + sparksVelocity;
+	EngineSparks->Rule->Velocity = carSim->GetICS()->Velocity * 1.0f + sparksVelocity;
 	Vector3 position;
 	if (headFire && carSim->IsBike()) {
 		crSkeleton *skeleton = ((mcRider *)Driver)->Skeleton;
@@ -520,6 +526,11 @@ inline float GetRandomFactor(float amount)
 inline float DegToRad(float degrees) { return degrees * 0.01745f; }
 inline gfxModel *GetBody(mcCarModelType *type, int lod) { return type->Bodies[lod]; }
 
+// Round 8, 13 variants: frame 0x410, retail 0x40C; 3001 instructions, retail 2992; 109 lines differ without registers and stack slots.
+// Include vehicle/driver.h before what brings in windows.h: its macro GetClassName gives vehDriver one more virtual function.
+// First difference: retail reads Damage->Car a second time for Player. The array lights shares the slot of color and leftAim in
+// retail, ours does not. closed + 1.0f is not shared between the aims and the size of the exhaust in retail, so the size is made in steps here.
+// The three Normalize of feather.c and matrix.c and the read of Unknown96CC.w keep their value on the x87 stack in ours, not in retail.
 // 0x004CAC30
 void mcCarModel::Draw(int pass)
 {
@@ -908,7 +919,10 @@ void mcCarModel::Draw(int pass)
 					else
 						pipe.LookAt(leftAim);
 				}
-				Exhaust->Size = Vector3((closed + 1.0f) * 0.5f, (closed + 1.0f) * 0.5f, 1.5f);
+				float size = closed;
+				size += 1.0f;
+				size *= 0.5f;
+				Exhaust->Size = Vector3(size, size, 1.5f);
 				Vector4 flame;
 				flame.Set(0.55f - closed * 0.55f);
 				Exhaust->Color = flame;

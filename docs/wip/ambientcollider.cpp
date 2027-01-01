@@ -3,7 +3,7 @@
 
 // 10 variants. The same code, but retail keeps vehicle in ebx and trailerMatrix in ebp, and the walking pointer of WheelPositions is another member.
 // 0x004E99C0
-void aiAmbientCollider::Virtual04()
+void aiAmbientCollider::Virtual08()
 {
 	aiAmbientVehicle *vehicle = Vehicle;
 	bool hasTrailer = vehicle->Trailer != 0;

@@ -4,6 +4,7 @@
 #include "core/output.h"
 #include "ph/level.h"
 
+// 2 lines: retail has pop edi before the store of UnknownFC. 8 variants: no change.
 // 0x00477B20
 mcForceField *mcForceFieldManager::GetActiveForceField(const Vector3 &position, bool unknownFC, float forceCoef, float minForceRadius, float minRadius,
 	float maxRadius)

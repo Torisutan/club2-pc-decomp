@@ -9,6 +9,14 @@
 #include <float.h>
 #include <new.h>
 
+// 0x005A42A0
+int phBoundOTGrid::GetIndex(const Vector3 &position) const
+{
+	int z = (int)floor(position.z * InvCellDim) - MinZ;
+	int x = (int)floor(position.x * InvCellDim) - MinX;
+	return GetLocalIndex(x, z);
+}
+
 // 0x005A4310
 phBoundOTGrid::phBoundOTGrid()
 {
@@ -253,6 +261,55 @@ bool phBoundOTGrid::TestImpactGeometry(phImpact *impact)
 int phBoundOTGrid::GetFirstIndex(const Vector3 &start, const Vector3 &direction) const
 {
 	return GetIndex(start);
+}
+
+// 0x005A4D00
+int phBoundOTGrid::GetNextIndex(int index, const Vector3 &start, const Vector3 &direction) const
+{
+	int x = index % Width + MinX;
+	int z = index / Width + MinZ;
+	float timeX;
+	if (direction.x > 0.0f)
+		timeX = ((x + 1) * CellDim - start.x) / direction.x;
+	else if (direction.x < 0.0f)
+		timeX = (x * CellDim - start.x) / direction.x;
+	else
+		timeX = 2.0f;
+	float timeZ;
+	if (direction.z > 0.0f)
+		timeZ = ((z + 1) * CellDim - start.z) / direction.z;
+	else if (direction.z < 0.0f)
+		timeZ = (z * CellDim - start.z) / direction.z;
+	else
+		timeZ = 2.0f;
+	if (timeX >= 1.0f && timeZ >= 1.0f)
+		return -1;
+	if (timeX < timeZ) {
+		if (direction.x > 0.0f) {
+			if (x < MaxX)
+				x++;
+			else
+				return -1;
+		} else {
+			if (x > MinX)
+				x--;
+			else
+				return -1;
+		}
+	} else {
+		if (direction.z > 0.0f) {
+			if (z < MaxZ)
+				z++;
+			else
+				return -1;
+		} else {
+			if (z > MinZ)
+				z--;
+			else
+				return -1;
+		}
+	}
+	return GetCellIndex(x, z);
 }
 
 // 0x005A4EB0

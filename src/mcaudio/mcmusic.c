@@ -2,6 +2,7 @@
 #include "mcaudio/mcaudiomgr.h"
 #include "mcaudio/mcgame.h"
 #include "mcaudio/mcvolumegroup.h"
+#include "agesnd/stream.h"
 #include "core/file.h"
 #include "core/new.h"
 #include "core/output.h"
@@ -33,9 +34,6 @@ struct mcCityRacers {
 };
 
 extern const mcCityRacers CityRacers[];
-
-// Where a song is in the archives, in bytes. The name is ours.
-bool FindSong(const char *name, int *start, int *size);
 
 // 0x0052DC70
 void mcMusic::SetGroup(sndVolumeGroup *group)
@@ -199,19 +197,19 @@ bool mcPlaylist::Play(sndControl *control, int index, bool wait)
 	if (GetName(index, name, sizeof(name))) {
 		if (strchr(name, ':')) {
 			if (!strncmp("Stream:", name, 7)) {
-				int start, size;
+				unsigned int start, size;
 				strcat(name, ".mp3");
-				if (!FindSong(name + 7, &start, &size))
+				if (!sndStream::FindFile(name + 7, &start, &size))
 					return false;
 			}
 			control->SetSound(name);
 		} else {
 			char stream[256];
-			int start, size;
+			unsigned int start, size;
 			strcpy(stream, "Stream:");
 			strcat(stream, name);
 			strcat(stream, ".mp3");
-			if (!FindSong(stream + 7, &start, &size))
+			if (!sndStream::FindFile(stream + 7, &start, &size))
 				return false;
 			stream[strlen(stream) - 4] = 0;
 			control->SetSound(stream);

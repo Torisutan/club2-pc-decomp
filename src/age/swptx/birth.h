@@ -53,7 +53,7 @@ public:
 	Vector4 GetColorDeath() const { return ColorDeath; }
 	void SetColorBirth(const Vector4 &color) { ColorBirth = color; }
 	void SetColorDeath(const Vector4 &color) { ColorDeath = color; }
-	static HashTable &GetTable() { return Table; }
+	static HashTable &GetTable();                        // our name
 
 	swPtxKey Keys[KeyCount];                             // +0x0C
 	char Dir[DirSize];                                   // +0x180C
@@ -105,8 +105,5 @@ private:
 
 	static HashTable Table;
 };
-
-class HashTable;
-HashTable *FUN_00559380();
 
 #endif

@@ -12,6 +12,7 @@
 #include "gfx/viewport.h"
 #include "mcgame/mcdata.h"
 #include "mcgame/racemgr.h"
+#include "mchud/hud.h"
 #include "vector/matrix34.h"
 
 // 0x004A23A0
@@ -41,6 +42,13 @@ void hudArrow::Init(int player)
 	Viewport->Perspective(40.0f, 0.0f, 0.5f, 10.0f);
 	Glow = gfxGetTexture("hud_glow", 0, false);
 	Load();
+}
+
+// LINK merged this with the same function of the classes of the HUD.
+// 0x004A24E0
+const char *hudArrow::GetDirName()
+{
+	return hudHud::GetTuneDirName();
 }
 
 // 0x004A24F0

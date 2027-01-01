@@ -2,6 +2,7 @@
 // Not exact: the behaviour is the same, but the loop over the active objects gets other registers (retail keeps zero in ebp and
 // walks two pointers, to the object and to its own collider), and that moves the registers of the three loops before it.
 #include "ph/levelSimple.h"
+#include "ph/phmath.h"
 #include "core/new.h"
 #include "core/output.h"
 #include <string.h>
@@ -135,6 +136,7 @@ void mcSimulator::FUN_00479c40()
 	}
 }
 
+// 72 lines. 5 variants: the player's index as a local of its own (unsigned char) and the flags as a local: no better than 70.
 // 0x0047A110
 // Another load of the player's index (retail reads the byte once and extends it twice) and another place of push edi; the rest follows from these.
 void mcSimulator::Virtual04(phImpact *impact)
@@ -164,7 +166,7 @@ void mcSimulator::Virtual04(phImpact *impact)
 						damage->DamageScale = 1.0f;
 						damage->Unknown4C = 1.0f;
 						car->GetDamage()->AddDamage(1e7f);
-						car->GetDamage()->FUN_004cfe20(position, impulse, impact->ColliderB, true, true);
+						car->GetDamage()->Hit(position, impulse, impact->ColliderB, true, true);
 						if (car->GetFeedback() && !GAMESTATE->PausedLocally)
 							car->GetFeedback()->Play(3);
 					}
@@ -318,6 +320,7 @@ bool phLevelSimple::TestPoint(const Vector3 &point, phIntersection *intersection
 
 // Not exact, 16 variants: only the order of the terms in three sums of UnTransform (EndPos.x of the fixed objects, both x of
 // the static ones).
+// Round 7 (10 variants): Mechanical changes (order of locals, terms and statements) bring nothing.
 // 0x0058AA10
 bool phLevelSimple::TestSegment(const phSegment *segment, phIntersection *intersection, const phInst *ignore, int includeFlags)
 {
@@ -434,6 +437,7 @@ bool phLevelSimple::TestSegment(const phSegment *segment, phIntersection *inters
 // 8 compiles, with #include "ph/phmath.h" and NumCulledRooms not static (that alone puts its comparison after the three stores into
 // intersection, here and very likely in TestSphere above). 18 of 709 lines differ: in the active, inactive and static blocks the x row of
 // localDirection adds x, y, z in retail and z, y, x here; the fixed block is the same.
+// Round 8: the body of UnTransform3x3, the order of the locals and a local matrix in every block do not change the 18 lines.
 // 0x0058BF70
 bool phLevelSimple::TestSweptSphere(const Vector3 &start, const Vector3 &end, float radius, phIntersection *intersection,
 	const phInst *ignore, int includeFlags, bool isSweep)

@@ -286,6 +286,13 @@ bool mcUiCentralMenu::IsLineCloser(const SortedLine &a, const SortedLine &b)
 	return a.Item->Distance < b.Item->Distance;
 }
 
+// At 0x00451090 in the exe, the same bytes. It has no tag: match.py finds three constructors in the object, the other two are inline.
+mcUiCentralMenu::SortedLine::SortedLine(const SortedLine &line)
+{
+	Index = line.Index;
+	Item = line.Item;
+}
+
 // 0x004510B0
 mcUiCentralMenu::ArrowTexture::ArrowTexture()
 {
@@ -440,6 +447,12 @@ void mcUiCentralMenu::FileIO(datParser &parser)
 	parser.AddValue(name, &ShadowXOffset);
 	formatf(name, sizeof(name), "%sShadowYOffset", prefix);
 	parser.AddValue(name, &ShadowYOffset);
+}
+
+// 0x004521C0
+mcUiCentralMenu::Line::Line() : Color(COLOR_REST_OF_TEXT), ShadowColor(COLOR_SHADOW), Distance(0), Height(0.0f), ShadowX(0.0f),
+	ShadowY(0.0f), ScaleX(1.0f), ScaleY(1.0f), Highlighted(false)
+{
 }
 
 // 0x004523B0
@@ -658,6 +671,35 @@ void mcUiCentralMenu::Exit(int direction)
 	AnimStart = datTimeManager::GetElapsedTime();
 }
 
+// Our name: the exe has no copy that is not inlined.
+inline int Lerp(float t, int a, int b)
+{
+	return (int)(a + (b - a) * t);
+}
+
+// 0x00452C70
+void mcUiCentralMenu::Blend(const Layout *from, const Layout *to, Layout *result, float t, int line)
+{
+	result->Lines[line].Rgba.Lerp(t, Colors[from->Lines[line].Color], Colors[to->Lines[line].Color]);
+	result->Lines[line].ShadowRgba.Lerp(t, Colors[from->Lines[line].ShadowColor], Colors[to->Lines[line].ShadowColor]);
+	result->Lines[line].Position.X = Lerp(t, from->Lines[line].Position.X, to->Lines[line].Position.X);
+	result->Lines[line].Position.Y = Lerp(t, from->Lines[line].Position.Y, to->Lines[line].Position.Y);
+	result->Lines[line].Height = Lerp(t, from->Lines[line].Height, to->Lines[line].Height);
+	float scaleX = Lerp(t, from->Lines[line].ScaleX, to->Lines[line].ScaleX);
+	result->Lines[line].ScaleX = scaleX;
+	float scaleY = Lerp(t, from->Lines[line].ScaleY, to->Lines[line].ScaleY);
+	result->Lines[line].ScaleY = scaleY;
+	float shadowX = Lerp(t, from->Lines[line].ShadowX, to->Lines[line].ShadowX);
+	result->Lines[line].ShadowX = shadowX;
+	float shadowY = Lerp(t, from->Lines[line].ShadowY, to->Lines[line].ShadowY);
+	result->Lines[line].ShadowY = shadowY;
+	result->Lines[line].Distance = Lerp(t, from->Lines[line].Distance, to->Lines[line].Distance);
+	result->Lines[line].Selected = to->Lines[line].Selected;
+	result->Lines[line].Group = to->Lines[line].Group;
+	result->Lines[line].Color = to->Lines[line].Color;
+	result->Lines[line].ShadowColor = to->Lines[line].ShadowColor;
+}
+
 // 0x004530A0
 mcUiCentralMenu::mcUiCentralMenu(const char *name, int priority) : uiGroup(name, 0, 0), Current(0), Last(0), Blended(0), Unknown5C(0), Outside(0),
 	Incoming(0), PosX(0.0f), PosY(0.0f), Indentation(20), ShadowXOffset(-2.0f), ShadowYOffset(-2.0f), HorizontalFontScaling(1.0f), AnimStart(0.0f),
@@ -794,6 +836,84 @@ mcUiCentralMenu::~mcUiCentralMenu()
 	delete DownSound;
 	delete LeftSound;
 	delete RightSound;
+}
+
+// 0x004540F0
+void mcUiCentralMenu::DrawLayout(const Layout *layout, int first, int last, float alpha, int parts)
+{
+	datRef<mcUiFlowControl::SelectionOption> option;
+	if (last == -1)
+		last = layout->Count - 1;
+	const Line *lines[MaxLines];
+	Vector4 color;
+	int i;
+	int j;
+	for (i = first, j = 0; i <= last; i++, j++)
+		lines[j] = &layout->Lines[i];
+	std::sort(lines, lines + (last - first + 1), IsCloser);
+	for (i = last - first; i >= 0; i--) {
+		option = lines[i]->Group->GetItem(lines[i]->Selected).Option;
+		if (parts & DRAW_SHADOWS) {
+			color = lines[i]->ShadowRgba;
+			color.w *= alpha;
+			DrawText(option->GetText(), Font, lines[i]->ShadowX + PosX, lines[i]->ShadowY + PosY, color, lines[i]->ScaleX, lines[i]->ScaleY);
+		}
+		color = lines[i]->Rgba;
+		color.w *= alpha;
+		DrawText(option->GetText(), Font, lines[i]->Position.X + PosX, lines[i]->Position.Y + PosY, color, lines[i]->ScaleX, lines[i]->ScaleY);
+	}
+	if (parts & DRAW_UP) {
+		color = layout->Up.Rgba;
+		color.w *= alpha;
+		DrawArrow(ArrowUp.Texture, layout->Up.Position.X + PosX, layout->Up.Position.Y + PosY, color, FontScaling[0] * 0.85f);
+	}
+	if (parts & DRAW_DOWN) {
+		color = layout->Down.Rgba;
+		color.w *= alpha;
+		DrawArrow(ArrowDown.Texture, layout->Down.Position.X + PosX, layout->Down.Position.Y + PosY, color, FontScaling[0] * 0.85f);
+	}
+	if (parts & DRAW_LEFT) {
+		color = layout->Left.Rgba;
+		color.w *= alpha;
+		DrawArrow(ArrowLeft.Texture, layout->Left.Position.X + PosX, layout->Left.Position.Y + PosY, color, FontScaling[0] * 0.85f);
+	}
+	if (parts & DRAW_RIGHT) {
+		color = layout->Right.Rgba;
+		color.w *= alpha;
+		DrawArrow(ArrowRight.Texture, layout->Right.Position.X + PosX, layout->Right.Position.Y + PosY, color, FontScaling[0] * 0.85f);
+	}
+}
+
+// 0x00454460
+void mcUiCentralMenu::DrawTrail(const Layout *layout, int first, int last, int parts, int count, const BlurFrame *frames)
+{
+	datRef<mcUiFlowControl::SelectionOption> option;
+	SortedLine lines[MaxLines];
+	int i;
+	int j;
+	for (i = first, j = 0; i <= last; i++, j++)
+		lines[j] = SortedLine(i, &layout->Lines[i]);
+	std::sort(lines, lines + (last - first + 1), IsLineCloser);
+	for (i = last - first; i >= 0; i--) {
+		SortedLine &line = lines[i];
+		float scaleX = line.Item->ScaleX;
+		float scaleY = line.Item->ScaleY;
+		option = line.Item->Group->GetItem(line.Item->Selected).Option;
+		DrawTrail(count, frames, line.Index, option->GetText(), Font, scaleX, scaleY);
+	}
+	for (i = count - 1; i >= 0; i--) {
+		if (parts & DRAW_UP)
+			DrawArrow(ArrowUp.Texture, frames[i].Up.Position.X + PosX, frames[i].Up.Position.Y + PosY, frames[i].Up.Rgba, FontScaling[0] * 0.85f);
+		if (parts & DRAW_DOWN)
+			DrawArrow(ArrowDown.Texture, frames[i].Down.Position.X + PosX, frames[i].Down.Position.Y + PosY, frames[i].Down.Rgba,
+				FontScaling[0] * 0.85f);
+		if (parts & DRAW_LEFT)
+			DrawArrow(ArrowLeft.Texture, frames[i].Left.Position.X + PosX, frames[i].Left.Position.Y + PosY, frames[i].Left.Rgba,
+				FontScaling[0] * 0.85f);
+		if (parts & DRAW_RIGHT)
+			DrawArrow(ArrowRight.Texture, frames[i].Right.Position.X + PosX, frames[i].Right.Position.Y + PosY, frames[i].Right.Rgba,
+				FontScaling[0] * 0.85f);
+	}
 }
 
 // 0x004546D0

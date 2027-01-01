@@ -68,8 +68,7 @@ private:
 
 	// A group of the path.
 	struct Line {
-		Line() : Selected(0), Color(COLOR_REST_OF_TEXT), ShadowColor(COLOR_SHADOW), Distance(0), Height(0.0f), ShadowX(0.0f), ShadowY(0.0f),
-			ScaleX(1.0f), ScaleY(1.0f), Highlighted(false) {}
+		Line();
 
 		datRef<mcUiFlowControl::SelectionGroup> Group;       // +0x00
 		int Selected;                                        // +0x04
@@ -121,7 +120,7 @@ private:
 	struct SortedLine {
 		SortedLine() {}
 		SortedLine(int index, const Line *item) : Index(index), Item(item) {}
-		SortedLine(const SortedLine &line) { Index = line.Index; Item = line.Item; }	// the exe has a copy that is not inlined, 0x00451090
+		SortedLine(const SortedLine &line);
 
 		int Index;
 		const Line *Item;

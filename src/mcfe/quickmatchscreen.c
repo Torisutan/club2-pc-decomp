@@ -87,6 +87,13 @@ void mcFeQuickMatchScreen::Hide()
 	Visible = false;
 }
 
+// 0x00421A10, the same code as in other screens
+void mcFeQuickMatchScreen::Draw()
+{
+	mcUiGroup::Draw();
+	mcFeInternet::Draw();
+}
+
 // 0x0043E330
 bool mcFeQuickMatchScreen::IsMoving()
 {

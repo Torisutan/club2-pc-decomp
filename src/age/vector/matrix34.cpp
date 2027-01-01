@@ -12,6 +12,38 @@ inline void SinCos(float angle, float &sine, float &cosine)
 	sine = sinf(angle);
 }
 
+// The determinant of a 3x3 matrix.
+// 0x00606410
+float FUN_00606410(float a, float b, float c, float d, float e, float f, float g, float h, float i)
+{
+	return a * e * i + b * f * g + c * d * h - a * f * h - b * d * i - c * e * g;
+}
+
+// 0x00606470
+void Matrix34::FUN_00606470(const Matrix34 &m)
+{
+	a.Add(m.a);
+	b.Add(m.b);
+	c.Add(m.c);
+}
+
+// 0x006064D0
+void Matrix34::Add3x3(const Matrix34 &m, const Matrix34 &n)
+{
+	a.Add(m.a, n.a);
+	b.Add(m.b, n.b);
+	c.Add(m.c, n.c);
+}
+
+// 0x00606530
+void Matrix34::Subtract(const Matrix34 &m)
+{
+	a.Subtract(m.a);
+	b.Subtract(m.b);
+	c.Subtract(m.c);
+	d.Subtract(m.d);
+}
+
 // 0x006065A0
 void Matrix34::Subtract(const Matrix34 &m, const Matrix34 &n)
 {

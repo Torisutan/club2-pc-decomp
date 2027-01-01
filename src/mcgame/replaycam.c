@@ -96,6 +96,11 @@ void mcReplayCam::UpdateReplayPaused()
 	Director->UpdateReplayPaused();
 }
 
+// 0x0046EC40
+mcReplayPointCS::~mcReplayPointCS()
+{
+}
+
 // 0x0046EC60
 void mcReplayPointCS::Update()
 {

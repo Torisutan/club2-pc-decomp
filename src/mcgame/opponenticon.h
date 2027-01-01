@@ -23,6 +23,7 @@ public:
 
 	virtual void FileIO(datParser &parser);
 	virtual const char *GetClassName() { return "mcIconGlobal"; }
+	virtual const char *GetDirName() { return "tune/vehicle"; }
 };
 
 // The size of the icon above one kind of car, in the tuning file of its model.

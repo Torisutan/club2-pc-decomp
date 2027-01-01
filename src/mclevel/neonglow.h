@@ -9,6 +9,7 @@
 class mcNeonGlow : public parFileIO {
 public:
 	mcNeonGlow();                                        // 0x00516D70
+	virtual ~mcNeonGlow();
 	virtual void FileIO(datParser &parser);              // 0x00516DF0
 	virtual const char *GetDirName() { return "tune/city"; }
 	virtual const char *GetClassName() { return "neonglow"; }

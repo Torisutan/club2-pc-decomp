@@ -21,8 +21,8 @@
 // Two sets: the keyboard and mouse, and the joystick.
 enum { BINDINGS_KEYBOARD, BINDINGS_JOYSTICK, NumBindingSets };
 
-static mcBinding Bindings[NumBindingSets][NUM_ACTIONS];
-static bool DevicesFound;
+mcBinding Bindings[NumBindingSets][NUM_ACTIONS];
+bool DevicesFound;
 mcInputDevice InputDevices[MaxInputDevices];
 
 int SelectedDevice = mcInputDevice::KEYBOARD;
@@ -544,6 +544,20 @@ void mcControl::SetStick(int stick)
 	Mapper->SetStick(stick);
 }
 
+// 0x00467FD0
+bool mcControl::IsGasOnBrakeAxis()
+{
+	if (!ioJoystick::GetStick(SelectedStick).HasDevice())
+		return false;
+	if (!ioJoystick::GetStick(SelectedStick).IsWheel())
+		return false;
+	int brake = Mapper->Find(&Values[ACTION_ANALOG_BRAKE]);
+	int gas = Mapper->Find(&Values[ACTION_ANALOG_GAS]);
+	if (brake >= 0 && gas >= 0 && Mapper->Sources[brake] == Mapper->Sources[gas] && Mapper->Parameters[brake] == Mapper->Parameters[gas])
+		return true;
+	return false;
+}
+
 // 0x00468080
 bool GetActionInputText(int set, int action, wchar_t *text, int size)
 {
@@ -562,6 +576,110 @@ bool GetActionInputText(int set, int action, wchar_t *text, int size)
 		}
 	}
 	return true;
+}
+
+// 0x00468140
+void GetDeviceName(char *name, int size)
+{
+	int device = GetSelectedDevice();
+	if (!InputDevices[device].Valid) {
+		Errorf("Selected device is not valid!");
+		strncpy(name, "invalid", size);
+	} else {
+		switch (InputDevices[device].Type) {
+		case mcInputDevice::JOYSTICK: {
+			DIDEVICEINSTANCEW info;
+			ioJoystick::GetStick(InputDevices[device].Index).GetDeviceInfo(&info);
+			formatf(name, size, "inputdevice_%d", info.dwDevType);
+			break;
+		}
+		case mcInputDevice::KEYBOARD:
+			strncpy(name, "keyboard_only", size);
+			break;
+		case mcInputDevice::MOUSE:
+			strncpy(name, "mouse", size);
+			break;
+		}
+	}
+	name[size - 1] = 0;
+}
+
+// 0x00468250
+void SaveBindings()
+{
+	datParser parser("mapping");
+	AddBindings(parser);
+
+	char name[256];
+	GetDeviceName(name, 255);
+	Displayf("Saving: userdata/%s.map", name);
+
+	char path[256];
+	const char *root;
+	if (datArgParser::Get("path", 0, &root))
+		formatf(path, sizeof(path), "%s/userdata", root);
+	else if (datAssetManager::GetPath()[0])
+		formatf(path, sizeof(path), "%s/userdata", datAssetManager::GetPath());
+	else
+		formatf(path, sizeof(path), "userdata");
+	coreFileMethods *methods = CurrentFileMethods;
+	CurrentFileMethods = &coreFileStandard;
+	parser.Save(path, name, "map", false);
+	CurrentFileMethods = methods;
+}
+
+// 0x00468350
+void LoadBindings()
+{
+	SetKeyboardBindings();
+	switch (SelectedDevice) {
+	case mcInputDevice::MOUSE:
+		SetMouseBindings();
+		break;
+	case mcInputDevice::JOYSTICK:
+		if (ioJoystick::GetStick(2).IsWheel())
+			SetWheelBindings();
+		else
+			SetJoystickBindings();
+		break;
+	default:
+		ClearBindings(BINDINGS_JOYSTICK);
+		break;
+	}
+
+	datParser parser("mapping");
+	AddBindings(parser);
+
+	char name[256];
+	GetDeviceName(name, 255);
+	Displayf("Loading: userdata/%s.map", name);
+
+	char path[256];
+	const char *root;
+	if (datArgParser::Get("path", 0, &root))
+		formatf(path, sizeof(path), "%s/userdata", root);
+	else if (datAssetManager::GetPath()[0])
+		formatf(path, sizeof(path), "%s/userdata", datAssetManager::GetPath());
+	else
+		formatf(path, sizeof(path), "userdata");
+	coreFileMethods *methods = CurrentFileMethods;
+	CurrentFileMethods = &coreFileStandard;
+	parser.Load(path, name, "map");
+	CurrentFileMethods = methods;
+}
+
+// 0x00468490
+mcControl::mcControl()
+{
+	Unknown00 = false;
+	if (!DevicesFound) {
+		DevicesFound = true;
+		FindInputDevices();
+		LoadBindings();
+	}
+#line 803
+	Mapper = NEW ioMapper;
+	Values = NEW ioValue[NUM_ACTIONS];
 }
 
 // 0x00468530

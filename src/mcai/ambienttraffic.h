@@ -118,6 +118,7 @@ public:
 	virtual ~aiAmbientTraffic();                         // 0x004E8D60
 	virtual void FileIO(datParser &parser);
 	virtual const char *GetDirName() { return "tune/traffic"; }
+	virtual const char *GetClassName() { return "tune"; }
 
 	static aiAmbientTraffic *Create();                   // 0x004E9070
 	static void Destroy();

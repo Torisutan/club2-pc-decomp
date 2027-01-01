@@ -21,6 +21,7 @@ public:
 	~mcBangerBirthRule();
 
 	virtual const char *GetClassName();
+	virtual const char *GetDirName() { return "tune/effects"; }
 	virtual void FileIO(datParser &parser);
 
 	static mcBangerBirthRule *Get(const char *name);

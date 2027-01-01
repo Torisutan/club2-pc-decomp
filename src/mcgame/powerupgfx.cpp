@@ -59,6 +59,11 @@ mcPowerUpGfx::mcPowerUpGfx()
 	m_groundGlowColor2.Set(0.0f, 1.0f, 1.0f, 0.0f);
 }
 
+// 0x00528990
+mcPowerUpGfx::~mcPowerUpGfx()
+{
+}
+
 // 0x005289A0
 void mcPowerUpGfx::FileIO(datParser &parser)
 {

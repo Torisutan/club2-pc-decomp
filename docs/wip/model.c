@@ -68,16 +68,12 @@ enum { D3DFVF_POSITION_MASK_LOW = 0xf };
 
 static inline unsigned int GetTexSetCount(unsigned int fvf) { return fvf >> 8 & 0xf; }
 
-template <class T> static inline void Swap(T &a, T &b)
-{
-	T t = a;
-	a = b;
-	b = t;
-}
-
-// The whole function, and 15 bytes longer than retail. Calls, branches and constants agree, from the attributes on everything does but the
-// registers. Retail keeps this in ebp all through the function, ours spills it and uses ebp for the counts (9 variants: types of the counts, a
-// loop variable for each loop, one variable for the textures and the attributes, the chains of token names, the texture count written out).
+// Frame right (0x2B0), 219 lines left of 1,118, and all of them seem to come from one choice of registers: in the loop over the materials retail keeps
+// drawOrders in esi and packetCounts - drawOrders in edi and loads the loader each time, ours has the loader in esi (first real difference:
+// mov edi, eax after the allocation of packetCounts). After this loop only the numbers of the stack slots differ.
+// What counted: one Vector4 color for the whole function (the frame, and this in ebp), the three swaps written out with their own local.
+// About 40 variants: where the loop variables, the buffers, the types and the counts are declared, the copy of the material in a local,
+// the test of the name in two steps, ?: for the types.
 // The place in the file is before gfxModel::Load.
 // 0x005F2C80
 bool gfxModel::Read(datBaseTokenizer &t, unsigned int flags, unsigned int fvf, bool binary, int version, gfxShaderLoader *loader)
@@ -123,27 +119,26 @@ bool gfxModel::Read(datBaseTokenizer &t, unsigned int flags, unsigned int fvf, b
 	EnterStringHeap();
 #line 746
 	Vector3 *vertices = NEW Vector3[vertexCount];
-	int i;
-	for (i = 0; i < vertexCount; i++)
+	Vector4 color;
+	for (int i = 0; i < vertexCount; i++)
 		t.MatchVector("v", vertices[i]);
 #line 750
 	Vector3 *normals = NEW Vector3[normalCount];
-	for (i = 0; i < normalCount; i++)
+	for (int i = 0; i < normalCount; i++)
 		t.MatchVector("n", normals[i]);
 #line 754
 	unsigned int *colors = NEW unsigned int[colorCount];
-	for (i = 0; i < colorCount; i++) {
-		Vector4 color;
+	for (int i = 0; i < colorCount; i++) {
 		t.MatchVector("c", color);
 		colors[i] = PackColor(color);
 	}
 #line 769
 	Vector2 *tex1s = NEW Vector2[tex1Count];
-	for (i = 0; i < tex1Count; i++)
+	for (int i = 0; i < tex1Count; i++)
 		t.MatchVector("t1", tex1s[i]);
 #line 773
 	Vector2 *tex2s = NEW Vector2[tex2Count];
-	for (i = 0; i < tex2Count; i++)
+	for (int i = 0; i < tex2Count; i++)
 		t.MatchVector("t2", tex2s[i]);
 	LeaveStringHeap();
 
@@ -155,7 +150,7 @@ bool gfxModel::Read(datBaseTokenizer &t, unsigned int flags, unsigned int fvf, b
 	int *drawOrders = NEW int[ShaderCount];
 	LeaveStringHeap();
 
-	for (i = 0; i < ShaderCount; i++) {
+	for (int i = 0; i < ShaderCount; i++) {
 		t.GetDelimiter("mtl");
 		char name[128];
 		t.GetToken(name, sizeof(name));
@@ -270,7 +265,7 @@ bool gfxModel::Read(datBaseTokenizer &t, unsigned int flags, unsigned int fvf, b
 	Geometries = NEW gfxGeometry *[ShaderCount];
 	if (fvf & D3DFVF_POSITION_MASK_LOW)
 		ComputeSphere(vertices, vertexCount, Sphere);
-	for (i = 0; i < ShaderCount; i++)
+	for (int i = 0; i < ShaderCount; i++)
 		Geometries[i] = gfxGeometry::Create(t, binary ? version : 0, (flags >> 1 & 1) != 0, (flags >> 4 & 1) != 0, packetCounts[i],
 			fvf & D3DFVF_POSITION_MASK_LOW ? vertices : 0, fvf & D3DFVF_NORMAL ? normals : 0, fvf & D3DFVF_DIFFUSE ? colors : 0,
 			GetTexSetCount(fvf) ? tex1s : 0, GetTexSetCount(fvf) > 1 ? tex2s : 0,
@@ -303,7 +298,7 @@ bool gfxModel::Read(datBaseTokenizer &t, unsigned int flags, unsigned int fvf, b
 		int texSets = GetTexSetCount(fvf);
 		loader->SetVariable("$texsets", texSets == 2 ? "2" : texSets == 1 ? "1" : "0");
 		loader->SetVariable("$skinned", BoneCount ? "1" : "0");
-		for (i = 0; i < ShaderCount; i++) {
+		for (int i = 0; i < ShaderCount; i++) {
 			if (flags & NoTextures) {
 				FUN_00614ab0(Shaders[i]->Name0);
 				Shaders[i]->Name0 = 0;
@@ -317,12 +312,18 @@ bool gfxModel::Read(datBaseTokenizer &t, unsigned int flags, unsigned int fvf, b
 				drawOrders[i] = order;
 		}
 		if (!(flags & Instanced)) {
-			for (i = 0; i < ShaderCount; i++) {
+			for (int i = 0; i < ShaderCount; i++) {
 				for (int j = i + 1; j < ShaderCount; j++) {
 					if (drawOrders[j - 1] > drawOrders[j]) {
-						Swap(Shaders[j - 1], Shaders[j]);
-						Swap(Geometries[j - 1], Geometries[j]);
-						Swap(drawOrders[j - 1], drawOrders[j]);
+						gfxShader *shader = Shaders[j - 1];
+						Shaders[j - 1] = Shaders[j];
+						Shaders[j] = shader;
+						gfxGeometry *geometry = Geometries[j - 1];
+						Geometries[j - 1] = Geometries[j];
+						Geometries[j] = geometry;
+						int order = drawOrders[j - 1];
+						drawOrders[j - 1] = drawOrders[j];
+						drawOrders[j] = order;
 					}
 				}
 			}

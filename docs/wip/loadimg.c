@@ -1,6 +1,9 @@
 // gfxLoadTexImage, for src/age/gfx/loadimg.c (it comes after ReadPalette, 0x005F5D90, which is exact there and is static:
 // VC7 gives it register arguments because both are in one file). Same size and code as retail; what differs is only the order
 // of base and index ([ecx + eax] / [eax + ecx]) in the stores to PaletteData in the TexA8, TexPA4 and TexPA4Alpha cases.
+// The first one is in the loop of TexA8. About 20 variants: the order changes with everything that adds or removes a variable
+// (i or out for the whole function, level for image in front of PaletteData), but in no way that we can predict. Headers, braces, chained
+// assignments and the address form (&p[i * 4]) change nothing.
 #include "gfx/loadimg.h"
 #include "gfx/image.h"
 #include "core/output.h"

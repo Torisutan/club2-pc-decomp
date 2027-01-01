@@ -738,6 +738,25 @@ void aiAmbientVehicle::StartPath()
 	InvRailLength = datTimeManager::GetInvSeconds() * InvRailLength * (1.0f / 30.0f);
 }
 
+// 0x004EF340
+const Matrix34 &aiAmbientVehicle::UpdateMatrix()
+{
+	Matrix.c = Direction;
+	Matrix.c.Scale(-1.0f);
+	Matrix.a.Cross(Direction, Matrix.b);
+	float mag2 = Matrix.a.Length2();
+	if (mag2 > 0.0f) {
+		if (mag2 < 1.0f)
+			Matrix.a.InvScale(sqrtf(mag2));
+	} else {
+		Matrix.a.Set(1.0f, 0.0f, 0.0f);
+	}
+	Matrix.b.Cross(Matrix.c, Matrix.a);
+	Matrix.d.AddScaled(Position, Direction, -Type->AxleOffset);
+	UpdateObstacleMatrix();
+	return GetObstacleMatrix();
+}
+
 // 0x004EF6C0
 bool aiAmbientVehicle::Virtual18(phImpact *impact, phInst *other)
 {
@@ -878,6 +897,14 @@ bool aiAmbientVehicle::JoinTraffic(unsigned short rail)
 	SetRail(RAILNETWORK->GetRail(rail));
 	List = aiAmbientVehicleType::LIST_TRAFFIC;
 	return true;
+}
+
+// 0x004EFD70
+float aiAmbientVehicle::GetSize(Vector2 &size)
+{
+	size.x = Type->HalfSize.x;
+	size.y = Type->GetHalfLength();
+	return Type->Radius;
 }
 
 // 0x004EFF50

@@ -1,4 +1,5 @@
 // 10 variants: retail puts the result of the comparison in dl, ours in al
+// Round 7: 4 more variants without effect.
 // 0x004D5FE0
 void mcGearShiftSound::SetGear(int gear)
 {
@@ -11,7 +12,8 @@ void mcGearShiftSound::SetGear(int gear)
 }
 
 // 10 variants: retail shares the stack slots of start and end with the intersection; order of one float addition and of two
-// products
+// products. Round 8, 7 more variants (Lerp for ratio and RPM, other scopes and inlines for the probe): frame 0x6C, retail 0x54; 60 lines
+// differ. First difference after the frame: retail adds average and pops it afterwards.
 // 0x004D7550
 void mcCarAudio::Update()
 {

@@ -190,6 +190,12 @@ void swPtxBirthRule::FileIO(datParser &parser)
 	parser.AddValue("MinShadowClamp", &MinShadowClamp);
 }
 
+// 0x00559380
+HashTable &swPtxBirthRule::GetTable()
+{
+	return Table;
+}
+
 // 0x00559390
 swPtxBirthRule::swPtxBirthRule()
 {

@@ -54,12 +54,11 @@ void mcRain::UpdateSplashes(const Vector3 &position, const Matrix34 &matrix, flo
 	}
 }
 
-// 10 variants, 6,336 bytes against 6,304. Every block is there and in the right order, and most are the same. Different:
-// - This calls the vector constructor iterator for grounds, the exe has no trace of a constructor. With a plain buffer for grounds the
-//   size was right. So Ground may be a type without constructors, or declared in another way. For points an initializer list took the
-//   same call away. Ground has to keep its two arrays: with six vectors position.y + 10 is no longer computed before the loop.
-// - The order of a few loads: hit and down.Flag at the start, road.a.Cross.
-// An original oddity: nothing sets rotation.d, but Transform adds it to Unknown5960.
+// 58 lines of 1,527 differ without stack offsets; the frame is right. Every block is there and in the right order. Different: 1. This calls the vector
+// constructor iterator for grounds, the exe has no trace of a constructor. Triangles as structs, six vectors or a constructor of its own for Ground all
+// keep the call; only a Ground without Vector3 in it loses it (tried with float [3][3], then the store of Type and the index of the loop move). For
+// points an initializer list took the same call away. 2. The place of the store of hit at the start. About 20 variants. An original oddity: nothing sets
+// rotation.d, but Transform adds it to Unknown5960.
 // 0x0050DC50
 void mcRain::Update(const Matrix34 *matrix)
 {
@@ -136,8 +135,8 @@ void mcRain::Update(const Matrix34 *matrix)
 				road.d = intersection.Position;
 				road.c = matrix->c;
 				road.b = intersection.Normal;
-				road.a.Cross(intersection.Normal, road.c);
-				road.c.Cross(road.a, intersection.Normal);
+				road.a.Cross(road.b, road.c);
+				road.c.Cross(road.a, road.b);
 			}
 			phBoundPolygonal *polygonal = 0;
 			if (bound->IsPolygonal(-1))

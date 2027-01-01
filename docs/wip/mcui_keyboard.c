@@ -147,9 +147,9 @@ void mcUiKeyboard::Create(int rows, int columns, int size, const char *text, int
 	Created = true;
 }
 
-// 13 instructions differ. The exe loads forward once, before it tests vertical, and its first loop ends with a jump out of the loop and one
-// back; here each branch loads forward, and the loop ends with a jump back.
-// Goes on to the next key that can be pressed now.
+// 13 instructions differ. The exe loads forward once, before it tests vertical, and its first loop ends with a jump out of the loop and one back; here
+// each branch loads forward, and the loop ends with a jump back. Goes on to the next key that can be pressed now. Round 7: 2 variants without effect.
+// Later 20 more: endless loops with break or continue, step before the if, in the call, with if and else; none puts the load before the test.
 // 0x0044EF50
 void mcUiKeyboard::MoveCursor(bool vertical, bool forward)
 {

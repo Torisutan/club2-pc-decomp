@@ -39,6 +39,11 @@ mcNeonGlow::mcNeonGlow()
 	Enabled = true;
 }
 
+// 0x00516DE0
+mcNeonGlow::~mcNeonGlow()
+{
+}
+
 // 0x00516DF0
 void mcNeonGlow::FileIO(datParser &parser)
 {

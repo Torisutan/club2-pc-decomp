@@ -6,6 +6,10 @@
 #include "ui/master.h"
 #include "vector/mathutil.h"
 
+// DrawIcons: 5 lines differ (20 before), all at one place: the exe has if (Alpha == 1.0f) isDone = true; but with that the compiler puts lastIsOut in bl
+// and isDone on the stack, and then it does not merge the ends of the two cases. With one more value given to isDone the registers and everything else
+// are right, so the original had one more that makes no code. Also tried: default, the flags inside the cases or with a value at the top (5 and 3 lines,
+// but the stores are before the switch), the last test behind the switch, its order, nested ifs. About 24 variants.
 // 0x0045A420
 void mcUiIconBase::DrawIcons(DisplayType *lastType, DisplayType *type)
 {
@@ -45,8 +49,7 @@ void mcUiIconBase::DrawIcons(DisplayType *lastType, DisplayType *type)
 					else
 						Alpha = 1.0f;
 					RenderIcon(Current, Alpha, true);
-					if (Alpha == 1.0f)
-						isDone = true;
+					isDone = Alpha == 1.0f;
 				}
 			}
 		} else {

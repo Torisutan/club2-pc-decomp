@@ -12,6 +12,7 @@ import subprocess
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
+import generated
 import match
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -46,6 +47,9 @@ def table():
     print("| Folder | Functions | Bytes |\n|---|---:|---:|")
     for folder, found in sorted(folders.items()):
         print(f"| `{folder}` | {len(found)} | {sum(map(size, found)):,} |")
+    made = {va for va in generated.generated()[0] if va < CRT and not library(va)} - seen
+    print(f"| Made by the compiler from these (`tools/generated.py`) | {len(made):,} | {sum(map(size, made)):,} |")
+    seen |= made
     code = STARTS[:bisect.bisect_left(STARTS, CRT)]
     own = [va for va in code if not library(va)]
     done, functions, total = sum(map(size, seen)), len(own), sum(map(size, own))

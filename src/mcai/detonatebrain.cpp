@@ -16,6 +16,11 @@
 #include "vector/mathutil.h"
 
 // Merged by LINK with aiCTFBrain::Init.
+// 0x004BD9C0
+aiDetonateBrain::~aiDetonateBrain()
+{
+}
+
 // 0x004BD020
 void aiDetonateBrain::Init()
 {

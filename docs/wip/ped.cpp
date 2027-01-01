@@ -8,6 +8,7 @@
 // Two instructions differ: the first x is stored before the address of position is pushed and not after it, and there is an fxch before the last
 // multiplication (part and direction.z the other way round). 10 variants.
 // Several people with the same way do not all start at the same place.
+// Another 5: no change.
 // 0x00541640
 void mcPed::InitControlled(mcPedModelType *type, int variant, mcControlledPed *controlled)
 {

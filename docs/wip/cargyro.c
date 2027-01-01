@@ -14,6 +14,12 @@
 #include "vehicle/transmission.h"
 #include "vehicle/wheel.h"
 
+// Round 8, 7 more variants: frame right, 1286 instructions for 1277. 57 lines differ without registers and stack slots, 497 with them, because
+// one shifted slot runs through the function; that is why there were two counts. First difference: the last product of torque.Scale(up, -turn).
+// This depends on how many inlined functions with parameters the compiler has in the function: with 12 more blocks that
+// scale a vector nearly all of these places come out as in retail. So the original has more inlines; which ones is open. No effect: one
+// accessor for the vehCarSim, turn for the whole function, the product in one expression. A helper for Scale, Subtract and FUN_00570790
+// is not inlined.
 // 0x004DC1C0
 void mcCarGyro::Update()
 {
@@ -346,6 +352,7 @@ void mcCarGyro::Update()
 
 static float CheatPush = 3.0f;                         // 0x006629F8, our name
 
+// Round 7: about 10 variants, none better. Round 8: 2 more; 82 lines differ, 50 without registers and stack slots. See mcCarGyro::Update.
 // 0x004DD7A0
 void mcBikeGyro::Update()
 {

@@ -9,6 +9,7 @@
 #include "vector/mathutil.h"
 
 // 8 lines: the operands of one product of the dot product for slide.
+// Round 7 (10 variants): Mechanical changes (order of locals, terms and statements) bring nothing.
 // 0x0056B060
 void vehDriver::Update()
 {

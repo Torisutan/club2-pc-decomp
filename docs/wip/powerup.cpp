@@ -1,4 +1,5 @@
 // 10 variants: only the order of the two operands of the last sum, the z of points[i] + position, differs.
+// Round 7: 2 more variants without effect.
 // 0x004E0E00
 void mcPowerUp::DrawBolt(const Matrix34 &matrix, const Vector3 &position, float time, bool hit)
 {
@@ -32,6 +33,7 @@ void mcPowerUp::DrawBolt(const Matrix34 &matrix, const Vector3 &position, float 
 }
 
 // 10 variants: only the place of target on the stack differs; retail has it where end is.
+// Round 7: 4 more variants without effect.
 // 0x004E1170
 void mcPowerUp::DrawShooting(mcCar *car, bool backwards)
 {
@@ -76,8 +78,9 @@ void mcPowerUp::DrawShooting(mcCar *car, bool backwards)
 	}
 }
 
-// 10 variants: the operand order in the length of eye - center (retail squares y in place) and in the transform of the hit
-// differs.
+// Round 8, 10 more variants: frame and number of instructions right, 12 lines differ, all in eye.Dist(center): retail squares dx and sums in
+// place (fld st(1); fmulp st(2)), ours copies it and pops it after the root. The named distance put the transform of the hit right.
+// Round 9: 10 variants: 12 lines; retail adds the squares of eye.Dist(center) as y, z, x.
 // 0x004E0230
 void mcPowerUpShield::Draw(mcCar *car, const Vector3 *position)
 {
@@ -100,7 +103,8 @@ void mcPowerUpShield::Draw(mcCar *car, const Vector3 *position)
 	gfxRenderState::SetWorld(world);
 	const Vector4 &camera = gfxRenderState::GetCamera().d;
 	Vector3 eye(camera.x, camera.y, camera.z);
-	if (eye.Dist(center) < radius)
+	float distance = eye.Dist(center);
+	if (distance < radius)
 		gfxRenderState::SetCull(gfxCullClockwise);
 	else
 		gfxRenderState::SetCull(gfxCullCounterClockwise);

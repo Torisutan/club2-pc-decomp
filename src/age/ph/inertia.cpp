@@ -305,6 +305,18 @@ void phInertialCS::GetInvMassMatrix(const phImpactContact &contact, const Vector
 	matrix.d.Zero();
 }
 
+// 0x00595800
+float phInertialCS::GetStoppingImpulse(const Vector3 &normal, float speed, const Vector3 &position)
+{
+	if (speed >= 0.0f)
+		return 0.0f;
+	Matrix34 matrix;
+	GetInvMassMatrix(position, matrix, true);
+	Vector3 change;
+	change.Dot3x3(normal, matrix);
+	return speed * (-1.0f / change.DotProduct(normal));
+}
+
 // 0x005958A0
 void phInertialCS::GetLocalVelocity(const Vector3 &position, Vector3 &velocity, int part)
 {

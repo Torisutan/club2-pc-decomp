@@ -1,6 +1,6 @@
 // Not exact: functions of src/mcai/steersource.cpp. SetRoad differs by the order of two instructions, AdvanceSegment by a 1 that
 // retail keeps in a register, AddSphere by the place of the locals (two calls are not expanded that are in retail).
-// The functions from FindNextNode on are first versions: they follow the disassembly, but no variants were tried yet.
+// Those without a number of variants are first versions: they follow the disassembly.
 #include "mcai/steersource.h"
 #include "mcai/railnetwork.h"
 #include "mcai/shortcut.h"
@@ -15,7 +15,7 @@ static bool DebugSteerSource;	// 0x00698710
 
 void SetNodeFlags(const aiRoad *road, unsigned char flags, bool on);
 aiRailNode *FindLastNode(const aiRoad *road, aiRailNode *node);
-static void RemoveNode(unsigned short *nodes, int count, int index);
+void RemoveNode(unsigned short *nodes, int count, int index);
 
 // 0x004AAB60
 void aiSteerSegment::SetRoad(aiRoad *road, float speed, bool unknown00)
@@ -31,6 +31,8 @@ void aiSteerSegment::SetRoad(aiRoad *road, float speed, bool unknown00)
 	Speed = PackSpeed(speed);
 }
 
+// 14 lines: retail has 1 in dl and the type in bl. One variant with the type as a local: no change.
+// Round 9: 2 variants (IsNode(), GetRoad()): no change.
 // 0x004AB660
 void aiSteerSource::AdvanceSegment()
 {
@@ -92,84 +94,21 @@ static inline float FlatDist2(const Vector3 &a, const Vector3 &b)
 	return dx * dx + dz * dz;
 }
 
-// Follows the rails of a road from a node. Returns the end of the rail with this index, or 0 if there are not enough.
-// 0x004AAE70
-aiRailNode *FindNextNode(const aiRoad *road, aiRailNode *node, int index)
-{
-	int numRails = node->NumRails;
-	int found = 0;
-	aiRailNode *next = node;
-	for (int i = 0; i < numRails; i++) {
-		if (found - 1 == index)
-			break;
-		aiRail *rail = RAILNETWORK->GetRail(node->FirstRail + i);
-		if (rail->Road == RAILNETWORK->GetIndex(road)) {
-			next = RAILNETWORK->GetNode(rail->EndNode);
-			found++;
-		}
-	}
-	return found - 1 == index ? next : 0;
-}
-
-// For nodes at one end of a road: the nodes at the other end of the same rails. Returns false if it does not find them all.
-// 0x004AAF80
-bool FindNodesOnOtherEnd(aiRoad *road, int count, const unsigned short *nodes, unsigned short *others)
-{
-	int i, j;
-	for (i = 0; i < count; i++)
-		others[i] = RAILNETWORK->GetIndex(FindLastNode(road, RAILNETWORK->GetNode(nodes[i])));
-
-	unsigned short ends[128];
-	unsigned short starts[128];
-	memset(ends, -1, sizeof(ends));
-	memset(starts, -1, sizeof(starts));
-	for (i = 0; i < road->NumRails; i++)
-		RAILNETWORK->GetNode(RAILNETWORK->GetRail(road->Rails[i])->EndNode)->Flags |= aiRailNode::FLAG_MARKED;
-	int numStarts = 0;
-	for (i = 0; i < road->NumRails; i++) {
-		aiRail *rail = RAILNETWORK->GetRail(road->Rails[i]);
-		if (!(rail->Flags & aiRail::FLAG_IGNORE) && !(RAILNETWORK->GetNode(rail->StartNode)->Flags & aiRailNode::FLAG_MARKED))
-			starts[numStarts++] = rail->StartNode;
-	}
-	for (i = 0; i < numStarts; i++) {
-		ends[i] = RAILNETWORK->GetIndex(FindLastNode(road, RAILNETWORK->GetNode(starts[i])));
-		if (ends[i] == 0xffff)
-			Errorf("FindNodesOnOtherEnd - error 1, road '%s' (%d)", road->Name, RAILNETWORK->GetIndex(road));
-	}
-	for (i = 0; i < numStarts; i++) {
-		for (j = 0; j < count; j++) {
-			if (nodes[j] == ends[i]) {
-				if (others[j] != 0xffff)
-					Errorf("FindNodesOnOtherEnd - error 2, road '%s' (%d)", road->Name, RAILNETWORK->GetIndex(road));
-				others[j] = starts[i];
-			}
-		}
-	}
-	bool missing = false;
-	for (i = 0; i < numStarts; i++) {
-		if (others[i] == 0xffff)
-			missing = true;
-	}
-	if (missing)
-		Warningf("FindNodesOnOtherEnd - warning 3, road '%s' (%d)", road->Name, RAILNETWORK->GetIndex(road));
-	SetNodeFlags(road, aiRailNode::FLAG_MARKED, false);
-	return !missing;
-}
-
 // The nodes that are on both roads.
+// 4 variants, 103 lines: nearly all registers; retail has count in edi and i in edx, we have count in eax.
 // 0x004AB2E0
 int FindSharedNodes(const aiRoad *a, const aiRoad *b, unsigned short *nodes, int maxNodes)
 {
 	int count = 0;
 	for (int i = 0; i < a->NumRails; i++) {
 		aiRail *railA = RAILNETWORK->GetRail(a->Rails[i]);
-		if (railA->Flags & aiRail::FLAG_IGNORE)
+		if (railA->Flags & aiRail::FLAG_SIDEWALK)
 			continue;
 		for (int j = 0; j < b->NumRails; j++) {
 			if (count == maxNodes)
 				return count;
 			aiRail *railB = RAILNETWORK->GetRail(b->Rails[j]);
-			if (railB->Flags & aiRail::FLAG_IGNORE)
+			if (railB->Flags & aiRail::FLAG_SIDEWALK)
 				continue;
 			int node = GetSharedNode(railA, railB);
 			if (node > 0) {
@@ -187,20 +126,20 @@ int FindSharedNodes(const aiRoad *a, const aiRoad *b, unsigned short *nodes, int
 }
 
 // Looks for a way over the marked nodes. Returns its number of rails, or -1.
+// 10 variants, 39 lines: found declared after firstRail and next with ?: brought it from 81 to 39. Left: eax and ecx swapped at the start
+// and in the counter.
 // 0x004AB3E0
 int FindNodePath(unsigned short node, const unsigned short *ends, int numEnds, unsigned short *path, int maxNodes)
 {
-	bool found = false;
 	path[0] = node;
 	aiRailNode *start = RAILNETWORK->GetNode(node);
 	int numRails = start->NumRails;
 	unsigned short firstRail = start->FirstRail;
+	bool found = false;
 	for (unsigned short i = 0; i < numRails; i++) {
 		aiRail *rail = RAILNETWORK->GetRail((unsigned short)(firstRail + i));
-		unsigned short next = rail->StartNode;
-		if (next == path[0])
-			next = rail->EndNode;
-		if (!(rail->Flags & aiRail::FLAG_IGNORE) && RAILNETWORK->GetNode(next)->Flags & aiRailNode::FLAG_MARKED) {
+		unsigned short next = rail->StartNode == path[0] ? rail->EndNode : rail->StartNode;
+		if (!(rail->Flags & aiRail::FLAG_SIDEWALK) && RAILNETWORK->GetNode(next)->Flags & aiRailNode::FLAG_MARKED) {
 			for (unsigned short j = 0; j < numEnds && !found; j++) {
 				if (ends[j] == next)
 					found = true;
@@ -217,14 +156,6 @@ int FindNodePath(unsigned short node, const unsigned short *ends, int numEnds, u
 		}
 	}
 	return -1;
-}
-
-// Takes a node out of a list.
-// 0x004AB500
-static void RemoveNode(unsigned short *nodes, int count, int index)
-{
-	for (int i = index; i < count - 1; i++)
-		nodes[i] = nodes[i + 1];
 }
 
 // Follows the rails from one end of a road to the other and puts a sphere around the nodes that are side by side.
@@ -318,20 +249,24 @@ void aiSteerSource::AddSpheresFromSrcNodesToDestNodes(int segment, bool skipFirs
 	}
 }
 
+// 10 variants, 64 lines: everything is equal up to the first call of AddSpheresFromSrcNodesToDestNodes. Our compiler joins the end of
+// the first two calls, retail the end of the first and the last.
 // 0x004AC030
 void aiSteerSource::AddRoadSpheres(int segment, aiRoad *road, bool skipFirst, bool singleRail, bool sort, const Vector2 &position,
 	int &numFrom, unsigned short *from, int &numTo, unsigned short *to, float speed)
 {
 	if (sort) {
 		Vector3 position3;
-		position3.Set(position.x, 0.0f, position.y);
-		float nearestDistance = 0.0f;
+		position3.x = position.x;
+		position3.y = 0.0f;
+		position3.z = position.y;
 		int nearest = -1;
 		int nearestList = -1;
+		float nearestDistance = 0.0f;
 		int i;
 		for (i = 0; i < numFrom; i++) {
 			float distance = FlatDist2(RAILNETWORK->GetNode(from[i])->Position, position3);
-			if (nearest < 0 || distance < nearestDistance) {
+			if (nearest < 0 || nearestDistance > distance) {
 				nearestDistance = distance;
 				nearest = from[i];
 				nearestList = 0;
@@ -339,7 +274,7 @@ void aiSteerSource::AddRoadSpheres(int segment, aiRoad *road, bool skipFirst, bo
 		}
 		for (i = 0; i < numTo; i++) {
 			float distance = FlatDist2(RAILNETWORK->GetNode(to[i])->Position, position3);
-			if (nearest < 0 || distance < nearestDistance) {
+			if (nearest < 0 || nearestDistance > distance) {
 				nearestDistance = distance;
 				nearest = to[i];
 				nearestList = 1;
@@ -369,6 +304,7 @@ void aiSteerSource::AddRoadSpheres(int segment, aiRoad *road, bool skipFirst, bo
 		AddSpheresFromSrcNodesToDestNodes(segment, skipFirst, singleRail, road, from, numFrom, to, numTo, speed);
 }
 
+// Exact once AddRoadSpheres stands before it: the compiler then knows that it does not keep the addresses of the two numbers.
 // 0x004AC350
 void aiSteerSource::AddFirstSpheres(int segment, aiRoad *road, aiRoad *next, float speed)
 {
@@ -386,36 +322,8 @@ void aiSteerSource::AddFirstSpheres(int segment, aiRoad *road, aiRoad *next, flo
 		}
 	}
 	Vector2 position;
-	position.Zero();
+	position.Set(0.0f, 0.0f);
 	AddRoadSpheres(segment, road, false, true, false, position, numFrom, from, numTo, to, speed);
-}
-
-// 0x004AC410
-void aiSteerSource::AddFreewaySpheres(int segment, bool skipFirst, aiRoad *road, const aiSteerPlace &place)
-{
-	int i;
-	int count = 0;
-	for (i = 0; i < road->NumNeighbors && count < 2; i++) {
-		if (RAILNETWORK->GetRoad(road->Neighbors[i])->Type == aiRoad::TYPE_FREEWAY)
-			count++;
-	}
-	if (count > 2) {
-		Errorf("unhandled freeway, too many neighbors");
-		return;
-	}
-	if (count < 2) {
-		Errorf("unhandled freeway, too few neighbors");
-		return;
-	}
-	aiRoad *neighbors[2];
-	int j = 0;
-	for (i = 0; i < road->NumNeighbors && j < 2; i++) {
-		neighbors[j] = RAILNETWORK->GetRoad(road->Neighbors[i]);
-		if (neighbors[j]->Type == aiRoad::TYPE_FREEWAY)
-			j++;
-	}
-	if (j == 2)
-		AddSpheresBetween(segment, skipFirst, true, place.Center, neighbors[0], road, neighbors[1], -1.0f);
 }
 
 // 0x004AC640

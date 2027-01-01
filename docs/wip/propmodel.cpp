@@ -1,20 +1,6 @@
-// 10 variants: only lea ecx,[eax+ebx+0x1c] (retail) against [ebx+eax+0x1c]
-// 0x005212D0
-void mcPropModel::InitLights()
-{
-	NumLights = ((mcPropModelType *)Type)->Data->GetNumLights();
-	if (NumLights) {
-#line 454
-		Lights = NEW mcLight *[NumLights];
-		memset(Lights, 0, NumLights * sizeof(*Lights));
-		for (int i = 0; i < NumLights; i++) {
-			mcPropData *data = ((mcPropModelType *)Type)->Data;
-			Lights[i] = LEVEL->AddLight(*Matrix, &data->Lights[i]);
-		}
-	}
-}
 
 // 10 variants: for the last parameter of mcLight::Draw retail has not dl; shr dl,1, ours shr; not
+// Another 11 (== 0, ?:, ~, bit field, inline IsFar and IsNear): no change.
 // 0x00521840
 void mcPropModelType::Draw(const mcPropModel *prop, int pass)
 {

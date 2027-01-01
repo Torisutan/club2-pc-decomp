@@ -27,6 +27,14 @@ static const unsigned short EdgeFaces[12][2] = {
 	{ 2, 4 }, { 1, 4 }, { 3, 4 }, { 0, 4 }, { 2, 5 }, { 1, 5 }, { 3, 5 }, { 0, 5 }, { 0, 2 }, { 1, 2 }, { 1, 3 }, { 0, 3 }
 };
 
+// Moves a point with a body, from its last matrix to its new one. In another file, the names of the parameters are ours.
+void FUN_005bdd50(const Matrix34 &last, const Matrix34 &matrix, const Vector3 &point, Vector3 &moved);
+
+static int NumBoxImpacts;                // -1 if the boxes are apart
+static float BestTime;
+static float MaxTime;
+static float BestDepth;
+
 // The edge between two faces, -1 if there is none.
 // 0x005A8010
 int FindEdge(int face1, int face2)
@@ -146,6 +154,18 @@ void phBoundBox::ShiftOffset(const Vector3 &offset)
 	for (int i = 0; i < 8; i++)
 		BoxVertices[i].Add(offset);
 	CalculateExtents();
+}
+
+// 0x005A8EB0
+void phBoundBox::CalculateExtents()
+{
+	Max.Scale(Size, 0.5f);
+	Min.Negate(Max);
+	Radius = Max.Length();
+	Max.Add(Offset);
+	Min.Add(Offset);
+	Unknown3C = sqrtf(::Max(Max.Length2(), Min.Length2()));
+	UpdateTolerance();
 }
 
 // 0x005A8FB0
@@ -366,6 +386,38 @@ static const unsigned short QuadVertices[6][4] = {
 	{ 4, 0, 3, 7 }, { 2, 1, 5, 6 }, { 1, 0, 4, 5 }, { 7, 3, 2, 6 }, { 3, 0, 1, 2 }, { 5, 4, 7, 6 }
 };
 
+// Whether an impact is better than the one that has been found. The point moves with both boxes: its way along the normal and the
+// depth give the time since the impact.
+// 0x005A9E50
+bool IsBetterImpact(const Vector3 &point, const Vector3 &normal, float depth, const Matrix34 &lastA, const Matrix34 &a, const Matrix34 &lastB,
+	const Matrix34 &b, float tolerance)
+{
+	Vector3 pointA, pointB, way;
+	FUN_005bdd50(lastA, a, point, pointA);
+	FUN_005bdd50(lastB, b, point, pointB);
+	way.Subtract(pointB, pointA);
+	float distance = DotProduct(way.x, way.y, way.z, normal.x, normal.y, normal.z);
+	float penetration = depth - tolerance;
+	float time, newDepth;
+	if (distance > 0.0f) {
+		if (penetration > 0.0f) {
+			time = penetration / distance;
+			newDepth = penetration;
+		} else {
+			time = 0.0f;
+			newDepth = 0.0f;
+		}
+	} else {
+		time = FLT_MAX;
+		newDepth = penetration;
+	}
+	if (NumBoxImpacts > 0 && ((BestTime < MaxTime && BestTime <= time) || BestDepth <= newDepth))
+		return false;
+	BestTime = time;
+	BestDepth = newDepth;
+	return true;
+}
+
 // 0x005ABAD0
 int phBoundBox::FindIntersections(const phSegment *segment, phIntersection *in, phIntersection *out) const
 {
@@ -478,6 +530,14 @@ phBoundBox::phBoundBox()
 		BoxPolygons[i].Material = 0;
 	}
 	Offset.Zero();
+	CalculateExtents();
+}
+
+// 0x005AD850
+phBoundBox::phBoundBox(datResource &resource) : phBoundPolygonal(resource)
+{
+	Material = (phMaterial *)resource.Translate((int)Material, MAKE_MAGIC('P', 'M', 'T', '0'));
+	Edges = EdgeVertices;
 	CalculateExtents();
 }
 

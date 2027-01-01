@@ -2,6 +2,7 @@
 
 // Same instructions, but the code "Warningf; Displayf; return true" that both blocks share stands in the second block, in the exe in the
 // first one, and the second jumps back to it. 10 variants tried (else-if chains, early returns, an inline for the two calls).
+// Round 7: 2 more variants without effect.
 // 0x00406C10
 bool mcNetManagerDerived::HandleForeignPacket(int peer, const netAddress &from, const void *data, int size)
 {
@@ -49,20 +50,20 @@ void mcNetManagerDerived::HandleRaceConfig(mcRaceConfigPacket *packet, int peer)
 	NextRace.Unknown038 = packet->Unknown038;
 	NextRace.Unknown039 = NextRace.Unknown038 != 255;
 	NextRace.NumPlayers = packet->NumPlayers;
-	NextRace.Unknown161 = packet->Unknown161;
-	NextRace.Unknown162 = packet->Unknown162;
-	NextRace.Unknown163 = packet->Unknown163;
-	NextRace.Unknown164 = packet->Unknown164;
-	NextRace.UseCpvs = packet->UseCpvs;
-	NextRace.Unknown039 = packet->Unknown039;
-	NextRace.Unknown02C = packet->Unknown02C;
+	NextRace.Unknown161 = (packet->Flags & 0x01) != 0;
+	NextRace.Unknown162 = (packet->Flags & 0x02) != 0;
+	NextRace.Unknown163 = (packet->Flags & 0x04) != 0;
+	NextRace.Unknown164 = (packet->Flags & 0x08) != 0;
+	NextRace.UseCpvs = (packet->Flags & 0x10) != 0;
+	NextRace.Unknown039 = (packet->Flags & 0x20) != 0;
+	NextRace.Unknown02C = (packet->Flags & 0x40) != 0;
 	NextRace.Teams = packet->TeamMode;
 	NextRace.WeaponMode = packet->WeaponMode;
 	NextRace.NumDrops = packet->NumDrops;
 	NextRace.TimeLimit = packet->TimeLimit;
 	NextRace.Unknown160 = packet->Unknown160;
 	NextRace.SetRaceName(packet->RaceName);
-	NextRace.Unknown030 = packet->Unknown030;
+	NextRace.AllowedCars = packet->Unknown030;
 
 	int i;
 	for (i = 0; i < mcRaceConfig::MaxPlayers; i++) {
@@ -85,7 +86,7 @@ void mcNetManagerDerived::HandleRaceConfig(mcRaceConfigPacket *packet, int peer)
 		NextRace.Players[i].Unknown18 = view;
 	}
 	if (packet->RaceType == mcRaceConfig::TYPE_DETONATE || packet->RaceType == mcRaceConfig::TYPE_CTF)
-		NextRace.PedestrianDensity = packet->Unknown164 ? 3 : 0;
+		NextRace.PedestrianDensity = (packet->Flags & 0x08) ? 3 : 0;
 	NextRace.Layout = 0;
 	NextRace.NumViews = 1;
 	NextRace.Unknown159 = true;

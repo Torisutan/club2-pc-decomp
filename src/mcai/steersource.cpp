@@ -4,13 +4,11 @@
 #include "mcai/shortcut.h"
 #include "core/output.h"
 
-static bool DebugSteerSource;	// 0x00698710
+#include <string.h>
+
+bool DebugSteerSource;	// 0x00698710, steersourcegraph.cpp uses it too
 static aiSteerSegment FoundSegments[aiSteerSource::MaxSegments];	// 0x00698718
 static aiSteerSegment OtherSegments[aiSteerSource::MaxSegments];	// 0x00698BC0
-
-// These are in docs/wip/steersource.cpp. Their names are ours but FindNodesOnOtherEnd.
-aiRailNode *FindNextNode(const aiRoad *road, aiRailNode *node, int index);
-int FindSharedNodes(const aiRoad *a, const aiRoad *b, unsigned short *nodes, int maxNodes);
 
 // 0x004AAAB0
 void aiSteerSegment::Clear()
@@ -139,12 +137,6 @@ void aiSteerSource::RemoveFirstIntersection()
 	NumIntersections--;
 }
 
-// 0x004AB5B0
-aiSteerSegment::aiSteerSegment()
-{
-	Clear();
-}
-
 // Sets or clears flags of the nodes of a road.
 // 0x004AAE00
 void SetNodeFlags(const aiRoad *road, unsigned char flags, bool on)
@@ -163,6 +155,24 @@ void SetNodeFlags(const aiRoad *road, unsigned char flags, bool on)
 	}
 }
 
+// 0x004AAE70
+aiRailNode *FindNextNode(const aiRoad *road, aiRailNode *node, int index)
+{
+	aiRailNode *next = node;
+	int found = 0;
+	int numRails = node->NumRails;
+	for (int i = 0; i < numRails; i++) {
+		if (found - 1 == index)
+			break;
+		aiRail *rail = RAILNETWORK->GetRail(node->FirstRail + i);
+		if (rail->Road == RAILNETWORK->GetIndex(road)) {
+			next = RAILNETWORK->GetNode(rail->EndNode);
+			found++;
+		}
+	}
+	return found - 1 == index ? next : 0;
+}
+
 // 0x004AAF40
 aiRailNode *FindLastNode(const aiRoad *road, aiRailNode *node)
 {
@@ -170,6 +180,65 @@ aiRailNode *FindLastNode(const aiRoad *road, aiRailNode *node)
 	while ((node = FindNextNode(road, node, 0)) != 0)
 		last = node;
 	return last;
+}
+
+// 0x004AAF80
+bool FindNodesOnOtherEnd(aiRoad *road, int count, const unsigned short *nodes, unsigned short *others)
+{
+	int i, j;
+	for (i = 0; i < count; i++)
+		others[i] = RAILNETWORK->GetIndex(FindLastNode(road, RAILNETWORK->GetNode(nodes[i])));
+
+	unsigned short ends[128];
+	unsigned short starts[128];
+	memset(ends, -1, sizeof(ends));
+	memset(starts, -1, sizeof(starts));
+	for (i = 0; i < road->NumRails; i++) {
+		aiRailNode *node = RAILNETWORK->GetNode(RAILNETWORK->GetRail(road->Rails[i])->EndNode);
+		node->Flags |= aiRailNode::FLAG_MARKED;
+	}
+	int numStarts = 0;
+	for (i = 0; i < road->NumRails; i++) {
+		aiRail *rail = RAILNETWORK->GetRail(road->Rails[i]);
+		if (!(rail->Flags & aiRail::FLAG_SIDEWALK) && !(RAILNETWORK->GetNode(rail->StartNode)->Flags & aiRailNode::FLAG_MARKED))
+			starts[numStarts++] = rail->StartNode;
+	}
+	for (i = 0; i < numStarts; i++) {
+		ends[i] = RAILNETWORK->GetIndex(FindLastNode(road, RAILNETWORK->GetNode(starts[i])));
+		if (ends[i] == 0xffff)
+			Errorf("FindNodesOnOtherEnd - error 1, road '%s' (%d)", road->Name, RAILNETWORK->GetIndex(road));
+	}
+	for (i = 0; i < numStarts; i++) {
+		for (j = 0; j < count; j++) {
+			if (nodes[j] == ends[i]) {
+				if (others[j] != 0xffff)
+					Errorf("FindNodesOnOtherEnd - error 2, road '%s' (%d)", road->Name, RAILNETWORK->GetIndex(road));
+				others[j] = starts[i];
+			}
+		}
+	}
+	bool missing = false;
+	for (i = 0; i < numStarts; i++) {
+		if (others[i] == 0xffff)
+			missing = true;
+	}
+	if (missing)
+		Warningf("FindNodesOnOtherEnd - warning 3, road '%s' (%d)", road->Name, RAILNETWORK->GetIndex(road));
+	SetNodeFlags(road, aiRailNode::FLAG_MARKED, false);
+	return !missing;
+}
+
+// 0x004AB500
+void RemoveNode(unsigned short *nodes, int count, int index)
+{
+	for (int i = index; i < count - 1; i++)
+		nodes[i] = nodes[i + 1];
+}
+
+// 0x004AB5B0
+aiSteerSegment::aiSteerSegment()
+{
+	Clear();
 }
 
 // 0x004AB5D0
@@ -253,6 +322,34 @@ void aiSteerSource::AddSpheresBetween(int segment, bool skipFirst, bool sort, co
 	int numFrom = FindSharedNodes(previous, road, from, 12);
 	int numTo = FindSharedNodes(road, next, to, 12);
 	AddRoadSpheres(segment, road, skipFirst, false, sort, position, numFrom, from, numTo, to, speed);
+}
+
+// 0x004AC410
+void aiSteerSource::AddFreewaySpheres(int segment, bool skipFirst, aiRoad *road, const aiSteerPlace &place)
+{
+	int i;
+	int count;
+	for (i = 0, count = 0; i < road->NumNeighbors && count < 2; i++) {
+		if (RAILNETWORK->GetRoad(road->Neighbors[i])->Type == aiRoad::TYPE_FREEWAY)
+			count++;
+	}
+	if (count > 2) {
+		Errorf("unhandled freeway, too many neighbors");
+		return;
+	}
+	if (count < 2) {
+		Errorf("unhandled freeway, too few neighbors");
+		return;
+	}
+	aiRoad *neighbors[2];
+	int j;
+	for (i = 0, j = 0; i < road->NumNeighbors && j < 2; i++) {
+		neighbors[j] = RAILNETWORK->GetRoad(road->Neighbors[i]);
+		if (neighbors[j]->Type == aiRoad::TYPE_FREEWAY)
+			j++;
+	}
+	if (j == 2)
+		AddSpheresBetween(segment, skipFirst, true, place.Center, neighbors[0], road, neighbors[1], -1.0f);
 }
 
 // 0x004AC510

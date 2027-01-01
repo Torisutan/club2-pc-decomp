@@ -38,6 +38,19 @@ void vehGyro::Init(vehSim *carSim, const char *name)
 	Flags |= FLAG_LEAN | FLAG_DRIFT | FLAG_SPIN | FLAG_1;
 }
 
+// 0x00570880
+void vehGyro::FUN_00570880(const Vector3 &torque, const Vector3 &arm, const Vector3 &axis)
+{
+	phInertialCS *inertialCS = CarSim->GetICS();
+	Vector3 v;
+	v.Cross(torque, arm);
+	v.Scale(-(inertialCS->InvAngInertia.DotProduct(axis) * inertialCS->GetMass()));
+	inertialCS->AddForce(v);
+	v.Set(torque);
+	v.Multiply(CarSim->Unknown48);
+	inertialCS->AddTorque(v);
+}
+
 // 0x005C3560
 void vehGyro::AfterLoad()
 {

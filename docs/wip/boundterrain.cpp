@@ -226,6 +226,7 @@ bool phBoundTerrain::TestSphere(const Vector3 &center, float radius, Vector3 &po
 // From src/age/ph/boundterrainoctree.cpp. Needs ph/octree.h, ph/polygon.h and vector/geometry.h.
 // 0x005C4290: 10 variants. The size, the code and the stack slots agree, the registers do not: retail has cell in ebp, this in esi, center in
 // edi, normal in ebx and sides in ecx, ours cell in edi, this in ebp, center in esi and sides only in memory.
+// Round 8: unsigned short sides, 282 lines of the comparison from 374; unsigned char 430.
 bool phBoundTerrainOctree::TestCellSphere(const phTerrainCell *cell, const Vector3 &center, float radius, Vector3 &position,
 	Vector3 &normal, float &depth) const
 {
@@ -258,7 +259,7 @@ bool phBoundTerrainOctree::TestCellSphere(const phTerrainCell *cell, const Vecto
 			}
 		}
 	} else {
-		int sides = 0;
+		unsigned short sides = 0;
 		Vector3 middle(cell->Max);
 		middle.Subtract(cell->Min);
 		middle.AddScaled(cell->Min, middle, 0.5f);
@@ -626,7 +627,7 @@ bool phBoundTerrain::TestImpactSphere(phImpact *impact)
 // From src/age/ph/boundterrainoctree.cpp, after 0x005C3570. Needs ph/octree.h, ph/polygon.h, vector/mathutil.h and vector/geometry.h.
 // 0x005C3580, 7 variants, 2,400 of 2,384 bytes and 712 of 710 instructions, frame right: retail reads cell->Children before the length
 // in the calls for the children, and the corner in eax and the depth pointer in ecx. 'unsigned short sides' gives the byte compares of
-// retail; the draft of 0x005C4290 still has int there, which is worth one more try.
+// retail; the draft of 0x005C4290 has it too.
 // 0x005C3580
 bool phBoundTerrainOctree::TestCellHotdog(const phTerrainCell *cell, const Vector3 &start, const Vector3 &end, const Vector3 &axis,
 	float radius, float length, Vector3 &position, Vector3 &normal, float &depth, int *type) const

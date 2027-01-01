@@ -72,6 +72,7 @@ public:
 
 	virtual void FileIO(datParser &parser);              // 0x0050D4C0
 	virtual const char *GetClassName();                  // 0x0050CB10
+	virtual const char *GetDirName() { return "tune/effects"; }
 
 	void Draw();                                         // 0x0050DA50
 	void Update(const Matrix34 *matrix);                 // 0x0050DC50

@@ -22,6 +22,8 @@ mcGlassPiece Pieces[MAX_SHATTERED][MAX_PIECES];          // 0x006B1530
 // 9 variants, 5,952 bytes against 5,728. The structure is right. This keeps width in memory and one more temporary on the stack (the exe has width
 // on the x87 stack for the whole function and uses the place of j for the random numbers): all places are 8 bytes further. The vectors
 // inside the call of Lerp keep width on the x87 stack, but then end - start is not moved out of the loop.
+// 15 more variants without effect: start and end as two variables with Set, loop variables, other forms of the random factor and of
+// width * 2, an inline function for one edge (the compiler does not expand it, so the four loops were written out). 1,050 lines differ.
 // An original oddity: from the middle on all rows are at the point of the impact, so 3 of 5 rows have no area.
 // Makes the pieces: four rows from each part of the four edges to where it was hit.
 // 0x0050F590
@@ -187,11 +189,11 @@ void mcGlass::Shatter()
 	NumPieces[Slot] = count;
 }
 
-// 10 variants, 3,520 bytes against 3,488. Different: the velocity near the impact (the exe finishes each component, * 2 or * 4, then * 5,
-// then + impactVelocity, before it makes the next random number; written in one expression the compiler makes one product of the
-// two constants), and the frame (0x110 against 0x100: in the exe sphere, light and velocity share a place).
-// Not tried: float x = GlassRandom.frand(2.0f); velocity.x = x * 5.0f + impactVelocity.x; such a local keeps both factors in mcRain::Update.
-// Draws the pane, or the pieces that fall for three seconds after it broke.
+// The same size as retail, and all instructions are the same but for stack places: 184 lines, 0 without them (368 and 60 before). The frame is right.
+// The exe has one place for texWidth and angle below corners and matrix (0x10), this above them (0x44), so the places between are 4 lower. The names x,
+// y and z keep both factors of the velocity near the impact, and the block round light lets sphere, light and velocity share a place. Tried for the
+// place, without effect: angle, texWidth, time, color, matrix and i at other places or at the top, spin in place of angle. About 30 variants. Draws the
+// pane, or the pieces that fall for three seconds after it broke.
 // 0x00510BF0
 void mcGlass::Draw()
 {
@@ -228,8 +230,11 @@ void mcGlass::Draw()
 		float time = Banger->GetTimeSinceBreak();
 		if (time > 3.0f)
 			return;
-		Vector4 light = LEVEL->FUN_00519330(5, Banger->Matrix.d);
-		unsigned int color = PackColor(light.x, light.y, light.z, 1.0f);
+		unsigned int color;
+		{
+			Vector4 light = LEVEL->FUN_00519330(5, Banger->Matrix.d);
+			color = PackColor(light.x, light.y, light.z, 1.0f);
+		}
 		gfxRenderState::SetTexture(Banger->Model.GetType()->Glass->Texture);
 		Matrix34 matrix;
 		matrix = Banger->Model.GetType()->Glass->Matrix;
@@ -267,11 +272,12 @@ void mcGlass::Draw()
 			Vector3 offset;
 			float angle;
 			if (distance2 < radius2) {
-				velocity.x = GlassRandom.frand(2.0f);
-				velocity.y = GlassRandom.frand(4.0f);
-				velocity.z = GlassRandom.frand(2.0f);
-				velocity.Scale(5.0f);
-				velocity.Add(impactVelocity);
+				float x = GlassRandom.frand(2.0f);
+				velocity.x = x * 5.0f + impactVelocity.x;
+				float y = GlassRandom.frand(4.0f);
+				velocity.y = y * 5.0f + impactVelocity.y;
+				float z = GlassRandom.frand(2.0f);
+				velocity.z = z * 5.0f + impactVelocity.z;
 				offset.x = velocity.x * time;
 				offset.y = time * time * -9.8f;
 				offset.y += velocity.y * time;

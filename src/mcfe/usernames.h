@@ -22,6 +22,7 @@ public:
 	virtual void Show();
 	virtual void Hide();
 	virtual bool IsMoving();
+	virtual bool Unknown44() { return false; }
 	virtual bool AcceptsInput();
 
 	unsigned int GetNameIndex() const { return NameIndex; }

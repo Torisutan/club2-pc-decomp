@@ -5,6 +5,99 @@
 #include "vector2.h"
 #include <float.h>
 
+// Ritter's bounding sphere: starts with the pair of extreme points that is farthest apart and grows it over the others.
+// 0x0060D540
+void ComputeBoundSphere(int count, const Vector3 *points, int stride, Vector3 *min, Vector3 *max, Vector3 *center, float *radius)
+{
+	if (count <= 0) {
+		if (min)
+			min->Set(0.0f, 0.0f, 0.0f);
+		if (max)
+			max->Set(0.0f, 0.0f, 0.0f);
+		if (center)
+			center->Set(0.0f, 0.0f, 0.0f);
+		if (radius)
+			*radius = 0.0f;
+		return;
+	}
+
+	Vector3 minX, maxX, minY, maxY, minZ, maxZ;
+	maxX.Set(0.0f, 0.0f, 0.0f);
+	minX.Set(0.0f, 0.0f, 0.0f);
+	maxY.Set(0.0f, 0.0f, 0.0f);
+	minY.Set(0.0f, 0.0f, 0.0f);
+	maxZ.Set(0.0f, 0.0f, 0.0f);
+	minZ.Set(0.0f, 0.0f, 0.0f);
+	minX.x = minY.y = minZ.z = 1e8f;
+	maxX.x = maxY.y = maxZ.z = -1e8f;
+
+	int i;
+	const Vector3 *point = points;
+	for (i = 0; i < count; i++) {
+		if (point->x < minX.x || (point->x == minX.x && point->y <= minX.y && point->z <= minX.z))
+			minX = *point;
+		if (point->x > maxX.x || (point->x == maxX.x && point->y >= maxX.y && point->z >= maxX.z))
+			maxX = *point;
+		if (point->y < minY.y || (point->y == minY.y && point->x <= minY.x && point->z <= minY.z))
+			minY = *point;
+		if (point->y > maxY.y || (point->y == maxY.y && point->x >= maxY.x && point->z >= maxY.z))
+			maxY = *point;
+		if (point->z < minZ.z || (point->z == minZ.z && point->x <= minZ.x && point->y <= minZ.y))
+			minZ = *point;
+		if (point->z > maxZ.z || (point->z == maxZ.z && point->x >= maxZ.x && point->y >= maxZ.y))
+			maxZ = *point;
+		point = (const Vector3 *)((const char *)point + stride);
+	}
+
+	float distX = minX.Dist2(maxX);
+	float distY = minY.Dist2(maxY);
+	float distZ = minZ.Dist2(maxZ);
+	Vector3 middle, d;
+	if (distX > distY && distX > distZ) {
+		middle = minX;
+		middle.Add(maxX);
+		middle.Scale(0.5f);
+		d.Subtract(middle, maxX);
+	} else if (distY > distX && distY > distZ) {
+		middle = minY;
+		middle.Add(maxY);
+		middle.Scale(0.5f);
+		d.Subtract(middle, maxY);
+	} else {
+		middle = minZ;
+		middle.Add(maxZ);
+		middle.Scale(0.5f);
+		d.Subtract(middle, maxZ);
+	}
+	float r2 = d.Mag2();
+	float r = sqrtf(r2);
+
+	point = points;
+	for (i = 0; i < count; i++) {
+		float dist2 = middle.Dist2(*point);
+		if (dist2 > r2) {
+			float dist = sqrtf(dist2);
+			r = (r + dist) * 0.5f;
+			r2 = r * r;
+			float scale = r / dist;
+			float dx = middle.x - point->x;
+			float dy = middle.y - point->y;
+			float dz = middle.z - point->z;
+			middle.Set(point->x + dx * scale, point->y + dy * scale, point->z + dz * scale);
+		}
+		point = (const Vector3 *)((const char *)point + stride);
+	}
+
+	if (min)
+		min->Set(minX.x, minY.y, minZ.z);
+	if (max)
+		max->Set(maxX.x, maxY.y, maxZ.z);
+	if (center)
+		center->Set(middle);
+	if (radius)
+		*radius = r;
+}
+
 // 0x0060E110
 bool IsPointBehindPlane(const Vector3 &point, const Vector3 &planePoint, const Vector3 &normal, float tolerance)
 {
@@ -47,6 +140,18 @@ float DistanceParallelLineToLine(const Vector3 &a, const Vector3 &b, const Vecto
 	normal->Cross(dir);
 	normal->Normalize();
 	return -d.Dot(*normal);
+}
+
+// 0x0060E320
+float DistanceLineToPoint(const Vector3 &start, const Vector3 &dir, const Vector3 &point)
+{
+	Vector3 d;
+	d.Subtract(start, point);
+	Vector3 normal;
+	normal.Cross(d, dir);
+	normal.Cross(dir);
+	normal.Normalize();
+	return -normal.DotProduct(d);
 }
 
 // 0x0060E3F0
@@ -833,6 +938,17 @@ bool FUN_00610f40(const Vector3 &start, const Vector3 &dir, const Vector3 &norma
 	if (*t1 >= 1.0f && *t2 >= 1.0f)
 		return false;
 	return true;
+}
+
+// Segment to an axis-aligned box.
+// 0x006112B0
+int FUN_006112b0(const Vector3 &start, const Vector3 &dir, const Vector3 &boxMin, const Vector3 &boxMax,
+	float *t1, float *t2, Vector3 *normal1, Vector3 *normal2, int *side1, int *side2)
+{
+	Vector3 center, halfSize;
+	center.Average(boxMin, boxMax);
+	halfSize.Subtract(boxMax, center);
+	return SegmentToBoxIntersections(start - center, dir, halfSize, t1, t2, normal1, normal2, side1, side2);
 }
 
 // Segment to box, with the box grown by radius.

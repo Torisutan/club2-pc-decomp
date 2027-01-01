@@ -16,6 +16,7 @@ public:
 	enum { NORMAL, ACTIVE, FINAL, UNORDERED, CTF_PICKUP, CTF_DROPOFF, NumKinds };	// after the names of the files
 
 	mcCP();
+	virtual ~mcCP() {}
 
 	virtual void FileIO(datParser &parser);
 	virtual const char *GetDirName();
@@ -53,6 +54,8 @@ public:
 	void Reset();
 	void Update();
 	void SetState(int player, int state) { State[player] = state; StateTime[player] = 0.0f; }
+	void SetLightHeight(float height) { LightHeight = height; }
+	void SetLightRadius(float radius) { LightRadius = radius; }
 
 	// What a player sees of it. Hit is followed by hidden, appearing by shown.
 	enum { STATE_SHOWN, STATE_HIT, STATE_APPEARING, STATE_HIDDEN };

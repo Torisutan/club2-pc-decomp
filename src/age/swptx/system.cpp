@@ -3,13 +3,43 @@
 #include "swptx/birth.h"
 #include "core/new.h"
 #include "data/timemgr.h"
+#include "fx/billboard.h"
+#include "gfx/color.h"
 #include "gfx/rstate.h"
 #include "gfx/vgl.h"
 #include "vector/matrix34.h"
 
 // #line gives an allocation its original line number, which the exe holds.
 
-int FUN_0057bf40(float value);		// rounds to the nearest integer
+enum { BatchSize = 32 };                                 // billboards at once, our name
+
+// The names of the two below and of WrapKey are ours.
+inline int ClampColor(float value)
+{
+	return value >= 255.0f ? 255 : value <= 0.0f ? 0 : fxRoundToShort(value);
+}
+
+// 0x00559770
+static unsigned int LerpColor(unsigned int a, unsigned int b, float t, float opacity)
+{
+	float alphaA = (float)(a >> 24);
+	float redA = (float)(a >> 16 & 0xFF);
+	float greenA = (float)(a >> 8 & 0xFF);
+	float blueA = (float)(a & 0xFF);
+	float redB = (float)(b >> 16 & 0xFF);
+	float greenB = (float)(b >> 8 & 0xFF);
+	float blueB = (float)(b & 0xFF);
+	float alphaB = (float)(b >> 24);
+	float red = (redB - redA) * t + redA;
+	float green = (greenB - greenA) * t + greenA;
+	float blue = (blueB - blueA) * t + blueA;
+	float alpha = ((alphaB - alphaA) * t + alphaA) * opacity;
+	int redInt = ClampColor(red);
+	int greenInt = ClampColor(green);
+	int blueInt = ClampColor(blue);
+	int alphaInt = ClampColor(alpha);
+	return PackColor(redInt, greenInt, blueInt, alphaInt);
+}
 
 // 0x00559990
 swPtxSystemBase::~swPtxSystemBase()
@@ -41,6 +71,149 @@ swPtxPool::~swPtxPool()
 inline float GetDistance(const Vector4 &plane, const Vector3 &point)
 {
 	return plane.x * point.x + plane.y * point.y + plane.z * point.z - plane.w;
+}
+
+// Turns an index that is a little outside the table around.
+inline int WrapKey(int key)
+{
+	if (key >= swPtxBirthRule::KeyCount)
+		key -= swPtxBirthRule::KeyCount;
+	if (key < 0)
+		key += swPtxBirthRule::KeyCount;
+	return key;
+}
+
+// 0x00559A10
+void swPtxPool::Draw(int)
+{
+	if (!ActiveCount)
+		return;
+
+	gfxCompare zCompare = gfxRenderState::GetZCompare();
+	gfxRenderState::SetZCompare(gfxCompareLessEqual);
+	bool zWrite = gfxRenderState::GetZWriteEnable();
+	gfxRenderState::SetZWriteEnable(false);
+	float unknown = gfxRenderState::GetUnknown008583E4();
+	gfxRenderState::FUN_005ee8f0(0.0f);
+	bool lighting = gfxRenderState::GetLighting();
+	gfxRenderState::SetLighting(false);
+	gfxCullMode cull = gfxRenderState::GetCull();
+	gfxRenderState::SetCull(gfxCullNone);
+	bool alphaBlend = gfxRenderState::GetAlphaBlend();
+	gfxRenderState::SetAlphaBlend(true);
+	gfxCompare alphaCompare = gfxRenderState::GetAlphaCompare();
+	gfxRenderState::SetAlphaCompare(gfxCompareGreater);
+	unsigned char alphaRef = gfxRenderState::GetAlphaRef();
+	gfxRenderState::SetAlphaRef(0);
+	gfxRenderState::SetLighting(false);
+	gfxRenderState::SetZCompare(gfxCompareLessEqual);
+	gfxRenderState::SetFog(true);
+	gfxRenderState::SetWorld(gfxIdentity);
+
+	gfxRenderState::SetBlendSet(gfxBlendNormal, 128);
+	int drawn = 0;
+	gfxRenderState::SetTexture(Texture);
+	FUN_0057c200(Columns);
+	gfxRenderState::SetBlendSet(gfxBlendNormal, 128);
+	int inBatch = 0;
+	int count = VisibleCount;
+	if (count >= BatchSize)
+		count = BatchSize;
+	if (VisibleCount) {
+		fxBeginBillboards(count);
+		for (int i = 0; i < VisibleCount; i++) {
+			swPtxPoolParticle *particle = Visible[i];
+			if (particle->Age <= 1.0f) {
+				if (inBatch >= count) {
+					count = VisibleCount - drawn;
+					if (count >= BatchSize)
+						count = BatchSize;
+					if (!count)
+						break;
+					fxEndBillboards();
+					fxBeginBillboards(count);
+					inBatch = 0;
+				}
+				int key = fxRoundToShort(particle->Age * swPtxBirthRule::KeyCount);
+				float turn = particle->RotateSpeed * particle->Age * swPtxBirthRule::KeyCount;
+				turn *= -1.0f;
+				int angle = WrapKey(fxRoundToShort(turn));
+				int tile;
+				if (particle->Rule->CycleFrames) {
+					short end = particle->Rule->EndTextureTile;
+					short start = particle->Rule->StartTextureTile;
+					if (start != end) {
+						tile = (int)(datTimeManager::GetElapsedTime() * 10.0f + particle->Tile);
+						if (tile > end)
+							tile = (tile - start) % (end - start) + start;
+					} else
+						tile = particle->Tile;
+				} else
+					tile = particle->Tile;
+				unsigned int color = LerpColor(particle->ColorBirth, particle->ColorDeath, particle->Age, 1.0f);
+				FUN_0057bf60(tile, particle->Rule->Keys[angle].Angle, particle->Position.x, particle->Position.y, particle->Position.z,
+					particle->Rule->Keys[key].Radius.x, particle->Rule->Keys[key].Radius.y, color);
+				drawn++;
+				inBatch++;
+			}
+		}
+		fxEndBillboards();
+	}
+
+	drawn = 0;
+	gfxRenderState::SetBlendSet((gfxBlendSet)2, 128);
+	inBatch = 0;
+	if (VisibleBlend2Count) {
+		count = VisibleBlend2Count;
+		if (count >= BatchSize)
+			count = BatchSize;
+		fxBeginBillboards(count);
+		for (int i = 0; i < VisibleBlend2Count; i++) {
+			swPtxPoolParticle *particle = VisibleBlend2[i];
+			if (particle->Age <= 1.0f) {
+				if (inBatch >= count) {
+					count = VisibleBlend2Count - drawn;
+					if (count >= BatchSize)
+						count = BatchSize;
+					if (!count)
+						break;
+					fxEndBillboards();
+					fxBeginBillboards(count);
+					inBatch = 0;
+				}
+				int key = (int)(particle->Age * swPtxBirthRule::KeyCount);
+				float turn = particle->RotateSpeed * particle->Age * swPtxBirthRule::KeyCount;
+				int angle = WrapKey((int)(turn * -1.0f));
+				int tile;
+				if (particle->Rule->CycleFrames) {
+					short end = particle->Rule->EndTextureTile;
+					short start = particle->Rule->StartTextureTile;
+					if (start != end) {
+						tile = (int)(datTimeManager::GetElapsedTime() * 10.0f + particle->Tile);
+						if (tile > end)
+							tile = (tile - start) % (end - start) + start;
+					} else
+						tile = particle->Tile;
+				} else
+					tile = particle->Tile;
+				unsigned int color = LerpColor(particle->ColorBirth, particle->ColorDeath, particle->Age, 1.0f);
+				FUN_0057bf60(tile, particle->Rule->Keys[angle].Angle, particle->Position.x, particle->Position.y, particle->Position.z,
+					particle->Rule->Keys[key].Radius.x, particle->Rule->Keys[key].Radius.y, color);
+				drawn++;
+				inBatch++;
+			}
+		}
+		fxEndBillboards();
+	}
+
+	gfxRenderState::SetZCompare(zCompare);
+	gfxRenderState::SetZWriteEnable(zWrite);
+	gfxRenderState::FUN_005ee8f0(unknown);
+	gfxRenderState::SetLighting(lighting);
+	gfxRenderState::SetCull(cull);
+	gfxRenderState::SetAlphaBlend(alphaBlend);
+	gfxRenderState::SetAlphaCompare(alphaCompare);
+	gfxRenderState::SetAlphaRef(alphaRef);
 }
 
 // 0x00559F10
@@ -255,7 +428,7 @@ void swPtxSystem::Update()
 		next = particle->GetNext(Group->Particles);
 		particle->Age += seconds * particle->AgeRate;
 		if (particle->Age <= 1.0f) {
-			int key = FUN_0057bf40(particle->Age * swPtxBirthRule::KeyCount);
+			int key = fxRoundToShort(particle->Age * swPtxBirthRule::KeyCount);
 			particle->Velocity.x += seconds * Rule->Keys[key].Acceleration.x;
 			particle->Velocity.y += seconds * Rule->Keys[key].Acceleration.y;
 			particle->Velocity.z += seconds * Rule->Keys[key].Acceleration.z;

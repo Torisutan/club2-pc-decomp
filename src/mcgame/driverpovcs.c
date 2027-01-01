@@ -17,6 +17,11 @@ mcPovCS::mcPovCS()
 	JoltAmplitude = 0.4f;
 }
 
+// 0x0046F860
+mcPovCS::~mcPovCS()
+{
+}
+
 // 0x0046F870
 void mcPovCS::AfterLoad()
 {

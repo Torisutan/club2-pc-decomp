@@ -24,6 +24,7 @@
 #include "mchud/splash.h"
 #include "text/stringdata.h"
 #include "text/stringtable.h"
+#include "gfx/vgl.h"
 
 const char *const mcRaceDetonate::MessageNames[2][NumMessages] = {
 	{ "detonator_you_pickup", "detonator_you_return", "detonator_you_destroyed" },
@@ -166,6 +167,66 @@ void mcRaceDetonate::DrawNames(int player)
 		}
 	}
 	gfxRenderState::SetColor(0);
+}
+
+// Our name.
+static inline Vector3 Scaled(const Vector4 &v, float s)
+{
+	return Vector3(v.x * s, v.y * s, v.z * s);
+}
+
+// 0x0048DA60
+void mcRaceDetonate::DrawDamage()
+{
+	gfxRenderState::SetTexture(0);
+	gfxRenderState::SetBlendSet(gfxBlendNormal, 0x80);
+	gfxRenderState::SetZCompare(gfxCompareLessEqual);
+	gfxRenderState::SetZWriteEnable(false);
+	gfxRenderState::SetLighting(false);
+	if (!Carrier)
+		return;
+	if (Carrier->GetCar()->Player == PLAYERMGR->GetCurrent() && !Carrier->GetCar()->IsOpponent)
+		return;
+	if (Carrier->GetCar()->Pickups->GetActivePowerup() == mcCarPickups::PowerupStealthMode)
+		return;
+	mcCar *car = Carrier->GetCar();
+	float damage = car->GetDamage()->GetDamage();
+	float maxDamage = car->GetDamage()->GetMaxDamage();
+	Vector3 position;
+	position.Set(car->Matrix.d);
+	gfxRenderState::SetWorld(M34_IDENTITY);
+	const Matrix44 &camera = gfxRenderState::GetCamera();
+	Vector3 side(camera.a.x, camera.a.y, camera.a.z);
+	Vector3 up = Scaled(camera.b, 0.1f);
+	Vector3 bar = Scaled(camera.a, (1.0f - damage / maxDamage) * 2.0f);
+	if (damage > maxDamage)
+		bar.Scale(0.0f);
+	position.y += 3.0f;
+
+	vglBegin(gfxTriangleStrip, 4);
+	vglColor4f(1.0f, 0.0f, 0.0f, 1.0f);
+	Vector3 corner;
+	corner = position - side + up;
+	vgl_VERTEX_VCT1(corner.x, corner.y, corner.z);
+	corner = position + side + up;
+	vgl_VERTEX_VCT1(corner.x, corner.y, corner.z);
+	corner = position - side - up;
+	vgl_VERTEX_VCT1(corner.x, corner.y, corner.z);
+	corner = position + side - up;
+	vgl_VERTEX_VCT1(corner.x, corner.y, corner.z);
+	vglEnd();
+
+	vglBegin(gfxTriangleStrip, 4);
+	vglColor4f(0.0f, 1.0f, 0.0f, 1.0f);
+	corner = position - side + up;
+	vgl_VERTEX_VCT1(corner.x, corner.y, corner.z);
+	corner = position - side + bar + up;
+	vgl_VERTEX_VCT1(corner.x, corner.y, corner.z);
+	corner = position - side - up;
+	vgl_VERTEX_VCT1(corner.x, corner.y, corner.z);
+	corner = position - side + bar - up;
+	vgl_VERTEX_VCT1(corner.x, corner.y, corner.z);
+	vglEnd();
 }
 
 // 0x0048DF80

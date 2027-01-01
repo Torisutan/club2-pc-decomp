@@ -25,6 +25,8 @@
 #include "ui/text.h"
 #include "ui/variable.h"
 
+static int NatUpdateCount;               // 0x006957C4, for the message about it
+
 // #line gives an allocation its original line number, which the exe holds.
 
 class mcFeHostSelectWidgets : public datRefCount {
@@ -109,6 +111,13 @@ bool mcFeHostSelectScreen::IsMoving()
 	moving |= SearchingFade.IsMoving();
 	moving |= NoGamesFade.IsMoving();
 	return moving;
+}
+
+// 0x00421A10, the same code as in other screens
+void mcFeHostSelectScreen::Draw()
+{
+	mcUiGroup::Draw();
+	mcFeInternet::Draw();
 }
 
 // 0x00436140
@@ -238,6 +247,199 @@ mcFeHostSelectScreen::~mcFeHostSelectScreen()
 	delete AcceptSound;
 }
 
+// 0x004367C0
+void mcFeHostSelectScreen::HandleEvent(const uiRef<uiWidget> &sender, unsigned int event, const datRef<uiEventData> &data)
+{
+	mcUiGroup::HandleEvent(sender, event, data);
+	mcFeHostSelectWidgets *items = Items;
+	bool leave = false;
+	switch (State) {
+		case StateList:
+			if (event == uiInputCancel) {
+				if (AcceptsInput()) {
+					leave = true;
+				}
+			} else if (event == uiInputAccept) {
+				if (AcceptsInput() && items->List->HasCursor()) {
+					int match = GetSelectedMatch();
+					unsigned __int64 key = items->List->GetCursorKey();
+					Displayf("User selected listIndex %d, matchIndex %d, id is 0x%08X %08X", items->List->GetCursorRow(), match,
+						(unsigned int)(key >> 32), (unsigned int)key);
+					SelectMatch(match);
+				}
+			} else if (event == mcUiListMenuClicked) {
+				if (AcceptsInput()) {
+					mcFeHostListMenu *list = items->List;
+					if (list->HasCursor() && static_cast<uiItemEventData &>(*data).Index == list->GetCursorRow())
+						HandleEvent(sender, uiInputAccept, data);
+				}
+			}
+			break;
+		case StateBadCar:
+			if (event == mcFeMsgBoxClosed) {
+				__int64 key = 0;
+				if (mcFeInternet::GetNumMatches() > 0) {
+					int match = SelectedMatch;
+					key = mcFeInternet::GetMatchID(match);
+				}
+				if (BadCarMatch == key) {
+					switch (static_cast<uiItemEventData &>(*data).Value) {
+						case 1:
+							{
+								int match = SelectedMatch;
+								if (match >= 0) {
+									Input->SetActive(true);
+									Input->Reset();
+									State = StateCheckPassword;
+									mcFeInternet::ChooseAllowedCar(mcFeInternet::GetMatchCars(match));
+								}
+							}
+							break;
+						case 2:
+							Input->SetActive(true);
+							Input->Reset();
+							Items->List->SetInput(Input);
+							State = StateList;
+							break;
+					}
+					BadCarMatch = -1;
+				} else {
+					State = StateError;
+					NETMGR->Reset();
+					Items->ErrorBox->SetText("HS_ConnectionFailedMsgBox", "IO_OK", 1, 0, 0, 0, 0, 0, 0);
+					Items->ErrorBox->Select(1);
+					Items->ErrorBox->Show();
+					Input->SetActive(false);
+					BadCarMatch = -1;
+				}
+			}
+			break;
+		case StatePassword:
+			if (event == mcUiKeyboardAccepted) {
+				if (items->Keyboard->GetText()[0]) {
+					__int64 key = 0;
+					if (mcFeInternet::GetNumMatches() > 0) {
+						int match = GetSelectedMatch();
+						key = mcFeInternet::GetMatchID(match);
+					}
+					if (PasswordMatch == key) {
+						items->KeyboardInput->SetActive(false);
+						items->Keyboard->Hide(false);
+						HUB->GetColors()->SetMessageMode(false, true);
+						items->PasswordHeading->Hide(false);
+						Input->Reset();
+						Input->SetActive(true);
+						State = StateJoin;
+					} else {
+						items->KeyboardInput->SetActive(false);
+						items->Keyboard->Hide(false);
+						HUB->GetColors()->SetMessageMode(false, true);
+						items->PasswordHeading->Hide(false);
+						Input->Reset();
+						Input->SetActive(true);
+						State = StateError;
+						NETMGR->Reset();
+						Items->ErrorBox->SetText("HS_HostLeftMsgBox", "IO_OK", 1, 0, 0, 0, 0, 0, 0);
+						Items->ErrorBox->Select(1);
+						Items->ErrorBox->Show();
+						Input->SetActive(false);
+						PasswordMatch = -1;
+					}
+				}
+			} else if (event == mcUiKeyboardCancelled) {
+				items->KeyboardInput->SetActive(false);
+				items->Keyboard->Hide(false);
+				HUB->GetColors()->SetMessageMode(false, true);
+				items->PasswordHeading->Hide(false);
+				Input->Reset();
+				Input->SetActive(true);
+				State = StateList;
+			}
+			break;
+		case StateWrongPassword:
+			if (event == mcFeMsgBoxClosed && sender != items->ConnectingBox) {
+				Input->SetActive(true);
+				Input->Reset();
+				Items->List->SetInput(Input);
+				State = StateList;
+			}
+			break;
+		case State5:
+			if (event == mcFeMsgBoxClosed && sender != items->ConnectingBox) {
+				Input->SetActive(true);
+				Input->Reset();
+				Items->List->SetInput(Input);
+				State = StateList;
+			}
+			break;
+		case StateLocked:
+			if (event == mcFeMsgBoxClosed && sender != items->ConnectingBox) {
+				Input->SetActive(true);
+				Input->Reset();
+				Items->List->SetInput(Input);
+				State = StateList;
+			}
+			break;
+		case StateError:
+			if (event == mcFeMsgBoxClosed && sender != items->ConnectingBox) {
+				Input->SetActive(true);
+				Input->Reset();
+				Items->List->SetInput(Input);
+				State = StateList;
+			}
+			break;
+		case StateNat:
+			if (event == uiInputCancel) {
+				if (AcceptsInput()) {
+					mcFEHub *hub = HUB;
+					State = StateLeaving;
+					mcFeInternet::StopNat();
+					NatMatch = -1;
+					hub->Back();
+				}
+			} else if (event == mcFeMsgBoxClosed) {
+				Input->SetActive(true);
+				Input->Reset();
+				Items->List->SetInput(Input);
+				State = StateList;
+				ConnectingShown = false;
+				mcFeInternet::StopNat();
+				NatMatch = -1;
+				NETMGR->Quit(QUIT_JOIN_FAILED);
+			}
+			break;
+		case StateJoining:
+			if (event == uiInputCancel) {
+				if (AcceptsInput()) {
+					leave = true;
+				}
+			} else if (event == mcFeMsgBoxClosed) {
+				Input->SetActive(true);
+				Input->Reset();
+				Items->List->SetInput(Input);
+				State = StateList;
+				ConnectingShown = false;
+				NETMGR->Quit(QUIT_JOIN_FAILED);
+			}
+			break;
+		case StateSearchFailed:
+			if (event == mcFeMsgBoxClosed) {
+				Input->SetActive(true);
+				Input->Reset();
+				Items->List->SetInput(Input);
+				State = StateList;
+				ConnectingShown = false;
+				leave = true;
+			}
+			break;
+	}
+	if (leave) {
+		mcFEHub *hub = HUB;
+		State = StateLeaving;
+		hub->Back();
+	}
+}
+
 // 0x00436E10
 void mcFeHostSelectScreen::UpdatePerimeter()
 {
@@ -336,6 +538,201 @@ void mcFeHostSelectScreen::Show()
 		Unknown5C3560();
 		Search();
 		State = StateList;
+	}
+}
+
+// 0x004235F0, the same code as in other screens
+void mcFeHostSelectScreen::DeleteWidgets()
+{
+	Items = 0;
+	mcUiGroup::DeleteWidgets();
+}
+
+// 0x00437420
+void mcFeHostSelectScreen::Update()
+{
+	mcFeHostSelectWidgets *items = Items;
+	Vector4 color, shadowColor;
+	if (IsActive()) {
+		SearchingFade.Update();
+		color.Set(SearchingColor);
+		color.Scale(SearchingFade.Value);
+		shadowColor.Set(TextShadowColor);
+		shadowColor.Scale(SearchingFade.Value);
+		items->SearchingText->SetBlendColor(color, 0);
+		items->SearchingText->SetShadowColor(shadowColor, 0);
+		items->SearchingText->SetShadowOffset(ShadowOffsetX, ShadowOffsetY);
+		items->SearchingText->SetScale(TextScale, TextScale);
+		NoGamesFade.Update();
+		color.Set(NoGamesColor);
+		color.Scale(NoGamesFade.Value);
+		shadowColor.Set(TextShadowColor);
+		shadowColor.Scale(NoGamesFade.Value);
+		items->NoGamesText->SetBlendColor(color, 0);
+		items->NoGamesText->SetShadowColor(shadowColor, 0);
+		items->NoGamesText->SetShadowOffset(ShadowOffsetX, ShadowOffsetY);
+		items->NoGamesText->SetScale(TextScale, TextScale);
+		switch (State) {
+			case StateList:
+				Items->List->Clear(true);
+				if (mcFeInternet::SearchState == mcFeInternet::SEARCH_FAILED) {
+					State = StateSearchFailed;
+					const char *text = "HS_SearchFailedMsgBox";
+					if (!NETMGR->GetNetworkAvailable())
+						text = "MS_SearchFailedPulledCableMsgBox";
+					NETMGR->Reset();
+					Items->ErrorBox->SetText(text, "IO_OK", 1, 0, 0, 0, 0, 0, 0);
+					Items->ErrorBox->Select(1);
+					Items->ErrorBox->Show();
+					SearchingFade.Hide(false);
+					NoGamesFade.Hide(false);
+					Input->SetActive(false);
+				} else {
+					int count = 0;
+					if (mcFeInternet::GetNumMatches() > 0) {
+						for (int i = 0; i < mcFeInternet::GetNumMatches(); i++) {
+							if (mcFeInternet::GetMatchMaxPlayers(i)) {
+								if (!mcFeInternet::HasMatchSettings(i))
+									Warningf("Hiding matchIndex %d because data isn't valid", i);
+								else {
+									if (mcFeInternet::MatchHasPassword(i))
+										AnyPassword = true;
+									Items->List->AddMatch(mcFeInternet::GetMatchID(i), mcFeInternet::MatchHasPassword(i),
+										mcFeInternet::GetMatchName(i), mcFeInternet::GetMatchCity(i), mcFeInternet::GetMatchType(i),
+										mcFeInternet::GetMatchHook(i), mcFeInternet::GetMatchRace(i), mcFeInternet::GetMatchNumPlayers(i),
+										mcFeInternet::GetMatchMaxPlayers(i), mcFeInternet::GetMatchPing(i), mcFeInternet::GetMatchCars(i));
+									count++;
+								}
+							}
+						}
+					}
+					if (count > 0) {
+						if (VisibleText != TextNone) {
+							SearchingFade.Hide(false);
+							NoGamesFade.Hide(false);
+							VisibleText = TextNone;
+						}
+					} else if (mcFeInternet::SearchState == mcFeInternet::SEARCH_DONE && VisibleText != TextNoGames) {
+						SearchingFade.Hide(false);
+						NoGamesFade.Show(false);
+						VisibleText = TextNoGames;
+					}
+				}
+				break;
+			case StateNat:
+				{
+					if (NatUpdateCount == 0)
+						Displayf("NAT Negotiation mode");
+					NatUpdateCount = (NatUpdateCount + 1) % 30;
+					mcFEHub *hub = HUB;
+					int match = NatMatch;
+					netAddress address;
+					bool connected = false;
+					if (mcFeInternet::UpdateNat(match, &connected, &address)) {
+						if (connected) {
+							NETMGR->SetPublicIP(mcFeInternet::GetPublicIP());
+							NETMGR->SetRanked(true);
+							NETMGR->Join(address, PlayerName, 0, 0, 0);
+							State = StateJoining;
+							Items->List->SetInput(0);
+							JoinTime = datTimeManager::GetElapsedTime();
+							mcFeInternet::MatchJoined(match);
+							hub->Open(mcFEHub::ScreenWaitForPlayers);
+							State = StateJoined;
+							NatMatch = -1;
+						} else {
+							Errorf("NAT Negotiation failed");
+							if (ConnectingShown) {
+								Items->ConnectingBox->Hide();
+								Input->SetActive(true);
+								ConnectingShown = false;
+							}
+							State = StateError;
+							NETMGR->Reset();
+							Items->ErrorBox->SetText("HS_HostUnreachableMsgBox", "IO_OK", 1, 0, 0, 0, 0, 0, 0);
+							Items->ErrorBox->Select(1);
+							Items->ErrorBox->Show();
+							Input->SetActive(false);
+							NatMatch = -1;
+						}
+					}
+				}
+				break;
+			case StateJoining:
+				if (NETMGR->IsActive()) {
+					if (ConnectingShown) {
+						Items->ConnectingBox->Hide();
+						Input->SetActive(true);
+						ConnectingShown = false;
+					}
+					if (SelectedMatch >= 0) {
+						mcFeInternet::MatchJoined(SelectedMatch);
+						HUB->Open(mcFEHub::ScreenWaitForPlayers);
+						State = StateJoined;
+					}
+				} else if (!ConnectingShown && datTimeManager::GetElapsedTime() - JoinTime > 0.5f) {
+					Items->ConnectingBox->SetText("HS_Connecting", "IO_Cancel", 1, 0, 0, 0, 0, 0, 0);
+					Items->ConnectingBox->Select(1);
+					Items->ConnectingBox->Show();
+					Input->SetActive(false);
+					ConnectingShown = true;
+				} else if (datTimeManager::GetElapsedTime() - JoinTime > 8.0f) {
+					Items->ConnectingBox->Hide();
+					ConnectingShown = false;
+					State = StateError;
+					Warningf("Waiting for join request acknowledgement, timed out after 8 seconds!");
+					NETMGR->Reset();
+					Items->ErrorBox->SetText("HS_ConnectionFailedMsgBox", "IO_OK", 1, 0, 0, 0, 0, 0, 0);
+					Items->ErrorBox->Select(1);
+					Items->ErrorBox->Show();
+					Input->SetActive(false);
+				}
+				break;
+			case StateJoined:
+				if (NETMGR->IsActive()) {
+					if (ConnectingShown) {
+						Items->ConnectingBox->Hide();
+						Input->SetActive(true);
+						ConnectingShown = false;
+					}
+				}
+				break;
+			case StateJoin:
+				if (SelectedMatch >= 0)
+					JoinMatch(SelectedMatch, Items->Keyboard->GetText());
+				break;
+			case StateShowBadCar:
+				State = StateBadCar;
+				Items->ErrorBox->SetText("HS_BadCarMsgBox", "IO_OK", 1, "IO_Cancel", 2, 0, 0, 0, 0);
+				Items->ErrorBox->Select(1);
+				Items->ErrorBox->Show();
+				Input->SetActive(false);
+				break;
+			case StateCheckPassword:
+				{
+					int match = SelectedMatch;
+					if (match >= 0) {
+						if (!mcFeInternet::MatchHasPassword(match))
+							State = StateJoin;
+						else {
+							PasswordMatch = mcFeInternet::GetMatchID(match);
+							State = StatePassword;
+							HUB->GetColors()->SetMessageMode(true, true);
+							items->KeyboardInput->SetActive(true);
+							items->Keyboard->Show(false);
+							items->Keyboard->ResetCursor();
+							items->KeyboardInput->Reset();
+							items->PasswordHeading->Show(false);
+							Input->SetActive(false);
+						}
+					}
+				}
+				break;
+			default:
+				break;
+		}
+		UpdatePerimeter();
+		mcUiGroup::Update();
 	}
 }
 

@@ -13,6 +13,7 @@ class mcRaceDetonate;
 class aiTargetPlace : public aiObstacle {
 public:
 	aiTargetPlace();                                     // 0x004BCF80
+	virtual ~aiTargetPlace() {}
 
 	virtual const Matrix34 &GetObstacleMatrix() { return Matrix; }
 	virtual const Vector3 &GetVelocity() { return Velocity; }
@@ -33,6 +34,7 @@ public:
 class aiRaceBrain : public aiBrain {
 public:
 	aiRaceBrain(aiOpponent *opponent, aiPathGraph *pathGraph, aiShortcut *preRacePath, int index);	// 0x004BF260
+	virtual ~aiRaceBrain();
 
 	virtual void Reset();
 	virtual void UpdateBeforeStart();
@@ -100,6 +102,7 @@ private:
 class aiCTFBrain : public aiBrain {
 public:
 	aiCTFBrain(aiOpponent *opponent);                    // 0x004BD150
+	virtual ~aiCTFBrain();
 
 	virtual void Init();
 	virtual void Reset();
@@ -126,6 +129,7 @@ private:
 class aiDetonateBrain : public aiBrain {
 public:
 	aiDetonateBrain(aiOpponent *opponent);               // 0x004BDC40
+	virtual ~aiDetonateBrain();
 
 	virtual void Init();
 	virtual void Reset();

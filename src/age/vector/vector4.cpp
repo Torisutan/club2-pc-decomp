@@ -2,6 +2,17 @@
 #include "vector/vector4.h"
 #include "vector/vector3.h"
 
+// 0x00611B60
+void Vector4::ComputePlane(const Vector3 &a, const Vector3 &b, const Vector3 &c)
+{
+	Vector3 ab, ac, normal;
+	ab.Subtract(b, a);
+	ac.Subtract(c, a);
+	normal.Cross(ab, ac);
+	normal.Normalize();
+	Set(normal.x, normal.y, normal.z, a.DotProduct(normal));
+}
+
 // 0x00611C20
 void Vector4::ComputePlane(const Vector3 &point, const Vector3 &normal)
 {

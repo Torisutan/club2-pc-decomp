@@ -65,6 +65,7 @@ bool phBoundQuadtree::TestImpactSphere(phImpact *impact)
 }
 
 // Exact, but only with the unused local radius: something else that the original had is missing.
+// Round 7 (10 variants): Mechanical changes (order of locals, terms and statements) bring nothing.
 // 0x005C0810
 bool phBoundQuadtree::TestImpactHotdog(phImpact *impact)
 {

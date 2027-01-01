@@ -19,6 +19,11 @@ mcWipeoutCS::mcWipeoutCS()
 	VelocityDecay = 0.2f;
 }
 
+// 0x0046E570
+mcWipeoutCS::~mcWipeoutCS()
+{
+}
+
 // 0x0046E580
 void mcWipeoutCS::Init(vehSim *sim, const char *name)
 {

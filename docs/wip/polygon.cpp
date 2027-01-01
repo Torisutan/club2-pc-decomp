@@ -4,33 +4,9 @@
 #include "ph/intersection.h"
 #include "vector/geometry.h"
 
-// 10 variants. Both cross products load b.y and multiply it by a.z, retail loads a.z.
-// 0x005D1920
-void phPolygon::CalculateNormal(const Vector3 *vertices)
-{
-	unsigned char material = Material;
-	Vector3 a, b;
-	a.Subtract(vertices[Vertices[2]], vertices[Vertices[1]]);
-	b.Subtract(vertices[Vertices[0]], vertices[Vertices[1]]);
-	Normal.Cross(a, b);
-	Area = Normal.Mag2();
-	if (Area > 1e-12f) {
-		float mag = sqrtf(Area);
-		Normal.Scale(1.0f / mag);
-		Area = mag * 0.5f;
-	}
-	if (Vertices[3]) {
-		const Vector3 &v3 = vertices[Vertices[3]];
-		a.Subtract(vertices[Vertices[0]], v3);
-		b.Subtract(vertices[Vertices[2]], v3);
-		Vector3 other;
-		other.Cross(a, b);
-		Area += other.Mag() * 0.5f;
-	}
-	Material = material;
-}
-
 // 9 variants. The else branch of the exe has an end of its own, ours jumps to the one after it.
+// Round 7 (10 variants): Mechanical changes (order of locals, terms and statements) bring nothing.
+// Round 9: 2 variants: no change.
 // 0x005D1C30
 int phPolygon::TestSegmentUndirected(const Vector3 *vertices, const phSegment &segment, phIntersection *intersection, float maxDistance,
 	float minDistance) const

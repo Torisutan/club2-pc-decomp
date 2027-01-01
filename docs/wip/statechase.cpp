@@ -1,9 +1,10 @@
 // aiStateChase::GetGoal, 16 variants. 16 lines of 247 differ: the order of the squares in the length of the velocity, and distance is
 // loaded before the direction in the two sideways products.
+// Another 2 after the class of the target was corrected: the same 16.
 // 0x004BAB20
 bool aiStateChase::GetGoal(Vector3 &position, Vector3 &direction, float &speed)
 {
-	mcRacer *target = Brain->GetTarget();
+	aiObstacle *target = Brain->GetTarget();
 	if (!target)
 		return false;
 	Vector3 targetDirection;
@@ -14,7 +15,7 @@ bool aiStateChase::GetGoal(Vector3 &position, Vector3 &direction, float &speed)
 	else
 		targetDirection.Normalize();
 	Vector3 offset;
-	offset.Set(target->GetPosition());
+	offset.Set(target->GetObstacleMatrix().d);
 	offset.Subtract(Brain->GetPosition());
 	Vector3 way;
 	way.Normalize(offset);
@@ -23,7 +24,7 @@ bool aiStateChase::GetGoal(Vector3 &position, Vector3 &direction, float &speed)
 	float distance = sqrtf(offset.x * offset.x + offset.z * offset.z);
 	float stoppingDistance = GetStoppingDistance(targetSpeed);
 	if (comes && distance < stoppingDistance) {
-		position = target->GetPosition();
+		position = target->GetObstacleMatrix().d;
 		float share = Brain->GetSpeed() * 0.25f + targetSpeed;
 		if (share > 0.1f)
 			share = targetSpeed / share;
@@ -39,7 +40,7 @@ bool aiStateChase::GetGoal(Vector3 &position, Vector3 &direction, float &speed)
 		direction = targetDirection;
 	} else {
 		direction = way;
-		position = target->GetPosition();
+		position = target->GetObstacleMatrix().d;
 		speed = 250.0f * 0.44704f;
 	}
 	return true;

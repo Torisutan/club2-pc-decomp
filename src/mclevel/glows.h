@@ -19,6 +19,7 @@ public:
 
 	virtual void FileIO(datParser &parser);              // 0x0051A0C0
 	virtual const char *GetClassName();                  // 0x0051A0B0
+	virtual const char *GetDirName() { return "tune/effects"; }
 
 	void Reset();                                        // 0x0051A000
 	void SetName(const char *city, const char *condition);	// 0x0051A190
@@ -88,6 +89,7 @@ public:
 
 	virtual void FileIO(datParser &parser);              // 0x0051A500
 	virtual const char *GetClassName();                  // 0x0051A220
+	virtual const char *GetDirName() { return "tune/effects"; }
 
 	void Init();                                         // 0x0051A230
 	void Free();                                         // 0x0051A350

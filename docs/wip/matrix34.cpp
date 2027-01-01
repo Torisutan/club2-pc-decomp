@@ -3,6 +3,7 @@
 #include "vector/matrix34.h"
 #include "vector/quaternion.h"
 
+// Round 7 (10 variants): The store of b.z comes earlier here.
 // 0x00607750
 void Matrix34::FromEulersYXZ(const Vector3 &e)
 {
@@ -38,6 +39,8 @@ void Matrix34::FromEulersYXZ(const Vector3 &e)
 	c.z = cy * cx;
 }
 
+// Round 7 (10 variants): Mechanical changes (order of locals, terms and statements) bring nothing.
+// Round 9: 3 variants: none below 9 lines.
 // 0x00607BD0
 void Matrix34::FromQuaternion(const Quaternion &q)
 {
@@ -66,6 +69,7 @@ void Matrix34::FromQuaternion(const Quaternion &q)
 	c.z = 1.0f - (xx + yy);
 }
 
+// Round 7 (10 variants): Mechanical changes (order of locals, terms and statements) bring nothing.
 // 0x00607E00
 bool Matrix34::Inverse(const Matrix34 &m)
 {
@@ -111,6 +115,7 @@ bool Matrix34::Inverse(const Matrix34 &m)
 // other values on the x87 stack across the branches (row2.y and the normal) and copies the whole rows first. 10 variants; the
 // comparison has to be written maxElement < a.x, and the cofactors are one Matrix34.
 // The least squares solution of x * this = v. Takes the rank of the matrix from its largest element and its cofactors.
+// Round 9: Length2()/DotProduct() in places: 430 lines.
 // 0x00608930
 Vector3 Matrix34::SolveSVD(const Vector3 &v) const
 {
@@ -366,7 +371,7 @@ Vector3 Matrix34::SolveSVD(const Vector3 &v) const
 
 		Vector3 cross;
 		cross.Cross(col1, col2);
-		result.SubtractScaled(cross, cross.Dot(result) / cross.Mag2());
+		result.SubtractScaled(cross, cross.DotProduct(result) / cross.Mag2());
 		return result;
 	}
 

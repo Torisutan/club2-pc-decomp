@@ -33,10 +33,10 @@ mcLevel *LEVEL;                                          // 0x006C263C
 float CellSize = 40.0f;                                  // 0x00662E64
 
 // What FindLights has found so far.
-int FarthestLight;                                // 0x006C262C
-float Unknown006C2630;
-float FarthestDistance;                           // 0x006C2634, squared
-int NumFoundLights;                               // 0x006C2638
+static int FarthestLight;                                // 0x006C262C
+static float Unknown006C2630;
+static float FarthestDistance;                           // 0x006C2634, squared
+static int NumFoundLights;                               // 0x006C2638
 
 // 0x00517AB0
 void mcLevel::Reset()
@@ -116,7 +116,14 @@ void PositionToCell(const Vector3 &position, int &x, int &z)
 	z = (int)floorf(position.z / CellSize);
 }
 
-void CellToPosition(int x, int z, Vector3 &center);       // 0x00517D60, still open: docs/wip/level.cpp
+// 0x00517D60
+void CellToPosition(int x, int z, Vector3 &center)
+{
+	float half = CellSize * 0.5f;
+	center.x = x * CellSize + half;
+	center.y = 0.0f;
+	center.z = z * CellSize + half;
+}
 
 // 0x00517DA0
 void mcLevel::SetFog(bool forLights)

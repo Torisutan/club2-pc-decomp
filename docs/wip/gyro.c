@@ -4,21 +4,8 @@
 #include "vehicle/drivetrain.h"
 #include "vector/mathutil.h"
 
-// 6 instructions: retail multiplies y with the scale the other way round (fld scale, fmul y).
-// 0x00570880
-void vehGyro::FUN_00570880(const Vector3 &torque, const Vector3 &arm, const Vector3 &axis)
-{
-	phInertialCS *inertialCS = CarSim->GetICS();
-	Vector3 v;
-	v.Cross(torque, arm);
-	v.Scale(-(inertialCS->InvAngInertia.Dot(axis) * inertialCS->GetMass()));
-	inertialCS->AddForce(v);
-	v.Set(torque);
-	v.Multiply(CarSim->Unknown48);
-	inertialCS->AddTorque(v);
-}
-
 // The order of the products in the first two rows of Vector3::Dot differs, as in docs/wip/sim.c.
+// Round 9: 5 variants: none below 8 lines.
 // 0x00570DD0
 void vehGyro::FUN_00570dd0(const Vector3 &force, const Vector3 &position)
 {
@@ -36,6 +23,7 @@ void vehGyro::FUN_00570dd0(const Vector3 &force, const Vector3 &position)
 }
 
 // 12 instructions: brakes has another stack slot, and retail multiplies with Drift and spin last. Everything else is right.
+// Round 7 (10 variants): Mechanical changes (order of locals, terms and statements) bring nothing.
 // 0x00570980
 void vehGyro::Update()
 {

@@ -121,7 +121,7 @@ void mcGame::Init()
 	datCallback callback(sndManager::UpdateInstance);
 	gfxFrameCallbacks.Add(callback);
 	mcNetManager::Create();
-	FUN_00559380()->Init(211);
+	swPtxBirthRule::GetTable().Init(211);
 	mcCarManager::Create(19);
 	vehWheelPtx::ConstructClass(0);
 	PausePending = false;

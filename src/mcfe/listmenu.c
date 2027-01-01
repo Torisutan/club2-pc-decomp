@@ -39,12 +39,6 @@ mcFeListMenu::~mcFeListMenu()
 {
 }
 
-// 0x004465C0
-void mcFeListMenu::Init()
-{
-	mcUiListMenu::Init();
-}
-
 // 0x004465D0
 mcFeHostListMenu::mcFeHostListMenu(const char *name, int priority) : mcFeListMenu(name, 7, 50, priority, true, "navigator_largest", false)
 {

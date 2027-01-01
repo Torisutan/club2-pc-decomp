@@ -366,6 +366,11 @@ void hudSplashTranslatedText::Draw(int offsetY)
 	}
 }
 
+// 0x0049D560
+hudSplashTranslatedText::~hudSplashTranslatedText()
+{
+}
+
 // 0x0049D570
 hudSplashDynamicText::hudSplashDynamicText(int player, int size, const char *fontName, const char *name, hudSplashAnim *anim,
 	const char *startSound, const char *endSound)

@@ -103,6 +103,7 @@ int FUN_005cecd0(float b, float c, float d, float *first, float *second, float *
 // rest = 0. The size is then 1808 instead of 1824 because of the alignment.
 // Finds factors for the vectors that make their sum zero, where the sum of the products with the values is the one that is asked for.
 // Returns false if it finds none. The names of the arguments are ours.
+// Round 7 (10 variants): With high = order[skipHigh] and the line next to it swapped 5 lines in place of 9.
 // 0x005CF1A0
 bool FUN_005cf1a0(const float *values, float sum, int count, float *factors, const Vector3 *vectors, Vector3 *total)
 {
