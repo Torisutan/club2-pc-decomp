@@ -11,6 +11,8 @@ The functions that are not byte-identical yet have drafts that should do the sam
 and loads the three cities. It is not thoroughly tested, and online play is switched off.
 Building it needs the game's own files, the compiler and the DirectX 9.0 SDK: `tools/compose.py`, then `tools/link.py`.
 
+The port to current systems is a project of its own: [club2-pc-sdl](https://github.com/Torisutan/club2-pc-sdl), built from this source with SDL3 and OpenGL.
+
 ## Progress
 
 Byte-identical: **75.1 %** of the code bytes, **94.7 %** of the functions, third-party libraries not counted (2027-01-01)
