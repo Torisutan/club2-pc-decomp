@@ -1,5 +1,15 @@
 // Not exact yet. They belong in src/mcgame/manager.cpp, at their addresses; its includes are needed.
 
+// From docs/wip/internet.c.
+inline int GetRandomNumber()
+{
+	int number = LocalRandom.irand() & 0xff;
+	number |= (LocalRandom.irand() & 0xff) << 8;
+	number |= (LocalRandom.irand() & 0xff) << 16;
+	number |= LocalRandom.irand() << 24;
+	return number;
+}
+
 // The exe builds the random number with other instructions for its last two bytes, as in GetRandomNumber of docs/wip/internet.c: it is the
 // same inline. 9 variants tried.
 // 0x00536160
@@ -89,6 +99,7 @@ void mcNetManager::UpdateConnections()
 }
 
 // The exe computes the address of Players[i] before the test of StartingPhase, ours after it; the rest is the same. 7 variants tried.
+// Round 8 (3 variants, 10 in all: limit): a reference to Players[i] before the test computes the address at the right place (14 lines instead of 24), but with the offset of Players in it (retail: this + i * 0x38 only), so it is not the source.
 // 0x005377A0
 void mcNetManager::UpdateHeartbeats()
 {

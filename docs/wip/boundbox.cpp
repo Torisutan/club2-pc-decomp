@@ -1,47 +1,67 @@
-#include "vector/vector2.h"
-// Not exact yet, from src/age/ph/boundbox.cpp.
+// Not exact yet, from src/age/ph/boundbox.cpp. The numbers are for the drafts at their places in src: alone, the calls to functions of the
+// file without a body here get other registers.
 #include "ph/boundbox.h"
+#include "core/output.h"
+#include "data/timemgr.h"
+#include "ph/collisionprim.h"
+#include "ph/impact.h"
+#include "ph/intersection.h"
+#include "ph/octree.h"
+#include "ph/polyintersect.h"
+#include "ph/swap.h"
+#include "vector/geometry.h"
+#include "vector/mathutil.h"
+#include "vector/vector2.h"
+#include <float.h>
 
-// Same code, but retail keeps the distance in a slot of its own and we reuse the slot of the first argument (7 variants).
-// The face with the smallest distance to the point.
-// Round 7 (8 variants): Mechanical changes (order of locals, terms and statements) bring nothing.
-// 0x005A83A0
-int FindNearestFace(const Vector3 &halfSize, const Vector3 &point)
-{
-	float best = FLT_MAX;
-	int face = -1;
-	float distance = halfSize.x - point.x;
-	if (distance < best) {
-		best = distance;
-		face = 0;
-	}
-	distance = halfSize.x + point.x;
-	if (distance < best) {
-		best = distance;
-		face = 1;
-	}
-	distance = halfSize.y - point.y;
-	if (distance < best) {
-		best = distance;
-		face = 2;
-	}
-	distance = halfSize.y + point.y;
-	if (distance < best) {
-		best = distance;
-		face = 3;
-	}
-	distance = halfSize.z - point.z;
-	if (distance < best) {
-		best = distance;
-		face = 4;
-	}
-	distance = halfSize.z + point.z;
-	if (distance < best) {
-		best = distance;
-		face = 5;
-	}
-	return face;
-}
+inline bool HasSameSign(float a, float b) { return (GetSignBit(a) ^ ~GetSignBit(b)) & 1; }
+void FUN_005bd9d0(const Vector3 &startA, const Vector3 &endA, const Vector3 &directionA, const Vector3 &startB, const Vector3 &endB,
+	const Vector3 &directionB, Vector3 &normal, Vector3 &positionA, Vector3 &positionB, float *distance, bool *isHit);
+void FUN_005bdd50(const Matrix34 &last, const Matrix34 &matrix, const Vector3 &point, Vector3 &moved);
+
+// What the file already has in src: tables, variables and functions that the drafts use.
+// The tables and variables of the impacts between two boxes. All their names are ours.
+static const unsigned short FaceEdges[6][4] = {
+	{ 8, 3, 11, 7 }, { 1, 9, 5, 10 }, { 0, 8, 4, 9 }, { 11, 2, 10, 6 }, { 3, 0, 1, 2 }, { 4, 7, 6, 5 }
+};
+static const unsigned short VertexEdges[8][3] = {
+	{ 0, 3, 8 }, { 0, 9, 1 }, { 2, 1, 10 }, { 3, 2, 11 }, { 4, 8, 7 }, { 4, 5, 9 }, { 5, 6, 10 }, { 6, 7, 11 }
+};
+static const unsigned short EdgeFaces[12][2] = {
+	{ 2, 4 }, { 1, 4 }, { 3, 4 }, { 0, 4 }, { 2, 5 }, { 1, 5 }, { 3, 5 }, { 0, 5 }, { 0, 2 }, { 1, 2 }, { 1, 3 }, { 0, 3 }
+};
+
+int NumBoxImpacts;                // -1 if the boxes are apart
+float BestTime;
+float MaxTime;
+float BestDepth;
+
+static int AxisUsed[3][3];
+static int AxisSign[3][3];
+static float AxisCosine[3][3];
+static Vector3 OtherAxes[3];             // the axes of one box in the space of the other
+static Vector3 OtherVertices[8];
+static unsigned char EdgePairs[12][12];  // for an edge of each box, what has already been tested with them
+
+static const unsigned short QuadVertices[6][4] = {
+	{ 4, 0, 3, 7 }, { 2, 1, 5, 6 }, { 1, 0, 4, 5 }, { 7, 3, 2, 6 }, { 3, 0, 1, 2 }, { 5, 4, 7, 6 }
+};
+
+int FindEdge(int face1, int face2);
+void FindNearestPart(const Vector3 &halfSize, const Vector3 &point, int *type, int *index);
+int FindNearestFace(const Vector3 &halfSize, const Vector3 &point);
+void ClipToFace(float t, int face, Vector3 &halfSize, float margin, Vector3 &start, Vector3 &end, Vector3 &direction, int *type,
+	int *index, bool keepOutside);
+void MarkVertexFace(int vertex, int face, bool isFirst);
+void MarkEdgeFace(int edge, int face, bool isFirst);
+void MarkEdgeFace(int edge, int face);
+void SetOtherBox(const Vector3 &halfSize, const Vector3 &offset, bool isA);
+void GetAxisSign(float cosine, int *sign, int *exactSign);
+void UseBestAxis();
+bool HasFreeAxes();
+void UseBestFreeAxis();
+bool IsBetterImpact(const Vector3 &point, const Vector3 &normal, float depth, const Matrix34 &lastA, const Matrix34 &a, const Matrix34 &lastB,
+	const Matrix34 &b, float tolerance);
 
 // Where a coordinate is: 0 below the box, 1 beside it, 2 above.
 inline int GetRegion(const float &position, const float &halfSize)
@@ -49,17 +69,18 @@ inline int GetRegion(const float &position, const float &halfSize)
 	return -halfSize < position ? (position >= halfSize ? 2 : 1) : 0;
 }
 
-// 10 variants. Retail keeps the region of x in eax first and moves it to esi, and adds up the last sum as (z + region) + z * 8; we
-// keep it in esi from the start. The 27 cases are the same.
+// Limit reached. 4 lines: the original adds the last sum up as (z + region) + z * 8 (an add and a lea are exchanged). The 27 cases are the same.
 // What part of the box is the nearest one to a point outside of it: a vertex (0), an edge (1) or a face (2), and which one.
 // -1 if the point is inside.
 // 0x005A8050
 void FindNearestPart(const Vector3 &halfSize, const Vector3 &point, int *type, int *index)
 {
-	int region = GetRegion(point.x, halfSize.x);
-	region += GetRegion(point.y, halfSize.y) * 3;
-	region += GetRegion(point.z, halfSize.z) * 9;
-	switch (region) {
+	int part = GetRegion(point.x, halfSize.x);
+	int region = part;
+	part = GetRegion(point.y, halfSize.y);
+	region += part * 3;
+	part = GetRegion(point.z, halfSize.z);
+	switch (region + part * 9) {
 	case 0:
 		*type = 0;
 		*index = 6;
@@ -171,157 +192,49 @@ void FindNearestPart(const Vector3 &halfSize, const Vector3 &point, int *type, i
 	}
 }
 
-// 10 variants. Differs only in the order of the first two terms of the x row of the last Transform3x3 (normal).
-// Round 9: 4 variants: no change.
-// 0x005A90D0
-bool phBoundBox::TestImpactSphere(phImpact *impact)
+// Limit reached. Same code, but the original keeps the distance in a slot of its own and ours takes the slot of the first argument.
+// The face with the smallest distance to the point.
+// 0x005A83A0
+int FindNearestFace(const Vector3 &halfSize, const Vector3 &point)
 {
-	const Matrix34 &matrixA = *impact->MatrixA;
-	const Matrix34 &matrixB = *impact->MatrixB;
-	const phBound *boundB = impact->BoundB;
-	Vector3 center(matrixB.d);
-	center.Subtract(matrixA.d);
-	Vector3 worldMovement, movement;
-	FUN_0060f2b0(matrixA, impact->LastMatrixA, impact->LastMatrixB, center, worldMovement);
-	matrixA.UnTransform3x3(worldMovement, movement);
-	if (boundB->IsOffset)
-		center.Add(boundB->Offset);
-	Vector3 end;
-	matrixA.UnTransform3x3(center, end);
-	Vector3 start;
-	start.Subtract(end, movement);
-	float radius = boundB->GetRadius();
-	float depth = 0.0f;
-	float length = movement.Mag();
-	Vector3 position, normal, positionB;
-	bool isHit = false;
-	if (TestHotdog(start, movement, radius, length, position, normal, depth, true)) {
-		isHit = true;
-		float t = depth / length;
-		positionB.AddScaled(position, movement, t);
-		depth = -(normal.Dot(movement) * t);
-	} else if (TestSphere(end, radius, position, normal, depth)) {
-		isHit = true;
-		positionB.SubtractScaled(position, normal, depth);
+	float best = FLT_MAX;
+	int face = -1;
+	float distance = halfSize.x - point.x;
+	if (distance < best) {
+		best = distance;
+		face = 0;
 	}
-	if (isHit) {
-		center.Set(position);
-		Vector3 halfSize(Max);
-		if (IsOffset) {
-			halfSize.Subtract(Offset);
-			center.Subtract(Offset);
-		}
-		int type, index;
-		FindNearestPart(halfSize, center, &type, &index);
-		normal.Negate();
-		matrixA.Transform(position);
-		matrixA.Transform(positionB);
-		matrixA.Transform3x3(normal);
-		impact->AddContact(position, positionB, normal, depth, type, index, 0);
+	distance = halfSize.x + point.x;
+	if (distance < best) {
+		best = distance;
+		face = 1;
 	}
-	return isHit;
+	distance = halfSize.y - point.y;
+	if (distance < best) {
+		best = distance;
+		face = 2;
+	}
+	distance = halfSize.y + point.y;
+	if (distance < best) {
+		best = distance;
+		face = 3;
+	}
+	distance = halfSize.z - point.z;
+	if (distance < best) {
+		best = distance;
+		face = 4;
+	}
+	distance = halfSize.z + point.z;
+	if (distance < best) {
+		best = distance;
+		face = 5;
+	}
+	return face;
 }
 
-// 10 variants. Differs in case 2 (retail keeps index in esi and &halfSize[axis1] on the stack, and calculates depth between the last two copies of position), in the order of two loads in case -1, and in 4 bytes of stack.
-// 0x005ABE10
-bool phBoundBox::TestSphere(const Vector3 &center, float radius, Vector3 &position, Vector3 &normal, float &depth) const
-{
-	Vector3 halfSize(Max);
-	Vector3 local(center);
-	if (IsOffset) {
-		halfSize.Subtract(Offset);
-		local.Subtract(Offset);
-	}
-	Vector3 reach;
-	reach.Set(halfSize);
-	reach.AddScalar(radius);
-	if (local.x > reach.x || -reach.x > local.x || local.y > reach.y || -reach.y > local.y || local.z > reach.z || -reach.z > local.z)
-		return false;
-	int type, index;
-	FindNearestPart(halfSize, local, &type, &index);
-	switch (type) {
-	case 0: {
-		Vector3 vertex(UnitVertices[index]);
-		vertex.Scale(2.0f);
-		vertex.Multiply(halfSize);
-		normal.Subtract(local, vertex);
-		float distance2 = normal.Mag2();
-		depth = distance2;
-		if (radius * radius < distance2)
-			return false;
-		if (distance2 > 0.0f) {
-			depth = distance2 = sqrtf(distance2);
-			normal.InvScale(distance2);
-		} else {
-			depth = 0.0f;
-			normal.Normalize(VertexNormals[index]);
-		}
-		position.Set(vertex);
-		depth = radius - depth;
-		break;
-	}
-	case 1: {
-		int face1 = EdgeFaces[index][0];
-		int face2 = EdgeFaces[index][1];
-		int axis1 = face1 / 2;
-		int axis2 = face2 / 2;
-		int axis3 = 3 - axis2 - axis1;
-		normal[axis1] = local[axis1] - halfSize[axis1] * FaceNormals[face1][axis1];
-		normal[axis2] = local[axis2] - halfSize[axis2] * FaceNormals[face2][axis2];
-		float distance2 = normal[axis1] * normal[axis1] + normal[axis2] * normal[axis2];
-		depth = distance2;
-		if (radius * radius < distance2)
-			return false;
-		if (distance2 > 0.0f) {
-			depth = sqrtf(distance2);
-			float scale = 1.0f / depth;
-			normal[axis1] *= scale;
-			normal[axis2] *= scale;
-			normal[axis3] = 0.0f;
-		} else {
-			depth = 0.0f;
-			normal.Set(EdgeNormals[index]);
-		}
-		depth = radius - depth;
-		position[axis1] = halfSize[axis1] * FaceNormals[face1][axis1];
-		position[axis2] = halfSize[axis2] * FaceNormals[face2][axis2];
-		position[axis3] = local[axis3];
-		break;
-	}
-	case 2: {
-		int axis1 = index / 2;
-		int axis2 = (axis1 + 1) % 3;
-		int axis3 = (axis2 + 1) % 3;
-		position[axis1] = FaceNormals[index][axis1] * halfSize[axis1];
-		position[axis2] = local[axis2];
-		position[axis3] = local[axis3];
-		normal.Set(FaceNormals[index]);
-		depth = radius - (float)fabs(local[axis1]) + halfSize[axis1];
-		break;
-	}
-	case -1: {
-		// The center is inside of the box: out through the nearest face.
-		int axis1 = FUN_0060fbc0(halfSize.x - (float)fabs(local.x), halfSize.y - (float)fabs(local.y), halfSize.z - (float)fabs(local.z));
-		int axis2 = (axis1 + 1) % 3;
-		int axis3 = (axis2 + 1) % 3;
-		normal[axis1] = local[axis1] > 0.0f ? 1.0f : -1.0f;
-		normal[axis2] = 0.0f;
-		normal[axis3] = 0.0f;
-		position[axis1] = normal[axis1] * halfSize[axis1];
-		position[axis2] = local[axis2];
-		position[axis3] = local[axis3];
-		depth = halfSize[axis1] - (float)fabs(local[axis1]) + radius;
-		break;
-	}
-	}
-	if (IsOffset)
-		position.Add(Offset);
-	return true;
-}
-
+// Far over the limit (about 35 variants), do not spend more. 4 lines: the order of the terms in the two sums of center.Average.
 // Cuts the line from start to end off at the point where it goes through a side of the box, and finds the part of the box
 // that is the nearest one to what is left. If keepOutside is set, the piece outside of the box stays.
-// 9 variants. Differs in the place of one block (end.Set(point) with a second test of isStartNearer, at the end of the function in retail) and in the order of the terms of two sums of center.Average.
 // 0x005A8470
 void ClipToFace(float t, int face, Vector3 &halfSize, float margin, Vector3 &start, Vector3 &end, Vector3 &direction, int *type,
 	int *index, bool keepOutside)
@@ -352,14 +265,14 @@ void ClipToFace(float t, int face, Vector3 &halfSize, float margin, Vector3 &sta
 		isStartNearer = fabsf(start[axis1]) < fabsf(end[axis1]);
 		isInside = true;
 	}
-	if ((keepOutside && isInside) || isStartNearer)
+	bool isStartCut = keepOutside ? !(isInside || isStartNearer) : !isStartNearer;
+	if (!isStartCut)
 		end.Set(point);
 	else
 		start.Set(point);
 	direction.Subtract(end, start);
-	Vector3 center;
-	center.Average(start, end);
-	FindNearestPart(halfSize, center, type, index);
+	point.Average(end, start);
+	FindNearestPart(halfSize, point, type, index);
 	if (*type == -1 && !keepOutside) {
 		// Both ends are inside.
 		int face1 = FindNearestFace(halfSize, start);
@@ -462,507 +375,61 @@ void ClipToFace(float t, int face, Vector3 &halfSize, float margin, Vector3 &sta
 	}
 }
 
-// 10 variants: 1,157 instructions, 1,160 in retail; 391 lines of the diff differ, nearly all of them the order of terms or of loads, and one store.
-// HasSameSign of boundpolyhedron.cpp is (~a ^ b); here (a ^ ~b) gives the order of retail.
-#include "core/output.h"
-#include "data/timemgr.h"
-inline int GetSignBit(const float &value) { return *(unsigned int *)&value >> 31; }
-inline bool HasSameSign(float a, float b) { return (GetSignBit(a) ^ ~GetSignBit(b)) & 1; }
-void FUN_005bd9d0(const Vector3 &startA, const Vector3 &endA, const Vector3 &directionA, const Vector3 &startB, const Vector3 &endB,
-	const Vector3 &directionB, Vector3 &normal, Vector3 &positionA, Vector3 &positionB, float *distance, bool *isHit);
-bool IsBetterImpact(const Vector3 &point, const Vector3 &normal, float depth, const Matrix34 &a, const Matrix34 &lastA, const Matrix34 &b,
-	const Matrix34 &lastB, float tolerance);
-
-// The vertices of one box in the other. 0x005A9F70, our name.
-void FindBoxVertexImpacts(const Vector3 &halfSize, const Vector3 &lastOffset, const Vector3 &offset, phImpact *impact, bool isFirst,
-	const Matrix34 &a, const Matrix34 &lastA, const Matrix34 &b, const Matrix34 &lastB, float tolerance);
-
-// 0x005ADA70
-bool phBoundBox::TestImpactBox(phImpact *impact)
+// Limit reached. Only the first two terms of the x row of the last Transform3x3 (normal) are exchanged.
+// 0x005A90D0
+bool phBoundBox::TestImpactSphere(phImpact *impact)
 {
-	if (phImpact::MaxContacts - impact->NumContacts < 8) {
-		Warningf("phBoundBox::FindImpactsToBox() exceeded MAX_NUM_IMPACTS\n");
-		return false;
-	}
 	const Matrix34 &matrixA = *impact->MatrixA;
 	const Matrix34 &matrixB = *impact->MatrixB;
 	const phBound *boundB = impact->BoundB;
-	const Matrix34 &lastA = impact->LastMatrixA;
-	const Matrix34 &lastB = impact->LastMatrixB;
-	Vector3 offset;
-	offset.Set(matrixB.d);
-	offset.Subtract(matrixA.d);
-	AxisCosine[0][0] = matrixA.a.Dot(matrixB.a);
-	AxisCosine[0][1] = matrixA.a.Dot(matrixB.b);
-	AxisCosine[0][2] = matrixA.a.Dot(matrixB.c);
-	AxisCosine[1][0] = matrixA.b.Dot(matrixB.a);
-	AxisCosine[1][1] = matrixA.b.Dot(matrixB.b);
-	AxisCosine[1][2] = matrixA.b.Dot(matrixB.c);
-	AxisCosine[2][0] = matrixA.c.Dot(matrixB.a);
-	AxisCosine[2][1] = matrixA.c.Dot(matrixB.b);
-	AxisCosine[2][2] = matrixA.c.Dot(matrixB.c);
-	memset(EdgePairs, 0, sizeof(EdgePairs));
-	MaxTime = datTimeManager::GetSeconds() * 1.5f;
-
-	// The center of this box from the other one, now and before the last step.
-	Vector3 lastCenter, center, temp, world;
-	center.Negate(offset);
-	lastCenter.Set(lastA.d);
-	lastCenter.Subtract(lastB.d);
-	if (IsOffset) {
-		matrixA.Transform3x3(Offset, world);
-		center.Add(world);
-		lastA.Transform3x3(Offset, world);
-		lastCenter.Add(world);
-	}
-	matrixB.UnTransform3x3(center, temp);
-	center.Set(temp);
-	lastB.UnTransform3x3(lastCenter, temp);
-	lastCenter.Set(temp);
-	if (boundB->IsOffset) {
-		center.Subtract(boundB->Offset);
-		lastCenter.Subtract(boundB->Offset);
-	}
-	Vector3 halfSizeA(Max);
-	if (IsOffset)
-		halfSizeA.Subtract(Offset);
-	Vector3 halfSizeB(boundB->Max);
+	Vector3 center(matrixB.d);
+	center.Subtract(matrixA.d);
+	Vector3 worldMovement, movement;
+	FUN_0060f2b0(matrixA, impact->LastMatrixA, impact->LastMatrixB, center, worldMovement);
+	matrixA.UnTransform3x3(worldMovement, movement);
 	if (boundB->IsOffset)
-		halfSizeB.Subtract(boundB->Offset);
-	SetOtherBox(halfSizeA, center, true);
-
-	int numFree = 0;
-	for (int i = 0; i < 3; i++) {
-		for (int j = 0; j < 3; j++) {
-			int *used = &AxisUsed[i][j];
-			GetAxisSign(AxisCosine[i][j], used, &AxisSign[i][j]);
-			if (*used == 0)
-				numFree++;
-		}
-	}
-	if (numFree == 2) {
-		UseBestAxis();
-	} else if (numFree == 3) {
-		UseBestAxis();
-		UseBestAxis();
-	} else if (numFree == 4) {
-		if (!HasFreeAxes()) {
-			UseBestAxis();
-			UseBestAxis();
-			UseBestAxis();
-		}
-	} else if (numFree == 5) {
-		UseBestFreeAxis();
-	}
-
-	NumBoxImpacts = 0;
-	temp.Zero();
-	if (boundB->IsOffset)
-		temp.Set(boundB->Offset);
-	FindBoxVertexImpacts(halfSizeB, lastCenter, temp, impact, true, matrixA, lastA, matrixB, lastB,
-		impact->Tolerance);
-	if (NumBoxImpacts == -1) {
-		impact->NumContacts = impact->NumOldContacts;
-		return false;
-	}
-	// The same for the other box, seen from this one.
-	matrixB.Transform3x3(center, temp);
-	matrixA.UnTransform3x3(temp, center);
-	lastB.Transform3x3(lastCenter, temp);
-	lastA.UnTransform3x3(temp, lastCenter);
-	center.Negate();
-	lastCenter.Negate();
-	SetOtherBox(halfSizeB, center, false);
-	temp.Zero();
-	if (IsOffset)
-		temp.Set(Offset);
-	FindBoxVertexImpacts(halfSizeA, lastCenter, temp, impact, false, matrixB, lastB, matrixA, lastA,
-		impact->Tolerance);
-	if (NumBoxImpacts == -1) {
-		impact->NumContacts = impact->NumOldContacts;
-		return false;
-	}
-
-	Vector3 otherNormals[6];
-	otherNormals[0].Set(OtherAxes[0]);
-	otherNormals[1].Negate(OtherAxes[0]);
-	otherNormals[2].Set(OtherAxes[1]);
-	otherNormals[3].Negate(OtherAxes[1]);
-	otherNormals[4].Set(OtherAxes[2]);
-	otherNormals[5].Negate(OtherAxes[2]);
-	for (int edgeA = 0; edgeA < 12; edgeA++) {
-		for (int edgeB = 0; edgeB < 12; edgeB++) {
-			if (EdgePairs[edgeA][edgeB] != 3)
-				continue;
-			temp.Set(Max);
-			if (IsOffset)
-				temp.Subtract(Offset);
-			int vertexA1 = EdgeVertices[edgeA].Vertex1;
-			int vertexA2 = EdgeVertices[edgeA].Vertex2;
-			Vector3 directionA;
-			directionA.Subtract(VertexNormals[vertexA2], VertexNormals[vertexA1]);
-			directionA.Multiply(temp);
-			int faceB1 = EdgeFaces[edgeB][0];
-			int faceB2 = EdgeFaces[edgeB][1];
-			if (HasSameSign(directionA.Dot(otherNormals[faceB1]), directionA.Dot(otherNormals[faceB2])))
-				continue;
-			const Vector3 &normalA1 = FaceNormals[EdgeFaces[edgeA][0]];
-			const Vector3 &normalA2 = FaceNormals[EdgeFaces[edgeA][1]];
-			int vertexB1 = EdgeVertices[edgeB].Vertex1;
-			int vertexB2 = EdgeVertices[edgeB].Vertex2;
-			Vector3 directionB;
-			directionB.Subtract(OtherVertices[vertexB2], OtherVertices[vertexB1]);
-			if (HasSameSign(directionB.Dot(normalA1), directionB.Dot(normalA2)))
-				continue;
-			Vector3 positionA;
-			positionA.Add(normalA2, normalA1);
-			temp.Add(otherNormals[faceB2], otherNormals[faceB1]);
-			if (positionA.Dot(temp) >= 0.0f)
-				continue;
-			temp.Set(Max);
-			if (IsOffset)
-				temp.Subtract(Offset);
-			Vector3 startA, endA;
-			startA.Multiply(temp, VertexNormals[vertexA1]);
-			endA.Multiply(temp, VertexNormals[vertexA2]);
-			Vector3 normal;
-			float depth;
-			bool isHit;
-			FUN_005bd9d0(startA, endA, directionA, OtherVertices[vertexB1], OtherVertices[vertexB2], directionB, normal, positionA, temp, &depth, &isHit);
-			if (!isHit)
-				continue;
-			if (normal.Dot(otherNormals[faceB1]) > 0.0f) {
-				if (normal.Dot(otherNormals[faceB2]) > 0.0f) {
-					impact->NumContacts = impact->NumOldContacts;
-					return false;
-				}
-				continue;
-			}
-			if (normal.Dot(otherNormals[faceB2]) > 0.0f)
-				continue;
-			if (normal.Dot(center) <= 0.0f)
-				continue;
-			temp.AddScaled(normal, depth * 0.5f);
-			if (IsOffset)
-				temp.Add(Offset);
-			matrixA.Transform(temp, positionA);
-			normal.Negate();
-			matrixA.Transform3x3(normal, world);
-			if (IsBetterImpact(positionA, world, depth, matrixA, lastA, matrixB, lastB, impact->Tolerance)) {
-				impact->NumContacts = impact->NumOldContacts;
-				impact->AddContact(positionA, positionA, world, depth, phImpactContact::EDGE_EDGE, edgeA, edgeB);
-				NumBoxImpacts = 1;
-			}
-		}
-	}
-	int last = impact->NumContacts;
-	for (int i = impact->NumOldContacts; i < last; i++) {
-		phImpactContact &contact = impact->Contacts[i];
-		Vector3 half;
-		half.Scale(contact.Normal, contact.Depth * 0.5f);
-		contact.PositionA.Subtract(half);
-		contact.PositionB.Add(half);
-	}
-	return impact->NumContacts > impact->NumOldContacts;
-}
-
-// 10 variants (one did not compile): 1,436 instructions, 1,431 in retail; 783 lines of the diff differ, most of them because of registers: retail keeps this in edi and
-// the zero and the first counter in ecx, ours this in ecx and the zero in edx. Retail also has radius - depth before radius + depth in both places.
-// Vector3 has no operator[] for a const vector, so the component of axis is taken with a pointer here. t has its address taken, that is why it is in memory everywhere.
-#include "ph/collisionprim.h"
-// Of phCollisionPrim, in docs/wip/collisionprim.cpp.
-bool SweptSphereToEdge(const Vector3 &center, const Vector3 &axis, const Vector3 &end, const Vector3 &start, const Vector3 &edge, float radius,
-	float length, const Vector3 &polygonNormal, float minCosine, float &depth, Vector3 &position, Vector3 &normal);
-inline int GetSignBit(const float &value) { return *(unsigned int *)&value >> 31; }
-inline bool HasSameSign(float a, float b) { return (GetSignBit(a) ^ ~GetSignBit(b)) & 1; }
-
-void FindNearestPart(const Vector3 &halfSize, const Vector3 &point, int *type, int *index);
-void ClipToFace(float t, int face, Vector3 &halfSize, float margin, Vector3 &start, Vector3 &end, Vector3 &direction, int *type,
-	int *index, bool keepOutside);
-
-// A sphere that moves along an axis (isSweep), or a capsule. The line is cut off at the sides of the box until one part of the box
-// is the nearest one to what is left.
-// 0x005AC320
-bool phBoundBox::TestHotdog(const Vector3 &center, const Vector3 &axis, float radius, float length, Vector3 &position, Vector3 &normal,
-	float &depth, bool isSweep) const
-{
-	Vector3 halfSize(Max);
-	Vector3 local(center);
-	if (IsOffset) {
-		halfSize.Subtract(Offset);
-		local.Subtract(Offset);
-	}
-	// Where the line goes through the planes of the faces.
-	float times[6];
-	int faces[6];
-	int count = 0;
-	float inverse, time, t;
-	if (axis.x != 0.0f) {
-		inverse = 1.0f / axis.x;
-		time = (halfSize.x - local.x) * inverse;
-		if (time >= 0.0f && time <= 1.0f) {
-			times[count] = time;
-			faces[count] = 0;
-			count++;
-		}
-		t = (-halfSize.x - local.x) * inverse;
-		if (t >= 0.0f && t <= 1.0f) {
-			times[count] = t;
-			faces[count] = 1;
-			count++;
-		}
-	}
-	if (axis.y != 0.0f) {
-		inverse = 1.0f / axis.y;
-		time = (halfSize.y - local.y) * inverse;
-		if (time >= 0.0f && time <= 1.0f) {
-			times[count] = time;
-			faces[count] = 2;
-			count++;
-		}
-		t = (-halfSize.y - local.y) * inverse;
-		if (t >= 0.0f && t <= 1.0f) {
-			times[count] = t;
-			faces[count] = 3;
-			count++;
-		}
-	}
-	if (axis.z != 0.0f) {
-		inverse = 1.0f / axis.z;
-		time = (halfSize.z - local.z) * inverse;
-		if (time >= 0.0f && time <= 1.0f) {
-			times[count] = time;
-			faces[count] = 4;
-			count++;
-		}
-		t = (-halfSize.z - local.z) * inverse;
-		if (t >= 0.0f && t <= 1.0f) {
-			times[count] = t;
-			faces[count] = 5;
-			count++;
-		}
-	}
-	Vector3 start(local);
-	Vector3 direction(axis);
+		center.Add(boundB->Offset);
 	Vector3 end;
-	end.Add(local, direction);
-	int type = 0;
-	int index = 0;
-	switch (count) {
-	default: {
-		// How far each of the points is outside of the sides of its face, negative if it is on the face.
-		float distances[6];
-		float firstTime = 2.0f;
-		int i;
-		for (i = 0; i < count; i++) {
-			int axis1 = (faces[i] / 2 + 1) % 3;
-			Vector3 point;
-			time = times[i];
-			point.x = fabsf(local.x + axis.x * time);
-			point.y = fabsf(local.y + axis.y * time);
-			point.z = fabsf(local.z + axis.z * time);
-			int axis2 = (axis1 + 1) % 3;
-			if (point[axis1] <= halfSize[axis1]) {
-				if (point[axis2] > halfSize[axis2]) {
-					distances[i] = point[axis2] - halfSize[axis2];
-				} else {
-					distances[i] = point[axis1] - halfSize[axis1];
-					float distance = point[axis2] - halfSize[axis2];
-					if (fabsf(distance) < fabsf(distances[i]))
-						distances[i] = distance;
-				}
-			} else {
-				if (point[axis2] > halfSize[axis2]) {
-					float distance1 = point[axis1] - halfSize[axis1];
-					float distance2 = point[axis2] - halfSize[axis2];
-					distances[i] = sqrtf(distance1 * distance1 + distance2 * distance2);
-				} else {
-					distances[i] = point[axis1] - halfSize[axis1];
-				}
-			}
-			if (isSweep && distances[i] < radius && firstTime > times[i])
-				firstTime = times[i];
-		}
-		int best = -1;
-		for (i = 0; i < count; i++) {
-			if (isSweep) {
-				if ((best == -1 && firstTime >= times[i])
-					|| (distances[i] < distances[best] && distances[i] > radius && firstTime > times[i]
-						&& (distances[best] > radius || times[i] < times[best]))
-					|| (times[i] < times[best] && distances[best] < radius))
-					best = i;
-			} else if (best == -1 || distances[i] < distances[best]) {
-				best = i;
-			}
-		}
-		// The piece of the line between the next points on both sides.
-		t = 0.0f;
-		float endTime = 1.0f;
-		for (i = 0; i < count; i++) {
-			if (i != best) {
-				if (times[i] < times[best] && times[i] > t)
-					t = times[i];
-				else if (times[i] > times[best] && endTime > times[i])
-					endTime = times[i];
-			}
-		}
-		start.AddScaled(local, axis, t);
-		end.AddScaled(local, axis, endTime);
-		direction.Subtract(end, start);
-		t = (times[best] - t) / (endTime - t);
-		ClipToFace(t, faces[best], halfSize, radius, start, end, direction, &type, &index,
-			isSweep);
-		break;
+	matrixA.UnTransform3x3(center, end);
+	Vector3 start;
+	start.Subtract(end, movement);
+	float radius = boundB->GetRadius();
+	float depth = 0.0f;
+	float length = movement.Mag();
+	Vector3 position, normal, positionB;
+	bool isHit = false;
+	if (TestHotdog(start, movement, radius, length, position, normal, depth, true)) {
+		isHit = true;
+		float t = depth / length;
+		positionB.AddScaled(position, movement, t);
+		depth = -(normal.Dot(movement) * t);
+	} else if (TestSphere(end, radius, position, normal, depth)) {
+		isHit = true;
+		positionB.SubtractScaled(position, normal, depth);
 	}
-	case 1:
-		ClipToFace(times[0], faces[0], halfSize, radius, start, end, direction, &type, &index, isSweep);
-		break;
-	case 0:
-		position.AddScaled(local, axis, 0.5f);
-		FindNearestPart(halfSize, position, &type, &index);
-		break;
-	}
-	switch (type) {
-	case 2: {
-		int axis1 = index / 2;
-		if (isSweep && fabsf(start[axis1]) < radius + halfSize[axis1])
-			return false;
-		position.Set(local);
-		if (fabsf(start[axis1]) > fabsf(end[axis1]))
-			position.Add(axis);
-		normal.Set(FaceNormals[index]);
-		position.SubtractScaled(normal, radius);
-		if (HasSameSign(normal[axis1], position[axis1]))
-			depth = halfSize[axis1] - fabsf(position[axis1]);
-		else
-			depth = halfSize[axis1] + fabsf(position[axis1]);
-		if (depth < 0.0f)
-			return false;
-		if (isSweep) {
-			depth /= fabsf((&axis.x)[axis1]);
-			position.SubtractScaled(axis, depth);
-			if (fabsf(start[axis1]) < fabsf(position[axis1]))
-				return false;
-			Vector3 moved;
-			moved.Subtract(position, local);
-			if (moved.Dot(axis) < 0.0f)
-				return false;
-			depth *= length;
-		} else {
-			position.AddScaled(normal, depth);
+	if (isHit) {
+		center.Set(position);
+		Vector3 halfSize(Max);
+		if (IsOffset) {
+			halfSize.Subtract(Offset);
+			center.Subtract(Offset);
 		}
-		break;
+		int type, index;
+		FindNearestPart(halfSize, center, &type, &index);
+		normal.Negate();
+		matrixA.Transform(position);
+		matrixA.Transform(positionB);
+		matrixA.Transform3x3(normal);
+		impact->AddContact(position, positionB, normal, depth, type, index, 0);
 	}
-	case 1: {
-		Vector3 vertex(UnitVertices[Edges[index].Vertex1]);
-		Vector3 size;
-		size.Scale(halfSize, 2.0f);
-		vertex.Multiply(size);
-		Vector3 edge(UnitVertices[Edges[index].Vertex2]);
-		edge.Multiply(size);
-		edge.Subtract(vertex);
-		if (isSweep) {
-			if (!SweptSphereToEdge(start, direction, end, vertex, edge, radius, direction.Mag(), EdgeNormals[index],
-				0.70710678f, depth, position, normal))
-				return false;
-			Vector3 moved;
-			moved.Subtract(end, local);
-			depth = length - moved.Mag() + depth;
-		} else {
-			float t2;
-			FUN_006114c0(start, direction, vertex, edge, &t, &t2);
-			position.AddScaled(start, direction, t);
-			normal.AddScaled(vertex, edge, t2);
-			normal.Negate();
-			normal.Add(position);
-			float distance2 = normal.Mag2();
-			depth = distance2;
-			bool isInside;
-			if (distance2 > 1e-12f) {
-				if (!(position.x > halfSize.x || -halfSize.x > position.x || position.y > halfSize.y || -halfSize.y > position.y
-					|| position.z > halfSize.z || -halfSize.z > position.z)) {
-					isInside = true;
-					normal.Negate();
-				} else {
-					isInside = false;
-					if (distance2 > radius * radius)
-						return false;
-				}
-				depth = sqrtf(depth);
-				normal.InvScale(depth);
-			} else {
-				isInside = false;
-				normal.Cross(axis, edge);
-				normal.Normalize();
-				if (normal.Dot(position) < 0.0f)
-					normal.Negate();
-			}
-			if (!isInside)
-				position.SubtractScaled(normal, depth);
-			else
-				position.AddScaled(normal, depth);
-			if (position.x > halfSize.x || -halfSize.x > position.x || position.y > halfSize.y || -halfSize.y > position.y
-				|| position.z > halfSize.z || -halfSize.z > position.z)
-				depth = radius - depth;
-			else
-				depth = radius + depth;
-		}
-		break;
-	}
-	case 0: {
-		Vector3 vertex(UnitVertices[index]);
-		if (isSweep && vertex.Dot(axis) > 0.0f)
-			return false;
-		vertex.Multiply(halfSize);
-		vertex.Scale(2.0f);
-		if (isSweep) {
-			Vector3 unit;
-			unit.Normalize(direction);
-			Vector3 last;
-			last.Add(local, axis);
-			if (!phCollisionPrim::SweptSphereToPoint(start, unit, last, radius * radius, vertex, depth, position, normal))
-				return false;
-		} else {
-			time = FindTValueSegToPoint(start, direction, vertex);
-			position.AddScaled(start, direction, time);
-			normal.Subtract(position, vertex);
-			float distance2 = normal.Mag2();
-			depth = distance2;
-			if (radius * radius < distance2)
-				return false;
-			if (distance2 > 0.0f) {
-				depth = sqrtf(distance2);
-				normal.InvScale(depth);
-				if (position.x > halfSize.x || -halfSize.x > position.x || position.y > halfSize.y || -halfSize.y > position.y
-					|| position.z > halfSize.z || -halfSize.z > position.z)
-					depth = radius - depth;
-				else
-					depth = radius + depth;
-			} else {
-				depth = radius;
-				normal.Scale(VertexNormals[index], 0.57735026919f);
-			}
-			position.SubtractScaled(normal, radius - depth);
-		}
-		break;
-	}
-	default:
-		return false;
-	}
-	if (IsOffset)
-		position.Add(Offset);
-	return true;
+	return isHit;
 }
 
-// 10 variants (one did not compile): 1,823 instructions, 1,805 in retail, frame 0x320, in retail 0x324. The blocks up to the loop over the corners are equal.
-// In retail the cases CROSSING and VERTEXA of that loop share the code after pointA, here each has its own, and that moves the registers of all that follows.
-// In the edge case retail keeps vertex in esi and vertex2 in ebp, here the address of OtherVertices[vertex] is in ebp.
-// It uses private tables, so it is a static member: add it to boundbox.h. SignVertices is at 0x0065353C.
-#include "ph/polyintersect.h"
-bool IsBetterImpact(const Vector3 &point, const Vector3 &normal, float depth, const Matrix34 &a, const Matrix34 &lastA, const Matrix34 &b,
-	const Matrix34 &lastB, float tolerance);
+// Limit reached. 1,823 instructions, 1,805 in the original, frame 0x320, in the original 0x324. The blocks up to the loop over the corners are equal.
+// In the original the cases CROSSING and VERTEXA of that loop share the code after pointA, here each has its own, and that moves the registers
+// of all that follows. In the edge case the original keeps vertex in esi and vertex2 in ebp, here the address of OtherVertices[vertex] is in ebp.
 
-// The vertex with these signs: 1 if x is positive, 2 for y and 4 for z.
+// The vertex with these signs: 1 if x is positive, 2 for y and 4 for z. At 0x0065353C.
 static const int SignVertices[8] = { 6, 7, 5, 4, 2, 3, 1, 0 };
 
 // Tests the vertices of the other box with the faces of this one. lastOffset is where the other box was, offset the center of this one.
@@ -1401,4 +868,563 @@ void phBoundBox::FindBoxVertexImpacts(const Vector3 &halfSize, const Vector3 &la
 			}
 		}
 	}
+}
+
+// Limit reached (about 20 variants). 5 lines: in case 2 the original works depth out between the last two copies of position.
+// 0x005ABE10
+bool phBoundBox::TestSphere(const Vector3 &center, float radius, Vector3 &position, Vector3 &normal, float &depth) const
+{
+	Vector3 halfSize(Max);
+	Vector3 local(center);
+	if (IsOffset) {
+		halfSize.Subtract(Offset);
+		local.Subtract(Offset);
+	}
+	Vector3 reach;
+	reach.Set(halfSize);
+	reach.AddScalar(radius);
+	if (local.x > reach.x || -reach.x > local.x || local.y > reach.y || -reach.y > local.y || local.z > reach.z || -reach.z > local.z)
+		return false;
+	int type, index;
+	FindNearestPart(halfSize, local, &type, &index);
+	switch (type) {
+	case 0: {
+		Vector3 vertex(UnitVertices[index]);
+		vertex.Scale(2.0f);
+		vertex.Multiply(halfSize);
+		normal.Subtract(local, vertex);
+		float distance2 = normal.Mag2();
+		depth = distance2;
+		if (radius * radius < distance2)
+			return false;
+		if (distance2 > 0.0f) {
+			distance2 = depth = sqrtf(distance2);
+			normal.InvScale(distance2);
+		} else {
+			depth = 0.0f;
+			normal.Normalize(VertexNormals[index]);
+		}
+		position.Set(vertex);
+		depth = radius - depth;
+		break;
+	}
+	case 1: {
+		int face1 = EdgeFaces[index][0];
+		int face2 = EdgeFaces[index][1];
+		int axis1 = face1 / 2;
+		int axis2 = face2 / 2;
+		int axis3 = 3 - axis2 - axis1;
+		normal[axis1] = local[axis1] - halfSize[axis1] * FaceNormals[face1][axis1];
+		normal[axis2] = local[axis2] - halfSize[axis2] * FaceNormals[face2][axis2];
+		float distance2 = normal[axis1] * normal[axis1] + normal[axis2] * normal[axis2];
+		depth = distance2;
+		if (radius * radius < distance2)
+			return false;
+		if (distance2 > 0.0f) {
+			depth = sqrtf(distance2);
+			float scale = 1.0f / depth;
+			normal[axis1] *= scale;
+			normal[axis2] *= scale;
+			normal[axis3] = 0.0f;
+		} else {
+			depth = 0.0f;
+			normal.Set(EdgeNormals[index]);
+		}
+		depth = radius - depth;
+		position[axis1] = halfSize[axis1] * FaceNormals[face1][axis1];
+		position[axis2] = halfSize[axis2] * FaceNormals[face2][axis2];
+		position[axis3] = local[axis3];
+		break;
+	}
+	case 2: {
+		int axis1 = index / 2;
+		int axis2 = (axis1 + 1) % 3;
+		int axis3 = (axis2 + 1) % 3;
+		position[axis1] = FaceNormals[index][axis1] * halfSize[axis1];
+		position[axis2] = local[axis2];
+		position[axis3] = local[axis3];
+		normal.Set(FaceNormals[index]);
+		depth = radius - (float)fabs(local[axis1]) + halfSize[axis1];
+		break;
+	}
+	case -1: {
+		// The center is inside of the box: out through the nearest face.
+		int axis1 = FUN_0060fbc0(halfSize.x - (float)fabs(local.x), halfSize.y - (float)fabs(local.y), halfSize.z - (float)fabs(local.z));
+		int axis2 = (axis1 + 1) % 3;
+		int axis3 = (axis2 + 1) % 3;
+		normal[axis1] = local[axis1] > 0.0f ? 1.0f : -1.0f;
+		normal[axis2] = 0.0f;
+		normal[axis3] = 0.0f;
+		position[axis1] = normal[axis1] * halfSize[axis1];
+		position[axis2] = local[axis2];
+		position[axis3] = local[axis3];
+		float inside = halfSize[axis1] - fabsf(local[axis1]);
+		depth = inside + radius;
+		break;
+	}
+	}
+	if (IsOffset)
+		position.Add(Offset);
+	return true;
+}
+
+// Limit reached. 1,434 instructions, 1,431 in the original, frame 0xA8, in the original 0xA4. Most of the differences are registers: the original keeps
+// this in edi and the zero and the first counter in ecx, ours this in ecx and the zero in edx. It also has radius - depth before radius + depth in both
+// places. All vectors at the top of the function brought the stack slots nearer.
+// Vector3 has no operator[] for a const vector, so the component of axis is taken with a pointer here.
+// A sphere that moves along an axis (isSweep), or a capsule. The line is cut off at the sides of the box until one part of the box
+// is the nearest one to what is left.
+// 0x005AC320
+bool phBoundBox::TestHotdog(const Vector3 &center, const Vector3 &axis, float radius, float length, Vector3 &position, Vector3 &normal,
+	float &depth, bool isSweep) const
+{
+	Vector3 end, point, moved, size, unit, last, halfSize, local, start, direction, vertex, edge;
+	halfSize.Set(Max);
+	local.Set(center);
+	if (IsOffset) {
+		halfSize.Subtract(Offset);
+		local.Subtract(Offset);
+	}
+	// Where the line goes through the planes of the faces.
+	float times[6];
+	int faces[6];
+	int count = 0;
+	float inverse, time, t;
+	if (axis.x != 0.0f) {
+		inverse = 1.0f / axis.x;
+		time = (halfSize.x - local.x) * inverse;
+		if (time >= 0.0f && time <= 1.0f) {
+			times[count] = time;
+			faces[count] = 0;
+			count++;
+		}
+		t = (-halfSize.x - local.x) * inverse;
+		if (t >= 0.0f && t <= 1.0f) {
+			times[count] = t;
+			faces[count] = 1;
+			count++;
+		}
+	}
+	if (axis.y != 0.0f) {
+		inverse = 1.0f / axis.y;
+		time = (halfSize.y - local.y) * inverse;
+		if (time >= 0.0f && time <= 1.0f) {
+			times[count] = time;
+			faces[count] = 2;
+			count++;
+		}
+		t = (-halfSize.y - local.y) * inverse;
+		if (t >= 0.0f && t <= 1.0f) {
+			times[count] = t;
+			faces[count] = 3;
+			count++;
+		}
+	}
+	if (axis.z != 0.0f) {
+		inverse = 1.0f / axis.z;
+		time = (halfSize.z - local.z) * inverse;
+		if (time >= 0.0f && time <= 1.0f) {
+			times[count] = time;
+			faces[count] = 4;
+			count++;
+		}
+		t = (-halfSize.z - local.z) * inverse;
+		if (t >= 0.0f && t <= 1.0f) {
+			times[count] = t;
+			faces[count] = 5;
+			count++;
+		}
+	}
+	start.Set(local);
+	direction.Set(axis);
+	end.Add(local, direction);
+	int type = 0;
+	int index = 0;
+	switch (count) {
+	default: {
+		// How far each of the points is outside of the sides of its face, negative if it is on the face.
+		float distances[6];
+		float firstTime = 2.0f;
+		int i;
+		for (i = 0; i < count; i++) {
+			int axis1 = (faces[i] / 2 + 1) % 3;
+			time = times[i];
+			point.x = fabsf(local.x + axis.x * time);
+			point.y = fabsf(local.y + axis.y * time);
+			point.z = fabsf(local.z + axis.z * time);
+			int axis2 = (axis1 + 1) % 3;
+			if (point[axis1] <= halfSize[axis1]) {
+				if (point[axis2] > halfSize[axis2]) {
+					distances[i] = point[axis2] - halfSize[axis2];
+				} else {
+					distances[i] = point[axis1] - halfSize[axis1];
+					float distance = point[axis2] - halfSize[axis2];
+					if (fabsf(distance) < fabsf(distances[i]))
+						distances[i] = distance;
+				}
+			} else {
+				if (point[axis2] > halfSize[axis2]) {
+					float distance1 = point[axis1] - halfSize[axis1];
+					float distance2 = point[axis2] - halfSize[axis2];
+					distances[i] = sqrtf(distance1 * distance1 + distance2 * distance2);
+				} else {
+					distances[i] = point[axis1] - halfSize[axis1];
+				}
+			}
+			if (isSweep && distances[i] < radius && firstTime > times[i])
+				firstTime = times[i];
+		}
+		int best = -1;
+		for (i = 0; i < count; i++) {
+			if (isSweep) {
+				if ((best == -1 && firstTime >= times[i])
+					|| (distances[i] < distances[best] && distances[i] > radius && firstTime > times[i]
+						&& (distances[best] > radius || times[i] < times[best]))
+					|| (times[i] < times[best] && distances[best] < radius))
+					best = i;
+			} else if (best == -1 || distances[i] < distances[best]) {
+				best = i;
+			}
+		}
+		// The piece of the line between the next points on both sides.
+		t = 0.0f;
+		float endTime = 1.0f;
+		for (i = 0; i < count; i++) {
+			if (i != best) {
+				if (times[i] < times[best] && times[i] > t)
+					t = times[i];
+				else if (times[i] > times[best] && endTime > times[i])
+					endTime = times[i];
+			}
+		}
+		start.AddScaled(local, axis, t);
+		end.AddScaled(local, axis, endTime);
+		direction.Subtract(end, start);
+		t = (times[best] - t) / (endTime - t);
+		ClipToFace(t, faces[best], halfSize, radius, start, end, direction, &type, &index,
+			isSweep);
+		break;
+	}
+	case 1:
+		ClipToFace(times[0], faces[0], halfSize, radius, start, end, direction, &type, &index, isSweep);
+		break;
+	case 0:
+		position.AddScaled(local, axis, 0.5f);
+		FindNearestPart(halfSize, position, &type, &index);
+		break;
+	}
+	switch (type) {
+	case 2: {
+		int axis1 = index / 2;
+		if (isSweep && fabsf(start[axis1]) < radius + halfSize[axis1])
+			return false;
+		position.Set(local);
+		if (fabsf(start[axis1]) > fabsf(end[axis1]))
+			position.Add(axis);
+		normal.Set(FaceNormals[index]);
+		position.SubtractScaled(normal, radius);
+		if (HasSameSign(normal[axis1], position[axis1]))
+			depth = halfSize[axis1] - fabsf(position[axis1]);
+		else
+			depth = halfSize[axis1] + fabsf(position[axis1]);
+		if (depth < 0.0f)
+			return false;
+		if (isSweep) {
+			depth /= fabsf((&axis.x)[axis1]);
+			position.SubtractScaled(axis, depth);
+			if (fabsf(start[axis1]) < fabsf(position[axis1]))
+				return false;
+			moved.Subtract(position, local);
+			if (moved.Dot(axis) < 0.0f)
+				return false;
+			depth *= length;
+		} else {
+			position.AddScaled(normal, depth);
+		}
+		break;
+	}
+	case 1: {
+		vertex.Set(UnitVertices[Edges[index].Vertex1]);
+		size.Scale(halfSize, 2.0f);
+		vertex.Multiply(size);
+		edge.Set(UnitVertices[Edges[index].Vertex2]);
+		edge.Multiply(size);
+		edge.Subtract(vertex);
+		if (isSweep) {
+			if (!phCollisionPrim::SweptSphereToEdge(start, direction, end, vertex, edge, radius, direction.Mag(), EdgeNormals[index],
+				0.70710678f, depth, position, normal))
+				return false;
+			moved.Subtract(end, local);
+			depth = length - moved.Mag() + depth;
+		} else {
+			float t2;
+			FUN_006114c0(start, direction, vertex, edge, &t, &t2);
+			position.AddScaled(start, direction, t);
+			normal.AddScaled(vertex, edge, t2);
+			normal.Negate();
+			normal.Add(position);
+			float distance2 = normal.Mag2();
+			depth = distance2;
+			bool isInside;
+			if (distance2 > 1e-12f) {
+				if (!(position.x > halfSize.x || -halfSize.x > position.x || position.y > halfSize.y || -halfSize.y > position.y
+					|| position.z > halfSize.z || -halfSize.z > position.z)) {
+					isInside = true;
+					normal.Negate();
+				} else {
+					isInside = false;
+					if (distance2 > radius * radius)
+						return false;
+				}
+				depth = sqrtf(depth);
+				normal.InvScale(depth);
+			} else {
+				isInside = false;
+				normal.Cross(axis, edge);
+				normal.Normalize();
+				if (normal.Dot(position) < 0.0f)
+					normal.Negate();
+			}
+			if (!isInside)
+				position.SubtractScaled(normal, depth);
+			else
+				position.AddScaled(normal, depth);
+			if (position.x > halfSize.x || -halfSize.x > position.x || position.y > halfSize.y || -halfSize.y > position.y
+				|| position.z > halfSize.z || -halfSize.z > position.z)
+				depth = radius - depth;
+			else
+				depth = radius + depth;
+		}
+		break;
+	}
+	case 0: {
+		vertex.Set(UnitVertices[index]);
+		if (isSweep && vertex.Dot(axis) > 0.0f)
+			return false;
+		vertex.Multiply(halfSize);
+		vertex.Scale(2.0f);
+		if (isSweep) {
+			unit.Normalize(direction);
+			last.Add(local, axis);
+			if (!phCollisionPrim::SweptSphereToPoint(start, unit, last, radius * radius, vertex, depth, position, normal))
+				return false;
+		} else {
+			time = FindTValueSegToPoint(start, direction, vertex);
+			position.AddScaled(start, direction, time);
+			normal.Subtract(position, vertex);
+			float distance2 = normal.Length2();
+			depth = distance2;
+			if (radius * radius < distance2)
+				return false;
+			if (distance2 > 0.0f) {
+				depth = sqrtf(distance2);
+				normal.InvScale(depth);
+				if (position.x > halfSize.x || -halfSize.x > position.x || position.y > halfSize.y || -halfSize.y > position.y
+					|| position.z > halfSize.z || -halfSize.z > position.z)
+					depth = radius - depth;
+				else
+					depth = radius + depth;
+			} else {
+				depth = radius;
+				normal.Scale(VertexNormals[index], 0.57735026919f);
+			}
+			position.SubtractScaled(normal, radius - depth);
+		}
+		break;
+	}
+	default:
+		return false;
+	}
+	if (IsOffset)
+		position.Add(Offset);
+	return true;
+}
+
+// Limit reached (about 22 variants). Frame right; 103 lines, 29 without the stack slots. Two things took it there from 388: all vectors at the top of
+// the function, and NumBoxImpacts, BestTime, MaxTime and BestDepth not static (static ones are stored later; they may be static members of the
+// class). Left: the slots of directionB, world and positionA, the address of EdgeFaces[edgeA][0] in a register of its own, a few sums.
+// HasSameSign of boundpolyhedron.cpp is (~a ^ b); here (a ^ ~b) gives the order of the original.
+// 0x005ADA70
+bool phBoundBox::TestImpactBox(phImpact *impact)
+{
+	if (phImpact::MaxContacts - impact->NumContacts < 8) {
+		Warningf("phBoundBox::FindImpactsToBox() exceeded MAX_NUM_IMPACTS\n");
+		return false;
+	}
+	const Matrix34 &matrixA = *impact->MatrixA;
+	const Matrix34 &matrixB = *impact->MatrixB;
+	const phBound *boundB = impact->BoundB;
+	const Matrix34 &lastA = impact->LastMatrixA;
+	const Matrix34 &lastB = impact->LastMatrixB;
+	Vector3 offset;
+	offset.Set(matrixB.d);
+	offset.Subtract(matrixA.d);
+	AxisCosine[0][0] = matrixA.a.Dot(matrixB.a);
+	AxisCosine[0][1] = matrixA.a.Dot(matrixB.b);
+	AxisCosine[0][2] = matrixA.a.DotProduct(matrixB.c);
+	AxisCosine[1][0] = matrixA.b.Dot(matrixB.a);
+	AxisCosine[1][1] = matrixB.b.Dot(matrixA.b);
+	AxisCosine[1][2] = matrixA.b.Dot(matrixB.c);
+	AxisCosine[2][0] = matrixA.c.Dot(matrixB.a);
+	AxisCosine[2][1] = matrixA.c.DotProduct(matrixB.b);
+	AxisCosine[2][2] = matrixA.c.Dot(matrixB.c);
+	memset(EdgePairs, 0, sizeof(EdgePairs));
+	MaxTime = datTimeManager::GetSeconds() * 1.5f;
+
+	// The center of this box from the other one, now and before the last step.
+	Vector3 lastCenter, center, temp, world;
+	Vector3 directionA, directionB, normal, positionA, startA, endA;
+	center.Negate(offset);
+	lastCenter.Set(lastA.d);
+	lastCenter.Subtract(lastB.d);
+	if (IsOffset) {
+		matrixA.Transform3x3(Offset, world);
+		center.Add(world);
+		lastA.Transform3x3(Offset, world);
+		lastCenter.Add(world);
+	}
+	matrixB.UnTransform3x3(center, temp);
+	center.Set(temp);
+	lastB.UnTransform3x3(lastCenter, temp);
+	lastCenter.Set(temp);
+	if (boundB->IsOffset) {
+		center.Subtract(boundB->Offset);
+		lastCenter.Subtract(boundB->Offset);
+	}
+	Vector3 halfSizeA(Max);
+	if (IsOffset)
+		halfSizeA.Subtract(Offset);
+	Vector3 halfSizeB(boundB->Max);
+	if (boundB->IsOffset)
+		halfSizeB.Subtract(boundB->Offset);
+	SetOtherBox(halfSizeA, center, true);
+
+	int numFree = 0;
+	for (int i = 0; i < 3; i++) {
+		for (int j = 0; j < 3; j++) {
+			int *used = &AxisUsed[i][j];
+			GetAxisSign(AxisCosine[i][j], used, &AxisSign[i][j]);
+			if (*used == 0)
+				numFree++;
+		}
+	}
+	if (numFree == 2) {
+		UseBestAxis();
+	} else if (numFree == 3) {
+		UseBestAxis();
+		UseBestAxis();
+	} else if (numFree == 4) {
+		if (!HasFreeAxes()) {
+			UseBestAxis();
+			UseBestAxis();
+			UseBestAxis();
+		}
+	} else if (numFree == 5) {
+		UseBestFreeAxis();
+	}
+
+	NumBoxImpacts = 0;
+	temp.Zero();
+	if (boundB->IsOffset)
+		temp.Set(boundB->Offset);
+	FindBoxVertexImpacts(halfSizeB, lastCenter, temp, impact, true, matrixA, lastA, matrixB, lastB,
+		impact->Tolerance);
+	if (NumBoxImpacts == -1) {
+		impact->NumContacts = impact->NumOldContacts;
+		return false;
+	}
+	// The same for the other box, seen from this one.
+	matrixB.Transform3x3(center, temp);
+	matrixA.UnTransform3x3(temp, center);
+	lastB.Transform3x3(lastCenter, temp);
+	lastA.UnTransform3x3(temp, lastCenter);
+	center.Negate();
+	lastCenter.Negate();
+	SetOtherBox(halfSizeB, center, false);
+	temp.Zero();
+	if (IsOffset)
+		temp.Set(Offset);
+	FindBoxVertexImpacts(halfSizeA, lastCenter, temp, impact, false, matrixB, lastB, matrixA, lastA,
+		impact->Tolerance);
+	if (NumBoxImpacts == -1) {
+		impact->NumContacts = impact->NumOldContacts;
+		return false;
+	}
+
+	Vector3 otherNormals[6];
+	otherNormals[0].Set(OtherAxes[0]);
+	otherNormals[1].Negate(OtherAxes[0]);
+	otherNormals[2].Set(OtherAxes[1]);
+	otherNormals[3].Negate(OtherAxes[1]);
+	otherNormals[4].Set(OtherAxes[2]);
+	otherNormals[5].Negate(OtherAxes[2]);
+	for (int edgeA = 0; edgeA < 12; edgeA++) {
+		for (int edgeB = 0; edgeB < 12; edgeB++) {
+			if (EdgePairs[edgeA][edgeB] != 3)
+				continue;
+			temp.Set(Max);
+			if (IsOffset)
+				temp.Subtract(Offset);
+			int vertexA1 = EdgeVertices[edgeA].Vertex1;
+			int vertexA2 = EdgeVertices[edgeA].Vertex2;
+			directionA.Subtract(VertexNormals[vertexA2], VertexNormals[vertexA1]);
+			directionA.Multiply(temp);
+			int faceB1 = EdgeFaces[edgeB][0];
+			int faceB2 = EdgeFaces[edgeB][1];
+			if (HasSameSign(directionA.Dot(otherNormals[faceB1]), directionA.Dot(otherNormals[faceB2])))
+				continue;
+			const Vector3 &normalA1 = FaceNormals[EdgeFaces[edgeA][0]];
+			const Vector3 &normalA2 = FaceNormals[EdgeFaces[edgeA][1]];
+			int vertexB1 = EdgeVertices[edgeB].Vertex1;
+			int vertexB2 = EdgeVertices[edgeB].Vertex2;
+			directionB.Subtract(OtherVertices[vertexB2], OtherVertices[vertexB1]);
+			if (HasSameSign(directionB.DotProduct(normalA1), directionB.Dot(normalA2)))
+				continue;
+			positionA.Add(normalA2, normalA1);
+			temp.Add(otherNormals[faceB2], otherNormals[faceB1]);
+			if (positionA.Dot(temp) >= 0.0f)
+				continue;
+			temp.Set(Max);
+			if (IsOffset)
+				temp.Subtract(Offset);
+			startA.Multiply(temp, VertexNormals[vertexA1]);
+			endA.Multiply(temp, VertexNormals[vertexA2]);
+			float depth;
+			bool isHit;
+			FUN_005bd9d0(startA, endA, directionA, OtherVertices[vertexB1], OtherVertices[vertexB2], directionB, normal, positionA, temp, &depth, &isHit);
+			if (!isHit)
+				continue;
+			if (normal.Dot(otherNormals[faceB1]) > 0.0f) {
+				if (normal.Dot(otherNormals[faceB2]) > 0.0f) {
+					impact->NumContacts = impact->NumOldContacts;
+					return false;
+				}
+				continue;
+			}
+			if (normal.Dot(otherNormals[faceB2]) > 0.0f)
+				continue;
+			if (normal.Dot(center) <= 0.0f)
+				continue;
+			temp.AddScaled(normal, depth * 0.5f);
+			if (IsOffset)
+				temp.Add(Offset);
+			matrixA.Transform(temp, positionA);
+			normal.Negate();
+			matrixA.Transform3x3(normal, world);
+			if (IsBetterImpact(positionA, world, depth, matrixA, lastA, matrixB, lastB, impact->Tolerance)) {
+				impact->NumContacts = impact->NumOldContacts;
+				impact->AddContact(positionA, positionA, world, depth, phImpactContact::EDGE_EDGE, edgeA, edgeB);
+				NumBoxImpacts = 1;
+			}
+		}
+	}
+	int last = impact->NumContacts;
+	for (int i = impact->NumOldContacts; i < last; i++) {
+		phImpactContact &contact = impact->Contacts[i];
+		Vector3 half;
+		half.Scale(contact.Normal, contact.Depth * 0.5f);
+		contact.PositionA.Subtract(half);
+		contact.PositionB.Add(half);
+	}
+	return impact->NumContacts > impact->NumOldContacts;
 }

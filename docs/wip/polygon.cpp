@@ -6,7 +6,7 @@
 
 // 9 variants. The else branch of the exe has an end of its own, ours jumps to the one after it.
 // Round 7 (10 variants): Mechanical changes (order of locals, terms and statements) bring nothing.
-// Round 9: 2 variants: no change.
+// Round 9: 2 variants: no change. 12 more after it: no change. Do not spend more.
 // 0x005D1C30
 int phPolygon::TestSegmentUndirected(const Vector3 *vertices, const phSegment &segment, phIntersection *intersection, float maxDistance,
 	float minDistance) const

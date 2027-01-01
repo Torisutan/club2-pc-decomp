@@ -1,27 +1,9 @@
 // Not exact yet, from src/age/ph/mathinertia.cpp.
 
-// 0x005D00A0: only the last line differs, retail keeps needed in memory and stores all three sums at the end. 10 variants.
-void ComputeAngAcceleration(Vector3 &acceleration, float time, float invSeconds, const Quaternion &orient, const Vector3 &angVelocity,
-	const Quaternion &goal)
-{
-	Quaternion turn;
-	turn.Conjugate(orient);
-	turn.Multiply(goal);
-	Vector3 axis(turn.x, turn.y, turn.z);
-	Vector3 direction;
-	orient.Transform(axis, direction);
-	direction.Normalize();
-	float speed = angVelocity.Dot(direction);
-	Vector3 side;
-	side.SubtractScaled(angVelocity, direction, speed);
-	side.Normalize();
-	float sideAcceleration = -(side.Dot(angVelocity) * invSeconds);
-	float needed = ComputeAcceleration(time, 0.0f, speed, turn.GetAngle(), 0.0f);
-	acceleration.Set(direction * needed + side * sideAcceleration);
-}
-
 // An axis of a symmetric matrix that belongs to this eigenvalue.
-// 0x005D0240: retail reloads y and z from memory for the length and the result, here they stay on the FPU stack. 9 variants.
+// Retail reloads y and z from memory for the length and the result, here they stay on the FPU stack. 9 variants.
+// Round 8: with the global Mag2(1.0f, y, z) the same code.
+// 0x005D0240
 Vector3 FUN_005d0240(const Vector3 &diagonal, float value, float xy, float xz, float yz)
 {
 	float invZ = 1.0f / (value - diagonal.z);
@@ -35,8 +17,9 @@ Vector3 FUN_005d0240(const Vector3 &diagonal, float value, float xy, float xz, f
 // 1 / sqrt(3): every unit vector has at least one coordinate of this size.
 #define AXIS_LIMIT 0.57735026919f
 
-// 0x005D0920: 10 variants, compiled together with FUN_005d0240 above, whose registers it knows. Every instruction agrees except the size of
+// 10 variants, compiled together with FUN_005d0240 above, whose registers it knows. Every instruction agrees except the size of
 // the frame: retail has room for two results of FUN_005d0240 (the ones of case 2 and case 3 share theirs), here there are three.
+// 0x005D0920
 void FUN_005d0920(float x, float y, float z, float xy, float xz, float yz, Vector3 &angInertia, Matrix34 &matrix, Matrix34 *turn)
 {
 	// The solutions take the place of the arguments: y, z and x are the first, the second and the third.
@@ -155,16 +138,18 @@ void FUN_005d0920(float x, float y, float z, float xy, float xz, float yz, Vecto
 }
 
 // The mass moments of the pyramid from a triangle to the origin, for a height of 1.
-// 0x005D0640: 10 variants. The size is right, only the first part differs: retail stores edge.z without keeping it on the x87 stack.
+// 10 variants. The size is right, only the first part differs: retail stores edge.z without keeping it on the x87 stack.
+// Round 8 (4 variants): Length2 and DotProduct bring it from 51 to 35 lines, frame right. Retail sums the length as y, x, z and keeps side.y on the stack.
+// 0x005D0640
 void FUN_005d0640(Vector3 *vertices, float *x, float *y, float *z, float *xy, float *xz, float *yz)
 {
 	FUN_005d05b0(vertices, 0);
 	Vector3 edge, side, foot;
 	edge.Subtract(vertices[1], vertices[0]);
-	float length2 = edge.Mag2();
+	float length2 = edge.Length2();
 	side.Subtract(vertices[2], vertices[0]);
 	foot.Set(vertices[0]);
-	float t = edge.Dot(side) / length2;
+	float t = edge.DotProduct(side) / length2;
 	foot.AddScaled(edge, t);
 	Vector3 height;
 	height.Subtract(vertices[2], foot);
@@ -191,8 +176,9 @@ void FUN_005d0640(Vector3 *vertices, float *x, float *y, float *z, float *xy, fl
 	*yz = (2.0f * (y0 * z0 + y1 * z1 + y2 * z2) + y0 * z1 + y0 * z2 + y1 * z0 + y2 * z0 + y1 * z2 + y2 * z1) * scale;
 }
 
-// 0x005D1410: 10 variants, 10 of 351 instructions differ: Area * height is loaded in the other order, one "mov cx, Vertices[3]" and the last
+// 10 variants, 10 of 351 instructions differ: Area * height is loaded in the other order, one "mov cx, Vertices[3]" and the last
 // store of angInertia.Set stand elsewhere. The fourth corner is never used, but the frame has room for it.
+// 0x005D1410
 void ComputePolyhedron(float density, const Vector3 *vertices, const phPolygon *polygons, int numPolygons, const Vector3 &center,
 	float &mass, Vector3 &angInertia, Matrix34 *turn, Matrix34 *matrix)
 {

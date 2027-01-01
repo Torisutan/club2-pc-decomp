@@ -1,7 +1,7 @@
 // For Apply, a guess.
 static inline float InvSqrt(float x) { return x != 0.0f ? 1.0f / sqrtf(x) : 0.0f; }
 
-// 8 variants: only one fxch st(1) missing, where the direction is scaled
+// 10 variants: only one fxch st(1) missing, where the direction is scaled
 // 0x00522D40
 void mcLight::Apply(int index, const Vector3 &position, float brightness)
 {
@@ -34,7 +34,7 @@ void mcLight::Apply(int index, const Vector3 &position, float brightness)
 	gfxRenderState::LightEnable(index, true);
 }
 
-// 8 variants: retail has another place on the stack for each scaled color, ours shares one, and one fstp is later
+// 10 variants: retail has another place on the stack for each scaled color, ours shares one, and one fstp is later
 // 0x00522F50
 void mcLight::Draw(float brightness, bool isNear)
 {

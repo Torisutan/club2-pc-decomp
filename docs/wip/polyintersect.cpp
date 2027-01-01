@@ -1,6 +1,8 @@
 // Not exact yet, from src/age/ph/polyintersect.cpp.
 
-// 0x005D2E30: 10 variants. Only two registers are swapped: retail has Results in ecx and result in edx. The variables are in src/age/ph/polyintersect.cpp.
+// 10 variants. Only two registers are swapped: retail has Results in ecx and result in edx. The variables are in src/age/ph/polyintersect.cpp.
+// Round 8 (10 variants): pointer in place of the reference, a reference to Results[0], other operand orders: the same two registers.
+// 0x005D2E30
 void AddVertex(bool ofB)
 {
 	if (NumResults == 0) {
@@ -27,7 +29,8 @@ void AddVertex(bool ofB)
 	}
 }
 
-// 0x005D2EE0: EXACT as soon as AddVertex is in the same file (checked): the compiler then knows which registers it keeps. Move all three back together.
+// EXACT as soon as AddVertex is in the same file (checked): the compiler then knows which registers it keeps. Move all three back together.
+// 0x005D2EE0
 void AddAllVertices(bool ofB)
 {
 	if (!ofB) {
@@ -39,7 +42,8 @@ void AddAllVertices(bool ofB)
 	}
 }
 
-// 0x005D2F70: EXACT as soon as AddVertex is in the same file (checked): the compiler then knows which registers it keeps. Move all three back together.
+// EXACT as soon as AddVertex is in the same file (checked): the compiler then knows which registers it keeps. Move all three back together.
+// 0x005D2F70
 int phIntersectPolygons(int numA, const Vector2 *pointsA, int numB, const Vector2 *pointsB, phPolyIntersection *results)
 {
 	PointsA = pointsA;
@@ -250,7 +254,8 @@ int phIntersectPolygons(int numA, const Vector2 *pointsA, int numB, const Vector
 	}
 }
 
-// 0x005D2AF0: EXACT, but inline and only used by phIntersectPolygons, so it moves with it.
+// EXACT, but inline and only used by phIntersectPolygons, so it moves with it.
+// 0x005D2AF0
 inline void SwapPolygons()
 {
 	MovesA = !MovesA;

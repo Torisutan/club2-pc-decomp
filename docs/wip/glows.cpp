@@ -1,3 +1,6 @@
+// Functions of src/mclevel/glows.cpp that are not exact yet, with the includes that they add to that file.
+#include "gfx/sprites.h"
+
 // 9 variants: the exe keeps InCity and Flags in bl and tests with dl = 1
 // 0x0051B9D0
 void mcGlow::Add(const glowInstance &glow)
@@ -369,7 +372,7 @@ void mcGlow::DrawFlare(const Matrix34 &matrix, const Vector4 &color, float size,
 	}
 }
 
-// 10 variants: the same code, but the pointer into Glows is kept at another member in the four sprite loops, and alpha * alpha * w is multiplied in another order. SOFT_GLOW reads InCity here without using it.
+// 17 variants: the same code, but the pointer into Glows is kept at another member in the four sprite loops, and alpha * alpha * w is multiplied in another order. SOFT_GLOW reads InCity here without using it.
 // 0x0051E4C0
 void mcGlow::DrawGlows()
 {

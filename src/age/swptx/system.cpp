@@ -406,6 +406,28 @@ void swPtxSystem::Birth(int count)
 	}
 }
 
+// Moves every particle to the free list, and up by 1000.
+// 0x0055B0A0
+void swPtxSystem::Reset()
+{
+	swPtxParticle *next;
+	for (swPtxParticle *particle = Active->GetNext(Group->Particles); particle; particle = next) {
+		next = particle->GetNext(Group->Particles);
+		particle->Remove(Group->Particles);
+		// The same as list->Insert(particle, particles), written out.
+		swPtxParticle *list = Group->Free;
+		swPtxParticle *particles = Group->Particles;
+		particle->Next = list->Next;
+		particle->Previous = list - particles;
+		if (list->Next != swPtxParticle::None)
+			particles[list->Next].Previous = particle - particles;
+		list->Next = particle - particles;
+		particle->Position.y += 1000.0f;
+	}
+	Count = 0;
+	Oldest = 0;
+}
+
 // 0x0055B1C0
 void swPtxSystem::Update()
 {

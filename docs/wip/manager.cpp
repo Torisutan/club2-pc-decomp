@@ -14,6 +14,7 @@
 #include "data/asset.h"
 #include <string.h>
 
+// Round 8 (4 variants): order of the arrays, the two branches turned round, for in place of while: the same 7 lines; one strcpy before the if: 41.
 // 0x005D39D0
 sndManager::sndManager(bool enabled, bool archive, int memory)
 {

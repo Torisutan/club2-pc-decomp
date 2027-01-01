@@ -1,6 +1,7 @@
 // 16 lines. 4 variants: the other order of player and found, a pointer or reference to the banger: 20 or more.
-// 0x00478300
 // Two registers are swapped (the player and the number of players), and in one address base and index.
+// Round 8: 9 variants (GetPosition and GetMatrix, a local for the number of players, orders): none better. Limit reached.
+// 0x00478300
 void mcBangerManager::Update()
 {
 	int player = 0;

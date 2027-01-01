@@ -77,6 +77,21 @@ void phContact::Copy(const phContact &contact)
 	Unknown8C = contact.Unknown8C;
 }
 
+// The spring force of the contact. None if it would pull.
+// 0x005900A0
+Vector3 phContact::GetForce(const Vector3 *extra) const
+{
+	Vector3 move;
+	move.Scale(Normal, Unknown58);
+	move.Add(Unknown5C);
+	if (extra)
+		move.Subtract(*extra);
+	move.Scale(Spring);
+	if (-move.DotProduct(Normal) <= Spring * ((Unknown58 + 1.0f) * 0.0001f))
+		return move;
+	return ORIGIN;
+}
+
 // 0x00590190
 const phInst *phContactObject::GetInst() const
 {

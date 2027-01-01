@@ -39,13 +39,12 @@ void swPtxPool::Birth(const Vector3 &position, int count, swPtxBirthRule *rule)
 			life += rule->LifeVar * 0.5f;
 		particle.AgeRate = 1.0f / life;
 
-		float offsetX, offsetY, offsetZ, velocityX, velocityY, velocityZ;
-		offsetX = LocalRandom.frand(-rule->PositionVar.x, rule->PositionVar.x);
-		offsetY = LocalRandom.frand(-rule->PositionVar.y, rule->PositionVar.y);
-		offsetZ = LocalRandom.frand(-rule->PositionVar.z, rule->PositionVar.z);
-		velocityX = LocalRandom.frand(-rule->VelocityVar.x, rule->VelocityVar.x);
-		velocityY = LocalRandom.frand(-rule->VelocityVar.y, rule->VelocityVar.y);
-		velocityZ = LocalRandom.frand(-rule->VelocityVar.z, rule->VelocityVar.z);
+			float offsetX = LocalRandom.frand(-rule->PositionVar.x, rule->PositionVar.x);
+		float offsetY = LocalRandom.frand(-rule->PositionVar.y, rule->PositionVar.y);
+		float offsetZ = LocalRandom.frand(-rule->PositionVar.z, rule->PositionVar.z);
+		float velocityX = LocalRandom.frand(-rule->VelocityVar.x, rule->VelocityVar.x);
+		float velocityY = LocalRandom.frand(-rule->VelocityVar.y, rule->VelocityVar.y);
+		float velocityZ = LocalRandom.frand(-rule->VelocityVar.z, rule->VelocityVar.z);
 		particle.Position.Set(offsetX + position.x, offsetY + position.y, offsetZ + position.z);
 		particle.Velocity.Set(velocityX + rule->Velocity.x, velocityY + rule->Velocity.y, velocityZ + rule->Velocity.z);
 		particle.RotateSpeed = LocalRandom.frand(-rule->RotateVar, rule->RotateVar);
@@ -60,6 +59,7 @@ void swPtxPool::Birth(const Vector3 &position, int count, swPtxBirthRule *rule)
 // offsetZ: the exe adds with fadd and pops the lower limit afterwards, ours has faddp. After it only the order differs.
 // Round 7 (3 variants): Vector3 locals for the offset and the velocity are much worse.
 // Round 8 (4 variants): an inline helper for -var to var, the sums the other way round, Position.Set earlier: no better or much worse.
+// Round 8, second part (3 variants, limit): the order of the six declarations, or each float with its value, change nothing.
 // 0x0055A6E0
 void swPtxSystem::InitParticle(swPtxParticle *particle)
 {
@@ -73,33 +73,17 @@ void swPtxSystem::InitParticle(swPtxParticle *particle)
 		life += Rule->LifeVar * 0.5f;
 	particle->AgeRate = 1.0f / life;
 
-	float offsetX, offsetY, offsetZ, velocityX, velocityY, velocityZ;
-	offsetX = LocalRandom.frand(-Rule->PositionVar.x, Rule->PositionVar.x);
-	offsetY = LocalRandom.frand(-Rule->PositionVar.y, Rule->PositionVar.y);
-	offsetZ = LocalRandom.frand(-Rule->PositionVar.z, Rule->PositionVar.z);
-	velocityX = LocalRandom.frand(-Rule->VelocityVar.x, Rule->VelocityVar.x);
-	velocityY = LocalRandom.frand(-Rule->VelocityVar.y, Rule->VelocityVar.y);
-	velocityZ = LocalRandom.frand(-Rule->VelocityVar.z, Rule->VelocityVar.z);
+	float offsetX = LocalRandom.frand(-Rule->PositionVar.x, Rule->PositionVar.x);
+	float offsetY = LocalRandom.frand(-Rule->PositionVar.y, Rule->PositionVar.y);
+	float offsetZ = LocalRandom.frand(-Rule->PositionVar.z, Rule->PositionVar.z);
+	float velocityX = LocalRandom.frand(-Rule->VelocityVar.x, Rule->VelocityVar.x);
+	float velocityY = LocalRandom.frand(-Rule->VelocityVar.y, Rule->VelocityVar.y);
+	float velocityZ = LocalRandom.frand(-Rule->VelocityVar.z, Rule->VelocityVar.z);
 	particle->Position.Set(offsetX + Position.x, offsetY + Position.y, offsetZ + Position.z);
 	particle->Velocity.Set(velocityX + Rule->Velocity.x, velocityY + Rule->Velocity.y, velocityZ + Rule->Velocity.z);
 	particle->Velocity.Add(Velocity);
 	particle->RotateSpeed = LocalRandom.frand(-Rule->RotateVar, Rule->RotateVar);
 	particle->Tile = RandomInt(Rule->StartTextureTile, Rule->EndTextureTile);
-}
-
-// The exe has Insert inlined here, although it calls it everywhere else. With __forceinline still other registers.
-// 0x0055B0A0
-void swPtxSystem::Reset()
-{
-	swPtxParticle *next;
-	for (swPtxParticle *particle = Active->GetNext(Group->Particles); particle; particle = next) {
-		next = particle->GetNext(Group->Particles);
-		particle->Remove(Group->Particles);
-		Active->Insert(particle, Group->Particles);
-		particle->Position.y += 1000.0f;
-	}
-	Count = 0;
-	Oldest = 0;
 }
 
 // Two instructions swapped: at the end of the loop the exe loads count before drawn.

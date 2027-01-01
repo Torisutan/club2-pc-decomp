@@ -23,7 +23,7 @@ struct PacketData {
 };
 
 IDirect3DVertexBuffer9 *gfxModelVertexBuffer;
-static int Ps2Size;
+int Ps2Size;                                             // not static: AddPs2Packet does not move its loads over calls
 static int *Ps2Write;
 static int TotalVertices;
 static int TotalIndices;

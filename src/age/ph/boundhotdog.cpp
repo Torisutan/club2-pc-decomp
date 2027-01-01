@@ -6,6 +6,7 @@
 #include "data/tokenizer.h"
 #include "data/resource.h"
 #include "vector/mathutil.h"
+#include "vector/geometry.h"
 
 // Our name.
 inline float Square(float x)
@@ -245,4 +246,116 @@ phBoundHotdog::phBoundHotdog()
 	Material = phMaterialMgr::Default;
 	Offset.Zero();
 	CalculateExtents();
+}
+
+// 0x005CCAC0
+bool phBoundHotdog::TestPoint(const Vector3 &point, phIntersection *intersection) const
+{
+	Vector3 local(point);
+	if (IsOffset)
+		local.Subtract(Offset);
+	if (!IsInside(local))
+		return false;
+	if (intersection) {
+		float half = Length * 0.5f;
+		float y;
+		int part;
+		if (local.y < -half) {
+			y = local.y + half;
+			part = 0;
+		} else if (local.y > half) {
+			y = local.y - half;
+			part = 1;
+		} else {
+			y = 0.0f;
+			part = 2;
+		}
+		local.y = y;
+		float distance = local.Mag();
+		Vector3 normal;
+		normal.Set(local);
+		normal.Scale(1.0f / distance);
+		intersection->Set(point, normal, 0.0f, HotdogRadius - distance, part, false, 0);
+	}
+	return true;
+}
+
+// 0x005CCDE0
+bool phBoundHotdog::TestHotdog(const Vector3 &center, const Vector3 &axis, float radius, float length, Vector3 &position, Vector3 &normal,
+	float &depth, bool isSweep) const
+{
+	Vector3 local(center);
+	if (IsOffset)
+		local.Subtract(Offset);
+	if (!isSweep) {
+		float half = Length * 0.5f;
+		Vector3 start(0.0f, -half, 0.0f);
+		Vector3 direction(0.0f, Length, 0.0f);
+		float t1, t2;
+		FUN_006114c0(local, axis, start, direction, &t1, &t2);
+		position.AddScaled(local, axis, t1);
+		depth = position.x * position.x + position.z * position.z;
+		float reach2 = Square(radius + HotdogRadius);
+		if (depth > reach2)
+			return false;
+		float y;
+		if (t2 >= 1.0f) {
+			y = half;
+			depth += Square(position.y - half);
+			if (depth > reach2)
+				return false;
+		} else if (t2 <= 0.0f) {
+			y = -half;
+			depth += Square(position.y + half);
+			if (depth > reach2)
+				return false;
+		} else {
+			y = t2 * Length - half;
+		}
+		if (depth > 1e-12f) {
+			depth = sqrtf(depth);
+			normal.Set(position.x, position.y - y, position.z);
+			normal.InvScale(depth);
+			depth = radius + HotdogRadius - depth;
+			position.SubtractScaled(normal, radius - depth);
+		} else {
+			normal.Set(axis.z, 0.0f, -axis.x);
+			depth = normal.Mag2();
+			if (depth > 1e-12f)
+				normal.InvScale(sqrtf(depth));
+			else
+				normal.Set(1.0f, 0.0f, 0.0f);
+			depth = radius + HotdogRadius;
+			position.SubtractScaled(normal, HotdogRadius);
+		}
+	} else {
+		float oldRadius = HotdogRadius;
+		HotdogRadius += radius;
+		if (IsInside(local)) {
+			HotdogRadius = oldRadius;
+			return false;
+		}
+		float t1, t2, along1, along2;
+		int part1, part2;
+		int numHits;
+		{
+			Vector3 end;
+			end.Add(local, axis);
+			numHits = FindHits(local, end, &t1, &t2, &along1, &along2, &part1, &part2);
+		}
+		HotdogRadius = oldRadius;
+		if (!numHits)
+			return false;
+		position.AddScaled(local, axis, t1);
+		normal.Set(ComputeNormal(position, part1));
+		if (normal.DotProduct(axis) <= 0.0f) {
+			depth = (1.0f - t1) * length;
+			position.SubtractScaled(normal, radius);
+		} else {
+			return false;
+		}
+	}
+	if (IsOffset)
+		position.Add(Offset, position);
+	return true;
 }

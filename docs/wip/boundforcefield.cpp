@@ -3,50 +3,12 @@
 #include "ph/impact.h"
 #include "ph/polygon.h"
 
-// Differs in the order of two terms of a dot product and where a value leaves the FPU stack (6 variants). phBoundSphere has the
-// same function.
-// The exe uses this function for phBoundSphere too.
-// Round 7 (7 variants): Mechanical changes (order of locals, terms and statements) bring nothing.
-// Round 8: Length2() leaves 2 lines: retail drops a value from the FPU stack one instruction earlier. 7 variants.
-// Round 9: 6 variants: always the early fstp st(0).
-// 0x005A2400
-bool phBoundForceField::TestPoint(const Vector3 &point, phIntersection *intersection) const
-{
-	Vector3 v(point);
-	if (IsOffset)
-		v.Subtract(Offset);
-	float distance2 = v.Length2();
-	if (distance2 > Radius * Radius)
-		return false;
-	if (intersection) {
-		float distance = sqrtf(distance2);
-		Vector3 normal;
-		normal.Scale(v, 1.0f / distance);
-		intersection->Set(point, normal, 0.0f, Radius - distance, 0, false, 0);
-	}
-	return true;
-}
-
-// Retail sets Active before the vtable pointer (7 variants).
-// Round 7 (5 variants): Also tried: an assignment in the body, before and after Init.
-// Round 9: The order would follow if Active belonged to a second base class with a constructor: bases come before the vtable pointer, members after it. Not tried.
-// 0x005A3540
-phBoundForceField::phBoundForceField() : Active(false)
-{
-	Type = FORCESPHERE;
-	Init();
-	NumMaterials = 0;
-	HasDirection = false;
-	ForceType = 0;
-	MinForceRadius = 1.0f;
-}
-
-// 7 versions; needs #include "ph/polygon.h". The structure is right (616 lines against 605). Retail loads bound->Vertices again for every corner
+// 9 versions. The structure is right (616 lines against 605). Retail loads bound->Vertices again for every corner
 // where this keeps it (4 bytes more of locals), keeps the weight and the sum of type 0 in memory and the four totals on the FPU stack, and has other
 // orders of terms in the three Transforms. Two things helped: normal is also the vector of the loops, and scale and distance are used again.
 // The force on each polygon that faces the field: type 0 goes through the corners, weighted by how far they are outside of the nearest
 // point, type 1 takes the middle.
-// Round 9: Length2()/DotProduct() in places: 423 lines.
+// Round 9: Length2()/DotProduct() in places: 423 lines. All vectors at the top of the function: worse (458).
 // 0x005A28D0
 bool phBoundForceField::TestImpactGeometry(phImpact *impact)
 {

@@ -71,7 +71,7 @@ void aiAmbientVehicle::SetCurve()
 }
 
 // 10 variants. Only the mov ecx, esi before the call of UpdateObstacleMatrix stands one instruction earlier in retail.
-// Another 5: no change.
+// Another 11: no change.
 // 0x004EEEA0
 void aiAmbientVehicle::PlaceMatrix()
 {
@@ -88,7 +88,7 @@ void aiAmbientVehicle::PlaceMatrix()
 	LastMatrix.Set(Matrix);
 }
 
-// 6 variants. As UpdateMatrix, and Mag2 adds the squares in another order.
+// 11 variants, 4 lines differ: in the second cross product retail loads side.z before back.x, ours the other way round.
 // 0x004EF4B0
 void aiAmbientVehicle::UpdateTrailer()
 {
@@ -99,23 +99,25 @@ void aiAmbientVehicle::UpdateTrailer()
 		Vector3 direction;
 		direction.Subtract(Matrix.d, end);
 		direction.Normalize();
-		matrix.c = direction;
-		matrix.c.Scale(-1.0f);
-		matrix.a.Cross(direction, Matrix.b);
-		float mag2 = matrix.a.Mag2();
+		Vector3 &back = matrix.c;
+		back = direction;
+		back.Scale(-1.0f);
+		Vector3 &side = matrix.a;
+		side.Cross(direction, Matrix.b);
+		float mag2 = Mag2(side.x, side.y, side.z);
 		if (mag2 > 0.0f) {
 			if (mag2 < 1.0f)
 				matrix.a.InvScale(sqrtf(mag2));
 		} else {
 			matrix.a.Set(1.0f, 0.0f, 0.0f);
 		}
-		matrix.b.Cross(matrix.c, matrix.a);
+		matrix.b.Cross(back, side);
 		matrix.d.Set(Matrix.d);
 		BendBound();
 	}
 }
 
-// 8 variants. Retail loads list before the zeros and compares Count and Size before it has the address of the array.
+// 15 variants, 8 lines differ. Retail loads Type after the two zeros are stored, loads list before the zeros and compares Count and Size before it has the address of the array.
 // 0x004EFDD0
 void aiAmbientVehicle::Init(aiAmbientVehicleType *type, int list, int index)
 {
@@ -139,7 +141,7 @@ void aiAmbientVehicle::Init(aiAmbientVehicleType *type, int list, int index)
 	Type->Lists[list].Add(this);
 }
 
-// 3 variants. The copy of Direction: see DriveOnPath. The rest is the same.
+// 15 variants, 72 lines of 303 differ, the frame is right. The copy of Direction: see DriveOnPath. The rest is the same.
 // 0x004F0080
 bool aiAmbientVehicle::DriveOnRail(bool &braking, float seconds)
 {
@@ -207,7 +209,7 @@ bool aiAmbientVehicle::DriveOnRail(bool &braking, float seconds)
 	return true;
 }
 
-// 10 variants. Retail copies Direction before it computes distance, and stores distance.
+// 22 variants, 56 lines of 169 differ, the frame is right. Retail copies Direction (x as a float, y and z as integers) before it computes distance, and stores distance.
 // 0x004F04E0
 void aiAmbientVehicle::DriveOnPath(float seconds)
 {
@@ -248,7 +250,7 @@ void aiAmbientVehicle::DriveOnPath(float seconds)
 	WaitTime = 0.0f;
 }
 
-// 9 variants. Retail keeps room on the FPU stack after the first GetBrakeSpeed.
+// 18 variants, 5 lines differ. Retail keeps room on the FPU stack after the first GetBrakeSpeed.
 // 0x004F0990
 void aiAmbientVehicle::SetStartSpeed()
 {
@@ -281,7 +283,7 @@ void aiAmbientVehicle::SetStartSpeed()
 		Speed = maxSpeed;
 }
 
-// 8 variants. backwards has the last place on the stack, and Mag2 adds the squares in another order.
+// 20 variants. All instructions are right; only the stack places differ: retail has way first and backwards behind it, ours the other way round.
 // 0x004F0B80
 void aiAmbientVehicle::ReleaseCollider()
 {
@@ -307,7 +309,7 @@ void aiAmbientVehicle::ReleaseCollider()
 	Direction.Scale(-1.0f);
 	Position.AddScaled(Matrix.d, Direction, Type->AxleOffset);
 	UpdateObstacleMatrix();
-	if (way.Mag2() > 6.5f * 6.5f) {
+	if (Mag2(way.x, way.y, way.z) > 6.5f * 6.5f) {
 		NextRail = 0;
 		Wreck();
 	}
@@ -468,74 +470,6 @@ void aiAmbientVehicle::UpdateCollider(float seconds)
 	UpdateObstacleMatrix();
 }
 
-// 10 variants. The first branch of the ramp has another order of the copies of ColorBirth, the rest is the same.
-// 0x004ED7B0
-void aiAmbientVehicle::CreateEffects()
-{
-	SmokeRule.Gravity = 4.0f;
-	SmokeRule.Life = 2.0f;
-	SmokeRule.Drag = 1.0f;
-	SmokeRule.Radius = 0.02f;
-	SmokeRule.DRadius = 0.015f;
-	SmokeRule.Mass = 1.0f;
-	SmokeRule.Color[0] = 0xe0;
-	SmokeRule.Color[1] = 0xe0;
-	SmokeRule.Color[2] = 0xff;
-	SmokeRule.Color[3] = 0x40;
-	SmokeRule.DAlpha = -1;
-	SmokeRule.PositionVar = Vector3(0.2f, 0.2f, 0.2f);
-	SmokeRule.VelocityVar = Vector3(0.9f, 0.9f, 0.9f);
-	SmokeRule.DRotationVar = 1;
-
-	BlackSmokeRule.Gravity = 2.0f;
-	BlackSmokeRule.Life = 3.0f;
-	BlackSmokeRule.Drag = 1.0f;
-	BlackSmokeRule.Radius = 0.02f;
-	BlackSmokeRule.DRadius = 0.02f;
-	BlackSmokeRule.Mass = 1.0f;
-	BlackSmokeRule.Color[0] = 0;
-	BlackSmokeRule.Color[1] = 0;
-	BlackSmokeRule.Color[2] = 10;
-	BlackSmokeRule.Color[3] = 0x70;
-	BlackSmokeRule.DAlpha = -1;
-	BlackSmokeRule.PositionVar = Vector3(0.2f, 0.2f, 0.2f);
-	BlackSmokeRule.VelocityVar = Vector3(0.9f, 0.9f, 0.9f);
-	BlackSmokeRule.DRotationVar = 2;
-
-#line 0xf8a
-	Smoke = NEW fxParticles;
-	Smoke->Init(0x80, 1, 1, 4, 0);
-	Smoke->Unknown70 = 0.0f;
-	Smoke->SetTexture(gfxGetTexture("fx_smoke_particle", true, false), false);
-#line 0xf8f
-	BlackSmoke = NEW fxParticles;
-	BlackSmoke->Init(0xa0, 1, 1, 4, 0);
-	BlackSmoke->Unknown70 = 0.0f;
-	BlackSmoke->SetTexture(gfxGetTexture("fx_smoke_particle", true, false), false);
-
-	TireSmoke = SWPTX->Add("tune/vehicle/ambientTireSmoke", 256);
-	swPtxBirthRule *rule = TireSmoke->Rule;
-	rule->SetTexture(gfxGetTexture("fx_smoke_particle", true, false), 1, 1);
-	TireSmoke->Rule->parFileIO::Load();
-	// it fades in before it goes to the last color
-	for (int i = 0; i < swPtxBirthRule::KeyCount; i++) {
-		float t = i * (1.0f / 127.0f);
-		if (t < 0.1f) {
-			rule = TireSmoke->Rule;
-			Vector4 start = rule->GetColorBirth();
-			start.w = 0.0f;
-			Vector4 color;
-			color.Lerp(t * 10.0f, start, rule->GetColorBirth());
-			rule->Keys[i].Color = PackColor(color);
-		} else {
-			rule = TireSmoke->Rule;
-			Vector4 color;
-			color.Lerp((t - 0.1f) * (1.0f / 0.9f), rule->GetColorBirth(), rule->GetColorDeath());
-			rule->Keys[i].Color = PackColor(color);
-		}
-	}
-}
-
 extern float SignalSize;                                 // 0x00662C74, our name, as the next five
 extern Vector4 HeadRoadColor;                            // 0x00662C88, the light on the road
 extern Vector4 TailRoadColor;                            // 0x00662C98
@@ -545,7 +479,7 @@ extern bool DrawMirrored;                                // 0x00662CD4, on a wet
 static Matrix34 World;                                   // 0x0069B5FC
 static Matrix34 WheelTilt;                               // 0x0069B668
 
-// 10 variants, tested in src/mcai/ambientvehicle.cpp before ForgetPlayer, with `inline` at GetLights0 to GetLights3: only there
+// 20 variants, 12 lines of 781 differ, tested in src/mcai/ambientvehicle.cpp before ForgetPlayer, with `inline` at GetLights0 to GetLights3: only there
 // it is this close, because the compiler inlines some of their uses. Then only the time of eight stores differs: retail writes the
 // 0 and 1 of WheelTilt as soon as the angle is known, ours a little later.
 // 0x004ECB80
@@ -605,12 +539,12 @@ void aiAmbientVehicle::Draw(int pass)
 			// It leans to the outside of a curve.
 			int angle = (int)(Clamp(SteerDirections[SteerAngle].x * Speed, -3.0f, 3.0f) * 5.0f) & 511;
 			const Vector2 &lean = SteerDirections[angle];
-			WheelTilt.c.Set(0.0f, 0.0f, 1.0f);
-			WheelTilt.d.Set(0.0f, 0.0f, 0.0f);
 			float up = 1.0f - (1.0f - lean.y) * 0.4f;
 			float side = lean.x * 0.4f;
 			WheelTilt.a.Set(up, -side, 0.0f);
 			WheelTilt.b.Set(side, up, 0.0f);
+			WheelTilt.c.Set(0.0f, 0.0f, 1.0f);
+			WheelTilt.d.Set(0.0f, 0.0f, 0.0f);
 			World.Dot(WheelTilt, Matrix);
 		} else {
 			World = Matrix;

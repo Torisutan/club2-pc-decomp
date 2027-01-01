@@ -45,9 +45,9 @@ bool phConstrainedICS::CanPush(const phImpactContact &contact, bool isA, const V
 	return true;
 }
 
-// Differs in the order of three dot products and in the stack use of the first AddScaled (30 of 198 instructions). 11 variants.
-// Round 7 (10 variants): Mechanical changes (order of locals, terms and statements) bring nothing.
-// Round 8: DotProduct for the last speed leaves 22 lines.
+// 14 variants in all, 204 of 198 instructions, 14 lines differ (22 before, with AddScaled in the first half). Retail scales and adds x, y
+// and z one after the other and uses the factor up at z; here axis has its address taken, so the compiler keeps the factor.
+// The last dot product has the operands of axis.x * turn.x the other way round.
 // 0x00597B30
 void phConstrainedICS::ApplyRotationLimit()
 {
@@ -67,8 +67,10 @@ void phConstrainedICS::ApplyRotationLimit()
 				matrix.FromQuaternion(back);
 				Matrix.Dot3x3(matrix);
 				float speed = -AngVelocity.Dot(axis);
-				if (speed > 0.0f)
-					AngVelocity.AddScaled(axis, (LimitElasticity + 1.0f) * speed);
+				if (speed > 0.0f) {
+					axis.Scale((LimitElasticity + 1.0f) * speed);
+					AngVelocity.Add(axis);
+				}
 			}
 		} else if (RotationDOF == 1) {
 			Quaternion orient;
@@ -94,9 +96,9 @@ void phConstrainedICS::ApplyRotationLimit()
 	}
 }
 
-// 6 versions (9 compiles). The same 446 instructions; what differs is the size of the frame (retail has 4 more bytes of locals, as in the base
-// class), the slot of velocity.y before impulse is added, and the order of the three products in the last Dot3x3 (retail y, z, x).
-// Tried without luck: a vector of its own for the scaled angChange, and for the sum with impulse.
+// 17 compiles in all. 446 instructions in both, the right frame, 16 lines differ (296 before): the order of the products of the y and z rows
+// in the last Dot3x3 (retail y, z, x). phInertialCS::UpdateContacts is exact with the same change: change and angImpulse are
+// copies that are transformed in place.
 // The same as in the base class, but the changes of the velocities go through the directions that are held.
 // 0x00596BF0
 void phConstrainedICS::UpdateContacts(float seconds)
@@ -120,12 +122,11 @@ void phConstrainedICS::UpdateContacts(float seconds)
 
 	Vector3 impulse(Impulse);
 	impulse.AddScaled(Force, seconds);
-	Vector3 scaled;
-	scaled.Scale(impulse, -invMassSeconds);
 	Vector3 change;
-	change.Dot3x3(scaled, velocityMatrix);
-	Vector3 angImpulse;
-	angImpulse.Dot3x3Transpose(change, TorqueGradient);
+	change.Scale(impulse, -invMassSeconds);
+	change.Dot3x3(velocityMatrix);
+	Vector3 angImpulse(change);
+	angImpulse.Dot3x3Transpose(TorqueGradient);
 	angImpulse.Add(AngImpulse);
 	angImpulse.AddScaled(Torque, seconds);
 	Vector3 angChange;
@@ -378,8 +379,9 @@ void phConstrainedICS::GetInvMassMatrix(const phImpactContact &contact, const Ve
 	matrix.d.Zero();
 }
 
-// 10 compiles. 16 of 663 lines differ: the two operands of four x terms (Force.Dot, Momentum.Add(Impulse), Matrix.b.Dot, Matrix.d.Add) are the other
-// way round, which changes with the vectors around them. Clamp() is the inline function of inertia.cpp.
+// Belongs at the end of src/age/ph/constrainedics.cpp; needs ph/mathinertia.h for Clamp. 663 instructions in both, 8 lines differ (16
+// before): the two operands of two x terms (the second push.SubtractScaled of TranslationDOF 2 and Matrix.b.Dot(AngMomentum)).
+// DotProduct in TranslationDir.DotProduct(Force) and LastPush.DotProduct(TranslationDir) put the others right.
 // 0x00598C30
 void phConstrainedICS::UpdateSample(float seconds)
 {
@@ -394,7 +396,7 @@ void phConstrainedICS::UpdateSample(float seconds)
 			push.SubtractScaled(TranslationDir, Impulse.Dot(TranslationDir));
 			Momentum.Add(push);
 			push.Set(Force);
-			push.SubtractScaled(TranslationDir, TranslationDir.Dot(Force));
+			push.SubtractScaled(TranslationDir, TranslationDir.DotProduct(Force));
 			push.Scale(seconds);
 			Momentum.Add(push);
 		} else if (TranslationDOF == 3) {
@@ -441,7 +443,7 @@ void phConstrainedICS::UpdateSample(float seconds)
 			Matrix.d.AddScaled(TranslationDir, LastPush.Dot(TranslationDir));
 		} else if (TranslationDOF == 2) {
 			Vector3 push(LastPush);
-			push.SubtractScaled(TranslationDir, LastPush.Dot(TranslationDir));
+			push.SubtractScaled(TranslationDir, LastPush.DotProduct(TranslationDir));
 			Matrix.d.Add(push);
 		} else if (TranslationDOF == 3) {
 			Matrix.d.Add(LastPush);
@@ -482,3 +484,4 @@ void phConstrainedICS::UpdateSample(float seconds)
 	if (NumUpdates > 512)
 		FixMatrix();
 }
+

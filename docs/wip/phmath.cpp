@@ -1,7 +1,9 @@
 // Not exact yet, from src/age/ph/phmath.cpp.
 #include "ph/phmath.h"
 
-// 0x005CE950: 7 variants. Operand order in the cross products, and the compiler merges less of the two branches.
+// 7 variants. Operand order in the cross products, and the compiler merges less of the two branches.
+// Round 8 (2 variants): a.Set(a % b) 51, one Cross after the if 45, in place of 35.
+// 0x005CE950
 void FUN_005ce950(const Vector3 &start, const Vector3 &end, Matrix34 &matrix, Vector3 &direction, float *length)
 {
 	matrix.d.x = (start.x + end.x) * 0.5f;
@@ -26,7 +28,8 @@ void FUN_005ce950(const Vector3 &start, const Vector3 &end, Matrix34 &matrix, Ve
 	}
 }
 
-// 0x005CEAE0: 10 variants. Order on the FPU stack of the two dot products.
+// 10 variants. Order on the FPU stack of the two dot products.
+// 0x005CEAE0
 bool FUN_005ceae0(const Vector3 *vertices)
 {
 	bool isAcute = true;
@@ -46,7 +49,9 @@ bool FUN_005ceae0(const Vector3 *vertices)
 	return isAcute;
 }
 
-// 0x005CECD0: other stack slots, and retail computes the sine of angle first. 8 variants.
+// Other stack slots, and retail computes the sine of angle first. 8 variants.
+// Round 8 (2 variants): 6 lines apart from stack slots. "r2 - discriminant" or the sine in r make it worse (129).
+// 0x005CECD0
 int FUN_005cecd0(float b, float c, float d, float *first, float *second, float *third, float tolerance)
 {
 	float q = c * (1.0f / 3.0f) - b * b * (1.0f / 9.0f);
@@ -261,7 +266,7 @@ bool FUN_005cf1a0(const float *values, float sum, int count, float *factors, con
 	}
 }
 
-// 0x005CF8C0, 8 variants, 555 of 557 instructions: it belongs after 0x005CF1A0. The structure is the same. The frame of the original is
+// 10 variants (limit; a Vector2 for otherX and otherY gives the same code), 555 of 557 instructions: it belongs after 0x005CF1A0. The structure is the same. The frame of the original is
 // 8 bytes larger: otherX and otherY have stack slots that are set to 0 and loaded again before the loop over the points, and groupX and
 // groupY stay on the FPU stack a little longer. One register differs after that.
 // Finds the forces at some points whose sum is zero and whose moments are the ones that are asked for. A force can not be below zero

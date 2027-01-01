@@ -108,14 +108,11 @@ bool Matrix34::Inverse(const Matrix34 &m)
 	return false;
 }
 
-// Not tried yet (the limit was reached before 0x0060AC80 in matrix44.cpp showed it): nest the if chains of maxCofactorRow and col as there,
-// set both columns before r and m, use normal again instead of cross, and put max in front of maxCol. That should settle most of the rest.
-// Solves through the rank of the matrix, not through a singular value decomposition. Exact up to the three cases at the end except for
-// stack offsets (frame 0x88 instead of 0x94, so one more vector is alive in the original). In the rank 2 and rank 1 parts retail keeps
-// other values on the x87 stack across the branches (row2.y and the normal) and copies the whole rows first. 10 variants; the
-// comparison has to be written maxElement < a.x, and the cofactors are one Matrix34.
 // The least squares solution of x * this = v. Takes the rank of the matrix from its largest element and its cofactors.
-// Round 9: Length2()/DotProduct() in places: 430 lines.
+// 20 variants. Size (869 instructions) and frame are right, 148 lines differ, 30 with registers and stack places masked. Left: four vectors
+// have other places (retail: row2 and solution +0x1C, normal +0x28, result +0x34, col2 +0x40; here col2, result, normal, row2; the order of the
+// declarations does not change that), and the order of the sums with normal after that: retail x, y, z for the first two, here z, y, x.
+// What counted: the if chains nested, both columns set before r and m, normal used again for the last direction, and result used for p too.
 // 0x00608930
 Vector3 Matrix34::SolveSVD(const Vector3 &v) const
 {
@@ -218,8 +215,8 @@ Vector3 Matrix34::SolveSVD(const Vector3 &v) const
 	cofactors.c.y = -(a.x * b.z - a.z * b.x);
 	cofactors.c.z = a.x * b.y - a.y * b.x;
 
-	int maxColA = 1;
 	float maxA = 0.0f;
+	int maxColA = 1;
 	if (maxA < cofactors.a.x) {
 		maxA = cofactors.a.x;
 	} else if (maxA < -cofactors.a.x) {
@@ -239,8 +236,8 @@ Vector3 Matrix34::SolveSVD(const Vector3 &v) const
 		maxA = -cofactors.a.z;
 		maxColA = 3;
 	}
-	int maxColB = 1;
 	float maxB = 0.0f;
+	int maxColB = 1;
 	if (maxB < cofactors.b.x) {
 		maxB = cofactors.b.x;
 	} else if (maxB < -cofactors.b.x) {
@@ -260,8 +257,8 @@ Vector3 Matrix34::SolveSVD(const Vector3 &v) const
 		maxB = -cofactors.b.z;
 		maxColB = 3;
 	}
-	int maxColC = 1;
 	float maxC = 0.0f;
+	int maxColC = 1;
 	if (maxC < cofactors.c.x) {
 		maxC = cofactors.c.x;
 	} else if (maxC < -cofactors.c.x) {
@@ -299,84 +296,85 @@ Vector3 Matrix34::SolveSVD(const Vector3 &v) const
 			|| (maxRow == 2 && maxA > tolerance2 && maxC > tolerance2)
 			|| (maxRow == 3 && maxA > tolerance2 && maxB > tolerance2))) {
 		float inv = 1.0f / det;
-		return Vector3(cofactors.a.Dot(v) * inv, cofactors.b.Dot(v) * inv, cofactors.c.Dot(v) * inv);
+		Vector3 result;
+		result.x = cofactors.a.Dot(v) * inv;
+		result.y = cofactors.b.Dot(v) * inv;
+		result.z = cofactors.c.Dot(v) * inv;
+		return result;
 	}
 
+	Vector3 line, result;
 	if (maxCofactor > tolerance2) {
 		// Two rows that are independent, and the normal of their plane.
 		Vector3 row1, row2, normal;
 		int col;
 		if (maxCofactorRow == 1) {
+			col = maxColA;
 			row1.Set(b);
 			row2.Set(c);
 			normal.Set(cofactors.a);
-			col = maxColA;
-		} else if (maxCofactorRow == 2) {
-			row1.Set(a);
-			row2.Set(c);
-			normal.Set(cofactors.b);
-			col = maxColB;
 		} else {
 			row1.Set(a);
-			row2.Set(b);
-			normal.Set(cofactors.c);
-			col = maxColC;
+			if (maxCofactorRow == 2) {
+				col = maxColB;
+				row2.Set(c);
+				normal.Set(cofactors.b);
+			} else {
+				row2.Set(b);
+				col = maxColC;
+				normal.Set(cofactors.c);
+			}
 		}
 
-		Vector3 p;
-		p.Set(v);
-		p.SubtractScaled(normal, normal.Dot(v) / normal.Mag2());
+		result.Set(v);
+		result.SubtractScaled(normal, normal.Dot(v) / normal.Mag2());
 
 		Vector3 col1, col2;
-		float m11, m12, m21, m22, r1, r2;
+		float r1, r2, m11, m12, m21, m22;
 		if (col == 1) {
 			col1.Set(a.y, b.y, c.y);
-			r1 = p.y;
+			col2.Set(a.z, b.z, c.z);
+			r1 = result.y;
+			r2 = result.z;
 			m11 = row1.y;
+			m12 = row1.z;
 			m21 = row2.y;
-			col2.Set(a.z, b.z, c.z);
-			r2 = p.z;
-			m12 = row1.z;
-			m22 = row2.z;
-		} else if (col == 2) {
-			col1.Set(a.x, b.x, c.x);
-			r1 = p.x;
-			m11 = row1.x;
-			m21 = row2.x;
-			col2.Set(a.z, b.z, c.z);
-			r2 = p.z;
-			m12 = row1.z;
 			m22 = row2.z;
 		} else {
 			col1.Set(a.x, b.x, c.x);
-			r1 = p.x;
+			r1 = result.x;
 			m11 = row1.x;
 			m21 = row2.x;
-			col2.Set(a.y, b.y, c.y);
-			r2 = p.y;
-			m12 = row1.y;
-			m22 = row2.y;
+			if (col == 2) {
+				col2.Set(a.z, b.z, c.z);
+				r2 = result.z;
+				m12 = row1.z;
+				m22 = row2.z;
+			} else {
+				col2.Set(a.y, b.y, c.y);
+				r2 = result.y;
+				m12 = row1.y;
+				m22 = row2.y;
+			}
 		}
 
-		float inv = 1.0f / (m11 * m22 - m21 * m12);
+		float inv = 1.0f / (m11 * m22 - m12 * m21);
 		float x1 = (r1 * m22 - r2 * m21) * inv;
 		float x2 = (r2 * m11 - r1 * m12) * inv;
-		Vector3 result;
+		Vector3 solution;
 		if (maxCofactorRow == 1)
-			result.Set(0.0f, x1, x2);
+			solution.Set(0.0f, x1, x2);
 		else if (maxCofactorRow == 2)
-			result.Set(x1, 0.0f, x2);
+			solution.Set(x1, 0.0f, x2);
 		else
-			result.Set(x1, x2, 0.0f);
+			solution.Set(x1, x2, 0.0f);
 
-		Vector3 cross;
-		cross.Cross(col1, col2);
-		result.SubtractScaled(cross, cross.DotProduct(result) / cross.Mag2());
-		return result;
+		normal.Cross(col1, col2);
+		solution.SubtractScaled(normal, normal.DotProduct(solution) / normal.Mag2());
+		return solution;
 	}
 
 	// One independent row and one independent column.
-	Vector3 line, result;
 	if (maxRow == 1)
 		line.Set(a);
 	else if (maxRow == 2)

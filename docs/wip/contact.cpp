@@ -1,20 +1,5 @@
-// phContact::GetForce: registers and the order of the comparison differ. How the result is returned is not settled.
-#include "ph/contact.h"
 
-// Round 7 (5 variants): Mechanical changes (order of locals, terms and statements) bring nothing.
-// 0x005900A0
-Vector3 phContact::GetForce(const Vector3 *extra) const
-{
-	Vector3 move;
-	move.Scale(Normal, Unknown58);
-	move.Add(Unknown5C);
-	if (extra)
-		move.Subtract(*extra);
-	move.Scale(Spring);
-	if ((Unknown58 + 1.0f) * 0.0001f * Spring >= -move.Dot(Normal))
-		return Vector3(move.x, move.y, move.z);
-	return Vector3(ORIGIN.x, ORIGIN.y, ORIGIN.z);
-}
+#include "ph/contact.h"
 
 // 7 compiles. 1,071 instructions against 1,074, 641 lines of the comparison differ, most of them because of one register: retail keeps 0 in ebx to
 // the end and loads velocityB each time, this keeps velocityB in ebx. Otherwise only the order of terms or factors (Friction * Unknown58).
@@ -26,7 +11,9 @@ inline float Square(float x)
 	return x * x;
 }
 
-// Round 9: Length2()/DotProduct() in places: 568 lines.
+// Round 9: Length2()/DotProduct() in places: 568 lines. Round 10: 11 variants, none below 558 (1,072 instructions in both, 124 without
+// the addresses): Friction first in limit2, the speed in all forms, one value of isSliding, the last part with the conditions turned
+// round. Retail keeps 0.0f for same on the FPU stack and loads Friction and Normal first in products where ours loads the other one.
 // 0x00590630
 bool phContact::CalcContactForce(const phImpact *impact, int index, const Vector3 &velocity, const Vector3 &velocityA, const Vector3 &velocityB,
 	bool isFirst, Vector3 &force, Matrix34 &gradient, float *damping, float seconds, float invSeconds)

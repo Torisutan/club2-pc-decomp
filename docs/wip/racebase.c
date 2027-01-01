@@ -1,4 +1,5 @@
 // Parts of src/mcgame/racebase.c that are not exact yet. They were tested at their places in that file.
+#include "mchud/hudLapCounter.h"
 
 // LoadBangers: the same instructions but one: matrix.d.Add(position) loads position.x first, retail loads matrix.d.x; y and z agree.
 // With Add(position, matrix.d) only the place of that fadd differs. Also tried: a reference to matrix.d, the sum with Set, operator+.
@@ -65,17 +66,17 @@ bool mcRaceBase::LoadAutoCopNodes(datBaseTokenizer &tokenizer)
 	return true;
 }
 
-// PlacePlayers: same structure (grid, all cases of the switch), other registers and a frame of 0x50 bytes, retail has 0x44: the
-// cosine and the sine are temporaries here, retail stores them directly in the vectors.
-// Set with the locals is the same; Set or constructors with the calls of cosf and sinf as arguments are not better.
+// PlacePlayers: same structure (grid, all cases of the switch). Constructors with the calls of cosf and sinf as arguments give
+// the start of retail. Frame 0x48, retail 0x44: retail keeps the number of players in ebp, here it is on the stack, and the
+// number of CurrentRace has a register. First real difference: the order of the pushes and that register.
+// 15 variants: Set, members one by one, the cosine and sine taken from the first vector, a copy of the place, sums of the offset
+// as a + b, the locals declared at the top. Retail loads a byte at 0x006C3421 in the case of one player and does not use it.
 // 0x00484750
 void mcRaceBase::PlacePlayers(const Vector4 *position)
 {
 	float heading = position->w;
-	float c = cosf(heading);
-	float s = sinf(heading);
-	Vector3 right(c, 0.0f, -s);
-	Vector3 back(s, 0.0f, c);
+	Vector3 right(cosf(heading), 0.0f, -sinf(heading));
+	Vector3 back(sinf(heading), 0.0f, cosf(heading));
 	int count = 0;
 	for (int i = 0; i < CurrentRace.NumPlayers; i++) {
 		if (PLAYERMGR->IsValid(i))

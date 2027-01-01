@@ -7,6 +7,7 @@ extern int CurrentHeap;
 extern gfxImage *(*gfxLoadImage)(const char *name, bool mipmaps, bool quiet);
 gfxTexture *gfxLoadPalettizedTexture(const char *name, bool mipmaps, bool quiet);
 
+// Round 8 (4 variants): a small inline around the release gives the same 5 lines; the whole loading in an inline is too large and gets called.
 // 0x005EED10
 gfxTexture *gfxGetTexture(const char *name, bool mipmaps, bool quiet)
 {

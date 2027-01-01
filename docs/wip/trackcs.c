@@ -1,6 +1,8 @@
 // Functions of src/age/cam/trackcs.c that are not exact yet.
 
 // Only the order of a few instructions or registers differs.
+// Round 8: 8 variants (chained zeros, moved statements, initializers, order): 6 lines stay. Retail does `mov edi, 1` and the two
+// pushes of the operator new before all stores.
 // 0x00579D10
 camTrackCS::camTrackCS()
 {

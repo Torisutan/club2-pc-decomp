@@ -1,3 +1,7 @@
+// The function of src/mcai/stateavoidsst.cpp that does not match yet, with the includes that it adds to that file.
+#include "mcai/brain.h"
+#include "mcai/railnetwork.h"
+
 // 10 variants: only the end differs, where direction becomes -backward: retail loads backward.z as a float and keeps it for the
 // negation, ours copies it as an integer.
 // Out of the way of the one that comes from behind.

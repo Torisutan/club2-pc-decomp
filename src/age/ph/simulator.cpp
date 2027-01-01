@@ -5,7 +5,9 @@
 #include "mcbanger/levelsimple.h"
 #include "ph/boundforcefield.h"
 #include "ph/contactmgr.h"
+#include "ph/impact.h"
 #include "ph/sleep.h"
+#include "vector/mathutil.h"
 
 enum { MaxBrokenColliders = 10 };
 static const float MaxBreakTurn = 5.0f;                  // 0x0065209C, our name
@@ -487,6 +489,78 @@ void phSimulator::FUN_00586300(phImpact *impact, bool useContacts)
 		} else {
 			FUN_00585120(impact, useContacts);
 			FUN_005847a0(impact, useContacts);
+		}
+	}
+}
+
+// An instance broke: its pieces get what is left of the impulse.
+// 0x00586370
+void phSimulator::FUN_00586370(phInst *inst, phImpact *impact)
+{
+	float total2 = impact->GetTotalImpulse(inst).Mag2();
+	int count = impact->NumContacts;
+	float scale = 0.0f;
+	if (!impact->HasImpulses && total2 > 1e-6f) {
+		// The part of the impulse that it took to break it.
+		scale = ((phInstBreakable *)inst)->Virtual20() / total2;
+		for (int i = 0; i < count; i++) {
+			phImpactContact &contact = impact->Contacts[i];
+			contact.Impulse.Scale(scale);
+			contact.PushA.Zero();
+			contact.PushB.Zero();
+		}
+		impact->ApplyImpulses();
+	}
+	if (NumBrokenColliders > 0) {
+		phArchetype *archetype = inst->GetArchetype();
+		phInertialCS ics;
+		ics.Init(archetype->GetMass(), archetype->GetInvMass(), archetype->GetAngInertia(), archetype->GetInvAngInertia());
+		phCollider collider;
+		collider.Init(inst, &ics, 0);
+		impact->ReplaceInst(&collider, inst);
+		if (scale > 0.999999f)
+			scale = 0.0f;
+		else if (scale < 1e-6f)
+			scale = 1.0f;
+		else
+			scale = sqrtf(1.0f - scale);
+		if (!impact->HasImpulses) {
+			collider.TakeInstVelocity();
+			FUN_00586300(impact, false);
+			count = impact->NumContacts;
+			for (int i = 0; i < count; i++)
+				impact->Contacts[i].Impulse.Scale(scale);
+		}
+		// How the whole object would move.
+		Vector3 velocity(impact->GetTotalImpulse(collider.Inst));
+		velocity.Scale(archetype->GetInvMass());
+		velocity.Clamp(-100.0f, 100.0f);
+		Vector3 turn;
+		impact->GetTurn(turn, &collider);
+		Matrix34 inverse;
+		ics.GetInverseInertiaMatrix(inverse);
+		inverse.Transform3x3(turn);
+		turn.Clamp(-MaxBreakTurn, MaxBreakTurn);
+		impact->ReplaceCollider(&collider, inst);
+		Vector3 push;
+		if (inst == impact->GetInstA(-1))
+			impact->GetPushA(push);
+		else
+			impact->GetPushB(push);
+		for (int i = 0; i < NumBrokenColliders; i++) {
+			Vector3 impulse(collider.InertialCS->Matrix.d);
+			phCollider *broken = BrokenColliders[i];
+			impulse.Subtract(broken->InertialCS->Matrix.d);
+			impulse.Cross(turn);
+			impulse.Add(velocity);
+			impulse.Scale(broken->InertialCS->GetMass());
+			broken->AddImpulse(impulse);
+			Matrix34 inertia;
+			broken->InertialCS->GetInertiaMatrix(inertia);
+			inertia.Transform3x3(turn, impulse);
+			broken->AddAngImpulse(impulse);
+			if (broken->InertialCS)
+				broken->InertialCS->Push(push, ORIGIN, 0);
 		}
 	}
 }

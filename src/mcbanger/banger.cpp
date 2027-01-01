@@ -9,11 +9,13 @@
 #include "data/hash.h"
 #include "data/parser.h"
 #include "data/timemgr.h"
+#include "mcai/trafficlight.h"
 #include "mcaudio/impactsound.h"
 #include "mcaudio/mcaudiomgr.h"
 #include "mcaudio/mcvolumegroup.h"
 #include "mcbanger/archetype.h"
 #include "mcbanger/hingecollider.h"
+#include "mceffects/glass.h"
 #include "mceffects/mceffects.h"
 #include "mcgame/car.h"
 #include "mcgame/mcdata.h"
@@ -21,11 +23,14 @@
 #include "mcgame/playermgr.h"
 #include "mclevel/level.h"
 #include "ph/bound.h"
+#include "ph/boundsphere.h"
 #include "ph/impact.h"
 #include "ph/level.h"
 #include "ph/sleep.h"
 #include "swptx/system.h"
 #include "vector/mathutil.h"
+#include "vector/pack.h"
+#include "vector/transformpoint.h"
 #include <float.h>
 #include <math.h>
 #include <string.h>
@@ -523,6 +528,84 @@ mcBanger::mcBanger()
 	Unknown4C = 0;
 	Animation = 0;
 	Unknown42 = 20000;
+}
+
+// 0x004762B0
+void mcBanger::Init(const char *name, mcBangerType *type)
+{
+	Model.Init(LEVEL->PropFolder, type, name);
+	if (!Model.Type->Animated) {
+		Unknown0E = type->NumParts;
+		if (Unknown0E) {
+#line 385
+			Parts = NEW mcBangerPart[Unknown0E];
+			for (int i = 0; i < Unknown0E; i++) {
+				Parts[i].Prop.InitPart(LEVEL->PropFolder, type->Parts[i]->GetName());
+				Parts[i].Offset = type->Parts[i]->GetOffset();
+				Parts[i].Matrix.Set(Matrix);
+				Vector3 position;
+				TransformPoint(position, Parts[i].Offset, Parts[i].Matrix);
+				Parts[i].Matrix.d.Set(position);
+				Parts[i].Prop.SetMatrix(&Parts[i].Matrix, false);
+				phArchetype *archetype = mcArchetypeBreak::Get(type->Parts[i]->GetName());
+				if (!archetype) {
+#line 404
+					archetype = NEW phArchetypePhys;
+					archetype->SetBound(NEW phBoundSphere(1.0f));
+					archetype->SetMass(10.0f);
+					archetype->SetAngInertia(Vector3(10.0f, 10.0f, 10.0f));
+					Errorf("Can't find bound file: %s", type->Parts[i]->GetName());
+				}
+				archetype->SetTypeFlags(0x200, true);
+				archetype->SetTypeFlags(0x8000, true);
+				archetype->SetIncludeFlags(4, false);
+				archetype->SetIncludeFlags(0x4000, true);
+				Parts[i].SetArchetype(archetype);
+			}
+		}
+	} else {
+#line 429
+		Animation = NEW mcBangerAnimation;
+		Animation->Init(this, Model.Type->RefCount);
+		Matrix.Set(*Animation->Matrices);
+	}
+
+	if (Model.GetType()->HasEffect(mcBangerType::GLASS))
+		GLASSMGR->Add(this);
+
+	Matrix34 matrix;
+	matrix.Set(Matrix);
+	Unknown44 = matrix.d.x;
+	Unknown42 = (unsigned short)((matrix.d.y + 200.0f) * 100.0f);
+	Unknown48 = matrix.d.z;
+	Vector3 angles;
+	angles = matrix.GetEulers("zxy");
+	Unknown4C = FUN_0060d500(angles);
+
+	SetArchetype(mcArchetypeBreak::Get(Model.GetName()));
+	if (!Archetype) {
+		Errorf("mcBanger::Init(): Archetype %s not found", Model.GetName());
+		return;
+	}
+	if (!Archetype->Bound) {
+		Errorf("mcBanger::Init(): Archetype %s bound is null", Model.GetName());
+		return;
+	}
+	Archetype->SetTypeFlags(0x200, true);
+	if (!Model.GetType()->HasEffect(mcBangerType::EXPLOSION))
+		Archetype->SetTypeFlags(0x8000, true);
+	Archetype->SetIncludeFlags(4, false);
+	Archetype->SetIncludeFlags(0x4000, true);
+	PHLEVEL->AddStaticObject(this, false);
+
+	char trafficLight[] = "_prop_trafficlight";
+	char stopSign[] = "_prop_sign_stop";
+	if (!strncmp(Model.GetName() + 1, trafficLight, strlen(trafficLight))
+		|| !strncmp(Model.GetName() + 1, stopSign, strlen(stopSign)))
+	{
+		aiTrafficLight *light = aiTrafficLightMgr::GetInstance()->FindNearest(Matrix.d);
+		light->SetAssociatedBanger(this);
+	}
 }
 
 // 0x00477610

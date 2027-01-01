@@ -47,6 +47,9 @@ float FUN_00610790(const Vector3 &start, const Vector3 &dir, const Vector3 &poin
 float FindTValueSegToPoint(const Vector3 &start, const Vector3 &dir, const Vector3 &point);
 float FUN_00610830(const Vector3 &start, const Vector3 &dir, const Vector3 &point);
 bool FUN_00610870(const Vector3 &a, const Vector3 &aDir, const Vector3 &b, const Vector3 &bDir, float *t1, float *t2);
+// An edge that moves against another edge. 0x00610AA0, in docs/wip/geometry.cpp.
+bool FUN_00610aa0(const Vector3 &a, const Vector3 &aMoved, const Vector3 &aDir, const Vector3 &b, const Vector3 &bEnd,
+	const Vector3 &bDir, const Vector3 &move, Vector3 *aPoint, Vector3 *bPoint, float *dist);
 bool FUN_00610f40(const Vector3 &start, const Vector3 &dir, const Vector3 &normal, const Vector3 &halfSize,
 	float *t1, float *t2, int *side1, int *side2);
 bool FUN_00611360(const Vector3 &start, const Vector3 &end, float radius, const Vector3 &boxMin, const Vector3 &boxMax);

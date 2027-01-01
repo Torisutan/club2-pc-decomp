@@ -111,7 +111,15 @@ void aiBrain::SkipPreRacePath()
 // Keeps the position inside of the way from one place to the next, a guess.
 void FUN_004b70c0(Vector2 &position, const Vector2 &place, const Vector2 &way, float radius);
 
-// 7 variants: same calls and calculations; the places on the stack differ, and vn.y and vp.y stay on the FP stack for the length (fst, ours fstp and fld).
+// 10 variants, 58 lines of 422 differ (134 before; SetFlat, Set for the centers and Scale(vn, 1 / length) helped), the frame is right.
+// Same calls and calculations; the places on the stack differ, and vn.y and vp.y stay on the FP stack for the length (fst, ours fstp and fld).
+// The position on the map.
+inline void SetFlat(Vector2 &out, const Vector3 &v)
+{
+	out.x = v.x;
+	out.y = v.z;
+}
+
 // 0x004B3980
 void aiBrain::FUN_004b3980()
 {
@@ -128,22 +136,20 @@ void aiBrain::FUN_004b3980()
 	if (!Spheres.NumNext)
 		return;
 
-	center = Spheres.Next[0].GetPlace().Center;
+	center.Set(Spheres.Next[0].GetPlace().Center);
 	float radius = Spheres.Next[0].GetPlace().RightRadius;
 	if (Spheres.NumNext > 1) {
-		nextCenter = Spheres.Next[1].GetPlace().Center;
+		nextCenter.Set(Spheres.Next[1].GetPlace().Center);
 		vn.Subtract(nextCenter, center);
 		hasNext = true;
 		nextRadius = Spheres.Next[1].GetPlace().RightRadius;
-		un.Set(vn);
-		un.Scale(1.0f / un.Mag());
+		un.Scale(vn, 1.0f / vn.Mag());
 	}
 	if (Spheres.HasLast) {
 		vp.Subtract(Spheres.Last.GetPlace().Center, center);
 		hasLast = true;
 		lastRadius = Spheres.Last.GetPlace().RightRadius;
-		up.Set(vp);
-		up.Scale(1.0f / up.Mag());
+		up.Scale(vp, 1.0f / vp.Mag());
 	}
 
 	Vector3 forward;
@@ -168,7 +174,7 @@ void aiBrain::FUN_004b3980()
 	if (!back && Line.FUN_004b71d0()) {
 		Line.GetGoal(Goal);
 	} else if (hasLast && hasNext) {
-		float cosine = -(un.Dot(up) / (un.Mag() * up.Mag()));
+		float cosine = -(un.Dot(up) / (up.Mag() * un.Mag()));
 		if (cosine > 0.8f) {
 			Line.FUN_004b73f0();
 			Line.GetGoal(Goal);
@@ -180,8 +186,8 @@ void aiBrain::FUN_004b3980()
 			Line.GetGoal(Goal);
 		}
 	} else if (hasLast) {
-		const Vector3 &position = GetPosition();
-		Vector2 target(position.x, position.z);
+		Vector2 target;
+		SetFlat(target, GetPosition());
 		FUN_004b70c0(target, center, vp, radius - 1.5f);
 		Goal.Position.Set(target.x, 0.0f, target.y);
 		Vector3 direction;
@@ -190,8 +196,8 @@ void aiBrain::FUN_004b3980()
 		Goal.Direction.Set(direction);
 		Goal.Direction.Scale(0.45f);
 	} else if (hasNext) {
-		const Vector3 &position = GetPosition();
-		Vector2 target(position.x, position.z);
+		Vector2 target;
+		SetFlat(target, GetPosition());
 		FUN_004b70c0(target, center, vn, radius - 1.5f);
 		Goal.Position.Set(target.x, 0.0f, target.y);
 		Goal.Direction.Subtract(Vector3(nextCenter.x, 0.0f, nextCenter.y), Goal.Position);
@@ -210,7 +216,7 @@ void aiBrain::FUN_004b3980()
 	Goal.Speed = Min(speed, Goal.Speed);
 }
 
-// 9 variants: the same code; only the frame differs, 0xA0 bytes, ours 0x88: the copies of the places for the radii do not share a place on the stack with those for the centers.
+// 10 variants: the same code; only the frame differs, 0xA0 bytes, ours 0x88: the copies of the places for the radii do not share a place on the stack with those for the centers.
 // The names vp, vn, up and un are in the messages.
 // 0x004B43B0
 bool aiBrain::UpdateRaceLine()

@@ -2,39 +2,38 @@
 #include "vector/matrix44.h"
 #include "vector/vector3.h"
 
+// Round 8 (7 variants): with det used for its own inverse all 16 sums have the terms of retail; 206 lines still differ, only in the order of the loads from the first fchs on.
 // 0x0060A4A0
 void Matrix44::Inverse()
 {
-	float det = Determinant();
-	float inv = 1.0f / det;
-
 	Matrix44 m;
-	m.a.x = Det3x3(b.y, b.z, b.w, c.y, c.z, c.w, d.y, d.z, d.w) * inv;
-	m.b.x = -(Det3x3(b.x, b.z, b.w, c.x, c.z, c.w, d.x, d.z, d.w) * inv);
-	m.c.x = Det3x3(b.x, b.y, b.w, c.x, c.y, c.w, d.x, d.y, d.w) * inv;
-	m.d.x = -(Det3x3(b.x, b.y, b.z, c.x, c.y, c.z, d.x, d.y, d.z) * inv);
-	m.a.y = -(Det3x3(a.y, a.z, a.w, c.y, c.z, c.w, d.y, d.z, d.w) * inv);
-	m.b.y = Det3x3(a.x, a.z, a.w, c.x, c.z, c.w, d.x, d.z, d.w) * inv;
-	m.c.y = -(Det3x3(a.x, a.y, a.w, c.x, c.y, c.w, d.x, d.y, d.w) * inv);
-	m.d.y = Det3x3(a.x, a.y, a.z, c.x, c.y, c.z, d.x, d.y, d.z) * inv;
-	m.a.z = Det3x3(a.y, a.z, a.w, b.y, b.z, b.w, d.y, d.z, d.w) * inv;
-	m.b.z = -(Det3x3(a.x, a.z, a.w, b.x, b.z, b.w, d.x, d.z, d.w) * inv);
-	m.c.z = Det3x3(a.x, a.y, a.w, b.x, b.y, b.w, d.x, d.y, d.w) * inv;
-	m.d.z = -(Det3x3(a.x, a.y, a.z, b.x, b.y, b.z, d.x, d.y, d.z) * inv);
-	m.a.w = -(Det3x3(a.y, a.z, a.w, b.y, b.z, b.w, c.y, c.z, c.w) * inv);
-	m.b.w = Det3x3(a.x, a.z, a.w, b.x, b.z, b.w, c.x, c.z, c.w) * inv;
-	m.c.w = -(Det3x3(a.x, a.y, a.w, b.x, b.y, b.w, c.x, c.y, c.w) * inv);
-	m.d.w = Det3x3(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z) * inv;
+	float det = Determinant();
+	det = 1.0f / det;
+	m.a.x = Det3x3(b.y, b.z, b.w, c.y, c.z, c.w, d.y, d.z, d.w) * det;
+	m.b.x = -(Det3x3(b.x, b.z, b.w, c.x, c.z, c.w, d.x, d.z, d.w) * det);
+	m.c.x = Det3x3(b.x, b.y, b.w, c.x, c.y, c.w, d.x, d.y, d.w) * det;
+	m.d.x = -(Det3x3(b.x, b.y, b.z, c.x, c.y, c.z, d.x, d.y, d.z) * det);
+	m.a.y = -(Det3x3(a.y, a.z, a.w, c.y, c.z, c.w, d.y, d.z, d.w) * det);
+	m.b.y = Det3x3(a.x, a.z, a.w, c.x, c.z, c.w, d.x, d.z, d.w) * det;
+	m.c.y = -(Det3x3(a.x, a.y, a.w, c.x, c.y, c.w, d.x, d.y, d.w) * det);
+	m.d.y = Det3x3(a.x, a.y, a.z, c.x, c.y, c.z, d.x, d.y, d.z) * det;
+	m.a.z = Det3x3(a.y, a.z, a.w, b.y, b.z, b.w, d.y, d.z, d.w) * det;
+	m.b.z = -(Det3x3(a.x, a.z, a.w, b.x, b.z, b.w, d.x, d.z, d.w) * det);
+	m.c.z = Det3x3(a.x, a.y, a.w, b.x, b.y, b.w, d.x, d.y, d.w) * det;
+	m.d.z = -(Det3x3(a.x, a.y, a.z, b.x, b.y, b.z, d.x, d.y, d.z) * det);
+	m.a.w = -(Det3x3(a.y, a.z, a.w, b.y, b.z, b.w, c.y, c.z, c.w) * det);
+	m.b.w = Det3x3(a.x, a.z, a.w, b.x, b.z, b.w, c.x, c.z, c.w) * det;
+	m.c.w = -(Det3x3(a.x, a.y, a.w, b.x, b.y, b.w, c.x, c.y, c.w) * det);
+	m.d.w = Det3x3(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z) * det;
 	Set(m);
 }
 
 // 10 variants: the structure is right (2,297 instructions in both, 7,600 of 7,648 bytes). Differs in the order of the terms of six of
 // the cofactors and of the four products of the first return, and in the stack slots after that. What made the cases match: the if
 // chains are nested (the else copies the first row or column, then asks again), all columns are set before r and m, m in the order of
-// the rows, normal is used again for the last direction, and max stands before maxCol. Needs in Vector4: float Dot(const Vector4 &v)
-// const; float Mag3Squared() const { return Mag2(x, y, z); } void SubtractScaled(const Vector4 &v, float s); in Matrix44: Vector4
-// SolveSVD(const Vector4 &v) const; and extern const Vector4 ORIGIN4; // 0x008600BC. All these names are ours.
+// the rows, normal is used again for the last direction, and max stands before maxCol.
 // The same for four unknowns. SolveSVD in Midtown Madness 2 is only in Matrix34, so the name is ours.
+// Round 8 (5 variants): the headers have what it needs now, so it compiles at its place. Four cofactors (a.y, b.y, d.x, d.w) and the first product sum still have other orders; Dot in the result is worse (997 against 950), one vector for p and result too (973).
 // 0x0060AC80
 Vector4 Matrix44::SolveSVD(const Vector4 &v) const
 {

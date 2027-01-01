@@ -5,13 +5,13 @@
 #include "ph/polygon.h"
 #include "ph/polytree.h"
 
-// 0x005BFCD0: 10 variants. The products of the x of StartPos are in another order (y, z, x in the original). The unused radius put that of
-// EndPos right, and center is not used either: other code that does nothing is probably missing.
+// 0x005BFCD0, 12 variants. 184 instructions in both, 10 lines differ (12 before, and without the unused radius): the order of the products
+// of the x of EndPos.
+// 0x005BFCD0
 void phBoundTree::TestListEdges(const phBoundPolygonal *bound, const Matrix34 &boundMatrix, const Vector3 &center, const Matrix34 &matrix,
 	phEdgeIntersection *intersections, int *count) const
 {
 	int room = MaxIntersections;
-	float radius = bound->Radius;
 	Matrix34 local;
 	local.DotTranspose(matrix, boundMatrix);
 	for (int i = 0; i < NumListEdges; i++) {
@@ -20,8 +20,8 @@ void phBoundTree::TestListEdges(const phBoundPolygonal *bound, const Matrix34 &b
 		const Vector3 &start = Vertices[edge.Vertex1];
 		const Vector3 &end = Vertices[edge.Vertex2];
 		phSegment segment;
-		segment.StartPos.Dot(start, local);
-		segment.EndPos.Dot(end, local);
+		local.Transform(start, segment.StartPos);
+		local.Transform(end, segment.EndPos);
 		int numHits = bound->FindIntersections(&segment, intersections, room > 1 ? intersections + 1 : 0);
 		room -= numHits;
 		for (int j = numHits; j; j--, intersections++) {

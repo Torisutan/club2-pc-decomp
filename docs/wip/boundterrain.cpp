@@ -1,42 +1,5 @@
 // Not exact yet, from src/age/ph/boundterrainoctree.cpp.
 
-// 0x005C4890: only the order of the three squares differs (retail y, z, x). 14 variants, so leave it.
-bool phBoundTerrainOctree::TestSphere(const Vector3 &center, float radius, Vector3 &position, Vector3 &normal, float &depth) const
-{
-	bool isHit = false;
-	Vector3 delta;
-	delta.Subtract(center, Offset);
-	float reach = radius + Radius;
-	if (delta.Mag2() <= reach * reach) {
-		ClearPolyBits();
-		BitState = 1;
-		depth = 0.0f;
-		if (Root->IsInside(center) || Root->IsTouched(center, radius))
-			isHit = TestCellSphere(Root, center, radius, position, normal, depth);
-	}
-	return isHit;
-}
-
-// 0x005CA760: only the copy of matrixB.d differs, retail loads and stores z first.
-bool phBoundTerrain::TestBoundTerrainPoly(phImpact *impact, phEdgeIntersection *intersectionsA, int *countA,
-	phEdgeIntersection *intersectionsB, int *countB)
-{
-	const phBoundPolygonal *boundB = (const phBoundPolygonal *)impact->BoundB;
-	const Matrix34 &matrixB = *impact->MatrixB;
-	const Matrix34 &lastMatrixB = impact->LastMatrixB;
-	bool unknown08 = impact->Unknown08;
-	TestEdges(boundB, matrixB, intersectionsA, countA);
-	Vector3 position;	// not set in the first case
-	if (boundB->NumVertices <= 30) {
-		TestSmallBound(boundB, matrixB, lastMatrixB, impact->Tolerance, intersectionsB, countB, position, unknown08);
-	} else {
-		position.Set(matrixB.d);
-		boundB->TestBoundPolyPolyUseDot(this, &matrixB, &lastMatrixB, impact->MatrixA, &impact->LastMatrixA, impact->Tolerance,
-			intersectionsB, countB, -FLT_MAX, &position, unknown08);
-	}
-	return *countA + *countB > 0;
-}
-
 // 0x005CD840, from src/age/ph/terraincell.cpp: 9 variants. Only the stack slots of tx and tz are swapped, and retail ends the inner test of
 // tz with "jnp Z; jmp end", ours with "jp end; jmp Z".
 phTerrainCell *phTerrainCell::FindNextCell(const phTerrainCell *cell, const Vector3 &direction, const Vector3 &inverse, const Vector3 &start)
@@ -95,94 +58,10 @@ phTerrainCell *phTerrainCell::FindNextCell(const phTerrainCell *cell, const Vect
 	return FindCell(point);
 }
 
-// 0x005C77C0: 10 variants. Only the scratch registers differ (eax, ecx, edx taken in another order) after TestAndSetBit. Needs ph/octree.h
-// and ph/polygon.h.
-bool phBoundTerrain::TestSegment(const phSegment *segment, phIntersection *intersection, float maxDistance) const
-{
-	bool isHit = false;
-	if (intersection && segment->Flag != 2) {
-		intersection->Distance = maxDistance;
-		FindCells(segment);
-		for (int i = 0; i < NumCells; i++) {
-			const unsigned short *polys = &UnknownB8[UnknownB0[Cells[i]]];
-			for (int j = UnknownB4[Cells[i]] - 1; j >= 0; j--) {
-				int poly = *polys++;
-				if (!TestAndSetBit(PolyBits, poly) &&
-					Polygons[poly].TestSegmentDirected(Vertices, *segment, intersection, intersection->Distance)) {
-					isHit = true;
-					intersection->Index = poly;
-				}
-			}
-		}
-		if (isHit)
-			return true;
-	} else {
-		phIntersection unused;
-		FindCells(segment);
-		for (int i = 0; i < NumCells; i++) {
-			const unsigned short *polys = &UnknownB8[UnknownB0[Cells[i]]];
-			for (int j = UnknownB4[Cells[i]] - 1; j >= 0; j--) {
-				int poly = *polys++;
-				if (!TestAndSetBit(PolyBits, poly) && Polygons[poly].TestSegmentDirected(Vertices, *segment, &unused, maxDistance))
-					return true;
-			}
-		}
-	}
-	return false;
-}
-
-// 0x005C79B0: 9 variants. Retail has this in ebx, poly in ebp and polys in ecx, ours ebp, ebx and eax; the stack is the same.
-int phBoundTerrain::FindIntersections(const phSegment *segment, phIntersection *in, phIntersection *out) const
-{
-	float inDistance = 2.0f;
-	float outDistance = -1.0f;
-	int count = 0;
-	int i, j;
-	phIntersection intersection;
-	phIntersection unused;
-	if (in && segment->Flag != 2) {
-		FindCells(segment);
-		for (i = 0; i < NumCells; i++) {
-			const unsigned short *polys = &UnknownB8[UnknownB0[Cells[i]]];
-			for (j = UnknownB4[Cells[i]] - 1; j >= 0; j--) {
-				int poly = *polys++;
-				if (!TestAndSetBit(PolyBits, poly) &&
-					Polygons[poly].TestSegmentUndirected(Vertices, *segment, &intersection, inDistance, outDistance)) {
-					count++;
-					intersection.Index = poly;
-					if (intersection.Distance <= inDistance && (intersection.IsFront || intersection.Distance < inDistance)) {
-						*in = intersection;
-						in->Index = poly;
-						inDistance = intersection.Distance;
-					}
-					if (intersection.Distance >= outDistance && (!intersection.IsFront || intersection.Distance > outDistance)) {
-						*out = intersection;
-						out->Index = poly;
-						outDistance = intersection.Distance;
-					}
-				}
-			}
-		}
-		if (count > 2)
-			count = 2;
-		return count;
-	} else {
-		unused.Distance = -1.0f;
-		FindCells(segment);
-		for (i = 0; i < NumCells; i++) {
-			const unsigned short *polys = &UnknownB8[UnknownB0[Cells[i]]];
-			for (j = UnknownB4[Cells[i]] - 1; j >= 0; j--) {
-				int poly = *polys++;
-				if (!TestAndSetBit(PolyBits, poly) && Polygons[poly].TestSegmentDirected(Vertices, *segment, &unused, unused.Distance))
-					return 1;
-			}
-		}
-	}
-	return 0;
-}
-
 // Needs vector/geometry.h.
-// 0x005CA410: 10 variants. Only the stack slots of this and poly are swapped.
+// 0x005CA410: 24 variants in all. Only the stack slots of this and poly are swapped (8 lines). One poly or polygon for the whole
+// function, which put the slots right in phLevelSimple::TestPoint, changes nothing here.
+// 0x005CA410
 bool phBoundTerrain::TestSphere(const Vector3 &center, float radius, Vector3 &position, Vector3 &normal, float &depth) const
 {
 	bool isHit = false;
@@ -196,7 +75,7 @@ bool phBoundTerrain::TestSphere(const Vector3 &center, float radius, Vector3 &po
 			const unsigned short *polys = &UnknownB8[UnknownB0[Cells[i]]];
 			for (int j = UnknownB4[Cells[i]] - 1; j >= 0; j--) {
 				int poly = *polys++;
-				if (!TestAndSetBit(PolyBits, poly)) {
+				if (!TestAndSetPolyBit(poly)) {
 					const phPolygon *polygon = &Polygons[poly];
 					int numVertices = polygon->GetNumVertices();
 					Vector3 vertices[4];
@@ -223,10 +102,10 @@ bool phBoundTerrain::TestSphere(const Vector3 &center, float radius, Vector3 &po
 	return isHit;
 }
 
-// From src/age/ph/boundterrainoctree.cpp. Needs ph/octree.h, ph/polygon.h and vector/geometry.h.
-// 0x005C4290: 10 variants. The size, the code and the stack slots agree, the registers do not: retail has cell in ebp, this in esi, center in
-// edi, normal in ebx and sides in ecx, ours cell in edi, this in ebp, center in esi and sides only in memory.
-// Round 8: unsigned short sides, 282 lines of the comparison from 374; unsigned char 430.
+// From src/age/ph/boundterrainoctree.cpp. Needs ph/polygon.h and vector/geometry.h. 0x005C4290, 15 variants, 478 of 476 instructions,
+// the frame is right: retail has cell in ebp, this in esi, center in edi, normal in ebx, ours cell in edi, this in ebp, center in esi.
+// An inline function for the comparison of the depths is worse (it joins the blocks), one for the children changes nothing.
+// 0x005C4290
 bool phBoundTerrainOctree::TestCellSphere(const phTerrainCell *cell, const Vector3 &center, float radius, Vector3 &position,
 	Vector3 &normal, float &depth) const
 {
@@ -234,7 +113,7 @@ bool phBoundTerrainOctree::TestCellSphere(const phTerrainCell *cell, const Vecto
 	if (!cell->Children) {
 		for (int i = 0; i < (cell->Polys ? cell->Polys->NumPolys : 0); i++) {
 			int poly = cell->Polys->Polys[i];
-			if (!TestAndSetBit(PolyBits, poly)) {
+			if (!TestAndSetPolyBit(poly)) {
 				const phPolygon *polygon = &Polygons[poly];
 				int numVertices = polygon->GetNumVertices();
 				Vector3 vertices[4];
@@ -300,107 +179,10 @@ bool phBoundTerrainOctree::TestCellSphere(const phTerrainCell *cell, const Vecto
 	return isHit;
 }
 
-// From src/age/ph/boundterrainoctree.cpp. Needs core/output.h, ph/octree.h and ph/polygon.h, and in phBoundTerrainOctree:
-//   virtual bool TestSegment(const phSegment *segment, phIntersection *intersection, float maxDistance) const;
-// Vector3 needs: float operator[](int axis) const { return (&x)[axis]; }
-// Statistics that nothing reads. Our names.
-static int NumHits;                      // 0x006CE1EC
-static int NumPolyTests;                 // 0x006CE1F0
-static int NumCellTests;                 // 0x006CE1F4
-static int NumMisses;                    // 0x006CE1F8
-static int NumSegmentTests;              // 0x006CE1FC
-
-// Whether a segment is all on one side of a box. Our name.
-static __forceinline bool IsMissed(const phSegment *segment, const Vector3 &min, const Vector3 &max)
-{
-	for (int i = 0; i < 3; i++) {
-		if (segment->StartPos[i] < min[i] && segment->EndPos[i] < min[i] || segment->StartPos[i] > max[i] && segment->EndPos[i] > max[i])
-			return true;
-	}
-	return false;
-}
-
-// 0x005C3F10: 11 variants, the right size. start.Zero() is right. Only scratch registers differ, all after TestAndSetBit (as in 0x005C77C0;
-// perhaps one cause). The counters have to be static in the file: as static members of the class they become "inc [mem]". IsMissed is only
-// inlined with __forceinline, which the original may not have had.
-bool phBoundTerrainOctree::TestSegment(const phSegment *segment, phIntersection *intersection, float maxDistance) const
-{
-	NumSegmentTests++;
-	intersection->Distance = maxDistance;
-	Vector3 delta;
-	delta.Subtract(segment->EndPos, segment->StartPos);
-	Vector3 start;
-	start.Zero();
-	Vector3 inverse;
-	inverse.Set(1.0f / delta.x, 1.0f / delta.y, 1.0f / delta.z);
-	phTerrainCell *cell;
-	if (Root->IsInside(segment->StartPos)) {
-		cell = Root->FindCell(segment->StartPos);
-		start.Set(segment->StartPos);
-	} else {
-		Vector3 normal;
-		if (!Root->FindEntry(*segment, start, normal)) {
-			NumMisses++;
-			return false;
-		}
-		Vector3 point;
-		point.AddScaled(start, normal, phTerrainCell::MinSize * 0.5f);
-		cell = Root->FindCell(point);
-	}
-	if (!cell) {
-		Errorf("phBoundTerrainOctree::TestProbe()- Can't find start cell");
-		return false;
-	}
-	ClearPolyBits();
-	BitState = 1;
-	phTerrainCell *last = 0;
-	bool isHit = false;
-	do {
-		NumCellTests++;
-		bool isCellHit = false;
-		if (!cell->Children && cell->Polys) {
-			int numPolys = cell->Polys->NumPolys;
-			if (numPolys && !IsMissed(segment, cell->Polys->Min, cell->Polys->Max)) {
-				for (int i = 0; i < numPolys; i++) {
-					NumPolyTests++;
-					int poly = cell->Polys->Polys[i];
-					if (!TestAndSetBit(PolyBits, poly)) {
-						if (Polygons[poly].TestSegmentDirected(Vertices, *segment, intersection, intersection->Distance)) {
-							NumHits++;
-							intersection->Index = poly;
-							isCellHit = true;
-						}
-					} else if (intersection->Index == poly && intersection->Distance <= 1.0f) {
-						isCellHit = true;
-					}
-				}
-				if (isCellHit) {
-					isHit = true;
-					if (cell->IsInside(intersection->Position))
-						return true;
-				}
-			}
-		}
-		phTerrainCell *previous = last;
-		last = cell;
-		if (cell->IsInside(segment->EndPos))
-			cell = 0;
-		else
-			cell = Root->FindNextCell(cell, delta, inverse, start);
-		if (cell == last) {
-			Errorf("phBoundTerrainOctree::TestProbe::Precision error (#2)");
-			return false;
-		}
-		if (cell && cell == previous) {
-			Errorf("phBoundTerrainOctree::TestProbe::Precision error (#3)");
-			return false;
-		}
-	} while (cell);
-	return isHit;
-}
-
-// 0x005C7190: 10 variants. Everything after the first four lines agrees. Retail computes center.z - radius, center.z + radius,
-// center.x - radius and center.x + radius first, on the FPU stack, and scales them afterwards.
+// 0x005C7190, 15 variants, 307 of 309 instructions, 22 lines differ. Everything after the first four lines agrees. Retail computes
+// center.z - radius, center.z + radius, center.x - radius and center.x + radius first, on the FPU stack, and scales them afterwards:
+// that is the order of the arguments of an inline function (maxX, minX, maxZ, minZ). Other orders of the statements change nothing.
+// 0x005C7190
 void phBoundTerrain::FindCells(const Vector3 &center, float radius) const
 {
 	ClearPolyBits();
@@ -489,65 +271,9 @@ void phBoundTerrain::FindCells(const Vector3 &center, float radius) const
 		BitState = 0;
 }
 
-// 0x005C9120: 10 variants, the right size. Only scratch registers differ, from GetNumVertices() to the edge: retail takes ecx, edx, eax
-// where ours takes eax, ecx, edx. An int index is worse. Needs ph/collisionprim.h, ph/octree.h and ph/polygon.h.
-int phBoundTerrain::TestEdges(const phBoundPolygonal *other, const Matrix34 &otherMatrix, phEdgeIntersection *intersections, int *count) const
-{
-	float radius = other->Radius;
-	float radius2 = radius * radius;
-	int room = MaxIntersections;
-	if (!Unknown8C) {
-		*count = 0;
-		return 0;
-	}
-	memset(EdgeBits, 0, (NumEdges + 7) >> 3);
-	Vector3 center;
-	center.Add(other->Offset, otherMatrix.d);
-	FindCells(center, radius);
-	for (int i = 0; i < NumCells; i++) {
-		const unsigned short *polys = &UnknownB8[UnknownB0[Cells[i]]];
-		for (int j = UnknownB4[Cells[i]] - 1; j >= 0; j--) {
-			int poly = *polys++;
-			if (!TestAndSetBit(PolyBits, poly)) {
-				int numVertices = Polygons[poly].GetNumVertices();
-				for (int k = numVertices - 1; k >= 0; k--) {
-					unsigned short index = Polygons[poly].Edges[k];
-					if (!TestAndSetBit(EdgeBits, index)) {
-						const phPolyPair &edge = Edges[index];
-						const Vector3 &start = Vertices[edge.Vertex1];
-						const Vector3 &end = Vertices[edge.Vertex2];
-						if (phCollisionPrim::SegmentSphereTest(center, radius2, start, end)) {
-							phSegment segment;
-							otherMatrix.UnTransform(start, segment.StartPos);
-							otherMatrix.UnTransform(end, segment.EndPos);
-							int numHits = other->FindIntersections(&segment, intersections, room > 1 ? intersections + 1 : 0);
-							room -= numHits;
-							for (int hit = numHits; hit; hit--, intersections++) {
-								intersections->StartPos.Set(segment.StartPos);
-								intersections->EndPos.Set(segment.EndPos);
-								intersections->PolygonBound = other;
-								intersections->Polygon = &other->Polygons[intersections->Index];
-								intersections->Edge = index;
-								intersections->EdgeBound = this;
-								intersections->IsVertex = false;
-								intersections->IsInterior = false;
-								intersections->Vertex1 = edge.Vertex1;
-								intersections->Vertex2 = edge.Vertex2;
-								intersections->EdgeNormal = GetEdgeNormal(index, intersections->EdgeNormal);
-							}
-						}
-					}
-				}
-			}
-		}
-	}
-	*count = MaxIntersections - room;
-	return *count;
-}
-
-// 0x005C7C80, 9 variants, the right size, frame and instruction count: it belongs after 0x005C79B0. TestImpactSphere is in slot 21 of
-// the vtable. Differences: the order of the terms in Dot3x3, two scratch registers for Vertices, and the place of the store part =
-// indexA near AddContact. Needs ph/octree.h, ph/polygon.h, vector/geometry.h and a declaration in boundterrain.h.
+// 0x005C7C80, 17 variants, the right size, frame and instruction count; 46 lines differ. First difference at instruction 30: the
+// order of the terms in Dot3x3 of the offset (Transform3x3 gives the same as ours), then the place of two stores before the call of
+// AddContact. Needs ph/polygon.h and vector/geometry.h.
 // 0x005C7C80
 bool phBoundTerrain::TestImpactSphere(phImpact *impact)
 {
@@ -560,7 +286,7 @@ bool phBoundTerrain::TestImpactSphere(phImpact *impact)
 	if (boundB->IsOffset) {
 		Vector3 worldOffset;
 		worldOffset.Dot3x3(boundB->Offset, matrixB);
-		center.Add(positionB, worldOffset);
+		center.Add(worldOffset);
 	}
 	Vector3 start;
 	start.Subtract(center, movement);
@@ -571,7 +297,7 @@ bool phBoundTerrain::TestImpactSphere(phImpact *impact)
 			const unsigned short *polys = &UnknownB8[UnknownB0[Cells[i]]];
 			for (int j = UnknownB4[Cells[i]] - 1; j >= 0; j--) {
 				int poly = *polys++;
-				if (TestAndSetBit(PolyBits, poly))
+				if (TestAndSetPolyBit(poly))
 					continue;
 				const phPolygon &polygon = Polygons[poly];
 				int numVertices = polygon.GetNumVertices();
@@ -624,10 +350,10 @@ bool phBoundTerrain::TestImpactSphere(phImpact *impact)
 	return impact->NumContacts > impact->NumOldContacts;
 }
 
-// From src/age/ph/boundterrainoctree.cpp, after 0x005C3570. Needs ph/octree.h, ph/polygon.h, vector/mathutil.h and vector/geometry.h.
-// 0x005C3580, 7 variants, 2,400 of 2,384 bytes and 712 of 710 instructions, frame right: retail reads cell->Children before the length
-// in the calls for the children, and the corner in eax and the depth pointer in ecx. 'unsigned short sides' gives the byte compares of
-// retail; the draft of 0x005C4290 has it too.
+// From src/age/ph/boundterrainoctree.cpp, after 0x005C3570. Needs ph/polygon.h, vector/mathutil.h and vector/geometry.h. 0x005C3580,
+// 12 variants, 712 of 710 instructions, frame right, 24 lines differ without registers: retail reads cell->Children before the length
+// in the calls for the children, and has the corner in eax and the depth pointer in ecx. Inline functions for the comparison of the
+// depths and for the children do not help.
 // 0x005C3580
 bool phBoundTerrainOctree::TestCellHotdog(const phTerrainCell *cell, const Vector3 &start, const Vector3 &end, const Vector3 &axis,
 	float radius, float length, Vector3 &position, Vector3 &normal, float &depth, int *type) const
@@ -645,7 +371,7 @@ bool phBoundTerrainOctree::TestCellHotdog(const phTerrainCell *cell, const Vecto
 		hitPosition.Zero();
 		for (int i = 0; i < (cell->Polys ? cell->Polys->NumPolys : 0); i++) {
 			int poly = cell->Polys->Polys[i];
-			if (!TestAndSetBit(PolyBits, poly)) {
+			if (!TestAndSetPolyBit(poly)) {
 				int numVertices = Polygons[poly].GetNumVertices();
 				Vector3 vertices[4];
 				for (int j = 0; j < numVertices; j++)
@@ -732,12 +458,13 @@ bool phBoundTerrainOctree::TestCellHotdog(const phTerrainCell *cell, const Vecto
 	return isHit;
 }
 
-// From src/age/ph/boundterrainoctree.cpp, after 0x005C3580, with the headers of that one, ph/collisionprim.h with the declaration of
-// SweptSphereToEdge (docs/wip/collisionprim.cpp) and phSegment::Set with a third parameter 'int flag = 0' (0x0046E9B0). 0x005C4950, 6
-// variants, 2,320 of 2,352 bytes and 678 of 691 instructions, same blocks: retail keeps cell in ecx and loads it again, ours has it in
-// ebp, and ours has one stack slot more.
+// From src/age/ph/boundterrainoctree.cpp, after 0x005C3580. Needs ph/polygon.h, ph/collisionprim.h and vector/geometry.h. 0x005C4950,
+// 20 variants, 694 of 691 instructions, 17 lines differ without registers and stack slots, frame 0x94 (retail 0x90). First difference:
+// ours makes one reciprocal of speed for the two divisions, in its own stack slot; retail divides twice (fdiv, fdivr). The sums of
+// the two dot products are x, y, z in retail. Retail writes the point 1.01 radii behind the sphere into end, which it keeps for the
+// polygons that follow (the edges do not use it).
 // 0x005C4950
-bool phBoundTerrainOctree::TestCellSweep(const phTerrainCell *cell, const Vector3 &start, const Vector3 &end, const Vector3 &axis,
+bool phBoundTerrainOctree::TestCellSweep(const phTerrainCell *cell, const Vector3 &start, Vector3 &end, const Vector3 &axis,
 	float radius, float length, Vector3 &position, Vector3 &normal, float &depth, int *type) const
 {
 	bool isHit = false;
@@ -749,19 +476,19 @@ bool phBoundTerrainOctree::TestCellSweep(const phTerrainCell *cell, const Vector
 			direction.Scale(axis, 1.0f / length);
 		for (int i = 0; i < (cell->Polys ? cell->Polys->NumPolys : 0); i++) {
 			int poly = cell->Polys->Polys[i];
-			if (!TestAndSetBit(PolyBits, poly)) {
+			if (!TestAndSetPolyBit(poly)) {
 				polygonNormal.Set(Polygons[poly].Normal);
 				Vector3 point;
 				point.Subtract(start, Vertices[Polygons[poly].GetVertexIndex(0)]);
 				float speed = direction.Dot(polygonNormal);
 				if (speed < 0.0f) {
-					float t = -(point.Dot(polygonNormal) / (speed * length));
 					speed *= length;
+					float t = -(point.Dot(polygonNormal) / speed);
 					if (t > 0.0f && speed < 0.0f && t < 1.0f - radius / speed) {
 						t = (1.0f - t - radius / speed) * length;
 						if (t < length && t > depth) {
 							point.AddScaled(start, direction, length - t);
-							point.SubtractScaled(point, polygonNormal, radius * 1.01f);
+							end.SubtractScaled(point, polygonNormal, radius * 1.01f);
 							phSegment segment;
 							segment.Set(point, end, 1);
 							if (Polygons[poly].DetectSegmentDirected(Vertices, segment.StartPos, segment.EndPos)) {
@@ -834,17 +561,18 @@ bool phBoundTerrainOctree::TestCellSweep(const phTerrainCell *cell, const Vector
 	return isHit;
 }
 
-// 0x005C6870, 5 variants, 2,336 of 2,304 bytes and 668 of 644 instructions, frame right: it belongs after 0x005C6830. All blocks are
-// there. Open: retail does not turn the last four loops round (they end in jmp), keeps the cell of the first four in ecx after a copy,
-// and keeps the length and time along x on the FPU stack. UnknownA8[0] is the number of cells.
+// 0x005C6870, 28 variants in all, the right frame, 667 of 644 instructions, 241 lines differ (388 before): it belongs after
+// 0x005C6830. dx and dz are copies of tx and tz, and the first value is computed in both branches (the compiler joins the two). Open:
+// retail does not turn the last four loops round (they end in jmp) and keeps the cell of the first four in ecx after a copy. An
+// inline function for the test and the entry in Cells stops the turning, but then the calls in the first four are not inlined.
 // 0x005C6870
 void phBoundTerrain::FindCells(float startX, float startZ, float endX, float endZ) const
 {
-	float dx = endX - startX;
 	NumCells = 0;
-	float dz = endZ - startZ;
-	float tx = dx;
-	float tz = dz;
+	float tx = endX - startX;
+	float tz = endZ - startZ;
+	float dx = tx;
+	float dz = tz;
 	float first = 0.0f;
 	float last = 1.0f;
 	if (tx == 0.0f) {
@@ -852,8 +580,8 @@ void phBoundTerrain::FindCells(float startX, float startZ, float endX, float end
 			return;
 	} else {
 		float inv = 1.0f / tx;
-		tx = (Max.x - startX) * inv;
 		if (startX < endX) {
+			tx = (Max.x - startX) * inv;
 			if (tx < 0.0f)
 				return;
 			if (tx <= 1.0f)
@@ -864,6 +592,7 @@ void phBoundTerrain::FindCells(float startX, float startZ, float endX, float end
 			if (tx >= 0.0f)
 				first = tx;
 		} else {
+			tx = (Max.x - startX) * inv;
 			if (tx > 1.0f)
 				return;
 			if (tx >= 0.0f)
@@ -882,8 +611,8 @@ void phBoundTerrain::FindCells(float startX, float startZ, float endX, float end
 			return;
 	} else {
 		float inv = 1.0f / tz;
-		tz = (Max.z - startZ) * inv;
 		if (startZ < endZ) {
+			tz = (Max.z - startZ) * inv;
 			if (tz < 0.0f)
 				return;
 			if (tz <= 1.0f && tz < last)
@@ -894,6 +623,7 @@ void phBoundTerrain::FindCells(float startX, float startZ, float endX, float end
 			if (tz >= 0.0f && tz > first)
 				first = tz;
 		} else {
+			tz = (Max.z - startZ) * inv;
 			if (tz > 1.0f)
 				return;
 			if (tz >= 0.0f && tz > first)
@@ -972,86 +702,79 @@ void phBoundTerrain::FindCells(float startX, float startZ, float endX, float end
 		if (isColumnUp) {
 			for (;;) {
 				int cell = NumColumns * row + column;
-				if (cell < UnknownA8[0] && cell >= 0) {
-					if (UnknownB4[cell] > 0)
-						Cells[NumCells++] = cell;
-					float nextX = ((column + 1) - x0) / tx;
-					float nextZ = ((row + 1) - z0) / tz;
-					if (nextX > 1.0f && nextZ > 1.0f)
-						return;
-					if (nextX < nextZ)
-						column++;
-					else
-						row++;
-				} else {
+				if (cell >= UnknownA8[0] || cell < 0)
 					return;
-				}
+				if (UnknownB4[cell] > 0)
+					Cells[NumCells++] = cell;
+				float nextX = ((column + 1) - x0) / tx;
+				float nextZ = ((row + 1) - z0) / tz;
+				if (nextX > 1.0f && nextZ > 1.0f)
+					return;
+				if (nextX < nextZ)
+					column++;
+				else
+					row++;
 			}
 		} else {
 			for (;;) {
 				int cell = NumColumns * row + column;
-				if (cell < UnknownA8[0] && cell >= 0) {
-					if (UnknownB4[cell] > 0)
-						Cells[NumCells++] = cell;
-					float nextX = (column - x0) / tx;
-					float nextZ = ((row + 1) - z0) / tz;
-					if (nextX > 1.0f && nextZ > 1.0f)
-						return;
-					if (nextX < nextZ)
-						column--;
-					else
-						row++;
-				} else {
+				if (cell >= UnknownA8[0] || cell < 0)
 					return;
-				}
+				if (UnknownB4[cell] > 0)
+					Cells[NumCells++] = cell;
+				float nextX = (column - x0) / tx;
+				float nextZ = ((row + 1) - z0) / tz;
+				if (nextX > 1.0f && nextZ > 1.0f)
+					return;
+				if (nextX < nextZ)
+					column--;
+				else
+					row++;
 			}
 		}
 	} else {
 		if (isColumnUp) {
 			for (;;) {
 				int cell = NumColumns * row + column;
-				if (cell < UnknownA8[0] && cell >= 0) {
-					if (UnknownB4[cell] > 0)
-						Cells[NumCells++] = cell;
-					float nextX = ((column + 1) - x0) / tx;
-					float nextZ = (row - z0) / tz;
-					if (nextX > 1.0f && nextZ > 1.0f)
-						return;
-					if (nextX < nextZ)
-						column++;
-					else
-						row--;
-				} else {
+				if (cell >= UnknownA8[0] || cell < 0)
 					return;
-				}
+				if (UnknownB4[cell] > 0)
+					Cells[NumCells++] = cell;
+				float nextX = ((column + 1) - x0) / tx;
+				float nextZ = (row - z0) / tz;
+				if (nextX > 1.0f && nextZ > 1.0f)
+					return;
+				if (nextX < nextZ)
+					column++;
+				else
+					row--;
 			}
 		} else {
 			for (;;) {
 				int cell = NumColumns * row + column;
-				if (cell < UnknownA8[0] && cell >= 0) {
-					if (UnknownB4[cell] > 0)
-						Cells[NumCells++] = cell;
-					float nextX = (column - x0) / tx;
-					float nextZ = (row - z0) / tz;
-					if (nextX > 1.0f && nextZ > 1.0f)
-						return;
-					if (nextX < nextZ)
-						column--;
-					else
-						row--;
-				} else {
+				if (cell >= UnknownA8[0] || cell < 0)
 					return;
-				}
+				if (UnknownB4[cell] > 0)
+					Cells[NumCells++] = cell;
+				float nextX = (column - x0) / tx;
+				float nextZ = (row - z0) / tz;
+				if (nextX > 1.0f && nextZ > 1.0f)
+					return;
+				if (nextX < nextZ)
+					column--;
+				else
+					row--;
 			}
 		}
 	}
 }
 
-// 0x005C8250, 10 variants, the right size (3,792 bytes) and frame, 965 of 969 instructions. TestImpactHotdog is in slot 22 of the
-// vtable. Open: retail keeps the two offsets of the corner numbers in the polygon (corner k and the next one) from the loop over the
-// edges to the place where the corner is stored in index, ours computes them again; and the order of some stack slots. Needs
-// ph/octree.h, ph/polygon.h, vector/geometry.h, float.h, phSegment::Set with a flag as third parameter and a declaration in
-// boundterrain.h.
+// 0x005C8250, 30 variants in all, the right frame, 965 of 969 instructions, 192 lines differ (550 before, with one number for index and
+// edgeType). Retail does use index for the two: it has the offsets of Vertices[k] and Vertices[next] in the polygon in two stack slots
+// (the second one where edgeType is here), and after FindImpactEdgeToShaft it takes one of them (index == 1) and loads Polygons again.
+// Neither two calls of GetVertexIndex nor a choice of the corner first gives that. Also open: the order of the terms of three sums
+// (Dot3x3 of the offset first, as in 0x005C7C80) and the registers at TestSegmentDirected. Needs ph/polygon.h, vector/geometry.h and
+// float.h.
 // 0x005C8250
 bool phBoundTerrain::TestImpactHotdog(phImpact *impact)
 {
@@ -1093,7 +816,7 @@ bool phBoundTerrain::TestImpactHotdog(phImpact *impact)
 		const unsigned short *polys = &UnknownB8[UnknownB0[Cells[i]]];
 		for (int j = UnknownB4[Cells[i]] - 1; j >= 0 && !isFull; j--) {
 			int poly = *polys++;
-			if (TestAndSetBit(PolyBits, poly))
+			if (TestAndSetPolyBit(poly))
 				continue;
 			int numVertices = Polygons[poly].GetNumVertices();
 			float depth;
@@ -1125,7 +848,7 @@ bool phBoundTerrain::TestImpactHotdog(phImpact *impact)
 						if (offset.Dot(axes[k]) < 0.0f)
 							continue;
 						type = phImpactContact::EDGE_EDGE;
-						index = Polygons[poly].Edges[index];
+						index = Polygons[poly].GetEdge(index);
 					} else if (type == 2) {
 						normal.Negate();
 						type = phImpactContact::FACE_POINT;
@@ -1156,12 +879,13 @@ bool phBoundTerrain::TestImpactHotdog(phImpact *impact)
 				vertices[1].Set(Vertices[Polygons[poly].GetVertexIndex(next)]);
 				Vector3 hitPosition;
 				float t;
-				int type = FindImpactEdgeToShaft(ends[0], ends[1], vertices[0], vertices[1], radius, &index, &normal, &depth, &hitPosition, &t);
+				int edgeType;
+				int type = FindImpactEdgeToShaft(ends[0], ends[1], vertices[0], vertices[1], radius, &edgeType, &normal, &depth, &hitPosition, &t);
 				if (type == 0) {
 					type = phImpactContact::POINT_FACE;
-					index = Polygons[poly].GetVertexIndex(index == 1 ? k : next);
+					index = Polygons[poly].GetVertexIndex(edgeType == 1 ? k : next);
 				} else if (type == 1) {
-					index = Polygons[poly].Edges[k];
+					index = Polygons[poly].GetEdge(k);
 					type = phImpactContact::EDGE_EDGE;
 				} else {
 					continue;
@@ -1215,10 +939,12 @@ bool phBoundTerrain::TestImpactHotdog(phImpact *impact)
 	return impact->NumContacts > impact->NumOldContacts;
 }
 
-// 0x005C94E0, 10 variants, 3,904 of 3,888 bytes, 1,317 of 1,315 instructions: the same code as 0x005BE090 in boundquadtree.cpp with the
-// cells of the terrain. Open: retail has numVertices in esi at the start and numPoints on the stack, the order of the terms in the
-// first sums of Transform and in the three products offset * normal, scratch registers of TestAndSetBit. Needs ph/octree.h,
-// ph/polygon.h, vector/vector4.h and malloc.h.
+// 0x005C94E0, 20 variants, the right size and frame (1,315 instructions, 96 lines differ): the same code as 0x005BE090 in
+// boundquadtree.cpp with the cells of the terrain. First difference at instruction 102: the order of the terms in the y and z sums
+// of Transform(Vertices[i]) (retail x, z, y); the same in the products offset * normal and in EdgeNormal.Dot3x3. The y and z rows
+// of the same functions are right in 0x005BE090. The rest are scratch registers. AlignVertices() written out at each use gives the
+// registers of the start, a local numPoints does not.
+// Needs ph/octree.h, ph/polygon.h, vector/vector4.h and malloc.h.
 // What was found for an edge of the small bound. Our names.
 struct phEdgeHit {
 	unsigned short InPolygon;            // 0xffff if there is none
@@ -1239,17 +965,14 @@ struct phCornerHit {
 
 inline int HasOppositeSign(const float &a, const float &b) { return (*(const int *)&a ^ *(const int *)&b) & 0x80000000; }
 
-void BackupDispByPenetration(Vector3 &start, const Vector3 &end, float penetration);
-
 // 0x005C94E0
 void phBoundTerrain::TestSmallBound(const phBoundPolygonal *bound, const Matrix34 &matrix, const Matrix34 &lastMatrix, float margin,
 	phEdgeIntersection *intersections, int *count, Vector3 &position, bool useLast) const
 {
 	int numVertices = bound->NumVertices;
 	phEdgeHit *edgeHits = (phEdgeHit *)_alloca(bound->NumEdges * sizeof(phEdgeHit));
-	int numPoints = (numVertices + 3) & ~3;
-	float *dots = (float *)_alloca(numPoints * sizeof(float));
-	Vector4 *points = (Vector4 *)_alloca(numPoints * sizeof(Vector4));
+	float *dots = (float *)_alloca(AlignVertices(numVertices) * sizeof(float));
+	Vector4 *points = (Vector4 *)_alloca(AlignVertices(numVertices) * sizeof(Vector4));
 	int numCorners;
 	phCornerHit *cornerHits;
 	if (useLast) {
@@ -1266,7 +989,7 @@ void phBoundTerrain::TestSmallBound(const phBoundPolygonal *bound, const Matrix3
 		edgeHits[i].InDistance = 2.0f;
 		edgeHits[i].OutDistance = -1.0f;
 	}
-	matrix.Transform4(bound->Vertices, points, numPoints);
+	matrix.Transform4(bound->Vertices, points, AlignVertices(numVertices));
 	for (i = numCorners - 1; i >= 0; i--) {
 		cornerHits[i].Polygon = 0xffff;
 		cornerHits[i].Distance = 2.0f;
@@ -1280,16 +1003,16 @@ void phBoundTerrain::TestSmallBound(const phBoundPolygonal *bound, const Matrix3
 		const unsigned short *polys = &UnknownB8[UnknownB0[Cells[c]]];
 		for (int j = UnknownB4[Cells[c]] - 1; j >= 0; j--) {
 			int index = *polys++;
-			if (TestAndSetBit(PolyBits, index))
+			if (TestAndSetPolyBit(index))
 				continue;
 			const phPolygon &polygon = Polygons[index];
 			Vector4 corner;
 			corner.Set(Vertices[polygon.GetVertexIndex(0)], 0.0f);
 			Vector4 normal;
 			normal.Set(polygon.Normal, 0.0f);
-			Vector3 offset;
 			i = numVertices - 1;
 			do {
+				Vector3 offset;
 				offset.Subtract((const Vector3 &)points[i], (const Vector3 &)corner);
 				dots[i] = offset.Dot((const Vector3 &)normal);
 				i--;
@@ -1297,6 +1020,7 @@ void phBoundTerrain::TestSmallBound(const phBoundPolygonal *bound, const Matrix3
 			for (i = numCorners - 1; i >= 0; i--) {
 				if (dots[i] < 0.0f) {
 					phCornerHit &hit = cornerHits[i];
+					Vector3 offset;
 					offset.Subtract(hit.Start, (const Vector3 &)corner);
 					float dot = offset.Dot((const Vector3 &)normal);
 					if (!(dot > 0.0f)) {
@@ -1431,10 +1155,11 @@ void phBoundTerrain::TestSmallBound(const phBoundPolygonal *bound, const Matrix3
 	*count = numHits;
 }
 
-// 0x005C5630, 5 variants, the right size (4,064 bytes), 1,038 of 1,043 instructions, frame 8 bytes too small: the same code as
-// 0x005C8250 in the space of the terrain, slot 22 of the vtable of phBoundTerrain6. Open: the offsets of the corner numbers as in
-// 0x005C8250; the order of the terms in the turned vectors; offset.x is stored at the start, retail keeps it on the FPU stack. Needs
-// the same includes as 0x005C8250, vector/mathutil.h and a declaration in boundterrain.h.
+// 0x005C5630, 24 variants in all, 1,042 of 1,043 instructions, frame 0x18c (retail 0x198), 521 lines differ (647 before): the same code
+// as 0x005C8250 in the space of the terrain, slot 22 of the vtable of phBoundTerrain6. Better with UnTransform3x3 in place of
+// Dot3x3Transpose for the three vectors, a second movement.Mag2() for maxDistance2 and a number of its own for edgeType (but see
+// 0x005C8250). Vectors of their own for start or for the corner of the last loop change the frame (the latter gives 0x198) and are
+// worse. Open: three floats of the frame between movement2 and intersection, the order of the terms in boundOffset.
 // 0x005C5630
 bool phBoundTerrain6::TestImpactHotdog(phImpact *impact)
 {
@@ -1443,7 +1168,7 @@ bool phBoundTerrain6::TestImpactHotdog(phImpact *impact)
 	const phBoundHotdog *boundB = (const phBoundHotdog *)impact->BoundB;
 	// Everything here is in the space of the terrain.
 	Vector3 axes[2];
-	axes[1].Dot3x3Transpose(matrixB.b, matrixA);
+	matrixA.UnTransform3x3(matrixB.b, axes[1]);
 	axes[0].Negate(axes[1]);
 	Vector3 worldOffset(matrixB.d);
 	worldOffset.Subtract(matrixA.d);
@@ -1454,7 +1179,7 @@ bool phBoundTerrain6::TestImpactHotdog(phImpact *impact)
 		worldCenter.Add(worldOffset, boundOffset);
 	}
 	Vector3 center;
-	center.Dot3x3Transpose(worldCenter, matrixA);
+	matrixA.UnTransform3x3(worldCenter, center);
 	float halfLength = boundB->GetLength() * 0.5f;
 	Vector3 ends[2];
 	int i;
@@ -1466,7 +1191,7 @@ bool phBoundTerrain6::TestImpactHotdog(phImpact *impact)
 	FUN_0060f2b0(matrixA, impact->LastMatrixA, impact->LastMatrixB, worldOffset, worldMovement);
 	float radius = boundB->GetHotdogRadius();
 	Vector3 movement;
-	movement.Dot3x3Transpose(worldMovement, matrixA);
+	matrixA.UnTransform3x3(worldMovement, movement);
 	Vector3 offset;
 	offset.Subtract(center, movement);
 	float minMag2 = ::Min(center.Mag2(), offset.Mag2());
@@ -1484,7 +1209,7 @@ bool phBoundTerrain6::TestImpactHotdog(phImpact *impact)
 			const unsigned short *polys = &UnknownB8[UnknownB0[Cells[i]]];
 			for (int j = UnknownB4[Cells[i]] - 1; j >= 0 && !isFull; j--) {
 				int poly = *polys++;
-				if (TestAndSetBit(PolyBits, poly))
+				if (TestAndSetPolyBit(poly))
 					continue;
 				int numVertices = Polygons[poly].GetNumVertices();
 				float depth;
@@ -1513,7 +1238,7 @@ bool phBoundTerrain6::TestImpactHotdog(phImpact *impact)
 							if (offset.Dot(axes[k]) < 0.0f)
 								continue;
 							type = phImpactContact::EDGE_EDGE;
-							index = Polygons[poly].Edges[index];
+							index = Polygons[poly].GetEdge(index);
 						} else if (type == 2) {
 							type = phImpactContact::FACE_POINT;
 							index = poly;
@@ -1542,12 +1267,13 @@ bool phBoundTerrain6::TestImpactHotdog(phImpact *impact)
 					vertices[1].Set(Vertices[Polygons[poly].GetVertexIndex(next)]);
 					Vector3 hitPosition;
 					float t;
-					int type = FindImpactEdgeToShaft(ends[0], ends[1], vertices[0], vertices[1], radius, &index, &normal, &depth, &hitPosition, &t);
+					int edgeType;
+					int type = FindImpactEdgeToShaft(ends[0], ends[1], vertices[0], vertices[1], radius, &edgeType, &normal, &depth, &hitPosition, &t);
 					if (type == 0) {
 						type = phImpactContact::POINT_FACE;
-						index = Polygons[poly].GetVertexIndex(index == 1 ? k : next);
+						index = Polygons[poly].GetVertexIndex(edgeType == 1 ? k : next);
 					} else if (type == 1) {
-						index = Polygons[poly].Edges[k];
+						index = Polygons[poly].GetEdge(k);
 						type = phImpactContact::EDGE_EDGE;
 					} else {
 						continue;
@@ -1562,7 +1288,7 @@ bool phBoundTerrain6::TestImpactHotdog(phImpact *impact)
 					float minDistance2 = FLT_MAX;
 					bool isFound = false;
 					bool isAhead = false;
-					float maxDistance2 = movement2;
+					float maxDistance2 = movement.Mag2();
 					int numEdges = Polygons[poly].GetNumVertices();
 					for (k = 0; k < numEdges; k++) {
 						vertices[0].Set(Vertices[Polygons[poly].GetVertexIndex(k)]);
@@ -1598,4 +1324,25 @@ bool phBoundTerrain6::TestImpactHotdog(phImpact *impact)
 		impact->RemoveOpposite(worldMovement);
 	}
 	return impact->NumContacts > impact->NumOldContacts;
+}
+
+// Exact as soon as TestEdges 0x005C9120 and TestSmallBound 0x005C94E0 stand above it in the file.
+// 0x005CA760
+bool phBoundTerrain::TestBoundTerrainPoly(phImpact *impact, phEdgeIntersection *intersectionsA, int *countA,
+	phEdgeIntersection *intersectionsB, int *countB)
+{
+	const phBoundPolygonal *boundB = (const phBoundPolygonal *)impact->BoundB;
+	const Matrix34 &matrixB = *impact->MatrixB;
+	const Matrix34 &lastMatrixB = impact->LastMatrixB;
+	bool unknown08 = impact->Unknown08;
+	TestEdges(boundB, matrixB, intersectionsA, countA);
+	Vector3 position;	// not set in the first case
+	if (boundB->NumVertices <= 30) {
+		TestSmallBound(boundB, matrixB, lastMatrixB, impact->Tolerance, intersectionsB, countB, position, unknown08);
+	} else {
+		Vector3 axis(matrixB.d);
+		boundB->TestBoundPolyPolyUseDot(this, &matrixB, &lastMatrixB, impact->MatrixA, &impact->LastMatrixA, impact->Tolerance,
+			intersectionsB, countB, -FLT_MAX, &axis, unknown08);
+	}
+	return *countA + *countB > 0;
 }

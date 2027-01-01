@@ -127,6 +127,30 @@ bool FUN_005b3fc0(float x1, float y1, float x2, float y2, float distance, float 
 	return dot * dot > (normalX * normalX + normalY * normalY) * distance * distance;
 }
 
+// 0x005B41E0
+bool phBoundPolygonal::FindEdgeIntersections(phImpact *impact, const Vector3 &offset, int &countA, int &countB) const
+{
+	const phBoundPolygonal *other = (const phBoundPolygonal *)impact->BoundB;
+	const Matrix34 *matrixA = impact->MatrixA;
+	const Matrix34 *matrixB = impact->MatrixB;
+	Vector3 axisA;
+	Vector3 axisB;
+	float max = MaxDot(offset, *matrixA, axisA);
+	float min = other->MinDot(offset, *matrixB, axisB);
+	if (max < min)
+		return false;
+	float distanceB = matrixB->d.x * offset.x + matrixB->d.y * offset.y + matrixB->d.z * offset.z - max;
+	float distanceA = min - (matrixA->d.x * offset.x + matrixA->d.y * offset.y + matrixA->d.z * offset.z);
+	const Matrix34 *lastA = &impact->LastMatrixA;
+	const Matrix34 *lastB = &impact->LastMatrixB;
+	bool useLast = impact->Unknown08;
+	TestBoundPolyPolyUseDotSmall(other, matrixA, lastA, matrixB, lastB, impact->Tolerance, IntersectionsA,
+		&countA, distanceA, &axisA, useLast);
+	other->TestBoundPolyPolyUseDotSmall(this, matrixB, lastB, matrixA, lastA, impact->Tolerance,
+		IntersectionsB, &countB, distanceB, &axisB, useLast);
+	return countA + countB > 0;
+}
+
 // 0x005B4330
 void phBoundPolygonal::RewindSegments(bool useLast, const Matrix34 *matrix, const Matrix34 *lastMatrix, const Matrix34 *otherMatrix,
 	const Matrix34 *lastOtherMatrix, Matrix34 *start, Matrix34 *end, int &vertex, int &edge) const
@@ -424,6 +448,18 @@ void phBoundPolygonal::ResetVertNeedsH(phEdgeIntersection *a, phEdgeIntersection
 	}
 }
 
+// 0x005B6380
+float phBoundPolygonal::GetVolume() const
+{
+	float volume = 0.0f;
+	for (int i = 0; i < NumPolygons; i++) {
+		const phPolygon &polygon = Polygons[i];
+		float height = polygon.Normal.Dot(Vertices[polygon.GetVertexIndex(0)]);
+		volume += height * polygon.Area;
+	}
+	return volume * (1.0f / 3.0f);
+}
+
 // 0x005B63D0
 Vector3 phBoundPolygonal::ComputeAngInertia(float mass) const
 {
@@ -513,6 +549,55 @@ void phBoundPolygonal::GetAllSegments(float radius2, DispSegment *dispSegment, S
 			}
 		}
 	}
+}
+
+// 0x005B7230
+float phBoundPolygonal::ComputeDistance(const Vector3 &point, int index, Vector3 &normal) const
+{
+	Vector3 edge;
+	const phPolygon &polygon = Polygons[index];
+	normal.Set(polygon.Normal);
+	Vector3 offset(point);
+	int last = polygon.GetVertexIndex(0);
+	offset.Subtract(Vertices[last]);
+	float distance = offset.Dot(normal);
+	for (int i = polygon.GetNumVertices() - 1; i >= 0; i--) {
+		int vertex = polygon.GetVertexIndex(i);
+		edge.Subtract(Vertices[vertex], Vertices[last]);
+		offset.Subtract(point, Vertices[vertex]);
+		edge.Cross(offset);
+		if (!HasSameSign(edge.Dot(normal), distance)) {
+			int previous = polygon.GetVertexIndex(0);
+			float t = 0.0f;
+			float min = FLT_MAX;
+			for (i = polygon.GetNumVertices() - 1; i >= 0; i--) {
+				vertex = polygon.GetVertexIndex(i);
+				edge.Subtract(Vertices[vertex], Vertices[previous]);
+				t = FindTValueSegToPoint(Vertices[vertex], edge, point);
+				if (t <= 0.0f) {
+					offset.Subtract(point, Vertices[vertex]);
+				} else if (t >= 1.0f) {
+					offset.Subtract(point, Vertices[previous]);
+				} else {
+					edge.Scale(t);
+					edge.Add(Vertices[vertex]);
+					offset.Subtract(point, edge);
+				}
+				t = offset.Length2();
+				if (t < min) {
+					min = t;
+					normal.Set(offset);
+				}
+				previous = vertex;
+			}
+			// The original takes the last one, not the smallest.
+			float length = sqrtf(t);
+			normal.Scale(1.0f / length);
+			return length;
+		}
+		last = vertex;
+	}
+	return fabsf(distance);
 }
 
 // 0x005B75C0

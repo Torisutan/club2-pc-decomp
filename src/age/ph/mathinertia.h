@@ -7,6 +7,20 @@ class Quaternion;
 class Vector3;
 class phPolygon;
 
+// Also says whether it had to change the value. The exe has a copy that is not inlined at 0x005946D0. Our name.
+inline float Clamp(float a, float low, float high, int *isClamped)
+{
+	if (a < low) {
+		*isClamped = 1;
+		return low;
+	}
+	if (a > high) {
+		*isClamped = 1;
+		return high;
+	}
+	return a;
+}
+
 void LimitAngInertia(Vector3 &angInertia);	// no axis below 1/20 of the largest
 
 float ComputeSphereMass(float density, float radius);

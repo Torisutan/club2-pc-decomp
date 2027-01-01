@@ -1,4 +1,16 @@
-// 7 variants. The calls and the control flow are the same; open are the stack slots of racePosition and the temporaries
+// The function of src/mcai/stateattack.cpp that does not match yet, with the includes that it adds to that file.
+#include "mcai/brain.h"
+#include "mcai/distance.h"
+#include "mcai/opponent.h"
+#include "mcai/racebrains.h"
+#include "mcaudio/mcaudiomgr.h"
+
+inline float FlatDot(const Vector3 &a, const Vector3 &b)
+{
+	return a.x * b.x + a.z * b.z;
+}
+
+// 10 variants, 153 lines of 628 differ. The calls and the control flow are the same; open are the stack slots of racePosition and the temporaries
 // (exchanged), the two calls of Vector3::Scale that ours inlines, x * x + z * z of the distance (retail begins with x) and the
 // order of the factors of way and targetDirection.
 // 0x004C15F0
@@ -26,7 +38,7 @@ bool aiStateAttack::GetGoal(Vector3 &position, Vector3 &direction, float &speed)
 	Vector3 way;
 	way.x = targetCenter.x - center.x;
 	way.z = targetCenter.z - center.z;
-	float distance = sqrtf(way.x * way.x + way.z * way.z);
+	float distance = sqrtf(way.z * way.z + way.x * way.x);
 	float scale = 1.0f / distance;
 	way.x *= scale;
 	way.z *= scale;
@@ -52,7 +64,9 @@ bool aiStateAttack::GetGoal(Vector3 &position, Vector3 &direction, float &speed)
 		if (share > 0.1f)
 			share = targetSpeed / share;
 		float ahead = -(share * across * distance);
-		position.Add(targetDirection * ahead);
+		Vector3 offset;
+		offset.Scale(targetDirection, ahead);
+		position.Add(offset);
 		position.x += targetDirection.z * distance * 0.05f;
 		position.z -= targetDirection.x * distance * 0.05f;
 		float goalDistance = position.Dist(Brain->GetPosition());

@@ -1,5 +1,8 @@
 // Not exact yet, so not part of src/. Belongs into src/mcgame/racecheckpoint.cpp, before Unknown98 (0x0048C3A0).
 
+#include "mcai/brain.h"
+#include "mcai/pathgraph.h"
+
 // Every block, call and constant is right. Only the registers differ: retail keeps splash in edi and this in ebx, we spill splash.
 // The two copies of the code that names an opponent then end alike in retail and are merged from the call of GetOpponentIdentifier on.
 // PlayerFinished had the same symptom until its texts were read with the inline txtStringData::GetText; there may be one more inline here.

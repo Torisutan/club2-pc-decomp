@@ -11,6 +11,7 @@ class phPolygon;
 class phSegment {
 public:
 	void Set(const Vector3 &start, const Vector3 &end) { StartPos.Set(start); EndPos.Set(end); Flag = 0; }
+	void Set(const Vector3 &start, const Vector3 &end, int flag) { StartPos.Set(start); EndPos.Set(end); Flag = flag; }	// not inlined at 0x0046E9B0
 
 	int Flag;
 	Vector3 StartPos;

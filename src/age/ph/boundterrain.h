@@ -1,5 +1,5 @@
 // phBoundTerrainOctree is in messages of the exe, phBoundTerrain and phBoundTerrainLocal are in Midtown Madness 2, where they were
-// other classes. Some overrides of phBoundTerrain and phBoundTerrain6 are still missing here.
+// other classes.
 #ifndef PH_BOUNDTERRAIN_H
 #define PH_BOUNDTERRAIN_H
 
@@ -46,6 +46,8 @@ public:
 	virtual bool TestSegment(const phSegment *segment, phIntersection *intersection, float maxDistance) const;	// 0x005C77C0
 	virtual int FindIntersections(const phSegment *segment, phIntersection *in, phIntersection *out) const;	// 0x005C79B0
 	virtual bool TestSphere(const Vector3 &center, float radius, Vector3 &position, Vector3 &normal, float &depth) const;
+	virtual bool TestImpactSphere(phImpact *impact);     // 0x005C7C80
+	virtual bool TestImpactHotdog(phImpact *impact);     // 0x005C8250
 	virtual bool TestImpactBox(phImpact *impact) { return TestImpactGeometry(impact); }
 	virtual bool TestImpactGeometry(phImpact *impact);
 	virtual void PostLoadCompute() {}
@@ -64,6 +66,22 @@ public:
 	void ClearPolyBits() const;
 
 protected:
+	// Whether a search has already found the polygon or edge. Our names.
+	bool TestAndSetPolyBit(int index) const
+	{
+		unsigned char bit = 1 << (index & 7);
+		bool wasSet = (PolyBits[index >> 3] & bit) != 0;
+		PolyBits[index >> 3] |= bit;
+		return wasSet;
+	}
+	bool TestAndSetEdgeBit(int index) const
+	{
+		unsigned char bit = 1 << (index & 7);
+		bool wasSet = (EdgeBits[index >> 3] & bit) != 0;
+		EdgeBits[index >> 3] |= bit;
+		return wasSet;
+	}
+
 	bool Unknown8C;
 	int Unknown90[3];
 	int NumColumns;                      // +0x9C
@@ -86,6 +104,8 @@ class phBoundTerrain6 : public phBoundTerrain {
 public:
 	phBoundTerrain6();                                   // 0x005C5500
 
+	virtual bool TestImpactSphere(phImpact *impact) { return false; }
+	virtual bool TestImpactHotdog(phImpact *impact);     // 0x005C5630
 	virtual bool TestImpactGeometry(phImpact *impact);
 
 	int TestEdges(const phBoundPolygonal *other, const Matrix34 &matrix, const Matrix34 &otherMatrix, phEdgeIntersection *intersections,
@@ -112,12 +132,19 @@ public:
 
 protected:
 	void ClearPolyBits() const;	// our name
+	bool TestAndSetPolyBit(int index) const
+	{
+		unsigned char bit = 1 << (index & 7);
+		bool wasSet = (PolyBits[index >> 3] & bit) != 0;
+		PolyBits[index >> 3] |= bit;
+		return wasSet;
+	}
 	// These go down the tree. Our names.
 	bool TestCellHotdog(const phTerrainCell *cell, const Vector3 &start, const Vector3 &end, const Vector3 &axis, float radius,
 		float length, Vector3 &position, Vector3 &normal, float &depth, int *type) const;	// 0x005C3580
 	bool TestCellSphere(const phTerrainCell *cell, const Vector3 &center, float radius, Vector3 &position, Vector3 &normal,
 		float &depth) const;	// 0x005C4290
-	bool TestCellSweep(const phTerrainCell *cell, const Vector3 &start, const Vector3 &end, const Vector3 &axis, float radius,
+	bool TestCellSweep(const phTerrainCell *cell, const Vector3 &start, Vector3 &end, const Vector3 &axis, float radius,
 		float length, Vector3 &position, Vector3 &normal, float &depth, int *type) const;	// 0x005C4950
 
 	int Unknown8C;

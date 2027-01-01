@@ -3,6 +3,7 @@
 #include "ph/polygon.h"
 #include "vector/geometry.h"
 #include "vector/matrix34.h"
+#include "vector/quaternion.h"
 
 // Densities are relative to water, 1000 kg for a cubic meter.
 #define WATER_DENSITY 1000.0f
@@ -21,6 +22,28 @@ float ComputeAcceleration(float time, float value, float velocity, float goal, f
 	}
 	float half = time * 0.5f;
 	return 2.0f * (goal - value - half * velocity) / (half * half);
+}
+
+// 0x005D00A0
+void ComputeAngAcceleration(Vector3 &acceleration, float time, float invSeconds, const Quaternion &orient, const Vector3 &angVelocity,
+	const Quaternion &goal)
+{
+	Quaternion turn;
+	turn.Conjugate(orient);
+	turn.Multiply(goal);
+	Vector3 axis(turn.x, turn.y, turn.z);
+	Vector3 direction;
+	orient.Transform(axis, direction);
+	direction.Normalize();
+	float speed = angVelocity.Dot(direction);
+	Vector3 side;
+	side.SubtractScaled(angVelocity, direction, speed);
+	side.Normalize();
+	float sideAcceleration = -(side.Dot(angVelocity) * invSeconds);
+	float needed = ComputeAcceleration(time, 0.0f, speed, turn.GetAngle(), 0.0f);
+	Vector3 result(side * sideAcceleration);
+	result.AddScaled(direction, needed);
+	acceleration.Set(result);
 }
 
 // 0x005D02D0

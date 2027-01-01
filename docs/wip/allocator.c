@@ -50,31 +50,33 @@ void memMemoryAllocator::GetStats(memMemStats *stats, bool display)
 // The index of data[i] has its two registers in the other order, and there is one stack slot less.
 // Writes the first 32 bytes of a block to the log.
 // Round 7 (6 variants): Mechanical changes (order of locals, terms and statements) bring nothing.
+// Round 8 (4 variants, 10 in all: limit): retail uses the parameter itself as the moving pointer; 4 lines now, only the index differs (retail [ebx + esi], ours [esi + ebx]). Not tried: const char *data as the parameter in allocator.h (both callers pass a char *), with (unsigned char)data[i].
 // 0x00576690
 void memMemoryAllocator::DumpBlock(const void *block, int size)
 {
-	const unsigned char *data = (const unsigned char *)block;
-	for (int row = 0; row < 4 && size > 0; row++) {
+	for (int row = 0; row < 4 && size > 0; row++, block = (const char *)block + 8) {
 		int i;
 		int left = size;
 		Printf("     ");
 		for (i = 0; i < 8 && left > 0; i++, left--)
-			Printf(" %02x", data[i]);
+			Printf(" %02x", ((const unsigned char *)block)[i]);
 		for (; i < 8; i++)
 			Printf("   ");
 		Printf("    ");
 		left = size;
 		for (i = 0; i < 8 && left > 0; i++, left--) {
-			int ch = data[i];
+			int ch = ((const unsigned char *)block)[i];
 			Printf("%c", ch < ' ' || ch >= 127 ? '.' : ch);
 		}
 		size -= 8;
 		Printf("\n");
-		data += 8;
 	}
 }
 
-// Same instructions, other registers. Inline asm: the original reads ebp to find the caller for the guard words.
+// Same instructions, other registers (157 lines, 21 masked): retail has this in ebx and block in edi, ours the other way round, so that the
+// pushes differ. Round 8 (10 variants): SourceFile and SourceLine not static, and block set before MemoryBucket, were right (179 to 157).
+// One n for both branches, GetEnd for the heap top, HeapOffset + Heap in GetEnd, guard moved to the last word: no change; a variable for the next block: 150, 34. 10 variants: limit.
+// Inline asm: the original reads ebp to find the caller for the guard words.
 // 0x00576B40
 void *memMemoryAllocator::Allocate(unsigned int size, bool isArray, const char *file, int line)
 {
@@ -137,8 +139,8 @@ void *memMemoryAllocator::Allocate(unsigned int size, bool isArray, const char *
 			}
 			if (FillAllocations)
 				FillMemory(n->GetData(), size);
-			n->MemoryBucket = CurrentHeap;
 			block = n->GetData();
+			n->MemoryBucket = CurrentHeap;
 		} else {
 			block = (char *)((unsigned int)(Heap + HeapOffset + 31) & ~15);
 			HeapOffset += aligned + sizeof(node);
@@ -180,6 +182,7 @@ void *memMemoryAllocator::Allocate(unsigned int size, bool isArray, const char *
 
 // Heap and HeapOffset are loaded in the other order before the last two checks.
 // Round 7 (6 variants): Mechanical changes (order of locals, terms and statements) bring nothing.
+// Round 8 (4 variants, 10 in all: limit): HeapOffset + Heap in GetEnd and the comparisons turned round change nothing; a variable for the end is worse (32).
 // 0x00576E90
 void memMemoryAllocator::Free(void *block, bool isArray)
 {

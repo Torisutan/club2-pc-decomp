@@ -1,4 +1,8 @@
 // Functions of src/age/gfx/edgemodel.c that are not exact yet.
+#define ATL_ARRAY_FILE "..\\atl/array.h"
+#include "atl/array.h"
+#include "vector/vector4.h"
+#include <malloc.h>
 
 static Vector4 NearPlane;								// 0x00858318, only written
 
@@ -122,9 +126,10 @@ void gfxEdgePacket::DrawVolume(const gfxShadowLight *light, float distance, cons
 
 // 6 lines left, same size and frame: the order of base and index in the copy loop of the second Grow of triangleMap (first difference), and the order of two
 // reloads after the growth of packetTriangles, in two places (edges before the count in retail). About 23 variants: Append(value), one method with a
-// default step, order of the locals and of the flags, loop variables. Goes after gfxEdgePacket::operator=. Needs atl/array.h there with
-// ATL_ARRAY_FILE "..\\atl/array.h" and this member of atArray, Append with another step:
-//	T &Grow(int step) { if (Count == Size) Resize(Size + step); return Data[Count++]; }
+// default step, order of the locals and of the flags, loop variables. Goes after gfxEdgePacket::operator=. Needs the includes
+// and ATL_ARRAY_FILE of this draft there; it also needs atArray::Grow(int step):
+//   T &Grow(int step) { if (Count == Size) Resize(Size + step); return Data[Count++]; }
+// It is not in atl/array.h because its declaration alone changes Resize of mcPreRaceCamAnim (0x00497660).
 // Makes a packet of what was collected and empties the lists.
 #define FINISH_PACKET() { \
 	gfxEdgePacket &packet = packets[PacketCount++]; \

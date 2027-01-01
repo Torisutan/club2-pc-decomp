@@ -44,7 +44,7 @@ void mcEnvMap::DrawLights()
 	CubeMap->End();
 }
 
-// 7 variants: only the place of one mov eax,[eax] (the x of the center)
+// 10 variants: only the place of one mov eax,[eax] (the x of the center)
 // 0x005225F0
 void mcEnvMap::DrawObjects()
 {

@@ -1,3 +1,17 @@
+#include "mcai/distance.h"
+#include "input/forcefeedback.h"
+#include "mcbanger/forcefield.h"
+#include "mceffects/chunks.h"
+#include "mcgame/carpickups.h"
+#include "mcgame/carstuck.h"
+#include "mcgame/control.h"
+#include "mcgame/player.h"
+#include "mcgame/playercamera.h"
+#include "mcgame/racebase.h"
+#include "ph/impact.h"
+#include "vector/mathutil.h"
+#include "vehicle/wheel.h"
+
 // Round 8, 10 variants: the frame and the 885 instructions are right, 20 lines differ, all of them the order of the parts of a sum. First
 // difference: in normal.Dot(Car->Matrix.b) retail adds z before y. The others: otherVelocity.Mag2() (retail z, y, x) and the distance to the
 // force field. GetICS() for the velocity and otherVelocity before matrix put the rest right.

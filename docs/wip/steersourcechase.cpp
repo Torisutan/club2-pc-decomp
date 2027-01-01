@@ -16,7 +16,7 @@ aiRoad *FindBoundingRoad(const aiRoad *isect, const aiRoad *road)
 	return found;
 }
 
-// 7 variants: the structure and all registers are right, 834 instructions as in retail. What differs:
+// 20 variants: the structure and all registers are right, 834 instructions as in retail. What differs:
 // - retail has the call of SetRoad for the freeway twice, here the compiler joins it with the one for roads and railroads
 // - the two loads for the center of the place (x and z of Target) are in the other order
 // - retail has 4 more bytes on the stack between roads and the next local, so the offsets above it differ

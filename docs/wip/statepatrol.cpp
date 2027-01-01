@@ -1,3 +1,6 @@
+// The function of src/mcai/statepatrol.cpp that does not match yet, with the includes that it adds to that file.
+#include "mcai/opponent.h"
+
 static float StopMargin = 5.0f;                          // 0x006629B8
 static float LookAhead = 7.5f;                           // 0x006629BC
 static float MinSpeed = 30.0f;                           // 0x006629C4, miles per hour
@@ -40,13 +43,13 @@ bool aiStatePatrol::GetGoal(Vector3 &position, Vector3 &direction, float &speed)
 		if (distance < LookAhead + LookAhead) {
 			speed = 0.0f;
 		} else {
-			float limit = rail->Unknown04 * 0.1f;
+			float limit = rail->SpeedLimit * 0.1f;
 			if (MaxSpeed < limit)
 				limit = MaxSpeed;
 			speed = limit * (0.5f * 0.44704f);
 		}
 	} else {
-		speed = rail->Unknown04 * 0.1f + 3.0f * 0.44704f;
+		speed = rail->SpeedLimit * 0.1f + 3.0f * 0.44704f;
 		speed = Clamp(speed, MaxSpeed * 0.44704f, MinSpeed * 0.44704f);	// the wrong way round
 	}
 

@@ -62,7 +62,6 @@ void phLevelSimple::Init()
 	IsInitialized = true;
 }
 
-
 // 0x00479C40
 // Only two needless fxch before the sum of the two radii differ.
 void mcSimulator::FUN_00479c40()
@@ -194,128 +193,6 @@ void mcSimulator::Virtual04(phImpact *impact)
 				banger->PlayImpactSound(impact, inst);
 		}
 	phSimulator::Virtual04(impact);
-}
-
-// Our name.
-inline float Square(float a)
-{
-	return a * a;
-}
-
-// Our name.
-inline float Distance2(const Vector3 &a, const Vector3 &b)
-{
-	float x = a.x - b.x;
-	float y = a.y - b.y;
-	float z = a.z - b.z;
-	return x * x + y * y + z * z;
-}
-
-// Not exact, 12 variants: retail calls Matrix34::UnTransform for the fixed objects, we expand it like the others; and the order
-// of the terms in three sums.
-// 0x0058A280
-bool phLevelSimple::TestPoint(const Vector3 &point, phIntersection *intersection, const phInst *ignore, int includeFlags)
-{
-	const Matrix34 *hitMatrix = 0;
-	intersection->Distance = 2.0f;
-	intersection->Inst = 0;
-	intersection->Depth = FLT_MAX;
-	CullRoomsSphere(point, 0.0f);
-	int isFixed = includeFlags & CULL_FIXED;
-	int isInactive = includeFlags & CULL_INACTIVE;
-	int isActive = includeFlags & CULL_ACTIVE;
-	int isStatic = includeFlags & CULL_STATIC;
-	Vector3 center;
-	Vector3 local;
-	phIntersection hit;
-	for (int i = 0; i < NumCulledRooms; i++) {
-		int room = CulledRooms[i];
-		if (isFixed) {
-			for (phLevelInst *entry = Rooms[room].GetFirstFixed(Fixed); entry; entry = entry->GetNext(Fixed)) {
-				phInst *inst = entry->Inst;
-				const phArchetype *archetype = inst->Archetype;
-				if (inst != ignore && (archetype->TypeFlags & includeFlags)) {
-					const phBound *bound = archetype->Bound;
-					if (Distance2(inst->Matrix.d, point) < Square(bound->GetOverhang())) {
-						bound->GetWorldOffset(inst->Matrix, center);
-						if (Distance2(center, point) < Square(bound->GetRadius())) {
-							inst->Matrix.UnTransform(point, local);
-							if (bound->TestPoint(local, &hit) && hit.Depth < intersection->Depth) {
-								*intersection = hit;
-								intersection->Inst = inst;
-								hitMatrix = &inst->Matrix;
-							}
-						}
-					}
-				}
-			}
-		}
-		if (isActive) {
-			for (phLevelCollider *entry = Rooms[room].GetFirstActive(Active); entry; entry = entry->GetNext(Active)) {
-				phCollider *collider = entry->Collider;
-				const phArchetype *archetype = collider->Inst->Archetype;
-				if (collider->Inst != ignore && (archetype->TypeFlags & includeFlags)) {
-					const phBound *bound = archetype->Bound;
-					if (Distance2(collider->Matrix->d, point) < Square(bound->GetOverhang())) {
-						bound->GetWorldOffset(*collider->Matrix, center);
-						if (Distance2(center, point) < Square(bound->GetRadius())) {
-							collider->Matrix->UnTransform(point, local);
-							if (bound->TestPoint(local, &hit) && hit.Depth < intersection->Depth) {
-								*intersection = hit;
-								intersection->Inst = collider->Inst;
-								hitMatrix = collider->Matrix;
-							}
-						}
-					}
-				}
-			}
-		}
-		if (isInactive) {
-			for (phLevelInst *entry = Rooms[room].GetFirstInactive(Inactive); entry; entry = entry->GetNext(Inactive)) {
-				phInst *inst = entry->Inst;
-				const phArchetype *archetype = inst->Archetype;
-				if (inst != ignore && (archetype->TypeFlags & includeFlags)) {
-					const phBound *bound = archetype->Bound;
-					if (Distance2(inst->Matrix.d, point) < Square(bound->GetOverhang())) {
-						bound->GetWorldOffset(inst->Matrix, center);
-						if (Distance2(center, point) < Square(bound->GetRadius())) {
-							inst->Matrix.UnTransform(point, local);
-							if (bound->TestPoint(local, &hit) && hit.Depth < intersection->Depth) {
-								*intersection = hit;
-								intersection->Inst = inst;
-								hitMatrix = &inst->Matrix;
-							}
-						}
-					}
-				}
-			}
-		}
-		if (isStatic) {
-			for (phLevelInst *entry = Rooms[room].GetFirstStatic(Static); entry; entry = entry->GetNext(Static)) {
-				phInst *inst = entry->Inst;
-				const phArchetype *archetype = inst->Archetype;
-				if (inst != ignore && (archetype->TypeFlags & includeFlags)) {
-					const phBound *bound = archetype->Bound;
-					if (Distance2(inst->Matrix.d, point) < Square(bound->GetOverhang())) {
-						bound->GetWorldOffset(inst->Matrix, center);
-						if (Distance2(center, point) < Square(bound->GetRadius())) {
-							inst->Matrix.UnTransform(point, local);
-							if (bound->TestPoint(local, &hit) && hit.Depth < intersection->Depth) {
-								*intersection = hit;
-								intersection->Inst = inst;
-								hitMatrix = &inst->Matrix;
-							}
-						}
-					}
-				}
-			}
-		}
-	}
-	if (hitMatrix) {
-		intersection->Transform(*hitMatrix);
-		return true;
-	}
-	return false;
 }
 
 // Not exact, 16 variants: only the order of the terms in three sums of UnTransform (EndPos.x of the fixed objects, both x of

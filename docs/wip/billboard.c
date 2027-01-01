@@ -28,6 +28,7 @@ static Vector3 CameraRight;
 // Same size and instructions: only the order of two factors in the y and z of the turned CameraUp differs (10 variants: Dot3x3, Transform3x3,
 // the order of the static variables). The compiler takes the products of CameraForward out of the loop.
 // Round 7 (3 variants): Without static for the variables, or with Transform3x3, 70 lines.
+// Round 8: TransformVector/TransformPoint (vector/transformpoint.h) changes nothing.
 // 0x0057BCA0
 void FUN_0057bca0()
 {

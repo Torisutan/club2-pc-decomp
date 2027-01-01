@@ -15,10 +15,6 @@
 #include "vector/vector4.h"
 #include <string.h>
 
-static int *Ps2Write;
-static int *Ps2Start;
-static int *Ps2Sphere;
-int Ps2Size;                                             // not static: retail does not move its loads over the stores through p
 
 // How many bits the parts of a vertex have on the PlayStation 2. Our names.
 extern int Ps2TexCoordBits;

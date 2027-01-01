@@ -1,10 +1,23 @@
 // Not exact: functions of src/age/vehicle/trailerjoint.c. Names and credits as there.
+
 #include "vehicle/trailerjoint.h"
-#include "data/timemgr.h"
 #include "vector/mathutil.h"
+#include "data/timemgr.h"
+#include "vector/transformpoint.h"
+
+// As in the source file.
+static inline void MakeCrossProduct(Matrix34 &matrix, const Vector3 &v)
+{
+	matrix.a.Set(0.0f, -v.z, v.y);
+	matrix.b.Set(v.z, 0.0f, -v.x);
+	matrix.c.Set(-v.y, v.x, 0.0f);
+}
 
 // 0x005715A0: the same steps; the terms of two sums come in another order, and retail keeps two or three
 // more copies on the FPU stack in `mass` and before atan2f.
+// Round 8 (12 variants): TransformVector for direction and mass in one expression leave 48 lines; frame right, 464 of 468 instructions.
+// First difference: in y and z of direction retail adds z, x, y, ours x, z, y. Cross, operands of the dot products, an inline
+// function for mass and no locals for the distances change nothing or are worse. Limit reached.
 // 0x005715A0
 void dgTrailerJoint::DoJointTorque(const Matrix34 &matrix1, const Matrix34 &transpose1, const Matrix34 &matrix2,
 	const Matrix34 &transpose2, float &lean, float &leanVelocity, Vector3 &leanAxis, float &roll, float &rollVelocity)
@@ -14,7 +27,7 @@ void dgTrailerJoint::DoJointTorque(const Matrix34 &matrix1, const Matrix34 &tran
 
 	// Where the second one points, seen from the first one.
 	Vector3 direction;
-	direction.Dot3x3(matrix2.c, transpose1);
+	TransformVector(direction, matrix2.c, transpose1);
 	Vector3 torque;
 	torque.Zero();
 	if (fabsf(direction.z) < cosf(FreeLean)) {
@@ -39,9 +52,7 @@ void dgTrailerJoint::DoJointTorque(const Matrix34 &matrix1, const Matrix34 &tran
 
 		float distance1 = Offset1.Mag();
 		float distance2 = Offset2.Mag();
-		float arm1 = distance1 > 0.0f ? distance1 : 1.0f;
-		float arm2 = distance2 > 0.0f ? distance2 : 1.0f;
-		float mass = arm1 * arm2 / (ICS1->InvMass * distance2 + ICS2->InvMass * distance1);
+		float mass = (distance1 > 0.0f ? distance1 : 1.0f) * (distance2 > 0.0f ? distance2 : 1.0f) / (ICS1->InvMass * distance2 + ICS2->InvMass * distance1);
 		float spring = 40.0f / PI * mass;
 		float damping = 10.0f * mass;
 		Vector3 along;
@@ -71,6 +82,8 @@ void dgTrailerJoint::DoJointTorque(const Matrix34 &matrix1, const Matrix34 &tran
 
 // 0x00571BB0: the same steps; the first Scale of `torque` is stored a little earlier in retail, and the terms
 // of velocity1 and velocity2 are added in another order.
+// Round 8 (6 variants: operator*, torque scaled first, Set and Scale, other order of the velocities, two torques, Transform3x3; also
+// TransformVector): none is better than 36 lines. Frame right; first difference: the stores of angImpulse1.
 // 0x00571BB0
 void dgTrailerJoint::DoJointLimits(float lean, const Vector3 &leanAxis, float roll, const Vector3 &rollAxis, Vector3 &force,
 	const Matrix34 &massMatrix, const Matrix34 &invInertia1, const Matrix34 &invInertia2, const Matrix34 &arm1, const Matrix34 &arm2)
@@ -157,6 +170,9 @@ static float MaxRoll = 0.1745f;		// 0x00673E64
 static float MaxDistance = 0.075f;	// 0x00673E84
 static float BreakForce;			// 0x006C5214, in 10,000 N; 0 for a joint that does not break
 
+// Round 8, later: `invSeconds * 0.33333334f` in the call leaves 1,012 lines (82 without the stack offsets), frame still 0x3D8 for 0x3D0.
+// 6 variants more (push with Cross(a, b) or %, its own arm, order of arm1/arm2 and of the vectors, GetSeconds twice): none better.
+// The stack slots differ from the start. Limit reached.
 // 0x00572840
 void dgTrailerJoint::Update()
 {
@@ -259,8 +275,7 @@ void dgTrailerJoint::Update()
 	ICS1->GetLocalVelocity(PremultipliedOffset, velocity1, 0);
 	ICS2->GetLocalVelocity(PremultipliedOffset, velocity2, 0);
 	turn.Subtract(velocity2, velocity1);
-	invSeconds *= 0.33333334f;
-	turn.Scale(invSeconds);
+	turn.Scale(invSeconds * 0.33333334f);
 	acceleration.Add(turn);
 	force.Dot3x3(acceleration, mass);
 

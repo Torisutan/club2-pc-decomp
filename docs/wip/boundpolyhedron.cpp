@@ -1,278 +1,38 @@
-// Near matches for src/age/ph/boundpolyhedron.cpp.
+// Not exact yet, from src/age/ph/boundpolyhedron.cpp. The numbers are for the drafts at their places in src: alone, the calls to functions
+// of the file without a body here get other registers.
 #include "ph/bound.h"
+#include "core/output.h"
+#include "data/resource.h"
+#include "ph/collisionprim.h"
 #include "ph/impact.h"
 #include "ph/intersection.h"
+#include "ph/mathinertia.h"
+#include "ph/octree.h"
 #include "ph/polygon.h"
+#include "ph/swap.h"
+#include "ph/tolerance.h"
 #include "vector/geometry.h"
 #include "vector/mathutil.h"
+#include "vector/vector4.h"
+#include <float.h>
+#include <malloc.h>
+#include "data/timemgr.h"
 
-// 0x005B6380: retail loads Normal.x and multiplies with the x of the vertex, ours is the other way round. 10 variants.
-float phBoundPolygonal::GetVolume() const
+inline bool HasSameSign(float a, float b) { return (~GetSignBit(a) ^ GetSignBit(b)) & 1; }
+inline float Square(float x)
 {
-	float volume = 0.0f;
-	for (int i = 0; i < NumPolygons; i++) {
-		const phPolygon &polygon = Polygons[i];
-		volume += Vertices[polygon.GetVertexIndex(0)].Dot(polygon.Normal) * polygon.Area;
-	}
-	return volume * (1.0f / 3.0f);
+	return x * x;
 }
+bool FUN_005b3fc0(float x1, float y1, float x2, float y2, float distance, float halfX, float halfY);
+void BackupDispByPenetration(Vector3 &start, const Vector3 &end, float penetration);
+void MakeBsInside(phEdgeIntersection *intersections, int count);
+void FUN_005bdd50(const Matrix34 &last, const Matrix34 &matrix, const Vector3 &point, Vector3 &moved);
+void FUN_005bd9d0(const Vector3 &startA, const Vector3 &endA, const Vector3 &directionA, const Vector3 &startB, const Vector3 &endB,
+	const Vector3 &directionB, Vector3 &normal, Vector3 &positionA, Vector3 &positionB, float *distance, bool *isHit);
 
-// 0x005BDF30: the registers and offsets differ: retail sets the two flags of the last intersection directly in memory. 10 variants.
-void MakeBsInside(phEdgeIntersection *intersections, int count)
-{
-	for (int i = 0; i < count; i++) {
-		phEdgeIntersection &intersection = intersections[i];
-		intersection.Unknown90_3 = false;
-		intersection.NeedsH = false;
-		intersection.Unknown90_5 = false;
-		intersection.Unknown90_6 = false;
-		intersection.Unknown90_7 = false;
-		intersection.Unknown91_0 = false;
-		intersection.Unknown68 = FLT_MAX;
-		intersection.Unknown6C = -1;
-		if (intersection.IsInterior) {
-			intersection.Unknown90_3 = true;
-		} else {
-			if (!intersection.IsFront) {
-				intersection.IsFront = true;
-				Swap(intersection.Vertex1, intersection.Vertex2);
-				Swap(intersection.StartPos, intersection.EndPos);
-				intersection.Distance = 1.0f - intersection.Distance;
-			}
-			if (i > 0) {
-				phEdgeIntersection &last = intersections[i - 1];
-				if (last.Edge == intersection.Edge && last.Vertex2 == intersection.Vertex1) {
-					if (1.03f - last.Distance < intersection.Distance) {
-						last.Unknown90_7 = true;
-						last.Unknown91_0 = true;
-						intersection.Unknown90_7 = true;
-						intersection.Unknown91_0 = true;
-					} else {
-						last.Unknown90_5 = true;
-						intersection.Unknown90_5 = true;
-					}
-				}
-			}
-		}
-	}
-}
-
-// 0x005B41E0, 10 variants: useLast goes through dl instead of cl, and with it a push and a load change places.
-bool phBoundPolygonal::FindEdgeIntersections(phImpact *impact, const Vector3 &offset, int &countA, int &countB) const
-{
-	const phBoundPolygonal *other = (const phBoundPolygonal *)impact->BoundB;
-	const Matrix34 *matrixA = impact->MatrixA;
-	const Matrix34 *matrixB = impact->MatrixB;
-	Vector3 axisA;
-	Vector3 axisB;
-	float max = MaxDot(offset, *matrixA, axisA);
-	float min = other->MinDot(offset, *matrixB, axisB);
-	if (max < min)
-		return false;
-	float distanceB = matrixB->d.x * offset.x + matrixB->d.y * offset.y + matrixB->d.z * offset.z - max;
-	float distanceA = min - (matrixA->d.x * offset.x + matrixA->d.y * offset.y + matrixA->d.z * offset.z);
-	bool useLast = impact->Unknown08;
-	const Matrix34 *lastA = &impact->LastMatrixA;
-	const Matrix34 *lastB = &impact->LastMatrixB;
-	TestBoundPolyPolyUseDotSmall(other, matrixA, lastA, matrixB, lastB, impact->Tolerance, IntersectionsA,
-		&countA, distanceA, &axisA, useLast);
-	other->TestBoundPolyPolyUseDotSmall(this, matrixB, lastB, matrixA, lastA, impact->Tolerance,
-		IntersectionsB, &countB, distanceB, &axisB, useLast);
-	return countA + countB > 0;
-}
-
-// Removes the contacts of the corners of two edges that touch, if the edge normal and the edge go to different sides. Returns how many.
-// 0x005B5F50, 10 variants: the original keeps worldNormal in memory (frame 0x40), ours leaves it on the FPU stack (frame 0x34).
-int phBoundPolygonal::RemoveVertexContacts(phImpact *impact, int count, int edgeA, int edgeB) const
-{
-	const phBoundPolygonal *other = (const phBoundPolygonal *)impact->BoundB;
-	int vertexA1 = Edges[edgeA].Vertex1;
-	int vertexA2 = Edges[edgeA].Vertex2;
-	int vertexB1 = other->Edges[edgeB].Vertex1;
-	int vertexB2 = other->Edges[edgeB].Vertex2;
-	int numRemoved = 0;
-	for (int i = impact->NumOldContacts; i < count; i++) {
-		const phImpactContact &contact = impact->Contacts[i];
-		Vector3 direction;
-		Vector3 worldDirection;
-		Vector3 worldNormal;
-		if (contact.Type == phImpactContact::POINT_FACE) {
-			if (contact.IndexA == vertexA1)
-				direction.Subtract(Vertices[vertexA1], Vertices[vertexA2]);
-			else if (contact.IndexA == vertexA2)
-				direction.Subtract(Vertices[vertexA2], Vertices[vertexA1]);
-			else
-				continue;
-			impact->MatrixA->Transform3x3(direction, worldDirection);
-			direction.Set(GetEdgeNormal(edgeA, direction));
-			impact->MatrixA->Transform3x3(direction, worldNormal);
-			direction.Set(contact.Normal);
-			float dot = worldDirection.Dot(direction);
-			if (fabsf(dot) > 1e-6f && !HasSameSign(worldNormal.Dot(direction), dot)) {
-				impact->RemoveContact(i);
-				numRemoved++;
-				count--;
-			}
-		} else {
-			if (contact.IndexB == vertexB1)
-				direction.Subtract(other->Vertices[vertexB1], other->Vertices[vertexB2]);
-			else if (contact.IndexB == vertexB2)
-				direction.Subtract(other->Vertices[vertexB2], other->Vertices[vertexB1]);
-			else
-				continue;
-			impact->MatrixB->Transform3x3(direction, worldDirection);
-			// The original asks this bound, not the other one.
-			direction.Set(GetEdgeNormal(edgeB, direction));
-			impact->MatrixB->Transform3x3(direction, worldNormal);
-			direction.Negate(contact.Normal);
-			float dot = worldDirection.Dot(direction);
-			if (fabsf(dot) > 1e-6f && !HasSameSign(worldNormal.Dot(direction), dot)) {
-				impact->RemoveContact(i);
-				numRemoved++;
-				count--;
-			}
-		}
-	}
-	return numRemoved;
-}
-
-// Returns the distance to the plane if the point is above the polygon, else the one to an edge, with the direction from there.
-// 0x005B7230: retail counts the corners again for the second loop and subtracts 1 in a step of its own; other offsets. 9 variants.
-float phBoundPolygonal::ComputeDistance(const Vector3 &point, int index, Vector3 &normal) const
-{
-	const phPolygon &polygon = Polygons[index];
-	normal.Set(polygon.Normal);
-	int last = polygon.GetVertexIndex(0);
-	Vector3 offset(point);
-	offset.Subtract(Vertices[last]);
-	float distance = offset.Dot(normal);
-	for (int i = polygon.GetNumVertices() - 1; i >= 0; i--) {
-		int vertex = polygon.GetVertexIndex(i);
-		Vector3 edge;
-		edge.Subtract(Vertices[vertex], Vertices[last]);
-		offset.Subtract(point, Vertices[vertex]);
-		edge.Cross(offset);
-		if (!HasSameSign(edge.Dot(normal), distance)) {
-			last = polygon.GetVertexIndex(0);
-			float t = 0.0f;
-			float min = FLT_MAX;
-			for (i = polygon.GetNumVertices() - 1; i >= 0; i--) {
-				vertex = polygon.GetVertexIndex(i);
-				edge.Subtract(Vertices[vertex], Vertices[last]);
-				t = FindTValueSegToPoint(Vertices[vertex], edge, point);
-				if (t <= 0.0f) {
-					offset.Subtract(point, Vertices[vertex]);
-				} else if (t >= 1.0f) {
-					offset.Subtract(point, Vertices[last]);
-				} else {
-					edge.Scale(t);
-					edge.Add(Vertices[vertex]);
-					offset.Subtract(point, edge);
-				}
-				t = offset.Mag2();
-				if (t < min) {
-					min = t;
-					normal.Set(offset);
-				}
-				last = vertex;
-			}
-			// The original takes the last one, not the smallest.
-			float length = sqrtf(t);
-			normal.Scale(1.0f / length);
-			return length;
-		}
-		last = vertex;
-	}
-	return fabsf(distance);
-}
-
-// 0x005B7620: retail adds the products of the transforms in the order y, z, x and has other offsets. 8 variants.
-bool phBoundPolygonal::TestImpactSphere(phImpact *impact)
-{
-	const Matrix34 &matrixB = *impact->MatrixB;
-	const Matrix34 &matrixA = *impact->MatrixA;
-	Vector3 offset(matrixB.d);
-	offset.Subtract(matrixA.d);
-	const phBound *boundB = impact->BoundB;
-	Vector3 center;
-	center.Dot3x3Transpose(offset, matrixA);
-	if (boundB->IsOffset) {
-		Vector3 worldOffset;
-		worldOffset.Dot3x3(boundB->Offset, matrixB);
-		Vector3 localOffset;
-		localOffset.Dot3x3Transpose(worldOffset, matrixA);
-		center.Add(localOffset);
-	}
-	Vector3 worldMovement;
-	FUN_0060f2b0(matrixA, impact->LastMatrixA, impact->LastMatrixB, offset, worldMovement);
-	Vector3 movement;
-	movement.Dot3x3Transpose(worldMovement, matrixA);
-	bool isHit = false;
-	int numPolygons = !Unknown58 ? NumPolygons : NumListPolygons;
-	for (int i = 0; i < numPolygons; i++) {
-		int index = i;
-		if (Unknown58)
-			index = ListPolygons[i];
-		int numVertices = Polygons[index].GetNumVertices();
-		Vector3 vertices[4];
-		for (int j = 0; j < numVertices; j++)
-			vertices[j].Set(Vertices[Polygons[index].GetVertexIndex(j)]);
-		Vector3 polygonNormal(Polygons[index].Normal);
-		float radius = boundB->Radius;
-		Vector3 positionA, positionB, normal;
-		int part;
-		float depth;
-		int type;
-		int indexA;
-		switch (FUN_0060db90(center, radius, vertices, numVertices, polygonNormal, positionB, positionA, &part, normal, &depth)) {
-		case 0:
-			normal.Negate();
-			indexA = Polygons[index].GetVertexIndex(part);
-			type = phImpactContact::POINT_FACE;
-			break;
-		case 1:
-			normal.Negate();
-			indexA = Polygons[index].Edges[part];
-			type = phImpactContact::EDGE_EDGE;
-			break;
-		case 2:
-			normal.Negate();
-			indexA = index;
-			type = phImpactContact::FACE_POINT;
-			break;
-		default:
-			if (polygonNormal.Dot(movement) >= 0.0f)
-				continue;
-			Vector3 start;
-			start.Subtract(center, movement);
-			phSegment segment;
-			segment.Set(start, center);
-			phIntersection intersection;
-			if (!Polygons[index].TestSegmentDirected(Vertices, segment, &intersection, 2.0f))
-				continue;
-			positionB.Set(center);
-			positionB.SubtractScaled(polygonNormal, boundB->Radius);
-			Vector3 difference;
-			difference.Subtract(vertices[0], positionB);
-			depth = difference.Dot(polygonNormal);
-			positionA.AddScaled(positionB, polygonNormal, depth);
-			normal.Negate(polygonNormal);
-			indexA = index;
-			type = phImpactContact::FACE_POINT;
-		}
-		isHit = true;
-		if (impact->AddContact(0, 1, positionA, positionB, normal, depth, type, indexA, 0, true, ORIGIN, ORIGIN))
-			break;
-	}
-	impact->RemoveOpposite(worldMovement);
-	return isHit;
-}
-
-// 0x005B4080, 7 variants, the right size: it belongs after 0x005B3FC0. It is not made by the compiler, TestBoundPolyPolyUseDotSmall
-// calls it. Only the last two sign tests differ: retail loads closest.y (closest.z) first and stores both arguments, ours loses one of
-// the two dead stores. HasSameSign has to take its arguments by value.
+// Limit reached. Only the last two sign tests differ: the original loads closest.y (closest.z) first and stores both arguments, ours loses one of
+// the two dead stores. HasSameSign has to take its arguments by value. TestBoundPolyPolyUseDotSmall calls it.
 // Whether a segment misses the corner of a box around the origin that is nearest to it, by more than a distance and on the outside.
-// Round 7 (8 variants): Mechanical changes (order of locals, terms and statements) bring nothing.
 // 0x005B4080
 bool FUN_005b4080(const Vector3 &dir, const Vector3 &start, const Vector3 &halfSize, float distance)
 {
@@ -295,11 +55,8 @@ bool FUN_005b4080(const Vector3 &dir, const Vector3 &start, const Vector3 &halfS
 	return false;
 }
 
-// 0x005B48B0, 9 variants, the right size (587 of 590 instructions): it belongs after 0x005B46F0 and needs data/timemgr.h. Open: retail
-// keeps the number of corners in edx and the index in esi, reads bound->Vertices again in the loop, and the terms of the Dot3x3
-// products have another order. The names of the function and its parameters are ours.
-void FUN_005bd9d0(const Vector3 &startA, const Vector3 &endA, const Vector3 &directionA, const Vector3 &startB, const Vector3 &endB,
-	const Vector3 &directionB, Vector3 &normal, Vector3 &positionA, Vector3 &positionB, float *distance, bool *isHit);
+// Limit reached. 587 of 590 instructions, frame right. The original keeps the number of corners in edx and the index in esi, reads
+// bound->Vertices again in the loop, and the terms of the Dot3x3 products have another order. The names are ours.
 
 // 0x00653E54. phBoundPolygonal::COSINEFACTOR in the Midtown Madness 2 linker map.
 static const float CosineFactor = 0.04f;
@@ -408,194 +165,69 @@ bool FindSlideEdge(const phEdgeIntersection *intersection, const Vector3 &moveme
 	return false;
 }
 
-// 0x005B8000, 9 variants, 577 of 577 instructions (2,080 of 2,048 bytes): it belongs after 0x005B7CB0 and needs data/timemgr.h,
-// ph/swap.h and CosineFactor of 0x005B48B0. Open: retail has the block for the first place before the one for the second place, one
-// stack slot less (0xC0), and another order of the squares of edge.
-void FUN_005bdd50(const Matrix34 &last, const Matrix34 &matrix, const Vector3 &point, Vector3 &moved);
-
-// Chooses the contact of a corner from all intersections of the edges that end there: the polygon that it reached first. The name is
-// that of the Midtown Madness 2 linker map (phBoundPolygonal::DoEndPtSearch), which may have been another function.
-// 0x005B8000
-void DoEndPtSearch(int vertex, phEdgeIntersection *intersections, int count, phImpact *impact, phImpactContact *&nextContact, int &room,
-	bool isA)
+// Limit reached. The original keeps worldNormal in memory (frame 0x40), ours leaves it on the FPU stack (frame 0x34).
+// All vectors at the top of the function: no change.
+// Removes the contacts of the corners of two edges that touch, if the edge normal and the edge go to different sides. Returns how many.
+// 0x005B5F50
+int phBoundPolygonal::RemoveVertexContacts(phImpact *impact, int count, int edgeA, int edgeB) const
 {
-	float maxTime = datTimeManager::GetSeconds() * 1.5f;
-	float invSeconds = datTimeManager::GetInvSeconds();
-	Vector3 velocityA;
-	FUN_005bdd50(*impact->MatrixA, impact->LastMatrixA, intersections->EndPos, velocityA);
-	velocityA.Scale(invSeconds);
-	Vector3 velocity;
-	FUN_005bdd50(*impact->MatrixB, impact->LastMatrixB, intersections->EndPos, velocity);
-	velocity.Scale(invSeconds);
-	velocity.Subtract(velocityA);
-	if (!isA)
-		velocity.Negate();
-	phImpactContact *contact = nextContact;
-	int best = -1;
-	int second = -1;
-	float bestTime = FLT_MAX;
-	float bestDepth = FLT_MAX;
-	float secondTime = FLT_MAX;
-	float secondDepth = FLT_MAX;
-	int bestEdge = 0;
-	bool isFound = false;
-	bool isInside = true;
-	bool isOpen = false;
-	phEdgeIntersection *next = intersections;
-	for (int i = 0; i < count; i++) {
-		if (next->Vertex1 == vertex && !next->Unknown91_0 && !next->IsInterior)
-			isOpen = true;
-		if (next->Vertex2 == vertex && !next->IsInterior) {
-			if (next->Unknown90_5)
-				isOpen = true;
-			next->Unknown90_3 = true;
-			float depth = next->Depth - impact->Tolerance;
-			float time;
-			if (next->IsVertex) {
-				next->Unknown90_6 = true;
-				time = (1.0f - next->Distance) * datTimeManager::GetSeconds() * 0.9f;
-			} else if (depth < 0.0f) {
-				time = 0.0f;
-				next->Unknown90_6 = true;
-			} else {
-				float speed = velocity.Dot(next->Normal);
-				if (speed <= 0.0f) {
-					time = FLT_MAX;
-					next->Unknown90_6 = false;
-				} else {
-					time = depth / speed;
-					next->Unknown90_6 = time < maxTime;
-				}
+	const phBoundPolygonal *other = (const phBoundPolygonal *)impact->BoundB;
+	int vertexA1 = Edges[edgeA].Vertex1;
+	int vertexA2 = Edges[edgeA].Vertex2;
+	int vertexB1 = other->Edges[edgeB].Vertex1;
+	int vertexB2 = other->Edges[edgeB].Vertex2;
+	int numRemoved = 0;
+	for (int i = impact->NumOldContacts; i < count; i++) {
+		const phImpactContact &contact = impact->Contacts[i];
+		Vector3 direction;
+		Vector3 worldDirection;
+		Vector3 worldNormal;
+		if (contact.Type == phImpactContact::POINT_FACE) {
+			if (contact.IndexA == vertexA1)
+				direction.Subtract(Vertices[vertexA1], Vertices[vertexA2]);
+			else if (contact.IndexA == vertexA2)
+				direction.Subtract(Vertices[vertexA2], Vertices[vertexA1]);
+			else
+				continue;
+			impact->MatrixA->Transform3x3(direction, worldDirection);
+			direction.Set(GetEdgeNormal(edgeA, direction));
+			impact->MatrixA->Transform3x3(direction, worldNormal);
+			direction.Set(contact.Normal);
+			float dot = worldDirection.Dot(direction);
+			if (fabsf(dot) > 1e-6f && !HasSameSign(worldNormal.Dot(direction), dot)) {
+				impact->RemoveContact(i);
+				numRemoved++;
+				count--;
 			}
-			if (next->IsVertex || (next->Unknown90_6 && time < bestTime)
-				|| (bestTime > maxTime && next->Depth < bestDepth && next->Distance > 0.001f && !isOpen)) {
-				Vector3 end(next->EndPos);
-				Vector3 position(next->Position);
-				int isHit = 1;
-				if (!next->IsVertex) {
-					Vector3 offset(next->EndPos);
-					offset.Subtract(next->Position);
-					Vector3 side;
-					side.SubtractScaled(offset, next->Normal, offset.Dot(next->Normal));
-					position.Add(side);
-					const phBoundPolygonal *bound;
-					const Matrix34 *matrix;
-					if (isA) {
-						bound = (const phBoundPolygonal *)impact->BoundB;
-						matrix = impact->MatrixB;
-					} else {
-						bound = (const phBoundPolygonal *)impact->BoundA;
-						matrix = impact->MatrixA;
-					}
-					phSegment segment;
-					segment.StartPos.Subtract(position, end);
-					segment.StartPos.Scale(2.0f);
-					segment.StartPos.Add(end);
-					matrix->UnTransform(segment.StartPos);
-					matrix->UnTransform(end, segment.EndPos);
-					segment.Flag = 0;
-					phIntersection hit;
-					isHit = bound->Polygons[next->Index].TestSegmentDirected(bound->Vertices, segment, &hit, 2.0f);
-				}
-				if (isHit) {
-					secondTime = bestTime;
-					bestTime = time;
-					secondDepth = bestDepth;
-					isFound = true;
-					second = best;
-					bestDepth = next->Depth;
-					best = i;
-					bestEdge = next->IsVertex ? -1 : next->Edge;
-					contact->IndexA = vertex;
-					contact->Type = phImpactContact::POINT_FACE;
-					contact->IndexB = next->Index;
-					contact->Normal = next->Normal;
-					contact->Depth = next->Depth;
-					contact->PartA = -1;
-					contact->PartB = -1;
-					contact->PositionA.Set(end);
-					contact->PositionB.Set(position);
-					if (next->IsVertex)
-						isInside = false;
-					else if (time > 1e-5f && (next->Unknown90_6 || !next->Unknown91_0)) {
-						if (next->Unknown90_6)
-							isInside = next->Unknown91_0;
-						else
-							isInside = false;
-					} else {
-						isInside = true;
-					}
-				}
-			} else if (((next->Unknown90_6 && time < secondTime)
-				|| (secondTime > maxTime && next->Depth < secondDepth && next->Distance > 0.001f && !isOpen))
-				&& isFound && next->Index != contact->IndexB) {
-				secondTime = time;
-				secondDepth = next->Depth;
-				second = i;
-			}
-			next->Unknown68 = time;
-		}
-		next++;
-	}
-	if (isFound) {
-		if (isOpen) {
-			if (!isInside)
-				intersections[best].NeedsH = true;
 		} else {
-			bool isBetween = false;
-			next = intersections;
-			for (int j = 0; j < count; j++) {
-				if (!next->IsInterior) {
-					Vector3 edge;
-					bool isOther = false;
-					if (next->Vertex2 == vertex) {
-						if (next->Index == contact->IndexB) {
-							next->Unknown90_7 = true;
-						} else if (j != best && (next->IsVertex || next->Edge != bestEdge)) {
-							edge.Subtract(next->EndPos, next->StartPos);
-							isOther = true;
-						}
-					} else if (next->Vertex1 == vertex && intersections[best].IsVertex) {
-						if (next->Index == contact->IndexB) {
-							next->Unknown90_7 = true;
-						} else if (j != best) {
-							edge.Subtract(next->StartPos, next->EndPos);
-							isOther = true;
-						}
-					}
-					if (isOther) {
-						float dot = edge.Dot(contact->Normal);
-						if (Square(dot) > (edge.x * edge.x + edge.y * edge.y + edge.z * edge.z) * CosineFactor) {
-							if (dot < 0.0f)
-								next->Unknown90_7 = true;
-							else if (dot > 0.0f)
-								isBetween = true;
-						}
-					}
-				}
-				next++;
+			if (contact.IndexB == vertexB1)
+				direction.Subtract(other->Vertices[vertexB1], other->Vertices[vertexB2]);
+			else if (contact.IndexB == vertexB2)
+				direction.Subtract(other->Vertices[vertexB2], other->Vertices[vertexB1]);
+			else
+				continue;
+			impact->MatrixB->Transform3x3(direction, worldDirection);
+			// The original asks this bound, not the other one.
+			direction.Set(GetEdgeNormal(edgeB, direction));
+			impact->MatrixB->Transform3x3(direction, worldNormal);
+			direction.Negate(contact.Normal);
+			float dot = worldDirection.Dot(direction);
+			if (fabsf(dot) > 1e-6f && !HasSameSign(worldNormal.Dot(direction), dot)) {
+				impact->RemoveContact(i);
+				numRemoved++;
+				count--;
 			}
-			if (isBetween && second != -1)
-				intersections[second].NeedsH = true;
-			if (!isA) {
-				contact->Type = phImpactContact::FACE_POINT;
-				Swap(contact->IndexA, contact->IndexB);
-				Swap(contact->PartA, contact->PartB);
-				Swap(contact->PositionA, contact->PositionB);
-				contact->Normal.Negate();
-			}
-			room--;
-			nextContact++;
 		}
 	}
+	return numRemoved;
 }
 
-// 0x005B6790, 10 variants, the right size (2,720 bytes, 953 instructions): it belongs after 0x005B6580. HasOppositeSign is our name.
-// Open, only two things: the frame is 8 bytes smaller (0xF0, not 0xF8: other ebp offsets), and the three sums of Transform3x3 add z, y,
-// x in the original, here y, z, x (Dot3x3 gives the same).
+// Limit reached (about 17 variants). Frame (0xF8) and number of instructions (953) right; 210 lines, 38 without the stack slots. corner and normal have to be
+// Vector4: that gives the two holes of the frame. Left: the slot of the counter of the last loop, and the slots of some scalars.
+
+// Our name.
 inline int HasOppositeSign(const float &a, const float &b) { return (*(const int *)&a ^ *(const int *)&b) & 0x80000000; }
 
-// Round 8: the nested test of dot in place of two continue, 277 lines of the comparison from 302.
 // 0x005B6790
 void phBoundPolygonal::TestBoundPolyPolyUseDotSmall(const phBoundPolygonal *other, const Matrix34 *matrix, const Matrix34 *lastMatrix,
 	const Matrix34 *otherMatrix, const Matrix34 *lastOtherMatrix, float margin, phEdgeIntersection *intersections, int *count,
@@ -630,14 +262,16 @@ void phBoundPolygonal::TestBoundPolyPolyUseDotSmall(const phBoundPolygonal *othe
 	int i;
 	for (i = other->NumPolygons - 1; i >= 0; i--) {
 		const phPolygon &polygon = polygons[i];
-		Vector3 corner(vertices[polygon.GetVertexIndex(0)]);
-		Vector3 normal(polygon.Normal);
+		Vector4 corner;
+		corner.Set(vertices[polygon.GetVertexIndex(0)], 1.0f);
+		Vector4 normal;
+		normal.Set(polygon.Normal, 1.0f);
 		int j;
 		for (j = NumVertices - 1; j >= 0; j--) {
 			if (states[j] != 1) {
 				Vector3 offset;
-				offset.Subtract((const Vector3 &)points[j], corner);
-				dots[j] = offset.Dot(normal);
+				offset.Set(points[j].x - corner.x, points[j].y - corner.y, points[j].z - corner.z);
+				dots[j] = offset.Dot((const Vector3 &)normal);
 			}
 		}
 		for (j = numDispSegments - 1; j >= 0; j--) {
@@ -645,12 +279,14 @@ void phBoundPolygonal::TestBoundPolyPolyUseDotSmall(const phBoundPolygonal *othe
 			int vertex = segment.Vertex;
 			if (dots[vertex] < 0.0f) {
 				Vector3 offset;
-				offset.Subtract(segment.Start, corner);
-				float dot = offset.Dot(normal);
-				if (!(dot > 0.0f) && dot > margin * -1.5f) {
+				offset.Set(segment.Start.x - corner.x, segment.Start.y - corner.y, segment.Start.z - corner.z);
+				float dot = offset.Dot((const Vector3 &)normal);
+				if (!(dot > 0.0f)) {
+					if (dot <= margin * -1.5f)
+						continue;
 					BackupDispByPenetration(segment.Start, (const Vector3 &)points[vertex], margin);
-					offset.Subtract(segment.Start, corner);
-					dot = offset.Dot(normal);
+					offset.Set(segment.Start.x - corner.x, segment.Start.y - corner.y, segment.Start.z - corner.z);
+					dot = offset.Dot((const Vector3 &)normal);
 				}
 				if (dot > 0.0f) {
 					float change = dot - dots[vertex];
@@ -786,12 +422,268 @@ void phBoundPolygonal::TestBoundPolyPolyUseDotSmall(const phBoundPolygonal *othe
 	*count = numHits;
 }
 
-// 0x005B8800, 9 variants, 1,455 of 1,495 instructions, frame 4 bytes too small: it belongs after 0x005B7CB0 and needs data/timemgr.h,
-// ph/swap.h, float.h, the prototypes of MakeBsInside, FUN_005bdd50, FUN_005bd9d0 and FUN_00610aa0 and, before it in the same file, the
-// BODIES of FindSlideEdge (0x005B48B0) and DoEndPtSearch (0x005B8000): with their prototypes only, contact and room stay in memory. The
-// part up to the choice of the bound differs only in the registers of the two loops over pairs, a few sums and alignment. Open: retail
-// does not jump over the test of count when neither bound has edges, so that it also keeps the first zeros of the matrices; it keeps
-// the address of contact->Normal in ebp in the last loop.
+// Limit reached (about 19 variants). Frame right, 16 lines: the order of the terms in the y and z row of worldOffset, and the order of the
+// two factors in polygonNormal.Dot(movement). All vectors at the top of the function and part used again for the index of the element gave the frame.
+// 0x005B7620
+bool phBoundPolygonal::TestImpactSphere(phImpact *impact)
+{
+	Vector3 center, worldOffset, localOffset, worldMovement, movement, positionA, positionB, normal, start, difference, offset, polygonNormal;
+	const Matrix34 &matrixB = *impact->MatrixB;
+	const Matrix34 &matrixA = *impact->MatrixA;
+	const phBound *boundB = impact->BoundB;
+	offset.Set(matrixB.d);
+	offset.Subtract(matrixA.d);
+	center.Dot3x3Transpose(offset, matrixA);
+	if (boundB->IsOffset) {
+		matrixB.Transform3x3(boundB->Offset, worldOffset);
+		matrixA.UnTransform3x3(worldOffset, localOffset);
+		center.Add(localOffset);
+	}
+	FUN_0060f2b0(matrixA, impact->LastMatrixA, impact->LastMatrixB, offset, worldMovement);
+	matrixA.UnTransform3x3(worldMovement, movement);
+	bool isHit = false;
+	int numPolygons = !Unknown58 ? NumPolygons : NumListPolygons;
+	for (int i = 0; i < numPolygons; i++) {
+		int index = Unknown58 ? ListPolygons[i] : i;
+		int numVertices = Polygons[index].GetNumVertices();
+		Vector3 vertices[4];
+		for (int j = 0; j < numVertices; j++)
+			vertices[j].Set(Vertices[Polygons[index].GetVertexIndex(j)]);
+		polygonNormal.Set(Polygons[index].Normal);
+		float radius = boundB->Radius;
+		int part;
+		float depth;
+		int type;
+		int result = FUN_0060db90(center, radius, vertices, numVertices, polygonNormal, positionB, positionA, &part, normal, &depth);
+		if (result == 0) {
+			normal.Negate();
+			part = Polygons[index].GetVertexIndex(part);
+			type = phImpactContact::POINT_FACE;
+		} else if (result == 1) {
+			normal.Negate();
+			part = Polygons[index].Edges[part];
+			type = phImpactContact::EDGE_EDGE;
+		} else if (result == 2) {
+			normal.Negate();
+			part = index;
+			type = phImpactContact::FACE_POINT;
+		} else if (polygonNormal.Dot(movement) < 0.0f) {
+			start.Subtract(center, movement);
+			phSegment segment;
+			segment.Set(start, center);
+			phIntersection intersection;
+			if (!Polygons[index].TestSegmentDirected(Vertices, segment, &intersection, 2.0f))
+				continue;
+			positionB.Set(center);
+			positionB.SubtractScaled(polygonNormal, boundB->Radius);
+			difference.Subtract(vertices[0], positionB);
+			depth = difference.DotProduct(polygonNormal);
+			positionA.AddScaled(positionB, polygonNormal, depth);
+			normal.Negate(polygonNormal);
+			part = index;
+			type = phImpactContact::FACE_POINT;
+		} else {
+			continue;
+		}
+		isHit = true;
+		if (impact->AddContact(0, 1, positionA, positionB, normal, depth, type, part, 0, true, ORIGIN, ORIGIN))
+			break;
+	}
+	impact->RemoveOpposite(worldMovement);
+	return isHit;
+}
+
+// Limit reached (about 20 variants). 576 of 577 instructions, 31 lines without the stack slots. The frame is 0xC4, in the original 0xC0: there
+// the three bools stand side by side at 0x15 to 0x17, ours at 0x12, 0x13 and 0x1B. Left: the copies of the second place, the store isInside = true
+// before the test of time (a jump of its own in the original), and the order of the squares of edge. The result of the first test in a
+// variable, which the test of the segment uses again, gave the order of the blocks.
+// Chooses the contact of a corner from all intersections of the edges that end there: the polygon that it reached first. The name is
+// that of the Midtown Madness 2 linker map (phBoundPolygonal::DoEndPtSearch), which may have been another function.
+// 0x005B8000
+void DoEndPtSearch(int vertex, phEdgeIntersection *intersections, int count, phImpact *impact, phImpactContact *&nextContact, int &room,
+	bool isA)
+{
+	float maxTime = datTimeManager::GetSeconds() * 1.5f;
+	float invSeconds = datTimeManager::GetInvSeconds();
+	Vector3 velocityA;
+	FUN_005bdd50(*impact->MatrixA, impact->LastMatrixA, intersections->EndPos, velocityA);
+	velocityA.Scale(invSeconds);
+	Vector3 velocity;
+	FUN_005bdd50(*impact->MatrixB, impact->LastMatrixB, intersections->EndPos, velocity);
+	velocity.Scale(invSeconds);
+	velocity.Subtract(velocityA);
+	if (!isA)
+		velocity.Negate();
+	phImpactContact *contact = nextContact;
+	int best = -1;
+	int second = -1;
+	float bestTime = FLT_MAX;
+	float bestDepth = FLT_MAX;
+	float secondTime = FLT_MAX;
+	float secondDepth = FLT_MAX;
+	int bestEdge = 0;
+	bool isFound = false;
+	bool isInside = true;
+	bool isOpen = false;
+	phEdgeIntersection *next = intersections;
+	float time;
+	for (int i = 0; i < count; i++) {
+		if (next->Vertex1 == vertex && !next->Unknown91_0 && !next->IsInterior)
+			isOpen = true;
+		if (next->Vertex2 == vertex && !next->IsInterior) {
+			if (next->Unknown90_5)
+				isOpen = true;
+			next->Unknown90_3 = true;
+			float depth = next->Depth - impact->Tolerance;
+			if (next->IsVertex) {
+				next->Unknown90_6 = true;
+				time = (1.0f - next->Distance) * datTimeManager::GetSeconds() * 0.9f;
+			} else if (depth < 0.0f) {
+				time = 0.0f;
+				next->Unknown90_6 = true;
+			} else {
+				float speed = velocity.Dot(next->Normal);
+				if (speed <= 0.0f) {
+					time = FLT_MAX;
+					next->Unknown90_6 = false;
+				} else {
+					time = depth / speed;
+					next->Unknown90_6 = time < maxTime;
+				}
+			}
+			int isHit = next->IsVertex || (next->Unknown90_6 && time < bestTime)
+				|| (bestTime > maxTime && next->Depth < bestDepth && next->Distance > 0.001f && !isOpen);
+			if (isHit) {
+				Vector3 end(next->EndPos);
+				Vector3 position(next->Position);
+				if (!next->IsVertex) {
+					Vector3 offset(next->EndPos);
+					offset.Subtract(next->Position);
+					Vector3 side;
+					side.SubtractScaled(offset, next->Normal, offset.Dot(next->Normal));
+					position.Add(side);
+					const phBoundPolygonal *bound;
+					const Matrix34 *matrix;
+					if (isA) {
+						bound = (const phBoundPolygonal *)impact->BoundB;
+						matrix = impact->MatrixB;
+					} else {
+						bound = (const phBoundPolygonal *)impact->BoundA;
+						matrix = impact->MatrixA;
+					}
+					phSegment segment;
+					segment.StartPos.Subtract(position, end);
+					segment.StartPos.Scale(2.0f);
+					segment.StartPos.Add(end);
+					matrix->UnTransform(segment.StartPos);
+					matrix->UnTransform(end, segment.EndPos);
+					segment.Flag = 0;
+					phIntersection hit;
+					isHit = bound->Polygons[next->Index].TestSegmentDirected(bound->Vertices, segment, &hit, 2.0f);
+				}
+				if (isHit) {
+					secondTime = bestTime;
+					bestTime = time;
+					secondDepth = bestDepth;
+					isFound = true;
+					second = best;
+					bestDepth = next->Depth;
+					best = i;
+					bestEdge = next->IsVertex ? -1 : next->Edge;
+					contact->IndexA = vertex;
+					contact->Type = phImpactContact::POINT_FACE;
+					contact->IndexB = next->Index;
+					contact->Normal = next->Normal;
+					contact->Depth = next->Depth;
+					contact->PartA = -1;
+					contact->PartB = -1;
+					contact->PositionA.Set(end);
+					contact->PositionB.Set(position);
+					if (next->IsVertex) {
+						isInside = false;
+					} else {
+						isInside = true;
+						if (time > 1e-5f) {
+							if (next->Unknown90_6)
+								isInside = next->Unknown91_0;
+							else if (!next->Unknown91_0)
+								isInside = false;
+						}
+					}
+				}
+			} else if (((next->Unknown90_6 && time < secondTime)
+				|| (secondTime > maxTime && next->Depth < secondDepth && next->Distance > 0.001f && !isOpen))
+				&& isFound && next->Index != contact->IndexB) {
+				secondTime = time;
+				secondDepth = next->Depth;
+				second = i;
+			}
+			next->Unknown68 = time;
+		}
+		next++;
+	}
+	if (isFound) {
+		if (isOpen) {
+			if (!isInside) {
+				next = &intersections[best];
+				next->NeedsH = true;
+			}
+		} else {
+			bool isBetween = false;
+			next = intersections;
+			for (int j = 0; j < count; j++, next++) {
+				if (next->IsInterior)
+					continue;
+				Vector3 edge;
+				if (next->Vertex2 == vertex) {
+					if (next->Index == contact->IndexB) {
+						next->Unknown90_7 = true;
+						continue;
+					}
+					if (j == best || (!next->IsVertex && next->Edge == bestEdge))
+						continue;
+					edge.Subtract(next->EndPos, next->StartPos);
+				} else if (next->Vertex1 == vertex && intersections[best].IsVertex) {
+					if (next->Index == contact->IndexB) {
+						next->Unknown90_7 = true;
+						continue;
+					}
+					if (j == best)
+						continue;
+					edge.Subtract(next->StartPos, next->EndPos);
+				} else {
+					continue;
+				}
+				time = edge.Dot(contact->Normal);
+				if (Square(time) > (edge.x * edge.x + edge.y * edge.y + edge.z * edge.z) * CosineFactor) {
+					if (time < 0.0f)
+						next->Unknown90_7 = true;
+					else if (time > 0.0f)
+						isBetween = true;
+				}
+			}
+			if (isBetween && second != -1) {
+				next = &intersections[second];
+				next->NeedsH = true;
+			}
+			if (!isA) {
+				contact->Type = phImpactContact::FACE_POINT;
+				Swap(contact->IndexA, contact->IndexB);
+				Swap(contact->PartA, contact->PartB);
+				Swap(contact->PositionA, contact->PositionB);
+				contact->Normal.Negate();
+			}
+			room--;
+			nextContact++;
+		}
+	}
+}
+
+// Limit reached. 1,479 of 1,495 instructions, frame 0xFC, in the original 0x100. It needs the BODIES of FindSlideEdge (0x005B48B0) and DoEndPtSearch
+// (0x005B8000) before it in the same file: with their prototypes only, contact and room stay in memory. The choice of the bound is one chain of
+// else if, and the original leaves it without a contact if room != maxRoom. Left: the original does not jump over the test of count when neither bound
+// has edges, so that it also keeps the first zeros of the matrices; it keeps the address of contact->Normal in ebp in the last loop; the
+// flags of the next intersection are loaded before the branch in the two loops over pairs.
 // 0x005B8800
 bool phBoundPolygonal::FindImpacts(const phBoundPolygonal *boundB, const Vector3 &offset, const Matrix34 *matrixA,
 	const Matrix34 *lastMatrixA, const Matrix34 *matrixB, const Matrix34 *lastMatrixB, int countA, int countB, phImpact *impact) const
@@ -1035,29 +927,11 @@ bool phBoundPolygonal::FindImpacts(const phBoundPolygonal *boundB, const Vector3
 	bool isA = false;
 	int count;
 	phEdgeIntersection *intersections;
-	if (numEdgesA == 0 || numEdgesB == 0 || room == maxRoom) {
-		if (numEdgesA == 0) {
-			if (numEdgesB == 0) {
-				count = 0;
-				intersections = IntersectionsB;
-			} else {
-				count = countB;
-				lastOtherMatrix = lastMatrixA;
-				otherMatrix = matrixA;
-				matrix = matrixB;
-				lastMatrix = lastMatrixB;
-				isA = false;
-				intersections = IntersectionsB;
-			}
-		} else if (numEdgesB == 0) {
-			count = countA;
-			lastOtherMatrix = lastMatrixB;
-			matrix = matrixA;
-			lastMatrix = lastMatrixA;
-			otherMatrix = matrixB;
-			intersections = IntersectionsA;
-			isA = true;
-		} else if (numEdgesA <= numEdgesB) {
+	if (numEdgesA == 0) {
+		if (numEdgesB == 0) {
+			count = 0;
+			intersections = IntersectionsB;
+		} else {
 			count = countB;
 			lastOtherMatrix = lastMatrixA;
 			otherMatrix = matrixA;
@@ -1065,50 +939,104 @@ bool phBoundPolygonal::FindImpacts(const phBoundPolygonal *boundB, const Vector3
 			lastMatrix = lastMatrixB;
 			isA = false;
 			intersections = IntersectionsB;
-		} else {
-			count = countA;
-			lastOtherMatrix = lastMatrixB;
-			matrix = matrixA;
-			lastMatrix = lastMatrixA;
-			otherMatrix = matrixB;
-			intersections = IntersectionsA;
-			isA = true;
 		}
-		if (count) {
-			Matrix34 inverse;
-			inverse.FastInverse(*otherMatrix);
-			bool isPair;
-			intersection = intersections;
-			for (int index = 0; index < count; GetNextEdgeIsect(index, intersection, isPair)) {
-				if (intersection->IsVertex || intersection->IsInterior) {
-					isPair = false;
-					continue;
+	} else if (numEdgesB == 0) {
+		count = countA;
+		lastOtherMatrix = lastMatrixB;
+		matrix = matrixA;
+		lastMatrix = lastMatrixA;
+		otherMatrix = matrixB;
+		intersections = IntersectionsA;
+		isA = true;
+	} else if (room != maxRoom) {
+		count = 0;
+		intersections = IntersectionsA;
+	} else if (numEdgesA <= numEdgesB) {
+		count = countB;
+		lastOtherMatrix = lastMatrixA;
+		otherMatrix = matrixA;
+		matrix = matrixB;
+		lastMatrix = lastMatrixB;
+		isA = false;
+		intersections = IntersectionsB;
+	} else {
+		count = countA;
+		lastOtherMatrix = lastMatrixB;
+		matrix = matrixA;
+		lastMatrix = lastMatrixA;
+		otherMatrix = matrixB;
+		intersections = IntersectionsA;
+		isA = true;
+	}
+	if (count) {
+		Matrix34 inverse;
+		inverse.FastInverse(*otherMatrix);
+		bool isPair;
+		intersection = intersections;
+		for (int index = 0; index < count; GetNextEdgeIsect(index, intersection, isPair)) {
+			if (intersection->IsVertex || intersection->IsInterior) {
+				isPair = false;
+				continue;
+			}
+			isPair = index < count - 1 && intersection->Edge == intersection[1].Edge;
+			if (intersection->Unknown90_7)
+				continue;
+			Vector3 direction;
+			direction.Subtract(intersection->EndPos, intersection->StartPos);
+			direction.Normalize();
+			Vector3 velocity;
+			FUN_005bdd50(*matrix, *lastMatrix, intersection->Position, velocity);
+			Vector3 otherVelocity;
+			FUN_005bdd50(*otherMatrix, *lastOtherMatrix, intersection->Position, otherVelocity);
+			velocity.Subtract(otherVelocity);
+			velocity.Scale(invSeconds);
+			int edge = -1;
+			bool isOnWay;
+			if (FindSlideEdge(intersection, velocity, impact->Tolerance, *otherMatrix, inverse, direction, normal, middle, &distance, &edge,
+				&isOnWay)) {
+				intersection->Unknown91_0 = true;
+				if (room > 0) {
+					contact->Type = phImpactContact::EDGE_EDGE;
+					if (isA) {
+						contact->IndexA = intersection->Edge;
+						contact->IndexB = edge;
+						contact->Normal = normal;
+					} else {
+						contact->IndexA = edge;
+						contact->IndexB = intersection->Edge;
+						contact->Normal.Negate(normal);
+					}
+					contact->PartA = -1;
+					contact->PartB = -1;
+					contact->PositionB.Scale(normal, distance * 0.5f);
+					contact->PositionA.Subtract(middle, contact->PositionB);
+					contact->PositionB.Add(middle);
+					contact->Depth = distance;
+					contact++;
+					room--;
 				}
-				isPair = index < count - 1 && intersection->Edge == intersection[1].Edge;
-				if (intersection->Unknown90_7)
-					continue;
-				Vector3 direction;
-				direction.Subtract(intersection->EndPos, intersection->StartPos);
-				direction.Normalize();
-				Vector3 velocity;
-				FUN_005bdd50(*matrix, *lastMatrix, intersection->Position, velocity);
-				Vector3 otherVelocity;
-				FUN_005bdd50(*otherMatrix, *lastOtherMatrix, intersection->Position, otherVelocity);
+			}
+			if (isOnWay)
+				ResetVertNeedsH(intersection, 0, isPair, false);
+			else
+				ResetVertNeedsH(intersection, 0, isPair, false, distance);
+			if (isPair) {
+				FUN_005bdd50(*matrix, *lastMatrix, intersection[1].Position, velocity);
+				FUN_005bdd50(*otherMatrix, *lastOtherMatrix, intersection[1].Position, otherVelocity);
 				velocity.Subtract(otherVelocity);
 				velocity.Scale(invSeconds);
-				int edge = -1;
-				bool isOnWay;
-				if (FindSlideEdge(intersection, velocity, impact->Tolerance, *otherMatrix, inverse, direction, normal, middle, &distance, &edge,
-					&isOnWay)) {
+				int nextEdge;
+				if (FindSlideEdge(intersection + 1, velocity, impact->Tolerance, *otherMatrix, inverse, direction, normal, middle, &distance,
+					&nextEdge, &isOnWay)) {
 					intersection->Unknown91_0 = true;
-					if (room > 0) {
+					if (nextEdge != edge && room > 0) {
 						contact->Type = phImpactContact::EDGE_EDGE;
 						if (isA) {
 							contact->IndexA = intersection->Edge;
-							contact->IndexB = edge;
+							contact->IndexB = nextEdge;
 							contact->Normal = normal;
 						} else {
-							contact->IndexA = edge;
+							contact->IndexA = nextEdge;
 							contact->IndexB = intersection->Edge;
 							contact->Normal.Negate(normal);
 						}
@@ -1126,41 +1054,6 @@ bool phBoundPolygonal::FindImpacts(const phBoundPolygonal *boundB, const Vector3
 					ResetVertNeedsH(intersection, 0, isPair, false);
 				else
 					ResetVertNeedsH(intersection, 0, isPair, false, distance);
-				if (isPair) {
-					FUN_005bdd50(*matrix, *lastMatrix, intersection[1].Position, velocity);
-					FUN_005bdd50(*otherMatrix, *lastOtherMatrix, intersection[1].Position, otherVelocity);
-					velocity.Subtract(otherVelocity);
-					velocity.Scale(invSeconds);
-					int nextEdge;
-					if (FindSlideEdge(intersection + 1, velocity, impact->Tolerance, *otherMatrix, inverse, direction, normal, middle, &distance,
-						&nextEdge, &isOnWay)) {
-						intersection->Unknown91_0 = true;
-						if (nextEdge != edge && room > 0) {
-							contact->Type = phImpactContact::EDGE_EDGE;
-							if (isA) {
-								contact->IndexA = intersection->Edge;
-								contact->IndexB = nextEdge;
-								contact->Normal = normal;
-							} else {
-								contact->IndexA = nextEdge;
-								contact->IndexB = intersection->Edge;
-								contact->Normal.Negate(normal);
-							}
-							contact->PartA = -1;
-							contact->PartB = -1;
-							contact->PositionB.Scale(normal, distance * 0.5f);
-							contact->PositionA.Subtract(middle, contact->PositionB);
-							contact->PositionB.Add(middle);
-							contact->Depth = distance;
-							contact++;
-							room--;
-						}
-					}
-					if (isOnWay)
-						ResetVertNeedsH(intersection, 0, isPair, false);
-					else
-						ResetVertNeedsH(intersection, 0, isPair, false, distance);
-				}
 			}
 		}
 	}
@@ -1177,10 +1070,9 @@ bool phBoundPolygonal::FindImpacts(const phBoundPolygonal *boundB, const Vector3
 	return impact->NumContacts > impact->NumOldContacts;
 }
 
-// 0x005BA080, 10 variants, the right size (7,856 bytes), 1,977 of 1,981 instructions, frame 0x210 instead of 0x208: it belongs after
-// 0x005B9E80. The flow follows retail; open are the order of products and registers in many blocks, the loop that adds center to the
-// two ends (not unrolled in retail) and the shared address of Vertices/Edges[index]. It needs FUN_005b4080 before it in the file, a
-// declaration in phBoundPolygonal and phSegment::Set(start, end, int flag = 0). Local names are ours.
+// Limit reached. 1,977 of 1,981 instructions, frame 0x210, in the original 0x208. The flow follows the original; open are the order of products and registers
+// in many blocks, the loop that adds center to the two ends (not unrolled in the original) and the shared address of Vertices/Edges[index].
+// All vectors at the top of the function make the frame larger (0x22C). Local names are ours.
 // 0x005BA080
 bool phBoundPolygonal::TestImpactHotdog(phImpact *impact)
 {
@@ -1509,7 +1401,7 @@ bool phBoundPolygonal::TestImpactHotdog(phImpact *impact)
 					if (!isAhead) {
 						int side = direction.Dot(polygon.Normal) > 0.0f ? 0 : 1;
 						offset.Subtract(ends[side], Vertices[polygon.GetVertexIndex(0)]);
-						depth = -offset.Dot(polygon.Normal);
+						depth = -offset.DotProduct(polygon.Normal);
 						if (depth < minDistance) {
 							minDistance = depth > 0.0f ? depth : 0.0f;
 							position.SubtractScaled(ends[side], polygon.Normal, depth);

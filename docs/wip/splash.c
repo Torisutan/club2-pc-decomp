@@ -1,6 +1,12 @@
 // Parts of src/mchud/splash.c that are not exact yet. They were tested at their places in that file, with these headers added:
 // gfx/viewport.h, mcgame/player.h, mcgame/playermgr.h, mchud/hudTimer.h, vector/mathutil.h.
 
+#include "gfx/viewport.h"
+#include "mcgame/player.h"
+#include "mcgame/playermgr.h"
+#include "mchud/hudTimer.h"
+#include "vector/mathutil.h"
+
 // hudSplashFade::Update: only the x87 stack differs. Retail stores `time` and loads it again (ours keeps it on the stack), and ends both uses of Lerp
 // with fadd, fxch, fstp where ours has faddp. Ranges as inline methods, other temporaries and `? :` changed neither.
 // Round 7: about 25 variants; 11 lines differ.
@@ -51,8 +57,9 @@ void hudSplashFade::Update()
 	Splash->SetPosition(window.X + window.Width * 0.5f, window.Y + window.Height * Height);
 }
 
-// hudSplashMoveToTimer::Update: the same instructions in nearly the same order, but other stack slots and registers. Retail has middleX, middleY,
-// alpha and scale before destX and destY, ours the other way round. The order of the declarations does not change that.
+// hudSplashMoveToTimer::Update: 85 lines, 203 of 204 instructions. The offsets added in the calls of Lerp (round 8) give the stack slots of retail.
+// What is left: eax, ecx and edx are turned by one place from the first load after the early return on (splash->Player: eax in retail, ecx here),
+// and retail loads destY before it adds. 9 variants: order of the declarations, x and y without middleX and middleY, operands, locals for the sums.
 // 0x0049D040
 void hudSplashMoveToTimer::Update()
 {
@@ -97,10 +104,8 @@ void hudSplashMoveToTimer::Update()
 			Splash->PlaySound(true);
 			SoundsPlayed = 2;
 		}
-		destX += DestOffsetX;
-		destY += DestOffsetY;
-		x = Lerp(t, middleX, destX);
-		y = Lerp(t, middleY, destY);
+		x = Lerp(t, middleX, destX + DestOffsetX);
+		y = Lerp(t, middleY, destY + DestOffsetY);
 	} else {
 		x = middleX;
 		y = middleY;

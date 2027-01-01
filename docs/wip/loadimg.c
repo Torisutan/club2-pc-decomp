@@ -10,8 +10,6 @@
 #include "data/asset.h"
 #include "data/stream.h"
 
-static const char *TextureFolder = "texture";
-
 // The formats of .tex files. The names are ours.
 enum {
 	TexPA8 = 1,                  // 256 colours, alpha not used

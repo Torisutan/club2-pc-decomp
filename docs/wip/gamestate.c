@@ -2,7 +2,43 @@
 // two races in the loops over Hoods and Hookmen, and computes the distance between the races again for the loop over the
 // players; our build computes it once and needs four more bytes of stack. Tried: references, pointers and accessors to
 // CurrentRace, separate loop counters, [2][8] for Hoods.
+
 #include "mcgame/gamestate.h"
+#include "core/new.h"
+#include "core/output.h"
+#include "core/time.h"
+#include "data/args.h"
+#include "data/memory.h"
+#include "data/shiplist.h"
+#include "data/timemgr.h"
+#include "data/timer.h"
+#include "gfx/bitmap.h"
+#include "gfx/image.h"
+#include "gfx/model.h"
+#include "gfx/pipeline.h"
+#include "gfx/texture.h"
+#include "gfx/update.h"
+#include "input/forcefeedback.h"
+#include "input/keyboard.h"
+#include "input/pad.h"
+#include "mclevel/level.h"
+#include "mcaudio/mcaudiomgr.h"
+#include "mcgame/control.h"
+#include "mcgame/game.h"
+#include "mcgame/layermgr.h"
+#include "mcgame/loadscreen.h"
+#include "mcgame/netmgr.h"
+#include "mcgame/pausemenu.h"
+#include "mcgame/playermgr.h"
+#include "mcgame/progressmanager.h"
+#include "mcgame/racemgr.h"
+#include "mcgame/racestate.h"
+#include "mcgame/replaymgr.h"
+#include "mchud/popup.h"
+#include "memory/allocator.h"
+#include "text/stringtable.h"
+#include <stdlib.h>
+#include <string.h>
 
 static unsigned int TotalLoadTime;                       // 0x00692EA0
 static unsigned int LoadCount;                           // 0x00692E9C
@@ -12,6 +48,9 @@ static unsigned int BestLoadTime = 99999;                // 0x006622B4
 // Shows how the heap is used in builds with more checks; nothing here. Our name.
 void DisplayHeap();
 
+// Round 8: 12 variants (own loop counters, swapped operands, pointers or references to Hoods, Hookmen and CurrentRace, inline getters):
+// none better than 47 lines; frame 0x2C for 0x28. First difference: in the loop over Hoods retail steps a pointer into CurrentRace.Hoods
+// for the first two of eight compares. Limit reached.
 // 0x00403B80
 void mcGameState::LoadRace(bool newRace)
 {

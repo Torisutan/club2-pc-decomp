@@ -16,6 +16,9 @@ public:
 	// How far a sphere that has moved to end has to go back until it only touches a point, if that is more than depth.
 	static bool SweptSphereToPoint(const Vector3 &center, const Vector3 &axis, const Vector3 &end, float radius2, const Vector3 &point,
 		float &depth, Vector3 &position, Vector3 &normal);
+	// The same for an edge or its ends. 0x005BCAE0.
+	static bool SweptSphereToEdge(const Vector3 &center, const Vector3 &axis, const Vector3 &end, const Vector3 &start, const Vector3 &edge,
+		float radius, float length, const Vector3 &polygonNormal, float minCosine, float &depth, Vector3 &position, Vector3 &normal);
 	// Whether a segment comes within a radius of a point. The first and the last take the square of the radius, the last is for the origin.
 	static bool SegmentSphereTest(const Vector3 &center, float radius2, const Vector3 &start, const Vector3 &end);	// 0x005BC510
 	static bool SegmentSphereTest(const Vector3 &center, float radius, const phSegment &segment);	// 0x005BC630

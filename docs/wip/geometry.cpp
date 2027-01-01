@@ -291,7 +291,8 @@ int FUN_0060db90(const Vector3 &center, float radius, const Vector3 *vertices, i
 // Right size, structure and logic; the x87 order differs from the products on, and retail has one more stack slot. In retail the
 // products halfSize.x * c ... are stored in memory while c and s stay on the x87 stack and are popped after them, as for the float
 // parameters of an inline function. Tried: an inline for all four corners (too big, it is called), one for each corner (far off), d.Set
-// and Subtract (right) against Subtract(a, b). 5 variants.
+// and Subtract (right) against Subtract(a, b). Round 8: an inline for the four products alone, with c and s or with s1 - s2 as the value: the
+// frame stays 4 bytes too small and it is no closer (314). 7 variants.
 // If two boxes touch, seen from above: a corner of one inside the other, or an edge of the second through the first.
 // 0x00610240
 bool FUN_00610240(const Vector3 &pos1, const Vector3 &dir1, float width1, float length1,

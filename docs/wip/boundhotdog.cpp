@@ -1,6 +1,25 @@
 // Not exact yet, from src/age/ph/boundhotdog.cpp.
+#include "ph/bound.h"
+#include "ph/intersection.h"
+#include "ph/materialmgr.h"
+#include "ph/mathinertia.h"
+#include "data/tokenizer.h"
+#include "data/resource.h"
+#include "vector/mathutil.h"
+#include "ph/swap.h"
+#include "ph/impact.h"
+#include "ph/collisionprim.h"
+#include "vector/geometry.h"
+#include "ph/octree.h"
 
-// 0x005CABB0: 9 variants. The square of local.y and the registers of center and normal.
+// As in src.
+inline float Square(float x)
+{
+	return x * x;
+}
+
+// Limit reached. Frame right, 72 lines: the square of local.y and the registers of center and normal.
+// 0x005CABB0
 bool phBoundHotdog::TestSphere(const Vector3 &center, float radius, Vector3 &position, Vector3 &normal, float &depth) const
 {
 	float half = Length * 0.5f;
@@ -33,104 +52,128 @@ bool phBoundHotdog::TestSphere(const Vector3 &center, float radius, Vector3 &pos
 	return true;
 }
 
-// 0x005CC7B0: 8 variants. Retail keeps count in the stack slot of along2, so the frame is 4 bytes smaller; order of the sums for the position.
-int phBoundHotdog::FindIntersections(const phSegment *segment, phIntersection *in, phIntersection *out) const
+// Limit reached. 6 lines: the order of the terms in the two sums b = x * move.x + y * move.y + z * move.z (z, y, x in the first one and y, z, x in the
+// second one in the original). For a vertical segment it takes root - half for the lower end, where -half - root is meant.
+// Our name.
+inline void SwapFloats(float &a, float &b)
 {
-	Vector3 start(segment->StartPos);
-	Vector3 end(segment->EndPos);
-	if (IsOffset) {
-		start.Subtract(Offset);
-		end.Subtract(Offset);
-	}
-	if (IsInside(start) && IsInside(end))
-		return 0;
-	float t1, t2, along1, along2;
-	int part1, part2;
-	int count = FindHits(start, end, &t1, &t2, &along1, &along2, &part1, &part2);
-	if (!count)
-		return 0;
-	if (!in || segment->Flag == 3)
-		return 1;
-	Vector3 move;
-	move.Subtract(segment->EndPos, segment->StartPos);
-	move.Scale(t1);
-	start.Add(move);
-	Vector3 normal = ComputeNormal(start, part1);
-	start.Set(segment->StartPos);
-	start.Add(move);
-	move.Subtract(start, segment->EndPos);
-	in->Set(start, normal, t1, normal.Dot(move), part1, true, 0);
-	if (count == 1 || !out)
-		return 1;
-	move.Subtract(segment->StartPos, segment->EndPos);
-	move.Scale(1.0f - t2);
-	end.Add(move);
-	normal = ComputeNormal(end, part2);
-	start.Add(move, segment->EndPos);
-	out->Set(start, normal, t2, normal.Dot(move), part2, false, 0);
-	return 2;
+	float old = a;
+	a = b;
+	b = old;
 }
 
-// 0x005CCAC0: 7 variants. One product, normal.z, is popped one instruction later.
-bool phBoundHotdog::TestPoint(const Vector3 &point, phIntersection *intersection) const
+// 0x005CAE40
+int phBoundHotdog::FindHits(const Vector3 &start, const Vector3 &end, float *t1, float *t2, float *along1, float *along2, int *part1,
+	int *part2) const
 {
-	Vector3 local(point);
-	if (IsOffset)
-		local.Subtract(Offset);
-	if (!IsInside(local))
-		return false;
-	if (intersection) {
-		float half = Length * 0.5f;
-		float y;
-		int part;
-		if (local.y < -half) {
-			y = local.y + half;
-			part = 0;
-		} else if (local.y > half) {
-			y = local.y - half;
-			part = 1;
-		} else {
-			y = 0.0f;
-			part = 2;
+	*t1 = -1.0f;
+	*t2 = -1.0f;
+	*part1 = -1;
+	*part2 = -1;
+	float half = Length * 0.5f;
+	Vector3 move(end);
+	move.Subtract(start);
+	float moveZ2 = move.z * move.z;
+	float moveX2 = move.x * move.x;
+	float flat2 = moveX2 + moveZ2;
+	float y1, y2;
+	if (flat2 > 1e-6f) {
+		Vector3 side(-move.z, 0.0f, move.x);
+		side.Normalize();
+		if (fabsf(start.Dot(side)) > HotdogRadius)
+			return 0;
+		float b = start.x * move.x + start.z * move.z;
+		float root = b * b - (start.x * start.x + start.z * start.z - Square(HotdogRadius)) * flat2;
+		root = root > 0.0f ? sqrtf(root) : 0.0f;
+		float inv = 1.0f / flat2;
+		*t1 = (-b - root) * inv;
+		*t2 = (root - b) * inv;
+		y1 = start.y + move.y * *t1;
+		y2 = start.y + move.y * *t2;
+		float low = -half;
+		if (y1 >= low && y1 <= half)
+			*part1 = 2;
+		bool isEndHit = true;
+		if (y2 >= low && y2 <= half) {
+			*part2 = 2;
+			isEndHit = *part1 != 2;
 		}
-		float distance = sqrtf(local.x * local.x + local.z * local.z + y * y);
-		float scale = 1.0f / distance;
-		Vector3 normal(local.x * scale, y * scale, local.z * scale);
-		intersection->Set(point, normal, 0.0f, HotdogRadius - distance, part, false, 0);
+		if (isEndHit) {
+			float move2 = move.y * move.y + moveX2 + moveZ2;
+			float inv2 = 1.0f / move2;
+			Vector3 local;
+			if (y1 < low || y2 < low) {
+				local.Set(start.x, start.y + half, start.z);
+				b = local.Dot(move);
+				root = b * b - (local.Mag2() - HotdogRadius * HotdogRadius) * move2;
+				if (root >= 0.0f) {
+					root = sqrtf(root);
+					if (y1 < low) {
+						*part1 = 0;
+						*t1 = (-b - root) * inv2;
+					}
+					if (y2 < low) {
+						*part2 = 0;
+						*t2 = (root - b) * inv2;
+					}
+				}
+			}
+			if (y1 > half || y2 > half) {
+				local.Set(start.x, start.y - half, start.z);
+				b = local.Dot(move);
+				root = b * b - (local.Mag2() - HotdogRadius * HotdogRadius) * move2;
+				if (root >= 0.0f) {
+					root = sqrtf(root);
+					if (y1 > half) {
+						*part1 = 1;
+						*t1 = (-b - root) * inv2;
+					}
+					if (y2 > half) {
+						*part2 = 1;
+						*t2 = (root - b) * inv2;
+					}
+				}
+			}
+		}
+	} else {
+		float root = HotdogRadius * HotdogRadius - (start.x * start.x + start.z * start.z);
+		if (root <= 0.0f)
+			return 0;
+		root = sqrtf(root);
+		*part1 = 0;
+		y1 = root - half;
+		float inv = 1.0f / move.y;
+		*t1 = (y1 - start.y) * inv;
+		y2 = root + half;
+		*part2 = 1;
+		*t2 = (y2 - start.y) * inv;
 	}
-	return true;
+	float invLength = 1.0f / Length;
+	if (*part1 >= 0 && *t1 >= 0.0f && *t1 <= 1.0f) {
+		*along1 = (y1 + half) * invLength;
+		if (*part2 >= 0 && *t2 >= 0.0f && *t2 <= 1.0f) {
+			*along2 = (y2 + half) * invLength;
+			if (*t1 > *t2) {
+				SwapFloats(*t1, *t2);
+				SwapFloats(*along1, *along2);
+				Swap(*part1, *part2);
+			}
+			return 2;
+		}
+		return 1;
+	}
+	if (*part2 >= 0 && *t2 >= 0.0f && *t2 <= 1.0f) {
+		*t1 = *t2;
+		*along1 = (y2 + half) * invLength;
+		*part1 = *part2;
+		return 1;
+	}
+	return 0;
 }
 
-// 0x005CCBE0: 10 variants. The variant with end reused instead of move and `start.Set(segment->StartPos); start.Add(end);` was nearest: only the order of the FPU stack in that sum.
-bool phBoundHotdog::TestSegment(const phSegment *segment, phIntersection *intersection, float maxDistance) const
-{
-	Vector3 start(segment->StartPos);
-	Vector3 end(segment->EndPos);
-	if (IsOffset) {
-		start.Subtract(Offset);
-		end.Subtract(Offset);
-	}
-	if (IsInside(start))
-		return false;
-	float t1, t2, along1, along2;
-	int part1, part2;
-	if (!FindHits(start, end, &t1, &t2, &along1, &along2, &part1, &part2) || t1 > maxDistance)
-		return false;
-	if (!intersection || segment->Flag == 2)
-		return true;
-	end.Subtract(segment->EndPos, segment->StartPos);
-	end.Scale(t1);
-	start.Add(end);
-	Vector3 normal = ComputeNormal(start, part1);
-	start.Add(segment->StartPos, end);
-	end.Subtract(start, segment->EndPos);
-	intersection->Set(start, normal, t1, normal.Dot(end), part1, true, 0);
-	return true;
-}
-
-// 0x005CB410: 8 variants, the right size. Only the order of the terms differs, in movement.Dot3x3Transpose, end.x and the last
-// Transform3x3: the same is open in phBoundSphere, phBoundBox and phBoundPolygonal::TestImpactSphere. Needs ph/impact.h and
-// vector/geometry.h.
+// Limit reached. The size and the frame are right. Only the order of the terms differs, in movement.Dot3x3Transpose, end.x and the last Transform3x3: the
+// same is open in phBoundSphere, phBoundBox and phBoundPolygonal::TestImpactSphere.
+// 0x005CB410
 bool phBoundHotdog::TestImpactSphere(phImpact *impact)
 {
 	const Matrix34 &matrixA = *impact->MatrixA;
@@ -183,215 +226,8 @@ bool phBoundHotdog::TestImpactSphere(phImpact *impact)
 	return true;
 }
 
-// 0x005CCDE0: 10 variants. Only position.x += Offset.x at the end differs: retail loads Offset.x first. The block around end is what puts the
-// result of ComputeNormal in its slot. Needs vector/geometry.h.
-bool phBoundHotdog::TestHotdog(const Vector3 &center, const Vector3 &axis, float radius, float length, Vector3 &position, Vector3 &normal,
-	float &depth, bool isSweep) const
-{
-	Vector3 local(center);
-	if (IsOffset)
-		local.Subtract(Offset);
-	if (!isSweep) {
-		float half = Length * 0.5f;
-		Vector3 start(0.0f, -half, 0.0f);
-		Vector3 direction(0.0f, Length, 0.0f);
-		float t1, t2;
-		FUN_006114c0(local, axis, start, direction, &t1, &t2);
-		position.AddScaled(local, axis, t1);
-		depth = position.x * position.x + position.z * position.z;
-		float reach2 = Square(radius + HotdogRadius);
-		if (depth > reach2)
-			return false;
-		float y;
-		if (t2 >= 1.0f) {
-			y = half;
-			depth += Square(position.y - half);
-			if (depth > reach2)
-				return false;
-		} else if (t2 <= 0.0f) {
-			y = -half;
-			depth += Square(position.y + half);
-			if (depth > reach2)
-				return false;
-		} else {
-			y = t2 * Length - half;
-		}
-		if (depth > 1e-12f) {
-			depth = sqrtf(depth);
-			normal.Set(position.x, position.y - y, position.z);
-			normal.InvScale(depth);
-			depth = radius + HotdogRadius - depth;
-			position.SubtractScaled(normal, radius - depth);
-		} else {
-			normal.Set(axis.z, 0.0f, -axis.x);
-			depth = normal.Mag2();
-			if (depth > 1e-12f)
-				normal.InvScale(sqrtf(depth));
-			else
-				normal.Set(1.0f, 0.0f, 0.0f);
-			depth = radius + HotdogRadius;
-			position.SubtractScaled(normal, HotdogRadius);
-		}
-	} else {
-		float oldRadius = HotdogRadius;
-		HotdogRadius += radius;
-		if (IsInside(local)) {
-			HotdogRadius = oldRadius;
-			return false;
-		}
-		float t1, t2, along1, along2;
-		int part1, part2;
-		int numHits;
-		{
-			Vector3 end;
-			end.Add(local, axis);
-			numHits = FindHits(local, end, &t1, &t2, &along1, &along2, &part1, &part2);
-		}
-		HotdogRadius = oldRadius;
-		if (!numHits)
-			return false;
-		position.AddScaled(local, axis, t1);
-		normal.Set(ComputeNormal(position, part1));
-		if (normal.Dot(axis) <= 0.0f) {
-			depth = (1.0f - t1) * length;
-			position.SubtractScaled(normal, radius);
-		} else {
-			return false;
-		}
-	}
-	if (IsOffset)
-		position.Add(Offset, position);
-	return true;
-}
-
-// 0x005CAE40, 10 variants, the right size and instruction count: it belongs after 0x005CAD60. Only the order of the terms in the two
-// sums b = x * move.x + y * move.y + z * move.z differs (z, y, x in the first one and y, z, x in the second one in the original). For a
-// vertical segment it takes root - half for the lower end, where -half - root is meant. Needs ph/swap.h.
-// Our name.
-inline void SwapFloats(float &a, float &b)
-{
-	float old = a;
-	a = b;
-	b = old;
-}
-
-// 0x005CAE40
-int phBoundHotdog::FindHits(const Vector3 &start, const Vector3 &end, float *t1, float *t2, float *along1, float *along2, int *part1,
-	int *part2) const
-{
-	*t1 = -1.0f;
-	*t2 = -1.0f;
-	*part1 = -1;
-	*part2 = -1;
-	float half = Length * 0.5f;
-	Vector3 move(end);
-	move.Subtract(start);
-	float moveZ2 = move.z * move.z;
-	float moveX2 = move.x * move.x;
-	float flat2 = moveX2 + moveZ2;
-	float y1, y2;
-	if (flat2 > 1e-6f) {
-		Vector3 side(-move.z, 0.0f, move.x);
-		side.Normalize();
-		if (fabsf(start.Dot(side)) > HotdogRadius)
-			return 0;
-		float b = start.x * move.x + start.z * move.z;
-		float root = b * b - (start.x * start.x + start.z * start.z - Square(HotdogRadius)) * flat2;
-		root = root > 0.0f ? sqrtf(root) : 0.0f;
-		float inv = 1.0f / flat2;
-		*t1 = (-b - root) * inv;
-		*t2 = (root - b) * inv;
-		y1 = start.y + move.y * *t1;
-		y2 = start.y + move.y * *t2;
-		float low = -half;
-		if (y1 >= low && y1 <= half)
-			*part1 = 2;
-		bool isEndHit = true;
-		if (y2 >= low && y2 <= half) {
-			*part2 = 2;
-			isEndHit = *part1 != 2;
-		}
-		if (isEndHit) {
-			float move2 = move.y * move.y + moveX2 + moveZ2;
-			float inv2 = 1.0f / move2;
-			float x, y, z;
-			if (y1 < low || y2 < low) {
-				x = start.x;
-				y = start.y + half;
-				z = start.z;
-				b = x * move.x + y * move.y + z * move.z;
-				root = b * b - (x * x + y * y + z * z - HotdogRadius * HotdogRadius) * move2;
-				if (root >= 0.0f) {
-					root = sqrtf(root);
-					if (y1 < low) {
-						*part1 = 0;
-						*t1 = (-b - root) * inv2;
-					}
-					if (y2 < low) {
-						*part2 = 0;
-						*t2 = (root - b) * inv2;
-					}
-				}
-			}
-			if (y1 > half || y2 > half) {
-				x = start.x;
-				y = start.y - half;
-				z = start.z;
-				b = x * move.x + y * move.y + z * move.z;
-				root = b * b - (x * x + y * y + z * z - HotdogRadius * HotdogRadius) * move2;
-				if (root >= 0.0f) {
-					root = sqrtf(root);
-					if (y1 > half) {
-						*part1 = 1;
-						*t1 = (-b - root) * inv2;
-					}
-					if (y2 > half) {
-						*part2 = 1;
-						*t2 = (root - b) * inv2;
-					}
-				}
-			}
-		}
-	} else {
-		float root = HotdogRadius * HotdogRadius - (start.x * start.x + start.z * start.z);
-		if (root <= 0.0f)
-			return 0;
-		root = sqrtf(root);
-		*part1 = 0;
-		y1 = root - half;
-		float inv = 1.0f / move.y;
-		*t1 = (y1 - start.y) * inv;
-		y2 = root + half;
-		*part2 = 1;
-		*t2 = (y2 - start.y) * inv;
-	}
-	float invLength = 1.0f / Length;
-	if (*part1 >= 0 && *t1 >= 0.0f && *t1 <= 1.0f) {
-		*along1 = (y1 + half) * invLength;
-		if (*part2 >= 0 && *t2 >= 0.0f && *t2 <= 1.0f) {
-			*along2 = (y2 + half) * invLength;
-			if (*t1 > *t2) {
-				SwapFloats(*t1, *t2);
-				SwapFloats(*along1, *along2);
-				Swap(*part1, *part2);
-			}
-			return 2;
-		}
-		return 1;
-	}
-	if (*part2 >= 0 && *t2 >= 0.0f && *t2 <= 1.0f) {
-		*t1 = *t2;
-		*along1 = (y2 + half) * invLength;
-		*part1 = *part2;
-		return 1;
-	}
-	return 0;
-}
-
-// 0x005CB7F0, 10 variants, the right size (3,056 bytes, 835 of 833 instructions; 64 lines differ): it belongs after 0x005CB390 and
-// needs ph/impact.h and vector/geometry.h. Open: the order of the terms in the first two sums of the last Transform3x3, and with it two
+// Limit reached. Frame right, 41 lines, 11 without the stack slots: the order of the terms in the first two sums of the last Transform3x3, and with it two
 // places with other FPU stack orders.
-// Round 9: Length2()/DotProduct() in places: 41 lines.
 // 0x005CB7F0
 bool phBoundHotdog::TestImpactHotdog(phImpact *impact)
 {
@@ -562,5 +398,73 @@ bool phBoundHotdog::TestImpactHotdog(phImpact *impact)
 	positionB.SubtractScaled(position, normal, HotdogRadius - depth);
 	position.SubtractScaled(normal, HotdogRadius);
 	impact->AddContact(position, positionB, normal, depth, 0, partA, partB);
+	return true;
+}
+
+// Limit reached. Frame right, 13 lines: the order of the sums for the position.
+// 0x005CC7B0
+int phBoundHotdog::FindIntersections(const phSegment *segment, phIntersection *in, phIntersection *out) const
+{
+	Vector3 start(segment->StartPos);
+	Vector3 end(segment->EndPos);
+	if (IsOffset) {
+		start.Subtract(Offset);
+		end.Subtract(Offset);
+	}
+	if (IsInside(start) && IsInside(end))
+		return 0;
+	float t1, t2, along1, along2;
+	int part1, part2;
+	int count = FindHits(start, end, &t1, &t2, &along1, &along2, &part1, &part2);
+	if (!count)
+		return 0;
+	if (!in || segment->Flag == 3)
+		return 1;
+	Vector3 move;
+	move.Subtract(segment->EndPos, segment->StartPos);
+	move.Scale(t1);
+	start.Add(move);
+	Vector3 normal = ComputeNormal(start, part1);
+	start.Set(segment->StartPos);
+	start.Add(move);
+	move.Subtract(start, segment->EndPos);
+	in->Set(start, normal, t1, normal.Dot(move), part1, true, 0);
+	if (count == 1 || !out)
+		return 1;
+	move.Subtract(segment->StartPos, segment->EndPos);
+	move.Scale(1.0f - t2);
+	end.Add(move);
+	normal = ComputeNormal(end, part2);
+	start.Add(move, segment->EndPos);
+	out->Set(start, normal, t2, normal.Dot(move), part2, false, 0);
+	return 2;
+}
+
+// Limit reached. Frame right, 15 lines: the FPU stack in start.Add(end), and one fstp a push earlier.
+// 0x005CCBE0
+bool phBoundHotdog::TestSegment(const phSegment *segment, phIntersection *intersection, float maxDistance) const
+{
+	Vector3 start(segment->StartPos);
+	Vector3 end(segment->EndPos);
+	if (IsOffset) {
+		start.Subtract(Offset);
+		end.Subtract(Offset);
+	}
+	if (IsInside(start))
+		return false;
+	float t1, t2, along1, along2;
+	int part1, part2;
+	if (!FindHits(start, end, &t1, &t2, &along1, &along2, &part1, &part2) || t1 > maxDistance)
+		return false;
+	if (!intersection || segment->Flag == 2)
+		return true;
+	end.Subtract(segment->EndPos, segment->StartPos);
+	end.Scale(t1);
+	start.Add(end);
+	Vector3 normal = ComputeNormal(start, part1);
+	start.Set(segment->StartPos);
+	start.Add(end);
+	end.Subtract(start, segment->EndPos);
+	intersection->Set(start, normal, t1, normal.Dot(end), part1, true, 0);
 	return true;
 }

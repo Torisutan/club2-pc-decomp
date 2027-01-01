@@ -270,7 +270,7 @@ bool IdealTurn(Vector3 &center, float &radius, Vector3 &tangent, const Vector3 &
 	return true;
 }
 
-// 8 variants. Retail keeps the products of the offset on the FP stack and does not store the offset; ours does.
+// 10 variants. Retail keeps the products of the offset on the FP stack and does not store the offset; ours does.
 // The circle from the position that touches the way between two points, or goes through one of them.
 // 0x004B68E0
 bool CurveToSegment(Vector3 &center, float &radius, const Vector3 &start, const Vector3 &end, const Vector3 &position,
@@ -655,7 +655,7 @@ static bool DrawInnerDrift;                              // 0x0069907A
 static bool DrawThird;                                   // 0x0069907B
 static bool UseThird = true;                             // 0x0066296C
 
-// 5 variants, 93 of 551 lines differ: stack places of the bools, and how the bool of the two IsLeftOfLine tests is inverted.
+// 9 variants, 87 of 551 lines differ: stack places of the bools, and how the bool of the two IsLeftOfLine tests is inverted.
 // 0x004B99E0
 bool aiRaceLine::FUN_004b99e0()
 {

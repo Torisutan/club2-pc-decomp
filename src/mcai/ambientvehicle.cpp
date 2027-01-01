@@ -569,6 +569,72 @@ void aiAmbientVehicle::ForgetPlayer(aiObstacle *player)
 		Obstacle = 0;
 }
 
+// 0x004ED7B0
+void aiAmbientVehicle::CreateEffects()
+{
+	SmokeRule.Gravity = 4.0f;
+	SmokeRule.Life = 2.0f;
+	SmokeRule.Drag = 1.0f;
+	SmokeRule.Radius = 0.02f;
+	SmokeRule.DRadius = 0.015f;
+	SmokeRule.Mass = 1.0f;
+	SmokeRule.DAlpha = -1;
+	SmokeRule.Color[0] = 0xe0;
+	SmokeRule.Color[1] = 0xe0;
+	SmokeRule.Color[2] = 0xff;
+	SmokeRule.Color[3] = 0x40;
+	SmokeRule.PositionVar = Vector3(0.2f, 0.2f, 0.2f);
+	SmokeRule.VelocityVar = Vector3(0.9f, 0.9f, 0.9f);
+	SmokeRule.DRotationVar = 1;
+
+	BlackSmokeRule.Gravity = 2.0f;
+	BlackSmokeRule.Life = 3.0f;
+	BlackSmokeRule.Drag = 1.0f;
+	BlackSmokeRule.Radius = 0.02f;
+	BlackSmokeRule.DRadius = 0.02f;
+	BlackSmokeRule.Mass = 1.0f;
+	BlackSmokeRule.Color[0] = 0;
+	BlackSmokeRule.Color[1] = 0;
+	BlackSmokeRule.Color[2] = 10;
+	BlackSmokeRule.Color[3] = 0x70;
+	BlackSmokeRule.DAlpha = -1;
+	BlackSmokeRule.PositionVar = Vector3(0.2f, 0.2f, 0.2f);
+	BlackSmokeRule.VelocityVar = Vector3(0.9f, 0.9f, 0.9f);
+	BlackSmokeRule.DRotationVar = 2;
+
+#line 0xf8a
+	Smoke = NEW fxParticles;
+	Smoke->Init(0x80, 1, 1, 4, 0);
+	Smoke->Unknown70 = 0.0f;
+	Smoke->SetTexture(gfxGetTexture("fx_smoke_particle", true, false), false);
+#line 0xf8f
+	BlackSmoke = NEW fxParticles;
+	BlackSmoke->Init(0xa0, 1, 1, 4, 0);
+	BlackSmoke->Unknown70 = 0.0f;
+	BlackSmoke->SetTexture(gfxGetTexture("fx_smoke_particle", true, false), false);
+
+	TireSmoke = SWPTX->Add("tune/vehicle/ambientTireSmoke", 256);
+	swPtxBirthRule *rule = TireSmoke->Rule;
+	rule->SetTexture(gfxGetTexture("fx_smoke_particle", true, false), 1, 1);
+	TireSmoke->Rule->parFileIO::Load();
+	// it fades in before it goes to the last color
+	for (int i = 0; i < swPtxBirthRule::KeyCount; i++) {
+		float t = i * (1.0f / 127.0f);
+		if (t < 0.1f) {
+			rule = TireSmoke->Rule;
+			Vector4 start(rule->GetColorBirth().x, rule->GetColorBirth().y, rule->GetColorBirth().z, 0.0f);
+			Vector4 color;
+			color.Lerp(t * 10.0f, start, rule->GetColorBirth());
+			rule->Keys[i].Color = PackColor(color);
+		} else {
+			rule = TireSmoke->Rule;
+			Vector4 color;
+			color.Lerp((t - 0.1f) * (1.0f / 0.9f), rule->GetColorBirth(), rule->GetColorDeath());
+			rule->Keys[i].Color = PackColor(color);
+		}
+	}
+}
+
 // 0x004EEA30
 void aiAmbientVehicle::ResetEffects()
 {

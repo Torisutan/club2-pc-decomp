@@ -5,6 +5,7 @@
 // Same instructions, other registers: retail keeps name in ebp and size in edi, and reads dest from the stack each time.
 // Ours keeps dest in edi and size in ebp, and writes name back to the stack. Closest so far: a separate variable for the
 // character, and `if (dest) dest[size++] = buffer; else size++;` only at the end (then `add eax, -44` instead of `sub eax, 44`).
+// Round 8 (7 variants): an inline for the write, size by reference, the loop with break, a variable for the character: dest stays in the register.
 // 0x005FCA60
 int PackName(char *dest, const char *name)
 {

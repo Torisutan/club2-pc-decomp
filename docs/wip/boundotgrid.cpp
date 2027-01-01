@@ -1,5 +1,10 @@
 // Not exact yet, from src/age/ph/boundotgrid.cpp.
 #include "ph/boundotgrid.h"
+#include "ph/intersection.h"
+#include "vector/mathutil.h"
+#include <float.h>
+#include <malloc.h>
+#include <string.h>
 
 // 7 variants. Differs only in the order of the two terms of maxZ (retail loads the radius first), in whatever order they are written.
 // 0x005A4FB0

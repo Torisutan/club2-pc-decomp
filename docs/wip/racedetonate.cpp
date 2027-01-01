@@ -1,8 +1,11 @@
 // Parts of src/mcgame/racedetonate.cpp that are not exact yet. They were tested at their places in that file. DrawDamage needs gfx/vgl.h.
 // ResetCarsLocal needs mcgame/playercamera.h. It is after EndRound, DrawDamage after DrawNames.
 
+#include "mcgame/playercamera.h"
+
 // ResetCarsLocal: the same instructions, in another order in one place: retail loads StartPosition.y, z and w earlier, before the
 // value of Powerup is stored. The type of start (members, Set, constructor, =) and its place made no difference.
+// Round 8: 10 variants (place of start, getters, constructor, Set): 10 lines stay, frame right. Limit reached.
 // 0x0048E800
 void mcRaceDetonate::ResetCarsLocal()
 {

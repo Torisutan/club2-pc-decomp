@@ -24,7 +24,6 @@
 const char *DAT_0085ae58;
 extern int CurrentHeap;
 extern int DAT_0085b1cc;
-const char *ModelFolder = "mod";							// also the extension of the files
 
 // Quantize and ComputeSphere are exact in the whole file, before GetVertexCount. They are static, so they can only go there with Read, which calls them.
 // The late fstp st(0) of ComputeSphere is a vector on the x87 stack that is copied (center(sum)) and then scaled.

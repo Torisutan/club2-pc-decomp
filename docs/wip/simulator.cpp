@@ -122,7 +122,8 @@ bool phSimulator::ApplyForce(int levelIndex, Vector3 &force, const Vector3 &posi
 	return false;
 }
 
-// 10 variants. The same instructions with other registers (this in edi, inst in ebp, instA in ebx).
+// 16 variants in all, 105 lines differ (125 before), 166 of 167 instructions. Nearly the same instructions with other registers (retail has
+// this in edi, inst in ebp, instA in ebx).
 // 0x00586A10
 void phSimulator::FUN_00586a10(phImpact *impact)
 {
@@ -140,10 +141,11 @@ void phSimulator::FUN_00586a10(phImpact *impact)
 		bool isAStatic = Level->States[instA->LevelIndex] == phLevel::STATE_STATIC;
 		if (isAStatic && Level->States[instB->LevelIndex] == phLevel::STATE_STATIC) {
 			// Try the one that breaks more easily first.
-			inst = instB;
 			if (((phInstBreakable *)instA)->Virtual20() <= ((phInstBreakable *)instB)->Virtual20()) {
 				inst = instA;
 				instA = instB;
+			} else {
+				inst = instB;
 			}
 			if (BreakInst(impact, (phInstBreakable *)inst)) {
 				FUN_005816c0(inst, &inertialCS, &collider, impact);
@@ -191,7 +193,10 @@ void phSimulator::FUN_00586a10(phImpact *impact)
 	}
 }
 
-// 5 variants. What the function does: computes the impulses of all contacts together, or with fewer of them if that is not possible (a guess). Equal but for two places: velocity has the stack slot of angImpulse in retail (12 bytes less; using angImpulse itself gives other loads), and the squares of offset are added up in another order, with y2 kept in inertia.c.z.
+// What the function does: computes the impulses of all contacts together, or with fewer of them if that is not possible (a guess).
+// 23 variants in all (18 in round 10, over the limit), 375 of 377 instructions, 6 lines differ (43 before). Momentum as a copy of velocity
+// with Cross(offset) and the rows of inertia in this order brought the rest. Open: retail really stores offset.y * offset.y in
+// inertia.c.z and loads it again for the sum, ours keeps it on the FPU stack.
 // 0x00585970
 void phSimulator::FUN_00585970(phImpact *impact, bool useFriction)
 {
@@ -218,8 +223,8 @@ void phSimulator::FUN_00585970(phImpact *impact, bool useFriction)
 		velocity.Subtract(impact->ColliderB->InertialCS->Velocity);
 		Vector3 offset(impact->ColliderB->InertialCS->Matrix.d);
 		offset.Subtract(impact->ColliderA->InertialCS->Matrix.d);
-		Vector3 momentum;
-		momentum.Cross(velocity, offset);
+		Vector3 momentum(velocity);
+		momentum.Cross(offset);
 		float mass = impact->GetMass();
 		momentum.Scale(mass);
 		Vector3 momentumA(impact->ColliderA->InertialCS->AngVelocity);
@@ -229,18 +234,18 @@ void phSimulator::FUN_00585970(phImpact *impact, bool useFriction)
 		momentumB.Dot3x3(inertiaB);
 		momentum.Add(momentumB);
 		Matrix34 inertia;
-		float y2 = offset.y * offset.y;
+		inertia.c.z = offset.y * offset.y;
 		float z2 = offset.z * offset.z;
+		inertia.a.x = inertia.c.z + z2;
 		float x2 = offset.x * offset.x;
-		inertia.a.x = z2 + y2;
+		inertia.b.y = x2 + z2;
+		inertia.c.z += x2;
 		inertia.a.y = -(offset.x * offset.y);
 		inertia.a.z = -(offset.x * offset.z);
 		inertia.b.x = inertia.a.y;
-		inertia.b.y = x2 + z2;
 		inertia.b.z = -(offset.y * offset.z);
 		inertia.c.x = inertia.a.z;
 		inertia.c.y = inertia.b.z;
-		inertia.c.z = x2 + y2;
 		inertia.Scale(mass);
 		inertia.FUN_00606470(inertiaA);
 		inertia.FUN_00606470(inertiaB);
@@ -361,15 +366,15 @@ void phSimulator::FUN_00585120(phImpact *impact, bool useFriction)
 	}
 }
 
-// 9 compiles (one failed); needs #include "vector/mathutil.h". 1,002 instructions against 995, 189 lines of the comparison differ: retail adds the squares of Dist2
-// in the order x, y, z (this z, y, x), keeps 1 / count on the FPU stack and in memory, and has the cross product of rest and axis in three separate slots.
+// 0x00583AB0, over 20 variants, frame right, 1,003 of 995 instructions, 72 lines differ (102 before): needs vector/mathutil.h. Open: the
+// operands of solution[i] * distances[i] and the order of the squares of Dist2 (x, y, z in retail), and the cross product of rest and
+// axis. Retail puts that one into axis: y and z first, x last, as in phInertialCS::GetLocalAcceleration. Written out in that way the
+// loop after it is right (992 instructions), but rest.InvScale and the first rest.Cross then differ: 105 lines.
 // Factors for the vectors with this sum of products with the values; whether there are some. 0x005CF1A0, for ph/phmath.h.
 bool FUN_005cf1a0(const float *values, float sum, int count, float *factors, const Vector3 *vectors, Vector3 *total);
 
 // The impulses at all contacts that give this impulse and this angular impulse together. Where that is not possible it only leaves
 // the two contacts that are furthest apart.
-// Round 8: Length2() for distance2 and InvScale leave 102 lines: the order of the squares of Dist2 and the cross product of rest and axis.
-// A vector for that product (own, total or center) gives more, 347 to 388.
 // 0x00583AB0
 bool phSimulator::FUN_00583ab0(phImpact *impact, const Vector3 &impulse, const Vector3 &angImpulse, bool isA)
 {
@@ -398,7 +403,8 @@ bool phSimulator::FUN_00583ab0(phImpact *impact, const Vector3 &impulse, const V
 	Vector3 share(rest);
 	rest.Cross(total);
 	rest.Add(angImpulse);
-	float tolerance = ::Max(0.001f, ::Min(angImpulse.Mag2(), impulse.Mag2() * total.Mag2()) * 1e-6f);
+	float impulse2 = impulse.Mag2();
+	float tolerance = ::Max(0.001f, ::Min(angImpulse.Mag2(), impulse2 * total.Mag2()) * 1e-6f);
 	if (rest.Mag2() > tolerance) {
 		for (i = 0; i < count; i++)
 			distances[i] = offsets[i].Dot(rest);
@@ -466,15 +472,18 @@ bool phSimulator::FUN_00583ab0(phImpact *impact, const Vector3 &impulse, const V
 	return true;
 }
 
-// 10 compiles (two of them failed). 2,272 instructions against 2,264, frame 0x574 against 0x5C0, 1,946 lines of the comparison differ, most of them registers and stack places:
-// retail keeps the impact in ebp and the count in edi, ours the other way round for the impact. All blocks and their order are as in retail.
-// The loop over the contacts that fills xs, ys and limits is only left as it is (not unrolled by 4) with impact->NumContacts as its limit; with count the compiler unrolled it in
-// every version. Not tried: count in the other loops after that, and the vectors of that loop (retail has the torque of B in the place at esp+0x6C).
 #include <float.h>
 #include "ph/impact.h"
 #include "vector/geometry.h"
 #include "vector/mathutil.h"
 #include "vector/matrix44.h"
+
+// 29 compiles in all. 2,277 instructions against 2,264, frame 0x598 against 0x5C0, 1,455 lines of the comparison differ (1,686 before), most of them
+// registers and stack places. Better with sizes declared where it is set, and a vector push of its own for the two cross products in the loop
+// that fills xs, ys and limits. Retail has the count in edi and compares with it there, but with count as the limit the compiler unrolls that
+// loop by 4 in every version. 40 bytes of locals are still missing: not the vectors offset (one in each loop is worse).
+// The impulses at all contacts that stop the objects there: PushA has the direction of each, the unknowns are their sizes. Where there
+// is no solution without a pull it removes one contact (or all but the four that are the furthest apart) and returns false.
 // 0x005CF8C0, for ph/phmath.h.
 bool FUN_005cf8c0(const float *xs, float totalX, const float *ys, float totalY, int count, float *forces, float tolerance,
 	const float *limits);
@@ -485,8 +494,6 @@ public:
 	Vector4 SolveSVD(const Vector4 &v) const;
 };
 
-// The impulses at all contacts that stop the objects there: PushA has the direction of each, the unknowns are their sizes. Where there
-// is no solution without a pull it removes one contact (or all but the four that are the furthest apart) and returns false.
 // 0x005818A0
 bool phSimulator::FUN_005818a0(phImpact *impact)
 {
@@ -602,9 +609,9 @@ bool phSimulator::FUN_005818a0(phImpact *impact)
 				invInertiaA.Transform3x3(torque);
 				turnChange.Set(torque);
 				change.Scale(impact->Contacts[i].PushA, invMassA);
-				change.x += torque.y * offset.z - torque.z * offset.y;
-				change.y += torque.z * offset.x - torque.x * offset.z;
-				change.z += torque.x * offset.y - torque.y * offset.x;
+				Vector3 push;
+				push.Cross(torque, offset);
+				change.Add(push);
 			} else {
 				turnChange.Zero();
 				change.Zero();
@@ -615,9 +622,9 @@ bool phSimulator::FUN_005818a0(phImpact *impact)
 				torque.Cross(offset, impact->Contacts[i].PushA);
 				invInertiaB.Transform3x3(torque);
 				change.AddScaled(impact->Contacts[i].PushA, invMassB);
-				change.x += torque.y * offset.z - torque.z * offset.y;
-				change.y += torque.z * offset.x - torque.x * offset.z;
-				change.z += torque.x * offset.y - torque.y * offset.x;
+				Vector3 push;
+				push.Cross(torque, offset);
+				change.Add(push);
 				turnChange.Add(torque);
 			}
 			limits[i] = 1.0f / normal.Dot(change);
@@ -737,7 +744,7 @@ bool phSimulator::FUN_005818a0(phImpact *impact)
 					offset.Subtract(impact->Contacts[i].PositionA, impact->ColliderA->Matrix->d);
 				else
 					offset.Subtract(impact->Contacts[i].PositionB, impact->ColliderB->Matrix->d);
-				float distance = offset.Dot(sideways);
+				float distance = offset.DotProduct(sideways);
 				if (distance < least) {
 					fourth = i;
 					least = distance;
@@ -762,7 +769,7 @@ bool phSimulator::FUN_005818a0(phImpact *impact)
 
 	// Four contacts.
 	SolvableMatrix44 gradient;
-	Vector4 speeds, sizes, result;
+	Vector4 speeds, result;
 	speeds.Zero();
 	for (i = 0; i < 4; i++) {
 		Vector3 velocityA, velocity;
@@ -778,7 +785,7 @@ bool phSimulator::FUN_005818a0(phImpact *impact)
 			(&row.x)[j] = change.Dot(impact->Contacts[i].Normal);
 		}
 	}
-	sizes = gradient.SolveSVD(speeds);
+	Vector4 sizes(gradient.SolveSVD(speeds));
 	gradient.Transform(sizes, result);
 	bool isSolved = true;
 	for (i = 0; i < 4; i++) {
@@ -794,79 +801,6 @@ bool phSimulator::FUN_005818a0(phImpact *impact)
 	}
 	impact->RemoveContact(FUN_0060fc10(sizes.x, sizes.y, sizes.z, sizes.w));
 	return false;
-}
-
-// Was in src/ behind a comment that hid it from match.py: not exact.
-// An instance broke: its pieces get what is left of the impulse.
-// Round 7 (10 variants): With count read after total2 22 lines in place of 30. Retail counts the second loop down.
-// 0x00586370
-void phSimulator::FUN_00586370(phInst *inst, phImpact *impact)
-{
-	int count = impact->NumContacts;
-	float total2 = impact->GetTotalImpulse(inst).Mag2();
-	float scale = 0.0f;
-	if (!impact->HasImpulses && total2 > 1e-6f) {
-		// The part of the impulse that it took to break it.
-		scale = ((phInstBreakable *)inst)->Virtual20() / total2;
-		for (int i = 0; i < count; i++) {
-			phImpactContact &contact = impact->Contacts[i];
-			contact.Impulse.Scale(scale);
-			contact.PushA.Zero();
-			contact.PushB.Zero();
-		}
-		impact->ApplyImpulses();
-	}
-	if (NumBrokenColliders > 0) {
-		phArchetype *archetype = inst->GetArchetype();
-		phInertialCS ics;
-		ics.Init(archetype->GetMass(), archetype->GetInvMass(), archetype->GetAngInertia(), archetype->GetInvAngInertia());
-		phCollider collider;
-		collider.Init(inst, &ics, 0);
-		impact->ReplaceInst(&collider, inst);
-		if (scale > 0.999999f)
-			scale = 0.0f;
-		else if (scale < 1e-6f)
-			scale = 1.0f;
-		else
-			scale = sqrtf(1.0f - scale);
-		if (!impact->HasImpulses) {
-			collider.TakeInstVelocity();
-			FUN_00586300(impact, false);
-			for (int i = 0; i < impact->NumContacts; i++)
-				impact->Contacts[i].Impulse.Scale(scale);
-		}
-		// How the whole object would move.
-		Vector3 velocity(impact->GetTotalImpulse(collider.Inst));
-		velocity.Scale(archetype->GetInvMass());
-		velocity.Clamp(-100.0f, 100.0f);
-		Vector3 turn;
-		impact->GetTurn(turn, &collider);
-		Matrix34 inverse;
-		ics.GetInverseInertiaMatrix(inverse);
-		inverse.Transform3x3(turn);
-		turn.Clamp(-MaxBreakTurn, MaxBreakTurn);
-		impact->ReplaceCollider(&collider, inst);
-		Vector3 push;
-		if (inst == impact->GetInstA(-1))
-			impact->GetPushA(push);
-		else
-			impact->GetPushB(push);
-		for (int i = 0; i < NumBrokenColliders; i++) {
-			phCollider *broken = BrokenColliders[i];
-			Vector3 impulse(collider.InertialCS->Matrix.d);
-			impulse.Subtract(broken->InertialCS->Matrix.d);
-			impulse.Cross(turn);
-			impulse.Add(velocity);
-			impulse.Scale(broken->InertialCS->GetMass());
-			broken->AddImpulse(impulse);
-			Matrix34 inertia;
-			broken->InertialCS->GetInertiaMatrix(inertia);
-			inertia.Transform3x3(turn, impulse);
-			broken->AddAngImpulse(impulse);
-			if (broken->InertialCS)
-				broken->InertialCS->Push(push, ORIGIN, 0);
-		}
-	}
 }
 
 // 11 variants. All instructions are equal except the operand order of one product: retail loads the seconds (0x006797CC) and multiplies with InvSamples (0x00674098), ours is the other way round with either order in the source.

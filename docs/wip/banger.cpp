@@ -1,7 +1,45 @@
-// These also need ph/boundsphere.h, vector/pack.h, mcai/trafficlight.h, mceffects/glass.h, mcbanger/bangermgr.h and
-// mcbanger/forcefield.h.
-// 0x00474190
+#include "mcbanger/banger.h"
+#include "core/new.h"
+#include "core/output.h"
+#include "cranimation/animation.h"
+#include "cranimation/blender.h"
+#include "cranimation/skeldata.h"
+#include "cranimation/skeleton.h"
+#include "data/hash.h"
+#include "data/parser.h"
+#include "data/timemgr.h"
+#include "mcai/trafficlight.h"
+#include "mcaudio/impactsound.h"
+#include "mcaudio/mcaudiomgr.h"
+#include "mcaudio/mcvolumegroup.h"
+#include "mcbanger/archetype.h"
+#include "mcbanger/hingecollider.h"
+#include "mceffects/glass.h"
+#include "mceffects/mceffects.h"
+#include "mcgame/car.h"
+#include "mcgame/mcdata.h"
+#include "mcgame/player.h"
+#include "mcgame/playermgr.h"
+#include "mclevel/level.h"
+#include "ph/bound.h"
+#include "ph/boundsphere.h"
+#include "ph/impact.h"
+#include "ph/level.h"
+#include "ph/sleep.h"
+#include "swptx/system.h"
+#include "vector/mathutil.h"
+#include "vector/pack.h"
+#include "vector/transformpoint.h"
+#include <float.h>
+#include <math.h>
+#include <string.h>
+#include "mcbanger/bangermgr.h"
+#include "mcbanger/forcefield.h"
+
+static int ScaleParticleCount(int count);
+
 // Only the order of the two products under the first square root differs.
+// 0x00474190
 void mcBangerFixed::Init(const char *name, mcBangerType *type)
 {
 	Model.Init(LEVEL->PropFolder, type, name);
@@ -34,8 +72,8 @@ void mcBangerFixed::Init(const char *name, mcBangerType *type)
 	}
 }
 
-// 0x00477760
 // Only the order of base and index in the addresses of the parts differs.
+// 0x00477760
 void mcBanger::Reset()
 {
 	Matrix34 matrix;
@@ -67,6 +105,7 @@ void mcBanger::Reset()
 // 26 lines. 2 variants: the type named, Dot3x3 in place of Transform3x3: 28.
 // Only the order of the products in the turned axis and base and index of one address (BirthRules[i]) differ.
 // Round 9: collider->Matrix in place of GetMatrix() leaves 24 lines. 6 variants: no other is better.
+// Round 8: TransformVector leaves 22 lines. 2 variants; first difference: base and index of BirthRules[i]. Limit reached.
 // 0x004768F0
 void mcBanger::Update(bool addParticles)
 {
@@ -111,7 +150,7 @@ void mcBanger::Update(bool addParticles)
 		mcHingeCollider *collider = (mcHingeCollider *)PHLEVEL->GetCollider(LevelIndex);
 		if (collider) {
 			Vector3 axis;
-			collider->Matrix->Transform3x3(Model.Type->UnknownAxis114, axis);
+			TransformVector(axis, Model.Type->UnknownAxis114, *collider->Matrix);
 			float angle = collider->RestoreAxis.Dot(axis);
 			if (collider->Sleep->IsAsleep() && fabsf(angle) > 0.02f)
 				collider->Sleep->Reset();
@@ -128,8 +167,8 @@ void mcBanger::Update(bool addParticles)
 	}
 }
 
-// 0x00475A50
 // The load of NumParts stands a few instructions later, and the pointer to the phInertialCS is in ecx instead of eax. Everything else is the same.
+// 0x00475A50
 void mcBanger::AddSparks(float strength)
 {
 	const mcBangerType *type = Model.Type;
@@ -178,8 +217,8 @@ void mcBanger::AddSparks(float strength)
 		type->ParticleSound->StartImpact(position, AUDIOMGR->ImpactGroup, false);
 }
 
-// 0x00474FC0
 // Only one jump: retail merges the two conversions of GetCount into one, this code keeps both.
+// 0x00474FC0
 bool mcBangerFixed::Virtual18(phImpact *impact, phInst *other)
 {
 	float force = impact->GetTotalImpulse(this).Mag2();
@@ -224,6 +263,8 @@ bool mcBangerFixed::Virtual18(phImpact *impact, phInst *other)
 }
 
 // Only the order of a few instructions differs: the multiplication with the intensity, and the addresses of the two colours of the rule.
+// Round 8: 54 lines, 413 of 415 instructions, frame right. 7 variants (colours assigned directly or one after the other, constructors in place
+// of Set, the intensity as a local or in two steps): none better. First difference: the multiplication by amount, one mov too late.
 // 0x00474940
 void mcBangerFixed::AddParticles(int index, float strength)
 {
@@ -247,11 +288,11 @@ void mcBangerFixed::AddParticles(int index, float strength)
 		mcLight *lights[2];
 		lights[0] = 0;
 		Vector4 ambient;
-		ambient.Set(LEVEL->Ambient);
+		ambient.Set(LEVEL->Conditions.AmbientLight);
 		LEVEL->FindLights(position, lights, 2);
-		float radius = LEVEL->LightRadius;
+		float radius = LEVEL->Conditions.AmbientTweakRadius;
 		float falloff = 1.0f / (radius * radius);
-		float intensity = LEVEL->LightIntensity * 1.4f;
+		float intensity = LEVEL->Conditions.AmbientTweakConstant * 1.4f;
 		intensity *= 0.02f;
 		if (lights[0]) {
 			float amount = 1.0f - lights[0]->Position.Dist2(position) * falloff;
@@ -306,8 +347,8 @@ void mcBangerFixed::AddParticles(int index, float strength)
 	}
 }
 
-// 0x00475350
 // A first draft: the calculations are complete, but the registers and the stack differ.
+// 0x00475350
 void mcBanger::AddParticles(int index, float strength)
 {
 	const mcBangerType *type = Model.Type;
@@ -341,11 +382,11 @@ void mcBanger::AddParticles(int index, float strength)
 		mcLight *lights[2];
 		lights[0] = 0;
 		Vector4 ambient;
-		ambient.Set(LEVEL->Ambient);
+		ambient.Set(LEVEL->Conditions.AmbientLight);
 		LEVEL->FindLights(position, lights, 2);
-		float radius = LEVEL->LightRadius;
+		float radius = LEVEL->Conditions.AmbientTweakRadius;
 		float falloff = 1.0f / (radius * radius);
-		float intensity = LEVEL->LightIntensity * 0.02f;
+		float intensity = LEVEL->Conditions.AmbientTweakConstant * 0.02f;
 		bool lit = false;
 		if (lights[0]) {
 			float amount = 1.0f - lights[0]->Position.Dist2(position) * falloff;
@@ -372,7 +413,7 @@ void mcBanger::AddParticles(int index, float strength)
 			}
 		}
 		Vector4 color;
-		color = lit ? ambient : LEVEL->Ambient;
+		color = lit ? ambient : LEVEL->Conditions.AmbientLight;
 		color.Set(color.x * 1.5f, color.y * 1.5f, color.z * 1.5f, color.w);
 		if (color.x > 1.0f)
 			color.x = 1.0f;
@@ -406,8 +447,8 @@ void mcBanger::AddParticles(int index, float strength)
 	}
 }
 
-// 0x00473F40
 // This one is exact as soon as something calls it: its callers are all in this file.
+// 0x00473F40
 static int ScaleParticleCount(int count)
 {
 	if (count > 2) {
@@ -424,86 +465,6 @@ static int ScaleParticleCount(int count)
 	return count;
 }
 
-// Only the order of the products in y and z of the turned offset differs.
-// Round 9: 8 variants (Dot for Transform, the part, matrix or offset named, Set): none below 8 lines.
-// 0x004762B0
-void mcBanger::Init(const char *name, mcBangerType *type)
-{
-	Model.Init(LEVEL->PropFolder, type, name);
-	if (!Model.Type->Animated) {
-		Unknown0E = type->NumParts;
-		if (Unknown0E) {
-#line 385
-			Parts = NEW mcBangerPart[Unknown0E];
-			for (int i = 0; i < Unknown0E; i++) {
-				Parts[i].Prop.InitPart(LEVEL->PropFolder, type->Parts[i]->GetName());
-				Parts[i].Offset = type->Parts[i]->GetOffset();
-				Parts[i].Matrix.Set(Matrix);
-				Vector3 position;
-				Parts[i].Matrix.Transform(Parts[i].Offset, position);
-				Parts[i].Matrix.d.Set(position);
-				Parts[i].Prop.SetMatrix(&Parts[i].Matrix, false);
-				phArchetype *archetype = mcArchetypeBreak::Get(type->Parts[i]->GetName());
-				if (!archetype) {
-#line 404
-					archetype = NEW phArchetypePhys;
-					archetype->SetBound(NEW phBoundSphere(1.0f));
-					archetype->SetMass(10.0f);
-					archetype->SetAngInertia(Vector3(10.0f, 10.0f, 10.0f));
-					Errorf("Can't find bound file: %s", type->Parts[i]->GetName());
-				}
-				archetype->SetTypeFlags(0x200, true);
-				archetype->SetTypeFlags(0x8000, true);
-				archetype->SetIncludeFlags(4, false);
-				archetype->SetIncludeFlags(0x4000, true);
-				Parts[i].SetArchetype(archetype);
-			}
-		}
-	} else {
-#line 429
-		Animation = NEW mcBangerAnimation;
-		Animation->Init(this, Model.Type->RefCount);
-		Matrix.Set(*Animation->Matrices);
-	}
-
-	if (Model.GetType()->HasEffect(mcBangerType::GLASS))
-		GLASSMGR->Add(this);
-
-	Matrix34 matrix;
-	matrix.Set(Matrix);
-	Unknown44 = matrix.d.x;
-	Unknown42 = (unsigned short)((matrix.d.y + 200.0f) * 100.0f);
-	Unknown48 = matrix.d.z;
-	Vector3 angles;
-	angles = matrix.GetEulers("zxy");
-	Unknown4C = FUN_0060d500(angles);
-
-	SetArchetype(mcArchetypeBreak::Get(Model.GetName()));
-	if (!Archetype) {
-		Errorf("mcBanger::Init(): Archetype %s not found", Model.GetName());
-		return;
-	}
-	if (!Archetype->Bound) {
-		Errorf("mcBanger::Init(): Archetype %s bound is null", Model.GetName());
-		return;
-	}
-	Archetype->SetTypeFlags(0x200, true);
-	if (!Model.GetType()->HasEffect(mcBangerType::EXPLOSION))
-		Archetype->SetTypeFlags(0x8000, true);
-	Archetype->SetIncludeFlags(4, false);
-	Archetype->SetIncludeFlags(0x4000, true);
-	PHLEVEL->AddStaticObject(this, false);
-
-	char trafficLight[] = "_prop_trafficlight";
-	char stopSign[] = "_prop_sign_stop";
-	if (!strncmp(Model.GetName() + 1, trafficLight, strlen(trafficLight))
-		|| !strncmp(Model.GetName() + 1, stopSign, strlen(stopSign)))
-	{
-		aiTrafficLight *light = aiTrafficLightMgr::GetInstance()->FindNearest(Matrix.d);
-		light->SetAssociatedBanger(this);
-	}
-}
-
 // 70 of about 700 instructions differ, in four places: the two copies of the spark's position, the order of the products in the two
 // turned vectors (that of Init and Update too), one load after the call of Clamp, and which register holds the rule. 10 variants.
 // A bound of the type FORCESPHERE that is no mcForceField keeps the glass still: the velocity is set to 0 before the test.
@@ -512,6 +473,7 @@ extern phInst *BreakInsts[];							// 0x006C9038, what an instance breaks into, 
 extern phCollider *BreakColliders[];					// 0x006C9060
 
 // Round 9: Model.Type->Spark without a local leaves 44 lines. 5 variants; first difference: retail loads two members of Spark->Position before it stores.
+// Round 8: TransformPoint leaves 40 lines. 4 variants; the same first difference. Limit reached.
 // 0x00476C30
 bool mcBanger::Break(phImpact *impact, phLevel *level, phBreakResult &result)
 {
@@ -640,7 +602,7 @@ bool mcBanger::Break(phImpact *impact, phLevel *level, phBreakResult &result)
 			mcBangerPart *part = &Parts[i];
 			part->Matrix.Set(Matrix);
 			Vector3 position;
-			part->Matrix.Transform(part->Offset, position);
+			TransformPoint(position, part->Offset, part->Matrix);
 			part->Matrix.d.Set(position);
 			part->Prop.SetMatrix(&part->Matrix, false);
 			part->Prop.SetVisible(true);

@@ -13,7 +13,8 @@ static float RoadLimit = 20.1168f;                       // 0x00662D90, 45 mph
 
 float GetSpeedLimit(float curvature, float curveLimit, float limit);	// 0x004F9CA0, static in src/
 
-// Not exact: 8 versions. Ours unrolls the inner loop, retail does not; the code of 0x004FA0F0 is in it.
+// Not exact: 10 versions. Retail works out the y of the differences only where the distance is 3D: probably position.Dist2(start) and Dist2(end), as in
+// 0x004FA0F0 (not tried). Ours unrolls the inner loop, retail does not; the code of 0x004FA0F0 is in it.
 // 0x004F9EE0
 int aiRailNetwork::FindRail(const Vector3 &position)
 {
@@ -140,14 +141,15 @@ void aiRailNetwork::InitRails()
 	}
 }
 
-// Not exact: 4 versions, with 0x004FA0F0 in front of it as here (the compiler knows what a function above it changes). Ours keeps position in ebx.
+// EXACT with 0x004FA0F0 in front of it as here (the compiler knows what a function above it changes), 50 lines differ without it:
+// it moves to src/ with that function. What did it: index is an unsigned short, as in the list of the road.
 // 0x004FA440
 float aiRailNetwork::GetDistance(const aiRoad *road, const Vector3 &position, bool sidewalks)
 {
 	float nearest = FLT_MAX;
 	int count = road->NumRails;
 	for (int i = 0; i < count; i++) {
-		int index = road->Rails[i];
+		unsigned short index = road->Rails[i];
 		const aiRail *rail = RAILNETWORK->GetRail(index);
 		if (rail->Flags & aiRail::FLAG_SIDEWALK && !sidewalks)
 			continue;
@@ -158,7 +160,7 @@ float aiRailNetwork::GetDistance(const aiRoad *road, const Vector3 &position, bo
 	return nearest;
 }
 
-// Not exact: exact when 0x004FA440 is in front of it as here, 2 versions; it moves to src/ with that function.
+// EXACT when 0x004FA440 is in front of it as here, 2 versions; it moves to src/ with that function.
 // 0x004FA4C0
 aiRoad *aiRailNetwork::FindNearestNeighbor(const aiRoad *road, const Vector3 &position, bool sidewalks)
 {

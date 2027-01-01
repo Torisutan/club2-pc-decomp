@@ -1,9 +1,11 @@
 // Not exact: the two big functions of src/mcgame/cargyro.c.
-#include "mcgame/cargyro.h"
 
-// 9 variants, 48 of 1277 instructions differ. Retail multiplies the last component of six scaled vectors (up, axis, drag, force) with the
-// value on the x87 stack and uses it up, ours copies it and pops it afterwards; with delay it is the other way round. The rest is
-// the order of pushes and of two sums. With GetGroundContact() in the reverse turn our compiler calls it there instead of inlining it.
+#include "mcgame/cargyro.h"
+#include "data/parser.h"
+#include "data/timemgr.h"
+#include "mcfe/cheatcodes.h"
+#include "mcgame/carsim.h"
+#include "vehicle/input.h"
 #include "mcgame/input.h"
 #include "ph/archetype.h"
 #include "ph/collider.h"
@@ -13,6 +15,11 @@
 #include "vehicle/engine.h"
 #include "vehicle/transmission.h"
 #include "vehicle/wheel.h"
+#include "vehicle/aero.h"
+
+// 9 variants, 48 of 1277 instructions differ. Retail multiplies the last component of six scaled vectors (up, axis, drag, force) with the
+// value on the x87 stack and uses it up, ours copies it and pops it afterwards; with delay it is the other way round. The rest is
+// the order of pushes and of two sums. With GetGroundContact() in the reverse turn our compiler calls it there instead of inlining it.
 
 // Round 8, 7 more variants: frame right, 1286 instructions for 1277. 57 lines differ without registers and stack slots, 497 with them, because
 // one shifted slot runs through the function; that is why there were two counts. First difference: the last product of torque.Scale(up, -turn).
@@ -339,16 +346,6 @@ void mcCarGyro::Update()
 
 // 9 variants, 58 of 1517 instructions differ: how the value for Scale(up, turn) is kept on the x87 stack in the first three blocks (as
 // in mcCarGyro::Update), and the order of independent instructions around the centre of mass and the last torque of the lean.
-#include "mcgame/input.h"
-#include "ph/archetype.h"
-#include "ph/collider.h"
-#include "ph/inst.h"
-#include "vector/mathutil.h"
-#include "vehicle/aero.h"
-#include "vehicle/drivetrain.h"
-#include "vehicle/engine.h"
-#include "vehicle/transmission.h"
-#include "vehicle/wheel.h"
 
 static float CheatPush = 3.0f;                         // 0x006629F8, our name
 

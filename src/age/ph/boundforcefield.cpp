@@ -81,6 +81,25 @@ bool phBoundForceField::Update()
 	return false;
 }
 
+// 0x005A2400
+bool phBoundForceField::TestPoint(const Vector3 &point, phIntersection *intersection) const
+{
+	Vector3 v(point);
+	if (IsOffset)
+		v.Subtract(Offset);
+	float distance2 = v.Length2();
+	if (distance2 > Radius * Radius)
+		return false;
+	if (intersection) {
+		float distance = sqrtf(distance2);
+		Vector3 normal;
+		normal.Scale(v, 1.0f / distance);
+		float depth = Radius - distance;
+		intersection->Set(point, normal, 0.0f, depth, 0, false, 0);
+	}
+	return true;
+}
+
 // 0x005A24E0
 bool phBoundForceField::TestSegment(const phSegment *segment, phIntersection *intersection, float maxDistance) const
 {
@@ -309,6 +328,17 @@ bool phBoundForceField::SaveBinary_v110(datBaseTokenizer &tokenizer)
 	tokenizer.Put(ForceType);
 	tokenizer.PutDelimiter("\n");
 	return true;
+}
+
+// 0x005A3540
+phBoundForceField::phBoundForceField()
+{
+	Type = FORCESPHERE;
+	Init();
+	NumMaterials = 0;
+	HasDirection = false;
+	ForceType = 0;
+	MinForceRadius = 1.0f;
 }
 
 // 0x005A3800

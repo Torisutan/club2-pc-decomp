@@ -1,25 +1,13 @@
 // Not exact yet, from src/age/ph/collisionprim.cpp.
 #include "ph/collisionprim.h"
+#include "ph/bound.h"
+#include "ph/intersection.h"
+#include "ph/polygon.h"
+#include "vector/geometry.h"
+#include "ph/phmath.h"
 
-// 0x005BC510: 9 variants. All sums of three products are in another order (y, z, x in the original); the rest is the same.
-bool phCollisionPrim::SegmentSphereTest(const Vector3 &center, float radius2, const Vector3 &start, const Vector3 &end)
-{
-	Vector3 toStart;
-	toStart.Subtract(start, center);
-	Vector3 axis;
-	axis.Subtract(end, start);
-	float dot = toStart.Dot(axis);
-	if (dot >= 0.0f)
-		return toStart.Mag2() <= radius2;
-	float length2 = axis.Mag2();
-	if (-dot >= length2) {
-		toStart.Subtract(end, center);
-		return toStart.Mag2() <= radius2;
-	}
-	return toStart.Mag2() * length2 - dot * dot <= radius2 * length2;
-}
-
-// 0x005BC1E0: 9 variants. The second and third product with distance take it from memory, the original from the FPU stack.
+// Limit reached. 6 lines: the second and third product with distance take it from memory, the original from the FPU stack.
+// 0x005BC1E0
 bool phCollisionPrim::SweptSpherePointTest(const Vector3 &center, const Vector3 &axis, float radius2, const Vector3 &point,
 	const Vector3 &normal)
 {
@@ -42,7 +30,8 @@ bool phCollisionPrim::SweptSpherePointTest(const Vector3 &center, const Vector3 
 	return false;
 }
 
-// 0x005BC310: 9 variants. Only the order of the three products of side.Mag2() differs.
+// Over the limit (about 23 variants), do not spend more. 6 lines: the order of the three products of side.Mag2().
+// 0x005BC310
 bool phCollisionPrim::SweptSphereToPoint(const Vector3 &center, const Vector3 &axis, const Vector3 &end, float radius2, const Vector3 &point,
 	float &depth, Vector3 &position, Vector3 &normal)
 {
@@ -52,7 +41,7 @@ bool phCollisionPrim::SweptSphereToPoint(const Vector3 &center, const Vector3 &a
 	if (distance > 0.0f) {
 		Vector3 side(toPoint);
 		side.SubtractScaled(axis, distance);
-		float side2 = side.Mag2();
+		float side2 = side.y * side.y + side.z * side.z + side.x * side.x;
 		if (side2 < radius2) {
 			Vector3 toEnd(end);
 			toEnd.Subtract(point);
@@ -83,9 +72,8 @@ bool phCollisionPrim::SweptSphereToPoint(const Vector3 &center, const Vector3 &a
 	return false;
 }
 
-// 0x005BCAE0, 10 variants, the right size: it belongs after 0x005BC840 and needs ph/phmath.h and a declaration in collisionprim.h.
-// Three of the sums of three products have another order, and the stack slots of edge2 and dot (and of two temporaries) are exchanged.
-// Products that are written out come nearer than Vector3::Dot here.
+// Limit reached (about 20 variants). Frame right, 60 lines, 14 without the stack slots: three sums of three products have another order, and the slots of
+// edge2 and dot (and of two temporaries) are exchanged. Products that are written out come nearer than Vector3::Dot here.
 // How far a sphere that has moved along an axis has to go back until it only touches an edge or its ends, if that is more than depth.
 // Our name.
 // 0x005BCAE0
@@ -144,9 +132,8 @@ bool phCollisionPrim::SweptSphereToEdge(const Vector3 &center, const Vector3 &ax
 	return false;
 }
 
-// 0x005BCED0, 10 variants, 2,736 of 2,720 bytes and 770 of 765 instructions, frame right: it belongs after 0x005BCAE0, which it calls,
-// and needs phSegment::Set with a flag as third parameter (0x0046E9B0). Open: the original keeps speed on the FPU stack between its
-// tests, this stores it; the order of four loads and stores in the last loop.
+// Limit reached (about 20 variants). Frame and number of instructions (765) right; 204 lines, 8 without the stack slots. The original keeps speed on the
+// FPU stack only, ours also stores it for the second division. With the same divisor in both divisions the compiler makes a reciprocal.
 // 0x005BCED0
 bool phCollisionPrim::HotdogToPolygonal(const Vector3 &center, const Vector3 &axis, float radius, float length,
 	const phBoundPolygonal *bound, Vector3 &position, Vector3 &normal, float &depth, bool isSweep)
@@ -221,10 +208,11 @@ bool phCollisionPrim::HotdogToPolygonal(const Vector3 &center, const Vector3 &ax
 			float dot = polygonNormal.Dot(direction);
 			if (dot < 0.0f) {
 				float speed = dot * length;
-				t = -(polygonNormal.Dot(offset) / (dot * length));
+				t = -(polygonNormal.Dot(offset) / speed);
 				if (t > 0.0f && speed < 0.0f) {
-					if (1.0f - radius / speed >= t) {
-						hitDepth = (1.0f - t - radius / speed) * length;
+					float margin = radius / (dot * length);
+					if (1.0f - margin >= t) {
+						hitDepth = (1.0f - t - margin) * length;
 						if (hitDepth < length && hitDepth > depth) {
 							offset.AddScaled(center, direction, length - hitDepth);
 							end.SubtractScaled(offset, polygonNormal, radius * 1.01f);

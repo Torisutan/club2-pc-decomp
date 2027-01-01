@@ -5,20 +5,6 @@
 #include "ph/mathinertia.h"
 #include "vector/mathutil.h"
 
-// Also says whether it had to change the value. The exe has a copy that is not inlined at 0x005946D0. Our name.
-inline float Clamp(float a, float low, float high, int *isClamped)
-{
-	if (a < low) {
-		*isClamped = 1;
-		return low;
-	}
-	if (a > high) {
-		*isClamped = 1;
-		return high;
-	}
-	return a;
-}
-
 // Shared with mcRaceState::SetState, which also only calls slot 3.
 // 0x0053DEF0
 void phInertialCS::Reset()
@@ -407,4 +393,49 @@ void phInertialCS::Freeze()
 	Velocity.Zero();
 	AngVelocity.Zero();
 	ZeroForces();
+}
+
+// Solves for the velocity at the end of the sample, as the contact forces depend on it.
+// 0x00595F40
+void phInertialCS::UpdateContacts(float seconds)
+{
+	float invMassSeconds = seconds * InvMass;
+	Matrix34 velocityMatrix(ForceGradient);
+	velocityMatrix.Scale(invMassSeconds);
+	velocityMatrix.a.x += 1.0f;
+	velocityMatrix.b.y += 1.0f;
+	velocityMatrix.c.z += 1.0f;
+	velocityMatrix.Inverse();
+
+	Matrix34 turnMatrix(TorqueGradient);
+	turnMatrix.Dot3x3(velocityMatrix);
+	turnMatrix.Dot3x3Transpose(TorqueGradient);
+	turnMatrix.Scale(-invMassSeconds * seconds);
+	turnMatrix.AddScaled(AngTorqueGradient, seconds);
+	Matrix34 inertia;
+	GetInertiaMatrix(inertia);
+	turnMatrix.FUN_00606470(inertia);
+
+	Vector3 impulse(Impulse);
+	impulse.AddScaled(Force, seconds);
+	Vector3 change;
+	change.Scale(impulse, -invMassSeconds);
+	change.Dot3x3(velocityMatrix);
+	Vector3 angImpulse(change);
+	angImpulse.Dot3x3Transpose(TorqueGradient);
+	angImpulse.Add(AngImpulse);
+	angImpulse.AddScaled(Torque, seconds);
+	Vector3 angChange;
+	angChange = turnMatrix.SolveSVD(angImpulse);
+
+	Vector3 velocity;
+	velocity.Scale(angChange, seconds);
+	velocity.Dot3x3(TorqueGradient);
+	velocity.Add(impulse);
+	velocity.Scale(InvMass);
+	velocity.Dot3x3(velocityMatrix);
+	Velocity.Add(velocity);
+	Momentum.Scale(Velocity, Mass);
+	AngVelocity.Add(angChange);
+	AngMomentum.Dot3x3(AngVelocity, inertia);
 }

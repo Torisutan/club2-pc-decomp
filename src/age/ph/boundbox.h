@@ -50,6 +50,11 @@ public:
 	phPolygon BoxPolygons[6];            // +0xF0
 
 private:
+	// Tests the vertices of the other box with the faces of this one. lastOffset is where the other box was, offset the center of this
+	// one. 0x005A9F70, our name.
+	static void FindBoxVertexImpacts(const Vector3 &halfSize, const Vector3 &lastOffset, const Vector3 &offset, phImpact *impact, bool isFirst,
+		const Matrix34 &a, const Matrix34 &lastA, const Matrix34 &b, const Matrix34 &lastB, float tolerance);
+
 	static Vector3 UnitVertices[8];      // our names, as are the others here
 	static Vector3 FaceNormals[6];
 	static Vector3 EdgeNormals[12];

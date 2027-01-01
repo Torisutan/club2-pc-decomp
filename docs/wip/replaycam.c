@@ -1,5 +1,8 @@
 // Parts of src/mcgame/replaycam.c that are not exact yet. They were tested at their places in that file.
 
+#include "data/args.h"
+#include "core/output.h"
+
 // Init: 8 lines differ, all at the start: retail loads car into eax and povCamera into edx, our code povCamera into eax and index into edx.
 // 11 variants were tried (the order of the assignments).
 // Round 7: 5 more variants without effect.

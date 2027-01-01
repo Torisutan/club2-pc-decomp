@@ -47,6 +47,8 @@ public:
 	void FastInverse(const Matrix44 &m);
 	float Determinant() const;
 	void Inverse();
+	// The least squares solution of x * this = v. Our name, after the one in Matrix34.
+	Vector4 SolveSVD(const Vector4 &v) const;
 	Matrix44 &MakeRotX(float angle);
 	Matrix44 &MakeRotY(float angle);
 };

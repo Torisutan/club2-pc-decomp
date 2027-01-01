@@ -19,10 +19,10 @@ memMemoryAllocator *memMemoryAllocator::Current;
 
 extern int CurrentHeap;
 
-static const char *SourceFile;
+const char *SourceFile;
 static int AllocCount;
 static int BreakAllocId;
-static int SourceLine;
+int SourceLine;
 static bool UseAllocIds;
 static int AllocCountWraps;
 static void *WatchList[32];

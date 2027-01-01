@@ -5,8 +5,21 @@
 
 #include "ph/bound.h"
 
+// What can be switched on and off. That there is a class between phBound and the sphere is a conclusion from the constructor, which
+// clears Active before it sets the vtable pointer. Which of the methods belong to it is a guess.
+class phBoundForce : public phBound {
+public:
+	phBoundForce() : Active(false) {}
+
+	virtual bool IsForceField() const { return true; }
+
+	bool IsActive() const { return Active; }
+
+	bool Active;                         // +0x4C
+};
+
 // A sphere that pushes away what is in it, and that can grow. Its type is FORCESPHERE.
-class phBoundForceField : public phBound {
+class phBoundForceField : public phBoundForce {
 public:
 	phBoundForceField();                                 // 0x005A3540
 	virtual ~phBoundForceField();                        // 0x005A2330
@@ -26,17 +39,14 @@ public:
 	virtual bool SaveBinary_v110(datBaseTokenizer &tokenizer);
 	virtual bool SaveASCII_v110(datBaseTokenizer &tokenizer);
 	virtual void CalculateExtents();                     // 0x005A22C0
-	virtual bool IsForceField() const { return true; }
 	virtual void ApplyImpulse(const Vector3 &impulse, const Vector3 &position, int part) {}
 
 	void Init();
 	void Grow(float radius, float stopRadius, float radiusRate);	// 0x005A2350
 	void Start(float radius);                            // 0x005A35A0
 	bool Update();                                       // 0x005A2380, returns whether it ended
-	bool IsActive() const { return Active; }
 	void SetPosition(const Vector3 &position) { Position = position; CalculateExtents(); }
 
-	bool Active;                         // +0x4C
 	Vector3 Position;                    // +0x50
 	float ForceCoef;                     // +0x5C
 	float StopRadius;                    // +0x60

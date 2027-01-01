@@ -1,5 +1,6 @@
 #include "sim.h"
 #include "model/getpivot.h"
+#include "vector/transformpoint.h"
 #include <stdio.h>
 
 // How many of the numbered pivots baseName0, baseName1... a model has, counting up to max. Our name.
@@ -94,4 +95,17 @@ void vehSim::SetResetPosition(const Vector3 &position)
 void vehSim::SetResetRotation(const Vector3 &rotation)
 {
 	ResetRotation = rotation;
+}
+
+// Moves the instance to where the inertial coordinate system is. Our name.
+// 0x005750D0
+void vehSim::UpdateInstMatrix()
+{
+	phInertialCS *ics = GetICS();
+	if (ics) {
+		Vector3 offset;
+		TransformVector(offset, ModelOffset, ics->Matrix);
+		GetInst()->Matrix.Set(ics->Matrix);
+		GetInst()->Matrix.d.Add(offset);
+	}
 }

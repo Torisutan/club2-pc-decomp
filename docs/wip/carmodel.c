@@ -1,3 +1,74 @@
+#include "mcgame/carmodel.h"
+#include "core/new.h"
+#include "core/output.h"
+#include "data/callback.h"
+#include "data/parser.h"
+#include "data/random.h"
+#include "data/replay.h"
+#include "data/timemgr.h"
+#include "gfx/cubemap.h"
+#include "gfx/dx9pipe.h"
+#include "gfx/model.h"
+#include "gfx/rstate.h"
+#include "gfx/shader.h"
+#include "gfx/texture.h"
+#include "gfx/color.h"
+#include "gfx/pipeline.h"
+#include "gfx/vgl.h"
+#include "gfx/viewport.h"
+#include "mcaudio/mcaudiomgr.h"
+#include "mcaudio/mcvolumegroup.h"
+#include "mceffects/carreflection.h"
+#include "mceffects/exhaust.h"
+#include "mceffects/mceffects.h"
+#include "mceffects/mcshadow.h"
+#include "mceffects/mcspotlight.h"
+#include "mcgame/cardamage.h"
+#include "mcgame/carsim.h"
+#include "mcgame/mcdata.h"
+#include "mcgame/netmgr.h"
+#include "mclevel/envmap.h"
+#include "mclevel/level.h"
+#include "model/getpivot.h"
+#include "ph/collider.h"
+#include "ph/intersection.h"
+#include "ph/level.h"
+#include "ph/material.h"
+#include "snd_control/control3d.h"
+#include "swptx/birth.h"
+#include "text/fonttex.h"
+#include "text/format.h"
+#include "vector/mathutil.h"
+#include "vehicle/splash.h"
+#include "vehicle/wheel.h"
+#include "mcfe/cheatcodes.h"
+#include "cranimation/bone.h"
+#include "cranimation/skeldata.h"
+#include "cranimation/skeleton.h"
+#include "mcgame/cardriver.h"
+#include "mcgame/carmodeltype.h"
+#include "mcai/ambientvehicle.h"
+#include "mceffects/chunks.h"
+#include "mcgame/caraudio.h"
+#include "ph/simulator.h"
+#include "data/timer.h"
+#include "mcgame/playermgr.h"
+#include "mcgame/car.h"
+#include "mclevel/glows.h"
+#include "mclevel/light.h"
+#include "mceffects/slipstream.h"
+#include "vehicle/axle.h"
+#include "vehicle/driver.h"
+#include "vehicle/engine.h"
+#include "vehicle/suspension.h"
+
+// As in the source file.
+inline bool IsInWater(const vehWheel *wheel)
+{
+	enum { PTX_WATER = 6 };
+	return wheel->OnGround && (wheel->Material->PtxIndex[0] == PTX_WATER || wheel->Material->PtxIndex[1] == PTX_WATER);
+}
+
 // Only the place of a few loads differs. The compiler unrolls the loop, and only parameters of an inline function put t3 in
 // memory as retail has it. 10 variants.
 inline float Hermite(float t, float t2, float t3, float startTangent, float endTangent)
@@ -19,6 +90,8 @@ void mcCarModel::ComputeRainRadius()
 }
 
 // How many particles to leave on the way, so that they touch.
+static float MissileSpew;                               // 0x006993AC, our names
+static float ExplosionSpew;
 inline float GetSteps(float distance, float size)
 {
 	if (size < 0.05f)
@@ -29,7 +102,6 @@ inline float GetSteps(float distance, float size)
 	return steps;
 }
 
-// IsInWater: see src/mcgame/carmodel.c.
 
 // 10 variants: the division of the distance by the size keeps the size on the stack in retail (fdiv st(1); fxch; fstp)
 // Round 7: more than 40 variants (Max, ? :, inlines by value and by reference, /=): at best these 8 lines. The pair fdiv st(1); fxch; fstp comes when
@@ -498,16 +570,6 @@ void mcCarModel::UpdateEngineFire()
 // that it has just stored (matrix.c.z in Normalize, matrix.a in the second Cross, closed, Unknown96CC.w) where ours keeps them in
 // a register, and it computes closed + 1 twice; the 0.0f of the red light is shared with the comparison; the frame is 8 bytes
 // smaller. The two dead copies to pivot are in the exe.
-#include "data/timer.h"
-#include "mcgame/playermgr.h"
-#include "mcgame/car.h"
-#include "mclevel/glows.h"
-#include "mclevel/light.h"
-#include "mceffects/slipstream.h"
-#include "vehicle/axle.h"
-#include "vehicle/driver.h"
-#include "vehicle/engine.h"
-#include "vehicle/suspension.h"
 
 // A guess: how many shadows of the lights a car has.
 struct mcUnknown6C38A4 {

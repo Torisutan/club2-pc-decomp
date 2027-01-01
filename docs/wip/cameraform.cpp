@@ -1,5 +1,8 @@
 // Parts of src/mcgame/cameraform.cpp that are not exact yet. They were tested at their places in that file.
 
+#include "mcai/trafficcontrol.h"
+#include "mcai/trafficlight.h"
+
 // FormRoadEllipsoidCamera: one addition loads its operands in the other order; retail has "fld center.y", "fadd CameraHeight".
 // 10 variants were tried.
 // Round 7: 4 more variants without effect.

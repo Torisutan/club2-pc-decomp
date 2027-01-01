@@ -6,6 +6,7 @@
 #include "cranimation/skeleton.h"
 
 // Round 7 (10 variants): Mechanical changes (order of locals, terms and statements) bring nothing.
+// Round 8: TransformVector/TransformPoint (vector/transformpoint.h) changes nothing.
 // 0x0057EE00
 void crRagdollType::FUN_0057ee00(const crSkeleton &skeleton)
 {

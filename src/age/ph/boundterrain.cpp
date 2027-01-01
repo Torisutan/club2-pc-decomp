@@ -1,7 +1,10 @@
 // The file name is ours.
 #include "ph/boundterrain.h"
+#include "ph/collisionprim.h"
 #include "ph/impact.h"
 #include "ph/intersection.h"
+#include "ph/polygon.h"
+#include "vector/geometry.h"
 #include "vector/mathutil.h"
 #include <float.h>
 #include <string.h>
@@ -139,6 +142,146 @@ void phBoundTerrain::FindCells(const phSegment *segment) const
 		return;
 	}
 	FindCells(segment->StartPos.x, segment->StartPos.z, segment->EndPos.x, segment->EndPos.z);
+}
+
+// 0x005C77C0
+bool phBoundTerrain::TestSegment(const phSegment *segment, phIntersection *intersection, float maxDistance) const
+{
+	bool isHit = false;
+	if (intersection && segment->Flag != 2) {
+		intersection->Distance = maxDistance;
+		FindCells(segment);
+		for (int i = 0; i < NumCells; i++) {
+			const unsigned short *polys = &UnknownB8[UnknownB0[Cells[i]]];
+			for (int j = UnknownB4[Cells[i]] - 1; j >= 0; j--) {
+				int poly = *polys++;
+				if (!TestAndSetPolyBit(poly) &&
+					Polygons[poly].TestSegmentDirected(Vertices, *segment, intersection, intersection->Distance)) {
+					isHit = true;
+					intersection->Index = poly;
+				}
+			}
+		}
+		if (isHit)
+			return true;
+	} else {
+		phIntersection unused;
+		FindCells(segment);
+		for (int i = 0; i < NumCells; i++) {
+			const unsigned short *polys = &UnknownB8[UnknownB0[Cells[i]]];
+			for (int j = UnknownB4[Cells[i]] - 1; j >= 0; j--) {
+				int poly = *polys++;
+				if (!TestAndSetPolyBit(poly) && Polygons[poly].TestSegmentDirected(Vertices, *segment, &unused, maxDistance))
+					return true;
+			}
+		}
+	}
+	return false;
+}
+
+// 0x005C79B0
+int phBoundTerrain::FindIntersections(const phSegment *segment, phIntersection *in, phIntersection *out) const
+{
+	float inDistance = 2.0f;
+	float outDistance = -1.0f;
+	int count = 0;
+	int i, j;
+	phIntersection intersection;
+	phIntersection unused;
+	if (in && segment->Flag != 2) {
+		FindCells(segment);
+		for (i = 0; i < NumCells; i++) {
+			const unsigned short *polys = &UnknownB8[UnknownB0[Cells[i]]];
+			for (j = UnknownB4[Cells[i]] - 1; j >= 0; j--) {
+				int poly = *polys++;
+				if (!TestAndSetPolyBit(poly) &&
+					Polygons[poly].TestSegmentUndirected(Vertices, *segment, &intersection, inDistance, outDistance)) {
+					count++;
+					intersection.Index = poly;
+					if (intersection.Distance <= inDistance && (intersection.IsFront || intersection.Distance < inDistance)) {
+						*in = intersection;
+						in->Index = poly;
+						inDistance = intersection.Distance;
+					}
+					if (intersection.Distance >= outDistance && (!intersection.IsFront || intersection.Distance > outDistance)) {
+						*out = intersection;
+						out->Index = poly;
+						outDistance = intersection.Distance;
+					}
+				}
+			}
+		}
+		if (count > 2)
+			count = 2;
+		return count;
+	} else {
+		unused.Distance = -1.0f;
+		FindCells(segment);
+		for (i = 0; i < NumCells; i++) {
+			const unsigned short *polys = &UnknownB8[UnknownB0[Cells[i]]];
+			for (j = UnknownB4[Cells[i]] - 1; j >= 0; j--) {
+				int poly = *polys++;
+				if (!TestAndSetPolyBit(poly) && Polygons[poly].TestSegmentDirected(Vertices, *segment, &unused, unused.Distance))
+					return 1;
+			}
+		}
+	}
+	return 0;
+}
+
+// 0x005C9120
+int phBoundTerrain::TestEdges(const phBoundPolygonal *other, const Matrix34 &otherMatrix, phEdgeIntersection *intersections, int *count) const
+{
+	float radius = other->Radius;
+	float radius2 = radius * radius;
+	int room = MaxIntersections;
+	if (!Unknown8C) {
+		*count = 0;
+		return 0;
+	}
+	memset(EdgeBits, 0, (NumEdges + 7) >> 3);
+	Vector3 center;
+	center.Add(other->Offset, otherMatrix.d);
+	FindCells(center, radius);
+	for (int i = 0; i < NumCells; i++) {
+		const unsigned short *polys = &UnknownB8[UnknownB0[Cells[i]]];
+		for (int j = UnknownB4[Cells[i]] - 1; j >= 0; j--) {
+			int poly = *polys++;
+			if (!TestAndSetPolyBit(poly)) {
+				int numVertices = Polygons[poly].GetNumVertices();
+				for (int k = numVertices - 1; k >= 0; k--) {
+					int index = Polygons[poly].GetEdge(k);
+					if (!TestAndSetEdgeBit(index)) {
+						const phPolyPair &edge = Edges[index];
+						const Vector3 &start = Vertices[edge.Vertex1];
+						const Vector3 &end = Vertices[edge.Vertex2];
+						if (phCollisionPrim::SegmentSphereTest(center, radius2, start, end)) {
+							phSegment segment;
+							segment.StartPos.DotTranspose(start, otherMatrix);
+							otherMatrix.UnTransform(end, segment.EndPos);
+							int numHits = other->FindIntersections(&segment, intersections, room > 1 ? intersections + 1 : 0);
+							room -= numHits;
+							for (int hit = numHits; hit; hit--, intersections++) {
+								intersections->StartPos.Set(segment.StartPos);
+								intersections->EndPos.Set(segment.EndPos);
+								intersections->PolygonBound = other;
+								intersections->Polygon = &other->Polygons[intersections->Index];
+								intersections->Edge = index;
+								intersections->EdgeBound = this;
+								intersections->IsVertex = false;
+								intersections->IsInterior = false;
+								intersections->Vertex1 = edge.Vertex1;
+								intersections->Vertex2 = edge.Vertex2;
+								intersections->EdgeNormal = GetEdgeNormal(index, intersections->EdgeNormal);
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+	*count = MaxIntersections - room;
+	return *count;
 }
 
 // 0x005CA850

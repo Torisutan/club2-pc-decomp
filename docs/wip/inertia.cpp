@@ -1,56 +1,9 @@
+
 // Not exact yet, from src/age/ph/inertia.cpp.
 #include "ph/collider.h"
 #include "ph/impact.h"
 #include "ph/mathinertia.h"
 #include "data/timemgr.h"
-
-// phInertialCS::UpdateContacts: 6 of 342 instructions differ. Retail has 4 more bytes of locals and loads velocity.y before
-// impulse.y once. 14 variants.
-// Solves for the velocity at the end of the sample, as the contact forces depend on it.
-// 0x00595F40
-void phInertialCS::UpdateContacts(float seconds)
-{
-	float invMassSeconds = seconds * InvMass;
-	Matrix34 velocityMatrix(ForceGradient);
-	velocityMatrix.Scale(invMassSeconds);
-	velocityMatrix.a.x += 1.0f;
-	velocityMatrix.b.y += 1.0f;
-	velocityMatrix.c.z += 1.0f;
-	velocityMatrix.Inverse();
-
-	Matrix34 turnMatrix(TorqueGradient);
-	turnMatrix.Dot3x3(velocityMatrix);
-	turnMatrix.Dot3x3Transpose(TorqueGradient);
-	turnMatrix.Scale(-invMassSeconds * seconds);
-	turnMatrix.AddScaled(AngTorqueGradient, seconds);
-	Matrix34 inertia;
-	GetInertiaMatrix(inertia);
-	turnMatrix.FUN_00606470(inertia);
-
-	Vector3 impulse(Impulse);
-	impulse.AddScaled(Force, seconds);
-	Vector3 scaled;
-	scaled.Scale(impulse, -invMassSeconds);
-	Vector3 change;
-	change.Dot3x3(scaled, velocityMatrix);
-	Vector3 angImpulse;
-	angImpulse.Dot3x3Transpose(change, TorqueGradient);
-	angImpulse.Add(AngImpulse);
-	angImpulse.AddScaled(Torque, seconds);
-	Vector3 angChange;
-	angChange = turnMatrix.SolveSVD(angImpulse);
-
-	Vector3 velocity;
-	velocity.Scale(angChange, seconds);
-	velocity.Dot3x3(TorqueGradient);
-	velocity.Add(impulse);
-	velocity.Scale(InvMass);
-	velocity.Dot3x3(velocityMatrix);
-	Velocity.Add(velocity);
-	Momentum.Scale(Velocity, Mass);
-	AngVelocity.Add(angChange);
-	AngMomentum.Dot3x3(AngVelocity, inertia);
-}
 
 // phInertialCS::UpdateSample: only isClamped is set to 0 in another place (4 of 425 instructions). 12 variants.
 // 0x00596470
