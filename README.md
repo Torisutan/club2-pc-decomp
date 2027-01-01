@@ -7,7 +7,9 @@ the original source was written.
 **This repository contains no files of the game.** You need your own legally obtained copy, plus the original toolchain, to verify anything.
 Executables, game data and toolchains are deliberately excluded.
 
-The project is at an early stage. The source does not link to a playable game.
+The functions that are not byte-identical yet have drafts that should do the same. With them the source links to a working exe: it plays the intro, shows the main menu
+and loads the three cities. It is not thoroughly tested, and online play is switched off.
+Building it needs the game's own files, the compiler and the DirectX 9.0 SDK: `tools/compose.py`, then `tools/link.py`.
 
 ## Progress
 
@@ -18,37 +20,37 @@ Byte-identical: **74.5 %** of the code bytes, **94.5 %** of the functions, third
 | `src/age/agesnd` | 160 | 20,512 |
 | `src/age/atl` | 4 | 464 |
 | `src/age/cam` | 59 | 9,712 |
-| `src/age/core` | 51 | 4,288 |
+| `src/age/core` | 52 | 4,304 |
 | `src/age/cranimation` | 106 | 17,712 |
 | `src/age/data` | 268 | 28,624 |
 | `src/age/fx` | 40 | 6,608 |
-| `src/age/gfx` | 322 | 50,928 |
+| `src/age/gfx` | 328 | 51,024 |
 | `src/age/input` | 119 | 23,264 |
 | `src/age/memory` | 38 | 4,400 |
 | `src/age/model` | 5 | 656 |
-| `src/age/net` | 93 | 20,544 |
+| `src/age/net` | 94 | 20,560 |
 | `src/age/parse` | 2 | 896 |
-| `src/age/ph` | 871 | 175,104 |
-| `src/age/snd_control` | 157 | 12,960 |
+| `src/age/ph` | 873 | 175,136 |
+| `src/age/snd_control` | 156 | 12,944 |
 | `src/age/swptx` | 41 | 12,544 |
-| `src/age/text` | 54 | 9,312 |
-| `src/age/ui` | 249 | 26,720 |
+| `src/age/text` | 53 | 9,296 |
+| `src/age/ui` | 248 | 26,704 |
 | `src/age/vector` | 140 | 28,464 |
 | `src/age/vehicle` | 211 | 35,632 |
 | `src/age/zipfile` | 39 | 5,824 |
-| `src/mcai` | 947 | 150,832 |
+| `src/mcai` | 948 | 150,848 |
 | `src/mcaudio` | 284 | 37,360 |
 | `src/mcbanger` | 115 | 16,448 |
 | `src/mceffects` | 167 | 38,720 |
 | `src/mcfe` | 598 | 180,800 |
-| `src/mcgame` | 1695 | 305,296 |
-| `src/mchud` | 330 | 62,640 |
+| `src/mcgame` | 1696 | 305,312 |
+| `src/mchud` | 331 | 62,672 |
 | `src/mclevel` | 251 | 48,880 |
-| `src/mcped` | 148 | 22,624 |
+| `src/mcped` | 147 | 22,608 |
 | `src/mcraceed` | 100 | 35,296 |
-| `src/mcui` | 391 | 79,104 |
-| Made by the compiler from these (`tools/generated.py`) | 1,307 | 103,984 |
-| **Total** | **9,362** | **1,577,152** |
+| `src/mcui` | 390 | 79,072 |
+| Made by the compiler from these (`tools/generated.py`) | 1,301 | 103,664 |
+| **Total** | **9,364** | **1,576,960** |
 
 Measured against the engine and game code: 9,909 functions, 2,116,544 bytes with padding. Third-party code linked into the exe does not
 count: the C runtime, GameSpy (493 functions, 69,280 bytes) and zlib 1.1.3 (18 functions, 10,000 bytes; all byte-identical, in `src/zlib`).
