@@ -2,7 +2,8 @@
 
     python -I tools/drafts.py PART OF      (parts can run side by side: 0 8, 1 8, ...; each takes about a minute)
 
-Each tagged function is put into a copy of the source file whose functions are next to it, at its place by address.
+Each tagged function is put into a copy of the source file whose functions are next to it, at its place by address,
+with the includes of its draft file that are missing there.
 One line each: differing lines, address, name, file. 9999: it does not compile there (the reason follows), 8888: no such symbol,
 5000: too large to compare. 0 can still have wrong operands: match.py decides.
 """
@@ -29,12 +30,18 @@ for w in sorted(pathlib.Path('docs/wip').rglob('*.c*')):
             d=min(abs(va-x) for x in (lo,hi) if x)
             if best is None or d<best[0]: best=(d,p,s,tags,k)
         if va in [a for a,_ in best[3]]: continue
-        jobs.append((va,m[2],w.name,body,best))
+        jobs.append((va,m[2],w.stem,body,best,re.findall(r'^#include[^\n]*',t,re.M)))
+def pos_in_jobs(j):  # an address can stand twice in a draft file
+    return next(i for i, x in enumerate(jobs) if x is j)
+
+
 def one(j):
-    va,name,w,body,(d,p,s,tags,k)=j
+    va,name,w,body,(d,p,s,tags,k),includes=j
     pos=tags[k][1] if k<len(tags) else len(s)
     while pos>0 and pos<len(s) and s[:pos].split('\n')[-2].startswith('//'): pos=s.rfind('\n',0,pos-1)+1
-    f=p.parent/f'var_d{va:x}{p.suffix}'; f.write_text(s[:pos]+body+'\n'+s[pos:])
+    last=max((m.end() for m in re.finditer(r'^#include[^\n]*',s[:pos],re.M)),default=0)
+    more=''.join('\n'+i for i in includes if i.split()[1] not in s and i.split()[1]!=f'"{p.stem}.h"')
+    f=p.parent/f'var_{w}_{pos_in_jobs(j)}{p.suffix}'; f.write_text(s[:last]+more+s[last:pos]+body+'\n'+s[pos:])
     try: o,e=M.compile_file(f)
     finally: f.unlink()
     if not o: return 9999,va,name,p.name,(re.findall(r'error C\d+: [^\n]*',e) or [''])[0][:90]
