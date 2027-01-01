@@ -16,6 +16,7 @@
 
 void (*gfxModelBindHook)(int fvf);
 static HashTable ModelHash(0);
+int gfxModelHeap = 2;									// 0x0067552C
 const char *ModelFolder = "mod";							// also the extension of the files
 
 // 0x005F2520

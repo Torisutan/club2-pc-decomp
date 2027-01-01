@@ -16,6 +16,8 @@
 
 #include <string.h>
 
+mcAudioMgr *AUDIOMGR;                                    // 0x006CE2E4
+
 // 0x0052AA90
 void mcAudioMgr::Destroy()
 {
@@ -795,4 +797,10 @@ void mcAudioMgr::Update()
 		Walla->Update();
 	if (Music)
 		Music->Update();
+}
+
+// LINK merged what follows with functions of other files.
+// 0x004069C0
+void mcAudioMgr::PlayerArrested(int)
+{
 }

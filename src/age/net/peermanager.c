@@ -15,15 +15,15 @@ bool IsNetworkAvailable();
 // Messages of the debug version. The release still computes their arguments, which is all that shows them: the texts are ours.
 #define NetDebugf (void)
 
-int ResendDelay;                         // 0x0067463C, milliseconds
+int ResendDelay = 1000;                  // 0x0067463C, milliseconds
 unsigned int AcceptedSequences;          // 0x00674640
-int SendWindow;                          // 0x00674644, milliseconds
-float OutgoingLimit;                     // 0x00674648
+int SendWindow = 10;                     // 0x00674644, milliseconds
+float OutgoingLimit = 256.0f;            // 0x00674648
 
 // Half-life of each of the four traffic averages, in seconds (0x00657640)
-extern const float RateTimes[TrafficRates];
+static const float RateTimes[TrafficRates] = { 1.0f, 5.0f, 10.0f, 60.0f };
 
-extern unsigned char DesStart[8];        // 0x00656520
+static unsigned char DesStart[8] = { 1, 2, 3, 4, 5, 6, 7, 8 };	// 0x00656520, among the constants of the exe
 
 // 0x005E37A0
 netWelcomePacket::netWelcomePacket()

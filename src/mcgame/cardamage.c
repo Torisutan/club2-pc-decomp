@@ -16,6 +16,8 @@
 #include "vehicle/feedback.h"
 #include "vehicle/gyro.h"
 
+bool NoDamage;                                           // 0x006993D0
+
 // 0x004CF710
 mcCarDamage::~mcCarDamage()
 {

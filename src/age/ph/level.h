@@ -134,8 +134,8 @@ public:
 	virtual void UpdateActive(int index) = 0;
 	virtual void UpdateStatic(int index) = 0;
 	virtual void UpdateFixed(int index) = 0;
-	virtual void Virtual54() = 0;
-	virtual void Virtual58() = 0;
+	virtual void Virtual54(int, int) = 0;
+	virtual void Virtual58(int, int) = 0;
 	virtual void NotifyInstChange(int levelIndex) = 0;
 	virtual void KeepAwake(int levelIndex) = 0;
 	virtual void PutBack(int index, int startIndex) = 0;
@@ -155,7 +155,7 @@ public:
 	virtual bool ActivateAll() = 0;
 	virtual bool Deactivate(int levelIndex) = 0;
 	virtual bool DeactivateActive(int index) = 0;
-	virtual void VirtualA4() = 0;
+	virtual bool VirtualA4() = 0;
 	virtual bool TestPoint(const Vector3 &point, phIntersection *intersection, const phInst *ignore, int includeFlags) = 0;	// our name
 	virtual bool TestSegment(const phSegment *segment, phIntersection *intersection, const phInst *ignore, int includeFlags) = 0;
 	virtual bool TestSegments(int count, const phSegment *const *segments, const Vector3 *center, float radius, const Matrix34 *matrix,

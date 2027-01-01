@@ -233,3 +233,17 @@ void mcUiBigIcons::PrepareForUsage()
 	Displayf("mcUiBigIcons::PrepareForUsage: number of big icons: %d", IconCount);
 	std::sort(Icons, Icons + IconCount, IsLess);
 }
+
+// LINK merged what follows with functions of other files.
+// 0x004575D0
+void mcUiBigIcons::Update()
+{
+	mcUiIconBase::Update();
+}
+
+// 0x00457E00
+void mcUiBigIcons::Show()
+{
+	mcUiIconBase::Show();
+	Select(FlowControl->CurrentGroup, FlowControl->CurrentGroup->GetSelectedItem().Option, true);
+}

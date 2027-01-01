@@ -82,3 +82,17 @@ void hudElement::AfterLoad()
 void hudElement::Update()
 {
 }
+
+// LINK merged what follows with functions of other files.
+// 0x0044D4C0
+void hudElement::GetPosition(int &x, int &y)
+{
+	x = X;
+	y = Y;
+}
+
+// 0x004A24E0
+const char *hudElement::GetDirName()
+{
+	return hudHud::GetTuneDirName();
+}

@@ -129,3 +129,11 @@ void carNitro::Update()
 		Approach(FOV, NormalFOV, NitroFOV / FovInTime, datTimeManager::GetSeconds());
 	}
 }
+
+// LINK merged what follows with functions of other files.
+// 0x004CEBA0
+void carNitro::Init(int player, mcCar *car, const char *)
+{
+	Player = player;
+	Car = car;
+}

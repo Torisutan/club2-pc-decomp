@@ -10,7 +10,7 @@
 
 static HashTable PivotHash(101);
 
-extern char GeometryDir[];
+char GeometryDir[64] = "geometry";                       // 0x00673EA0, the size is a guess: it has 64 to 80 bytes
 
 // 0x00574B20
 bool GetPivot(const char *dir, Matrix34 &pivot, const char *baseName, const char *pivotName)

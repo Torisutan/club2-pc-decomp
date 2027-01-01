@@ -1258,3 +1258,9 @@ void mcRaceSpeech::PlayerFinished()
 			Say(&Lines[Opponent][LINE_LOSE_ENCOURAGE], 0.5f);
 	}
 }
+
+// LINK merged what follows with functions of other files.
+// 0x005C3560
+void mcRaceSpeech::RaceStart()
+{
+}

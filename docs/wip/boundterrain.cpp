@@ -1,7 +1,13 @@
 // Not exact yet, from src/age/ph/boundterrainoctree.cpp.
+#include "ph/boundterrain.h"
+#include "ph/octree.h"
+#include "ph/polygon.h"
+#include "vector/vector4.h"
+#include <malloc.h>
 
-// 0x005CD840, from src/age/ph/terraincell.cpp: 9 variants. Only the stack slots of tx and tz are swapped, and retail ends the inner test of
+// From src/age/ph/terraincell.cpp: 9 variants. Only the stack slots of tx and tz are swapped, and retail ends the inner test of
 // tz with "jnp Z; jmp end", ours with "jp end; jmp Z".
+// 0x005CD840
 phTerrainCell *phTerrainCell::FindNextCell(const phTerrainCell *cell, const Vector3 &direction, const Vector3 &inverse, const Vector3 &start)
 {
 	float half = MinSize * 0.5f;
@@ -963,6 +969,8 @@ struct phCornerHit {
 	float Depth;
 	Vector3 Start;
 };
+
+void BackupDispByPenetration(Vector3 &start, const Vector3 &end, float penetration);
 
 inline int HasOppositeSign(const float &a, const float &b) { return (*(const int *)&a ^ *(const int *)&b) & 0x80000000; }
 

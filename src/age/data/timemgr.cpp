@@ -2,6 +2,29 @@
 #include "core/output.h"
 #include "data/replay.h"
 
+float datTimeManager::Seconds = 1.0f / 60.0f;            // 0x006797CC
+float datTimeManager::ActualSeconds = 1.0f / 60.0f;
+float datTimeManager::InvSeconds = 60.0f;
+float datTimeManager::FPS = 60.0f;
+float datTimeManager::SampleStep = 1.0f / 60.0f;
+float datTimeManager::ClampMax = 0.1f;
+float datTimeManager::ClampMin = 0.0001f;
+unsigned int datTimeManager::OverSamples = 1;
+bool datTimeManager::FirstFrame = true;
+float datTimeManager::TimeWarp = 1.0f;
+float datTimeManager::UnwarpedSeconds = 1.0f / 60.0f;
+float datTimeManager::PrevUnwarpedSeconds = 1.0f / 60.0f;
+float datTimeManager::PrevElapsedTime;                   // 0x008602D8
+float datTimeManager::SavedSeconds;
+float datTimeManager::ElapsedTime;
+int datTimeManager::TempOverSamples;
+unsigned int datTimeManager::FrameCount;                 // 0x008602EC
+bool datTimeManager::PrintFrameCount;
+bool datTimeManager::FrameStep;
+datTimeManager::EnumTimeMode datTimeManager::Mode;
+bool datTimeManager::TempOverSampling;
+Timer datTimeManager::Time;
+
 // 0x00613FA0
 void datTimeManager::Reset()
 {

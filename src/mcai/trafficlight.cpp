@@ -17,8 +17,6 @@
 #include "mclevel/glows.h"
 #include "mclevel/level.h"
 
-extern const char NULL_STR[];
-
 static gfxCullMode LightSavedCull;                            // 0x0069C7DC
 
 // 0x004FD260
@@ -299,7 +297,7 @@ const Vector3 &aiTrafficLight::GetCenter()
 void aiTrafficLight::Init(const char *name)
 {
 	Unlink();
-	Type = aiTrafficLightMgr::GetInstance()->Get(NULL_STR, name, NULL_STR);
+	Type = aiTrafficLightMgr::GetInstance()->Get("", name, "");
 	SetVisible(true);
 }
 

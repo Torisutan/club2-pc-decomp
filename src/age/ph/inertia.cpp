@@ -12,6 +12,11 @@ void phInertialCS::Reset()
 	Zero();
 }
 
+// 0x00594720
+phInertialCS::~phInertialCS()
+{
+}
+
 // 0x00594730
 void phInertialCS::Zero()
 {

@@ -14,6 +14,11 @@
 #include "vector/matrix34.h"
 
 bool gfxCallFrameCallbacks = true;
+const Matrix44 gfxIdentity(	// 0x00674FD0
+	1.0f, 0.0f, 0.0f, 0.0f,
+	0.0f, 1.0f, 0.0f, 0.0f,
+	0.0f, 0.0f, 1.0f, 0.0f,
+	0.0f, 0.0f, 0.0f, 1.0f);
 bool gfxRenderState::Lighting = true;
 
 float gfxRenderState::FogEnd;

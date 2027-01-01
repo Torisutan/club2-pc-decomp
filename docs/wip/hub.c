@@ -11,8 +11,9 @@
 #include "ui/variable.h"
 #include "vector/mathutil.h"
 
-// 0x0041A5D0. Only the registers of three variables differ: the exe has type in edi, powerups in ebp and team on the stack, this code has team in
+// Only the registers of three variables differ: the exe has type in edi, powerups in ebp and team on the stack, this code has team in
 // ebp, powerups in edi and type on the stack. 10 variants tried (order of the locals, else and switch for the type).
+// 0x0041A5D0
 void mcFEHub::CreateMatch()
 {
 	mcFEHubWidgets *widgets = Widgets;
@@ -58,8 +59,9 @@ void mcFEHub::CreateMatch()
 		widgets->NetworkNumberOfPlayers->GetInteger());
 }
 
-// 0x0041CA80. One pair of instructions is in the other order: for PowerUpsMode the exe loads the widget before it pushes the value. 14 variants
+// One pair of instructions is in the other order: for PowerUpsMode the exe loads the widget before it pushes the value. 14 variants
 // tried (the audio driver with and without a local, a reference to NextRace, KeepConditions as an int).
+// 0x0041CA80
 void mcFEHub::WriteSettings()
 {
 	mcFEHubWidgets *widgets = Widgets;

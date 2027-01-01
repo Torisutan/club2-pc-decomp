@@ -10,6 +10,42 @@
 #include <new.h>
 #include <string.h>
 
+int phQuadtreeCell::DefaultMaxHeight = 8;                 // 0x006740A0
+int phQuadtreeCell::DefaultMaxPerCell = 15;
+float phQuadtreeCell::DefaultMaxDuplication = 3.0f;
+
+int phQuadtreeCell::Level = -2;                           // 0x006740B0, none
+int phQuadtreeCell::MaxPolys = -1;
+int phQuadtreeCell::NumPolysFound = -1;
+int phQuadtreeCell::NumEdges = -1;
+int phQuadtreeCell::MaxEdges = -1;
+int phQuadtreeCell::NumVerts = -1;
+int phQuadtreeCell::MaxVerts = -1;
+int phQuadtreeCell::NextIndex = -1;
+
+phQuadtreeCell *phQuadtreeCell::CurrentCell;                 // 0x006C9094
+float phQuadtreeCell::CurrentTime;                        // 0x006C9098
+float phQuadtreeCell::SphereRadius2;
+bool phQuadtreeCell::Allocated;
+const phBoundGeometry *phQuadtreeCell::CurrentBound;      // 0x006C90AC
+int phQuadtreeCell::CurrentBox;
+unsigned short *phQuadtreeCell::Polys;
+unsigned char *phQuadtreeCell::PolyBits;
+unsigned short *phQuadtreeCell::Edges;
+unsigned char *phQuadtreeCell::EdgeBits;
+unsigned short *phQuadtreeCell::Verts;
+unsigned char *phQuadtreeCell::VertBits;
+unsigned short *phQuadtreeCell::PolyIndices;              // 0x006C90D4
+int phQuadtreeCell::NumPolyIndices;
+Vector3 phQuadtreeCell::BoxMin[2];                        // 0x006C910C
+Vector3 phQuadtreeCell::BoxMax[2];
+Vector3 phQuadtreeCell::SegmentStart;                     // 0x006C9350
+Vector3 phQuadtreeCell::SegmentEnd;                       // 0x006C9230
+Vector3 phQuadtreeCell::LevelMax[MaxLevels];              // 0x006C9140
+Vector3 phQuadtreeCell::LevelMin[MaxLevels];
+Vector3 phQuadtreeCell::SphereCenter;                     // 0x006C9330
+Matrix34 phQuadtreeCell::Box;                             // 0x006C90DC
+
 // Never used.
 static phPolytreeArray<int> Unused;
 

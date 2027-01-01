@@ -1,10 +1,8 @@
 // phCollider::ComputeMaxMove: only the order of the first two squares of speed2 differs (retail x * x first, we get z * z first).
 #include "ph/collider.h"
 #include "data/timemgr.h"
+#include "ph/tolerance.h"
 #include "vector/mathutil.h"
-
-// An object that moves less than this in a frame does not need the tests for fast objects.
-float phCollider::SlowMove = 0.0105f;
 
 // Round 7 (10 variants): Mechanical changes (order of locals, terms and statements) bring nothing.
 // Round 9: 6 variants. Retail adds the squares of the filtered velocity as x, y, z; Mag2(x, y, z) leaves 8 lines.
@@ -22,7 +20,7 @@ bool phCollider::ComputeMaxMove()
 	if (speed2 > 0.0f)
 		MaxMove += sqrtf(speed2);
 	MaxMove *= datTimeManager::GetSeconds();
-	bool slow = MaxMove < SlowMove;
+	bool slow = MaxMove < ContactTolerance;
 	IsSlow = slow;
 	return slow;
 }

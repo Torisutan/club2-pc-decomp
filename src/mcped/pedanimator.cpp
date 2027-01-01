@@ -4,10 +4,10 @@
 #include <string.h>
 #include "cranimation/animation.h"
 #include "data/timemgr.h"
+#include "gfx/pipeline.h"
 #include "mcfe/cheatcodes.h"
 #include "mcped/pedmodel.h"
 
-extern int novblank;                                     // 0x00675030, 60 instead of 30 frames per second
 
 // 0x005427F0
 void mcPedAnimator::Reset()
@@ -53,7 +53,7 @@ void mcPedAnimator::Update(mcPedModelType *type)
 // 0x005428F0
 void mcPedAnimator::InitSpeeds()
 {
-	if (novblank == 1)
+	if (gfxPipeline::GetFrameInterval() == 1)	// 60 instead of 30 frames per second
 		Speed = 0.5f;
 	else
 		Speed = 1.0f;
@@ -133,4 +133,10 @@ mcPedAnimator::mcPedAnimator()
 {
 	InitSpeeds();
 	Reset();
+}
+
+// LINK merged what follows with functions of other files.
+// 0x005C3560
+mcPedAnimator::~mcPedAnimator()
+{
 }

@@ -77,3 +77,10 @@ unsigned int netIO::GetSocket()
 {
 	return Socket;
 }
+
+// Here and not in peermanager.c: the compiler would know there which registers it keeps.
+// 0x004BB570
+bool IsNetworkAvailable()
+{
+	return true;
+}

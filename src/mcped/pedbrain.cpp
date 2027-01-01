@@ -565,3 +565,9 @@ void mcPedBrain::Update()
 	if (Danger > DANGER_NONE)
 		DangerTime += datTimeManager::GetSeconds();
 }
+
+// LINK merged what follows with functions of other files.
+// 0x005C3560
+mcPedBrain::~mcPedBrain()
+{
+}

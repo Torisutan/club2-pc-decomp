@@ -4,7 +4,8 @@
 #include "data/string.h"
 #include <string.h>
 
-extern bool HashAutoRecompute;
+bool HashAutoRecompute = true;                           // 0x00679778
+HashTable *HashTable::First;                             // 0x008600E8
 extern int CurrentHeap;
 
 // #line gives an allocation its original line number, which the exe holds.

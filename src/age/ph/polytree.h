@@ -52,7 +52,19 @@ public:
 	int MaxHeight;                       // +0x3C
 	int MaxPerCell;                      // +0x40
 	float MaxDuplication;                // +0x44
+
+private:
+	// Of TestSegment, nothing reads them. 0x006CE1C8, 0x006CE1D8.
+	static int NumHits;
+	static int NumPolyTests;
+	static int NumCellTests;
+	static int NumSegmentTests;
 };
+
+template <class Cell> int phPolytree<Cell>::NumHits;
+template <class Cell> int phPolytree<Cell>::NumPolyTests;
+template <class Cell> int phPolytree<Cell>::NumCellTests;
+template <class Cell> int phPolytree<Cell>::NumSegmentTests;
 
 // 0x005BEF20, 0x005C1AF0
 template <class Cell> phPolytree<Cell>::phPolytree()

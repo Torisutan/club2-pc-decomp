@@ -10,6 +10,10 @@
 #include "data/timer.h"
 #include <string.h>
 
+float gfxFrameTexelWidth;								// 0x0085AE4C
+float gfxFrameTexelHeight;
+bool gfxPipeline::Unknown0085AE84;
+
 static int FramesToScreenShot;
 float gfxPipeline::FadeLevel;
 static char ScreenShotName[64];

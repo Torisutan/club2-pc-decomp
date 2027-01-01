@@ -34,6 +34,8 @@ public:
 	bool LoadCruiseRace(int hookman, const char *city, const char *name);
 	void CopyOpponents();                                // from the races of the hookmen to this one
 
+	bool IsFollowShown() const { return FollowShown; }
+
 	bool NoCruiseRaces;                                  // +0x10E8, none was loaded
 	bool NoFollowRaces;                                  // +0x10E9
 

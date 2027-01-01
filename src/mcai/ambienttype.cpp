@@ -26,7 +26,7 @@
 #include "vector/geometry.h"
 #include "vector/mathutil.h"
 
-extern int DAT_006754d4;
+extern int Ps2PositionBits;
 
 static const char *BodySuffixes[aiAmbientVehicleType::NumLods] = { "_BODY_H", "_BODY_M", "_BODY_L" };	// 0x00662CD8
 static const char *TrailerSuffixes[aiAmbientVehicleType::NumLods] = { "_TRAILER_H", "_TRAILER_M", "_TRAILER_L" };	// 0x00662CE4
@@ -382,8 +382,8 @@ void aiAmbientVehicleType::Load(short count)
 		return;
 	}
 	Loaded = true;
-	int quality = DAT_006754d4;
-	DAT_006754d4 = 16;
+	int quality = Ps2PositionBits;
+	Ps2PositionBits = 16;
 	LoadModels();
 
 	const int maxTextures = 8;
@@ -570,7 +570,7 @@ void aiAmbientVehicleType::Load(short count)
 #line 819
 	ImpactSound = NEW mcImpactSound(true);
 	ImpactSound->Init();
-	DAT_006754d4 = quality;
+	Ps2PositionBits = quality;
 }
 
 // 0x004F4E50
@@ -609,4 +609,11 @@ void aiAmbientVehicleType::Load(const char *name, short count)
 aiAmbientVehicleType::~aiAmbientVehicleType()
 {
 	Release();
+}
+
+// LINK merged what follows with functions of other files.
+// 0x004CE3F0
+mcCullableType *aiAmbientVehicleManager::Get(const char *, const char *, const char *)
+{
+	return 0;
 }

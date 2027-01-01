@@ -163,3 +163,10 @@ int vehFeedback::Update()
 	}
 	return 0;
 }
+
+// LINK merged what follows with functions of other files.
+// 0x004E5470
+void vehFeedback::SetDevice(const ioPad *device)
+{
+	Device = device;
+}

@@ -5,6 +5,8 @@
 #include "vector/vector3.h"
 #include <math.h>
 
+ioForceFeedback *FORCEFEEDBACK;                          // 0x0085D3F8
+
 static ioForceDevices Devices;
 
 // 0x00600590

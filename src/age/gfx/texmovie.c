@@ -19,6 +19,7 @@ extern datCallbackArray ResetCallbacks;
 // #line gives an allocation its original line number, which the exe holds.
 
 HashTable MovieHash(101);
+gfxTextureMovie *gfxTextureMovie::sm_First;              // 0x0085ADD8
 static const char *MovieFolder = "texture";              // our name
 
 // 0x005F1960

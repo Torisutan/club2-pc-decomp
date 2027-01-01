@@ -4,6 +4,11 @@
 #include "mathutil.h"
 #include "core/output.h"
 
+const Vector3 XAXIS(1.0f, 0.0f, 0.0f);                   // 0x006796B4
+const Vector3 YAXIS(0.0f, 1.0f, 0.0f);                   // 0x006796C0
+const Vector3 Vector3::One(1.0f, 1.0f, 1.0f);            // 0x006796D8
+const Vector3 ORIGIN(0.0f, 0.0f, 0.0f);                  // 0x008600B0
+
 // 0x006098F0
 void Vector3::Print(const char *caption, bool newLine) const
 {

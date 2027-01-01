@@ -34,7 +34,8 @@ struct mcActionName {
 	const char *Name;
 };
 
-static const mcActionName ActionNames[] = {
+// 0x0063BC08
+extern const mcActionName ActionNames[] = {
 	{ ACTION_STEER_LEFT, "STEER_LEFT" },
 	{ ACTION_STEER_RIGHT, "STEER_RIGHT" },
 	{ ACTION_STEER_UP, "STEER_UP" },
@@ -79,7 +80,7 @@ struct mcInputName {
 	const char *Name;
 };
 
-static const int NumActionNames = sizeof(ActionNames) / sizeof(ActionNames[0]);
+extern const int NumActionNames = sizeof(ActionNames) / sizeof(ActionNames[0]);	// 0x0063BD28
 
 static const mcInputName InputNames[] = {
 	{ ioMapper::KEY, 0x00, "" },

@@ -10,8 +10,9 @@
 #include "mcgame/progressmanager.h"
 #include "parse/csv.h"
 
-// As the file has them, in the order of the ITEM_ constants. Our name.
-extern const char *ItemNames[];                           // 0x00673688
+// At the end of the file.
+extern const char *ConditionNames[];
+extern const char *ItemNames[];
 
 // 0x0053E930
 void mcUnlocking::SplitId(unsigned int id, int &city, int &index) const
@@ -352,3 +353,9 @@ void mcUnlocking::Load(mcProgressManager *progress, const char *name)
 		}
 	}
 }
+
+// The names of the file for the conditions and for what they unlock, in the order of the ITEM_ constants. Our names. They stand here because Load is
+// not EXACT with the strings in front of it.
+const char *ConditionNames[] = { "R", "H", "HTCIO", "C", "IR", "V" };	// 0x00673670
+// 0x00673688
+const char *ItemNames[] = { "V", "H", "C", "NITRO", "2WD", "SST", "BO", "IAC", "TEMP_2WD", "TEMP_SST", "TEMP_BO", "TEMP_IAC" };

@@ -249,3 +249,8 @@ void vehTransmission::FileIO(datParser &parser)
 	parser.AddValue("MaxDownshifts", &MaxDownshifts);
 	parser.AddValue("GearChangeTime", &GearChangeTime);
 }
+
+// 0x004069C0
+void vehTransmission::Init(vehSim *carSim)
+{
+}

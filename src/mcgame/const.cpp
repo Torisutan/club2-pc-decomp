@@ -11,6 +11,102 @@
 
 // #line gives an allocation its original line number, which the exe holds.
 
+// The names that the files and the command line use, in the order of the numbers.
+const char *GameModeNames[] = { "cruise", "arcade", "adventure", "frontend", "raceeditor" }; // 0x00663160
+// 0x00663174
+const char *CityNames[] = {
+	"losangeles", "paris", "tokyo", "qualcomm", "test2", "testphysics", "stunt1", "stunt2", "stunt3", "arena1", "arena2",
+	"arena3", "bangertest", "no_city"
+};
+// 0x006631B0
+const char *LogoNames[] = {
+	"act", "aem", "american_products", "area51", "autometer", "compcams", "edelbrock", "enkei", "intrax", "jepistons",
+	"powertone", "stillen", "tenzo", "weld", "zex", "baurtwell"
+};
+// 0x006631F0
+const char *CarNames[] = {
+	"vp_escort", "vp_civica", "vp_jetta", "vp_integraa", "vp_gto", "vp_s2000", "vp_cbr929a", "vp_civicb", "vp_rx7",
+	"vp_viper", "vp_puma", "vp_cosworth", "vp_m5", "vp_elise", "vp_golfa", "vp_ducati", "vp_clio", "vp_vanquish", "vp_911",
+	"vp_lexus", "vp_nissanz", "vp_mr2", "vp_supraa", "vp_lancer", "vp_yamaha", "vp_suprab", "vp_skylinea", "vp_saleen",
+	"vp_slf450x", "vp_cop_l", "vp_pariscop", "vp_tokyocop"
+};
+const char *TimeOfDayNames[] = { "dawn", "midnight", "dusk" }; // 0x00663270
+const char *WeatherNames[] = { "clear", "cloudy", "rainy" }; // 0x0066327C
+const char *CopNames[] = { "no", "yes" };                // 0x006632B0
+const char *TeamModeNames[] = { "melee", "cooperative", "opposing_balanced", "opposing_unbalanced" }; // 0x006632E0
+const char *WeaponModeNames[] = { "none", "player", "instant", "smash" }; // 0x006632F0
+// 0x00663300
+const char *RaceTypeNames[] = {
+	"roam", "find_hook", "hookman_cruise", "follow", "cp_unordered", "cp_unordered_time_local", "cp_unordered_time_global",
+	"cp_ordered", "cp_ordered_time_local", "cp_ordered_time_global", "capture_the_flag", "bomb_tag", "lose_the_cops",
+	"destroy"
+};
+const char *LayoutNames[] = { "single", "side-by-side", "top-and-bottom", "quad" }; // 0x00663338
+const char *ResolutionNames[] = { "640x480", "640x448", "512x448", "640x576", "720x576", "720x480", "640x480p", "720x480p", "1280x720p", "1920x1080i" }; // 0x00663370
+
+// Until the files are read a city has one race and one hookman. The races start with the car ANY_CAR; the one of qualcomm has the number four
+// members too early, as in the exe.
+// 0x006633B0
+mcCityData CityData[] = {
+	{ "losangeles", "losangeles", 12,
+		{ "l_santamonica", "l_lax", "l_industrial", "l_i10", "l_i105", "l_i101", "l_i05", "l_hollywood", "l_hills", "l_ghetto",
+			"l_downtown", "l_beverlyhills" },
+		1, { "locale_not_loaded" }, { { 0, 0.0f, 0.0f, 0, 0, 0, 0, { 0, 0, 0 }, mcRaceInfo::ANY_CAR } },
+		1, { "locale_not_loaded" }, { { "no_description", 1, -1 } } },
+	{ "paris", "paris", 6,
+		{ "p_river", "p_rb", "p_mont", "p_lb", "p_fwy", "p_champ" },
+		1, { "locale_not_loaded" }, { { 0, 0.0f, 0.0f, 0, 0, 0, 0, { 0, 0, 0 }, mcRaceInfo::ANY_CAR } },
+		1, { "locale_not_loaded" }, { { "no_description", 1, -1 } } },
+	{ "tokyo", "tokyo", 6,
+		{ "t_wharf", "t_shinjuku", "t_shibuya", "t_imperialpalace", "t_ginza", "t_asakusa" },
+		1, { "locale_not_loaded" }, { { 0, 0.0f, 0.0f, 0, 0, 0, 0, { 0, 0, 0 }, mcRaceInfo::ANY_CAR } },
+		1, { "locale_not_loaded" }, { { "no_description", 1, -1 } } },
+	{ "qualcomm", "qualcomm", 1,
+		{ "q_std" },
+		1, { "locale_not_loaded" }, { { 0, 0.0f, 0.0f, 0, 0, 0, mcRaceInfo::ANY_CAR } },
+		1, { "locale_not_loaded" }, { { "no_description", 1, -1 } } },
+	{ "test2", "test2", 4,
+		{ "test2_west", "test2_south", "test2_north", "test2_east" },
+		1, { "locale_not_loaded" }, { { 0, 0.0f, 0.0f, 0, 0, 0, 0, { 0, 0, 0 }, mcRaceInfo::ANY_CAR } },
+		1, { "locale_not_loaded" }, { { "no_description", 1, -1 } } },
+	{ "testphysics", "testphysics", 1,
+		{ "testphysics_terrain" },
+		1, { "locale_not_loaded" }, { { 0, 0.0f, 0.0f, 0, 0, 0, 0, { 0, 0, 0 }, mcRaceInfo::ANY_CAR } },
+		1, { "locale_not_loaded" }, { { "no_description", 1, -1 } } },
+	{ "stunt1", "stunt1", 3,
+		{ "stunt1_hood01", "stunt1_hood02", "stunt1_fwy" },
+		1, { "locale_not_loaded" }, { { 0, 0.0f, 0.0f, 0, 0, 0, 0, { 0, 0, 0 }, mcRaceInfo::ANY_CAR } },
+		1, { "locale_not_loaded" }, { { "no_description", 1, -1 } } },
+	{ "stunt2", "stunt2", 0,
+		{ "stunt2_hood01", "stunt2_hood02", "stunt2_fwy" },
+		1, { "locale_not_loaded" }, { { 0, 0.0f, 0.0f, 0, 0, 0, 0, { 0, 0, 0 }, mcRaceInfo::ANY_CAR } },
+		1, { "locale_not_loaded" }, { { "no_description", 1, -1 } } },
+	{ "stunt3", "stunt3", 0,
+		{ "stunt3_hood01", "stunt3_hood02", "stunt3_fwy" },
+		1, { "locale_not_loaded" }, { { 0, 0.0f, 0.0f, 0, 0, 0, 0, { 0, 0, 0 }, mcRaceInfo::ANY_CAR } },
+		1, { "locale_not_loaded" }, { { "no_description", 1, -1 } } },
+	{ "arena1", "arena1", 1,
+		{ "arena1_terrain" },
+		1, { "locale_not_loaded" }, { { 0, 0.0f, 0.0f, 0, 0, 0, 0, { 0, 0, 0 }, mcRaceInfo::ANY_CAR } },
+		1, { "locale_not_loaded" }, { { "no_description", 1, -1 } } },
+	{ "arena2", "arena2", 1,
+		{ "arena2_terrain" },
+		1, { "locale_not_loaded" }, { { 0, 0.0f, 0.0f, 0, 0, 0, 0, { 0, 0, 0 }, mcRaceInfo::ANY_CAR } },
+		1, { "locale_not_loaded" }, { { "no_description", 1, -1 } } },
+	{ "arena3", "arena3", 1,
+		{ "arena3_terrain" },
+		1, { "locale_not_loaded" }, { { 0, 0.0f, 0.0f, 0, 0, 0, 0, { 0, 0, 0 }, mcRaceInfo::ANY_CAR } },
+		1, { "locale_not_loaded" }, { { "no_description", 1, -1 } } },
+	{ "bangertest", "bangertest", 1,
+		{ "bangertest_terrain" },
+		1, { "locale_not_loaded" }, { { 0, 0.0f, 0.0f, 0, 0, 0, 0, { 0, 0, 0 }, mcRaceInfo::ANY_CAR } },
+		1, { "locale_not_loaded" }, { { "no_description", 1, -1 } } },
+	{ "no_city", "no_city", 1,
+		{ "no_city_terrain" },
+		1, { "locale_not_loaded" }, { { 0, 0.0f, 0.0f, 0, 0, 0, 0, { 0, 0, 0 }, mcRaceInfo::ANY_CAR } },
+		1, { "locale_not_loaded" }, { { "no_description", 1, -1 } } }
+};
+
 // 0x0053CB60
 int mcCityData::LookupHookmanRace(int hookman, const char *name)
 {
@@ -376,7 +472,7 @@ void mcCityData::LoadRaces(datBaseTokenizer &tokenizer, datBaseTokenizer &info, 
 	for (int group = 0, race = 0; group < NumHookmen; group++) {
 		tokenizer.MatchIToken("hookman");
 		tokenizer.MatchToken("{");
-		HookmanRaces[hookman].Unknown00 = 0;
+		HookmanRaces[hookman].Description = 0;
 		HookmanRaces[hookman].NumRaces = 0;
 		HookmanRaces[hookman].CruiseRace = -1;
 		tokenizer.MatchIToken("name");

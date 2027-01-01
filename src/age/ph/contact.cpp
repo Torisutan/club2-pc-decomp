@@ -13,6 +13,10 @@ float phContact::DampingScale;
 float phContact::SpringMove;
 float phContact::SpringScale;
 
+// What an instance breaks into, for the level. The simulator and the breakable objects use them. Our names.
+phInst *BreakInsts[10];                                  // 0x006C9038
+phCollider *BreakColliders[10];                          // 0x006C9060
+
 // 0x0058FE60
 void phInertialCS::ApplyContactForce(const Vector3 &force, const Vector3 &position)
 {

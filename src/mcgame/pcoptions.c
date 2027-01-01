@@ -8,6 +8,8 @@
 
 #include <string.h>
 
+mcPCOptions PCOptions;                                   // 0x006C3250
+
 // LINK merged several of the short functions with those of other files.
 // 0x0053B340
 const char *mcPCOptions::GetAudioDriver() const
@@ -288,4 +290,10 @@ mcPCOptions::mcPCOptions()
 void mcPCOptions::SetChanged(bool changed)
 {
 	Changed = changed;
+}
+
+// LINK merged what follows with functions of other files.
+// 0x005C3560
+void mcPCOptions::Init()
+{
 }

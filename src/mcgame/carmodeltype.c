@@ -21,7 +21,7 @@
 // Of the engine, in files that are not done yet: what the name of a texture has to end in to get no material while a model loads,
 // a guess, and 16 for vertices with whole numbers.
 extern const char *DAT_0085ae58;
-extern int DAT_006754d4;
+extern int Ps2PositionBits;
 
 static gfxCullMode PanelSavedCull;                            // 0x00699470
 static unsigned char SavedAlphaRef;                      // 0x00699474
@@ -1061,8 +1061,8 @@ void mcCarModelType::Load(const char *folder, const char *name, bool damage, boo
 {
 	char buffer[256];
 	DAT_0085ae58 = "_dmg";
-	int quality = DAT_006754d4;
-	DAT_006754d4 = 16;
+	int quality = Ps2PositionBits;
+	Ps2PositionBits = 16;
 	LoadBodies(folder, name, highLods, bike);
 	LoadWheels(folder, name, highLods, highLods);
 	LoadDrivers(folder, name, highLods);
@@ -1097,7 +1097,7 @@ void mcCarModelType::Load(const char *folder, const char *name, bool damage, boo
 	Shadow = gfxGetModel(folder, buffer, 0, 0x112);
 	Rocket = gfxGetModel("model", "rocket", 0, 0x112);
 	LoadLights(folder, name);
-	DAT_006754d4 = quality;
+	Ps2PositionBits = quality;
 	DAT_0085ae58 = 0;
 
 	formatf(buffer, sizeof(buffer), "%s_xboxheadlight_h", name);

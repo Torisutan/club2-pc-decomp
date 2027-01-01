@@ -13,6 +13,8 @@
 #include "text/stringtable.h"
 #include "vector/mathutil.h"
 
+mcOptions Options;                                       // 0x006C2C70
+
 // The menu is linear, the ear is not.
 static inline float Square(float a)
 {

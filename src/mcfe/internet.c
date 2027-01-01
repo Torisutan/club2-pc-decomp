@@ -3,11 +3,15 @@
 #include "mcfe/lobbyderived.h"
 #include "mcfe/mainmenu.h"
 #include "mcfe/names.h"
+#include "mcfe/hostselectscreen.h"
+#include "mcfe/networkwaitforplayersscreen.h"
+#include "mcfe/quickmatchscreen.h"
 #include "core/output.h"
 #include "data/unicode.h"
 #include "gamespy/sb_serverbrowsing.h"
 #include "mcgame/const.h"
 #include "mcgame/mcdata.h"
+#include "mcgame/options.h"
 #include "mcgame/netmgr.h"
 #include "mcgame/progressmanager.h"
 #include "net/netio.h"
@@ -24,6 +28,7 @@ int mcFeInternet::CreateMatchResult;
 bool mcFeInternet::MatchActive;
 bool mcFeInternet::MatchReported;
 int mcFeInternet::LoginState;
+int mcFeInternet::ChosenMatch;                           // 0x0069570C
 mcLobby *mcFeInternet::Lobby;
 static bool WasInitialized;                              // 0x00695714, when the front end was left
 static int NatCookie;                                    // 0x00695718, a random number, the same on both sides
@@ -81,22 +86,22 @@ bool mcFeInternet::IsNatEnabled()
 // 0x004180C0
 unsigned int mcFeInternet::GetNumNames()
 {
-	return PlayerName[0] != 0;
+	return Options.UserName[0] != 0;
 }
 
 // 0x004180D0
 wchar_t *mcFeInternet::GetName(unsigned int index, wchar_t *buffer, int size)
 {
-	if (index > 1 || !PlayerName[0])
+	if (index > 1 || !Options.UserName[0])
 		return 0;
-	wcscpy(buffer, PlayerName);
+	wcscpy(buffer, Options.UserName);
 	return buffer;
 }
 
 // 0x00418100
 wchar_t *mcFeInternet::GetLastName(wchar_t *buffer, int size)
 {
-	wcscpy(buffer, PlayerName);
+	wcscpy(buffer, Options.UserName);
 	return buffer;
 }
 
@@ -661,4 +666,26 @@ void mcFeInternet::ChooseAllowedCar(int cars)
 	}
 	static_cast<uiVariable *>((uiWidget *)uiBase::Get()->Find(mcFeNames::Player1Car, "uiVariable"))->SetInteger(car);
 	HUB->GetMainMenu()->SelectFromVariables();
+}
+
+// Empty functions of the screens. In their own files the code of their callers would be different, so they stood in another one; that it was this
+// one is a guess.
+// 0x005C3560
+void mcFeHostSelectScreen::Unknown5C3560()
+{
+}
+
+// 0x005C3560
+void mcFEHub::LanGameHosted()
+{
+}
+
+// 0x005C3560
+void mcFeNetworkWaitForPlayersScreen::Unknown5C3560()
+{
+}
+
+// 0x005C3560
+void mcFeQuickMatchScreen::Unknown5C3560()
+{
 }

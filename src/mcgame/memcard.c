@@ -441,3 +441,22 @@ bool mcMemCard::ListSaves(int, int)
 	Result = ERROR_NONE;
 	return true;
 }
+
+// LINK merged what follows with functions of other files.
+// 0x004BD000
+bool mcMemCard::Format()
+{
+	return false;
+}
+
+// 0x004BD000
+bool mcMemCard::Unknown4BD000()
+{
+	return false;
+}
+
+// 0x004BB570
+bool mcMemCard::Unknown4BB570()
+{
+	return true;
+}

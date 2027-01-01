@@ -175,13 +175,13 @@ void mcRaceEditor::SaveRace(const mcEditorRace &race)
 	char name[256];
 	switch (EditorCity) {
 	case mcRaceConfig::CITY_LA:
-		formatf(name, sizeof(name), "%s/%sLA%d", path, ProfileName, EditorRaceIndex);
+		formatf(name, sizeof(name), "%s/%sLA%d", path, Options.PlayerName, EditorRaceIndex);
 		break;
 	case mcRaceConfig::CITY_PARIS:
-		formatf(name, sizeof(name), "%s/%sParis%d", path, ProfileName, EditorRaceIndex);
+		formatf(name, sizeof(name), "%s/%sParis%d", path, Options.PlayerName, EditorRaceIndex);
 		break;
 	case mcRaceConfig::CITY_TOKYO:
-		formatf(name, sizeof(name), "%s/%sTokyo%d", path, ProfileName, EditorRaceIndex);
+		formatf(name, sizeof(name), "%s/%sTokyo%d", path, Options.PlayerName, EditorRaceIndex);
 		break;
 	default:
 		return;

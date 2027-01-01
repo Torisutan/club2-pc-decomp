@@ -7,7 +7,12 @@
 #include <string.h>
 
 // The Direct3D format for each gfxImageFormat.
-extern const D3DFORMAT TextureFormats[];
+static const D3DFORMAT TextureFormats[] = {              // 0x00675450
+	D3DFMT_UNKNOWN, D3DFMT_A8R8G8B8, D3DFMT_X8R8G8B8, D3DFMT_A1R5G5B5, D3DFMT_X1R5G5B5, D3DFMT_P8, D3DFMT_P8, D3DFMT_D32, D3DFMT_D24X8,
+	D3DFMT_D16, D3DFMT_DXT1, D3DFMT_L8, D3DFMT_A4L4, D3DFMT_A8L8, D3DFMT_A8, D3DFMT_DXT3, D3DFMT_DXT5
+};
+
+gfxMipChain *gfxMipChain::First;                         // 0x0085AE88
 
 static void PlaceMipChain(datResource &resource);
 

@@ -33,15 +33,29 @@ inline float Square(float x)
 	return x * x;
 }
 
+// For Update.
+inline aiAmbientVehicle *aiRaceVehiclePool::GetVehicles()
+{
+	return GetCount() ? &(*Vehicles)[0] : 0;
+}
+
 aiAmbientTraffic *TRAFFIC;                               // 0x0069947C
-extern int InitialCreate;                                // 0x00662C24
-extern int PerFrameCreate;                               // 0x00662C20
-extern int Unknown00662C30;
-extern float MinLaneChange2;                             // 0x00662C1C
-extern int MaxPlaces;                                    // 0x00662C38, that FindPlace tries
-extern bool Unknown00662C18;                             // if they change lanes at all
-extern float MaxHeightDifference;                        // 0x00662C10, our name
-extern bool Paused;                                      // 0x00699480, for tests, a guess
+float MaxWayDistance = 65.0f;                            // 0x00662C00, behind the player
+float MinWayDistance = 95.0f;                            // 0x00662C04
+float MaxWayDot = -0.9965f;                              // 0x00662C08
+float MaxWaySkill = 0.21f;                               // 0x00662C0C
+float MaxHeightDifference = 1.5f;                        // 0x00662C10, our name
+float Unknown00662C14 = 0.333f;                          // how far a change of lanes takes it, for its speed
+bool Unknown00662C18 = true;                             // if they change lanes at all
+float MinLaneChange2 = 169.0f;                           // 0x00662C1C
+int PerFrameCreate = 2;                                  // 0x00662C20
+int InitialCreate = 25;                                  // 0x00662C24
+float MinGap = 15.0f;                                    // 0x00662C2C
+int Unknown00662C30 = 25;
+bool Unknown00662C34 = true;                             // it takes the roads in their order, not by chance
+int MaxPlaces = 10;                                      // 0x00662C38, that FindPlace tries
+int Unknown00662C3C = 10;
+bool Paused;                                             // 0x00699480, for tests, a guess
 static int FadeStep;                                     // 0x00699484, for this frame
 
 // 0x004E5A20

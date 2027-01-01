@@ -13,7 +13,8 @@
 #define GRAVITY 9.8f
 
 // Our name. It is set elsewhere.
-extern bool ShiftCenter;
+bool ShiftCenter;                                        // 0x006C5212
+bool SuspensionStop;                                     // 0x006C5211, our name
 
 // 0x0056E9F0
 vehWheel::vehWheel()

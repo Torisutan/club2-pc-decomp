@@ -1,6 +1,4 @@
-// Not exact yet, from src/age/ph/polytree.h. Needs ph/intersection.h and ph/polygon.h there, and these static members:
-//   in phPolytree, statistics that nothing reads: private: static int NumHits, NumPolyTests, NumCellTests, NumSegmentTests;
-//   in phQuadtreeCell and phOctreeCell, also never read: static Vector3 SegmentStart, SegmentEnd;
+// Not exact yet, from src/age/ph/polytree.h. Needs ph/intersection.h and ph/polygon.h there.
 
 // 10 variants. Only the registers differ: retail has cell in ebp and spills this, ours has segment in ebp and spills cell.
 // 0x005C0150, 0x005C2970

@@ -9,7 +9,7 @@ class Matrix34;
 class datParser;
 class mcCar;
 class mcExplosion;
-class txtStringData;
+struct txtStringData;
 
 // What a car can pick up in a battle and use against the others. There is one object for each kind.
 class mcPowerUp {

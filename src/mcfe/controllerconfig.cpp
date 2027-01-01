@@ -524,3 +524,9 @@ void mcFeControllerConfig::Show()
 	else
 		Items->List->SetHeading(ColumnJoystick, "cc_col_alt");
 }
+
+// LINK merged what follows with functions of other files.
+// 0x005C3560
+void mcFeControllerConfig::SelectFromVariables()
+{
+}

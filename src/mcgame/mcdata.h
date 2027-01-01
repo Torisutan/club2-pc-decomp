@@ -154,8 +154,6 @@ int GetPedestrianSetting(int city, float density);       // 0x0053D5D0
 float PercentToFraction(float percent);                  // 0x0053D460, 1 for 100 and more
 bool IsDropRace(int type);                               // 0x0053D730, TYPE_CTF or TYPE_DETONATE
 
-extern char ProfileName[];                                // 0x006C2CB0, of the career. Our name, a guess.
-extern wchar_t PlayerName[];                              // of this machine, for the others in a network game. Our name.
 extern int LanguageID;
 // Where the game is sold. Named after mcConfig::AutoDetectSku, a name in the exe; only 0 is ever set. The values have our names, after the product codes.
 extern bool FromConfigurator;                             // 0x006C2C64, set by -fromconfigurator
@@ -193,6 +191,7 @@ extern const char *TeamModeNames[];                      // 0x006632E0, melee, c
 extern const char *WeaponModeNames[];                    // 0x006632F0, none, player, instant, smash
 extern const char *LayoutNames[];                        // 0x00663338, single, side-by-side, top-and-bottom, quad
 extern const char *CopNames[];                           // 0x006632B0, no, yes
+extern const char *ResolutionNames[];                    // 0x00663370, the modes of the consoles, as in videomode.cpp; our name
 
 inline const char *mcRaceConfig::GetCityName() const { return CityNames[City]; }
 inline const char *mcRaceConfig::GetTimeOfDayName() const { return TimeOfDayNames[TimeOfDay]; }

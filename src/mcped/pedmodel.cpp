@@ -21,8 +21,10 @@
 // #line gives an allocation its original line number, which the exe holds.
 
 // From here on a person has the second and the third model.
-extern float Unknown006C39A0;
-extern float Unknown006C39A4;
+extern const float Unknown0064E948 = 50.0f;
+extern const float Unknown0064E94C = 90.0f;
+float Unknown006C39A4 = Unknown0064E948;
+float Unknown006C39A0 = Unknown0064E94C;
 
 // 0x00541A70
 mcPedModelManager::~mcPedModelManager()

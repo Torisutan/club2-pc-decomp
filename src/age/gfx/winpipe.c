@@ -1,6 +1,7 @@
 // The window of the game. The file name is in the exe, the names are from fireboyd78 and the Midtown Madness 2 linker map (winpipe.obj),
 // but for WindowProc, menuId, windowMenu, windowStyle, windowRect and clientRect.
 #include "gfx/pipeline.h"
+#include "gfx/d3d9.h"
 #include "gfx/palmode.h"
 #include "gfx/viewport.h"
 #include "core/new.h"
@@ -9,6 +10,11 @@
 #include "input/mouse.h"
 #include "input/winpriv.h"
 
+IDirect3D9 *lpD3D9;                                      // 0x00858368, name from fireboyd78
+IDirect3DDevice9 *lpD3DDevice;
+gfxViewport *gfxPipeline::VP;                            // 0x00858378
+gfxViewport *gfxPipeline::OrthoVP;                       // 0x00858394
+gfxViewport *gfxPipeline::m_Viewport;                    // 0x008583A0
 HWND hwndParent;
 HWND hwndMain;
 bool inWindow;
@@ -21,10 +27,10 @@ bool useSysMem;
 int iconId;
 static HMENU windowMenu;
 unsigned int gfxPipeline::Flags;
-int gfxPipeline::m_Y = -1;
+int gfxPipeline::m_Y;
 float gfxPipeline::m_fHeight;
 static const char *windowTitle;
-int gfxPipeline::m_X = -1;
+int gfxPipeline::m_X;
 static LONG windowStyle;
 static WORD menuId;
 float gfxPipeline::m_fWidth;

@@ -4,6 +4,8 @@
 #include "ph/intersection.h"
 #include "ph/materialmgr.h"
 
+phLevel *PHLEVEL;                                        // 0x006C8EB8
+
 // 0x005805F0
 phLevel::phLevel()
 {

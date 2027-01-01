@@ -129,6 +129,9 @@ private:
 	static T *Instance;
 };
 
+template <class T> int mcCullableManagerOf<T>::NumUsers;
+template <class T> T *mcCullableManagerOf<T>::Instance;
+
 // A bit for each view. Our name.
 struct mcViewBits {
 	unsigned char Bits;

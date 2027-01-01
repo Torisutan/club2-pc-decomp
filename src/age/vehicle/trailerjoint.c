@@ -2,7 +2,7 @@
 #include "vehicle/trailerjoint.h"
 #include "vector/mathutil.h"
 
-float dgTrailerJoint::LeanLimit = 0.43625f;
+float dgTrailerJoint::LeanLimit = 25.0f * 0.01745f;
 float dgTrailerJoint::LeanElasticity = 1.0f;
 float dgTrailerJoint::RollElasticity;
 float dgTrailerJoint::LeanFriction1 = 2.0f;

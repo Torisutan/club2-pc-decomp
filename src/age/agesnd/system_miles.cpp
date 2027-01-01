@@ -468,3 +468,9 @@ void milesSystem::Execute(int *commands, int count, sAgeSndStatus *status, bool 
 	HandleCommands();
 	milesStream::UpdateAll();
 }
+
+// Not in sfx_miles.cpp: the compiler would know there which registers it keeps.
+// 0x004069C0
+void milesSfx::SetReverbVolume(int volume)
+{
+}

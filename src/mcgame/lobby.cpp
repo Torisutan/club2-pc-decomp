@@ -19,7 +19,9 @@ static const char *GameSpyKey = "y6E3c9";                // 0x00663050
 static const char *GameSpyListTitle = "mclub2pc";       // 0x00663054, the same again for the list of games
 static const char *GameSpyListKey = "y6E3c9";            // 0x00663058
 static const char *GameSpyVersion = "2.00";              // 0x0066305C
-extern const char *RoomNames[];                          // 0x00663088, TitleRoom, GroupRoom, StagingRoom
+const char *RoomNames[] = { "TitleRoom", "GroupRoom", "StagingRoom" };	// 0x00663088
+
+mcLobby *p_mcLobby;                                      // 0x006C2C40
 
 // What we want to know about each game of the list.
 static const unsigned char ListFields[] = {
@@ -915,4 +917,10 @@ void mcLobby::HandleCreateStagingRoom(PEER peer, int success, int result, int ro
 		State = STATE_IN_GROUP_ROOM;
 	else if (roomType == StagingRoom)
 		State = STATE_IN_STAGING_ROOM;
+}
+
+// LINK merged what follows with functions of other files.
+// 0x005C3560
+void mcLobby::Draw()
+{
 }

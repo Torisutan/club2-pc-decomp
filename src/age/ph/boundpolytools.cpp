@@ -2,6 +2,9 @@
 #include "ph/intersection.h"
 #include "ph/tolerance.h"
 
+float BoundTolerance = 0.035f;                           // 0x00674374
+float ContactTolerance = 0.035f * 0.3f;                    // 0x00674378
+
 // 0x005BD970
 bool IsSimilar(const float &a, const float &b)
 {

@@ -323,7 +323,10 @@ int SegmentToSphereIntersections(const Vector3 &start, const Vector3 &dir, float
 }
 
 // The normals of the faces of a box, in pairs. 0x00679730. The name is ours.
-extern const Vector3 BoxNormals[6];
+static const Vector3 BoxNormals[6] = {
+	Vector3(1.0f, 0.0f, 0.0f), Vector3(-1.0f, 0.0f, 0.0f), Vector3(0.0f, 1.0f, 0.0f),
+	Vector3(0.0f, -1.0f, 0.0f), Vector3(0.0f, 0.0f, 1.0f), Vector3(0.0f, 0.0f, -1.0f)
+};
 
 // Segment to box around the origin. Returns how many faces it goes through. Side 0 is +x, 1 is -x, 2 is +y and so on.
 // 0x0060EBE0

@@ -2,6 +2,14 @@
 #include "data/callback.h"
 #include <string.h>
 
+// The tables are in front of the variable or behind it in memory: two arrays of their own, 0x00860308 and 0x00860508.
+static datCallback ResetCallbackTable[32];
+static datCallback FrameCallbackTable[16];
+
+datCallbackArray ResetCallbacks(ResetCallbackTable, 32);	// 0x00860300, called before the device is reset
+datCallback NullCallback;                                // 0x00860608
+datCallbackArray gfxFrameCallbacks(FrameCallbackTable, 16);	// 0x00860618
+
 // 0x006143A0
 datCallback::datCallback()
 {

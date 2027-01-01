@@ -13,6 +13,8 @@
 #include "vector/geometry.h"
 #include "vector/mathutil.h"
 
+aiRailNetwork *RAILNETWORK;                              // 0x0069C7D0
+bool Unknown0069C7D4;
 static int TrafficDensity = 30;                          // 0x00662D80, percent
 
 // 0x004F9CA0
@@ -399,4 +401,10 @@ aiRailNetwork::~aiRailNetwork()
 	delete[] Roads;
 	RAILNETWORK = 0;
 	delete FeedRoads;
+}
+
+// LINK merged what follows with functions of other files.
+// 0x005C3560
+void aiRailNetwork::Draw()
+{
 }

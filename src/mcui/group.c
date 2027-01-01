@@ -4,6 +4,7 @@
 #include "mcaudio/mcaudiomgr.h"
 #include "mcaudio/mcvolumegroup.h"
 #include "mcgame/mcdata.h"
+#include "mcgame/options.h"
 #include "mcgame/memcard.h"
 #include "core/output.h"
 #include "data/args.h"
@@ -76,7 +77,7 @@ void mcUiGroup::Update()
 		if (perimeter) {
 			if (ShowsProfile) {
 				if (MEMCARD->HasName())
-					perimeter->SetButton(mcUiPerimeter::Button4, ProfileName, false, 0, 0, &uiWidget::ReceiveEvent);
+					perimeter->SetButton(mcUiPerimeter::Button4, Options.PlayerName, false, 0, 0, &uiWidget::ReceiveEvent);
 				else
 					perimeter->SetButton(mcUiPerimeter::Button4, "IO_NoSavegameActive", true, 0, 0, &uiWidget::ReceiveEvent);
 			} else

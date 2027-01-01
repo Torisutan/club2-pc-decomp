@@ -11,9 +11,33 @@
 #include <float.h>
 #include <string.h>
 
+#define INV_SQRT2 0.70710678f
+
 Vector3 phBoundBox::UnitVertices[8] = {
 	Vector3(0.5f, 0.5f, 0.5f), Vector3(-0.5f, 0.5f, 0.5f), Vector3(-0.5f, -0.5f, 0.5f), Vector3(0.5f, -0.5f, 0.5f),
 	Vector3(0.5f, 0.5f, -0.5f), Vector3(-0.5f, 0.5f, -0.5f), Vector3(-0.5f, -0.5f, -0.5f), Vector3(0.5f, -0.5f, -0.5f)
+};
+
+Vector3 phBoundBox::FaceNormals[6] = {                   // 0x00674208
+	Vector3(1.0f, 0.0f, 0.0f), Vector3(-1.0f, 0.0f, 0.0f), Vector3(0.0f, 1.0f, 0.0f),
+	Vector3(0.0f, -1.0f, 0.0f), Vector3(0.0f, 0.0f, 1.0f), Vector3(0.0f, 0.0f, -1.0f)
+};
+
+Vector3 phBoundBox::EdgeNormals[12] = {                  // 0x00674250
+	Vector3(0.0f, INV_SQRT2, INV_SQRT2), Vector3(-INV_SQRT2, 0.0f, INV_SQRT2), Vector3(0.0f, -INV_SQRT2, INV_SQRT2),
+	Vector3(INV_SQRT2, 0.0f, INV_SQRT2), Vector3(0.0f, INV_SQRT2, -INV_SQRT2), Vector3(-INV_SQRT2, 0.0f, -INV_SQRT2),
+	Vector3(0.0f, -INV_SQRT2, -INV_SQRT2), Vector3(INV_SQRT2, 0.0f, -INV_SQRT2), Vector3(INV_SQRT2, INV_SQRT2, 0.0f),
+	Vector3(-INV_SQRT2, INV_SQRT2, 0.0f), Vector3(-INV_SQRT2, -INV_SQRT2, 0.0f), Vector3(INV_SQRT2, -INV_SQRT2, 0.0f)
+};
+
+Vector3 phBoundBox::VertexNormals[8] = {                 // 0x006742E0
+	Vector3(1.0f, 1.0f, 1.0f), Vector3(-1.0f, 1.0f, 1.0f), Vector3(-1.0f, -1.0f, 1.0f), Vector3(1.0f, -1.0f, 1.0f),
+	Vector3(1.0f, 1.0f, -1.0f), Vector3(-1.0f, 1.0f, -1.0f), Vector3(-1.0f, -1.0f, -1.0f), Vector3(1.0f, -1.0f, -1.0f)
+};
+
+phPolyPair phBoundBox::EdgeVertices[12] = {              // 0x00674340
+	phPolyPair(0, 1), phPolyPair(1, 2), phPolyPair(2, 3), phPolyPair(3, 0), phPolyPair(4, 5), phPolyPair(5, 6),
+	phPolyPair(6, 7), phPolyPair(7, 4), phPolyPair(0, 4), phPolyPair(1, 5), phPolyPair(2, 6), phPolyPair(3, 7)
 };
 
 // The tables and variables of the impacts between two boxes. All their names are ours.

@@ -566,3 +566,9 @@ void mcPedMover::SkipStart()
 	matrix.d.Add(Position, Side);
 	Ped->Model.SetMatrix(matrix);
 }
+
+// LINK merged what follows with functions of other files.
+// 0x005C3560
+mcPedMover::~mcPedMover()
+{
+}

@@ -48,7 +48,6 @@ public:
 	void AddPitchAcceleration(float acceleration) { Torque.AddScaled(Matrix.a, AngInertia.x * acceleration); }
 	void AddYawAcceleration(float acceleration) { Torque.AddScaled(Matrix.b, AngInertia.y * acceleration); }
 	void AddRollAcceleration(float acceleration) { Torque.AddScaled(Matrix.c, AngInertia.z * acceleration); }
-	void ApplyForce(const Vector3 &force, const Vector3 &position);
 	void ApplyForce(const Vector3 &force, const Vector3 &position, bool turn);
 	void ApplyCenterForce(const Vector3 &force, const Vector3 &position);	// only adds the force
 	void ApplyContactForce(const Vector3 &force, const Vector3 &position);	// 0x0058FE60
@@ -155,8 +154,6 @@ public:
 	bool IsReset;                        // +0x74
 	bool IsSlow;                         // +0x75
 	bool Unknown76;                      // +0x76
-
-	static float SlowMove;
 };
 
 #endif

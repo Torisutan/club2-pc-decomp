@@ -19,8 +19,8 @@ public:
 
 	static vehManager *GetInstance();
 
-private:
-	static vehManager *Instance;
+protected:
+	static vehManager *Instance;                         // 0x006C523C, set by the class of the game
 };
 
 #endif

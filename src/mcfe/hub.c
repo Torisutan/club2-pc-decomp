@@ -70,6 +70,7 @@ int mcFEHub::FilterWeather;
 int mcFEHub::FilterRaceType;
 int mcFEHub::NetworkType;
 int mcFEHub::InternetRole;
+mcFEHub *HUB;                                            // 0x006957A8
 bool mcFEHub::Unknown6957AC;
 bool KeepConditions;
 gfxTexture *mcFEHub::MouseTexture;
@@ -189,10 +190,10 @@ void mcFEHub::SetDevOptions()
 void mcFEHub::HostLanGame()
 {
 	USES_UNICODE;
-	const wchar_t *name = PlayerName;
+	const wchar_t *name = Options.UserName;
 	if (!wcslen(name)) {
-		if (strlen(ProfileName))
-			name = UNICODE_COPY(ProfileName);
+		if (strlen(Options.PlayerName))
+			name = UNICODE_COPY(Options.PlayerName);
 		else
 			name = UNICODE_COPY("LAN Host");
 	}
@@ -535,7 +536,7 @@ void mcFEHub::HostInternetGame()
 {
 	USES_UNICODE;
 	int maxPlayers = Widgets->NetworkNumberOfPlayers->GetInteger();
-	const wchar_t *name = PlayerName;
+	const wchar_t *name = Options.UserName;
 	if (!wcslen(name))
 		name = UNICODE_COPY("Internet Host");
 	wchar_t hostName[200];

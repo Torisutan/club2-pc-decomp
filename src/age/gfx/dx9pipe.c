@@ -57,7 +57,12 @@ enum { MaxResources = 128 };
 static Resource Resources[MaxResources];
 static int AdapterCount;
 static int GammaLevel;									// the brightness that the ramp of the screen was made for, 256 for all
-int gfxSkipPresent;									// 0x00859B30
+const gfxTexture *gfxPipeline::m_RenderTarget;			// 0x00859B30
+const gfxTexture *gfxPipeline::m_DepthTarget;			// 0x0085ADD0
+float gfxPixelAspect = 1.0f;							// 0x0067502C
+int gfxPipeline::FrameInterval = 1;						// 0x00675030
+bool gfxHardwareOnly;									// 0x00858710
+int gfxHasPixelShaders;									// 0x0085A9A0
 int gfxFrameCount;										// 0x0085A1CC, our name
 static int CurrentAdapter;
 static D3DGAMMARAMP GammaRamp;							// for the full brightness
@@ -881,7 +886,7 @@ void gfxPipeline::EndFrame()
 	lpD3DDevice->SetIndices(0);
 	lpD3DDevice->SetStreamSource(0, 0, 0, 0);
 	lpD3DDevice->EndScene();
-	if (!gfxSkipPresent) {
+	if (!m_RenderTarget) {
 		HRESULT result = lpD3DDevice->Present(0, 0, 0, 0);
 		if (result == D3DERR_DEVICELOST) {
 			LoseResources();

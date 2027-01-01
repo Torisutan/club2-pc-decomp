@@ -62,9 +62,10 @@ gfxTexture *ExplosionFireTexture;                 // 0x00699390
 gfxTexture *MissileFireTexture;                   // 0x00699394
 gfxTexture *EngineSparksTexture;                  // 0x00699398
 bool Unknown006629EC = true;                      // 0x006629EC, the icons are drawn. Replays clear it.
-bool SavedZWriteEnable;                           // 0x0069939D
-bool SavedAlphaBlend;                             // 0x0069939E
-gfxBlendSet SavedBlendSet;                               // 0x006993A8
+bool Unknown0069939C;
+bool SavedAlphaBlend = gfxRenderState::GetAlphaBlend();	// 0x0069939E
+bool SavedZWriteEnable = gfxRenderState::GetZWriteEnable();	// 0x0069939D
+gfxBlendSet SavedBlendSet = gfxRenderState::GetBlendSet();	// 0x006993A8
 
 // 0x004C4260
 void LoadCarModelIcons()

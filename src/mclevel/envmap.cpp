@@ -162,3 +162,9 @@ void mcEnvMap::Update()
 	}
 	CubeMap->End();
 }
+
+// LINK merged what follows with functions of other files.
+// 0x005C3560
+void mcEnvMap::FUN_005c3560()
+{
+}

@@ -277,3 +277,10 @@ gfxEdgeModel *gfxEdgeModel::Create(const char *name)
 		stream->Close();
 	return model;
 }
+
+// LINK merged what follows with functions of other files.
+// 0x005E26A0
+gfxPlainModel::gfxPlainModel()
+{
+	Model = 0;
+}

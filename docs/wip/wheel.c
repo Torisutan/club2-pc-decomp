@@ -1,10 +1,12 @@
 // Close, not exact. Belongs in src/age/vehicle/wheel.c.
 #include "vehicle/wheel.h"
+#include "vehicle/chassis.h"
 #include "vehicle/sim.h"
 #include "data/timemgr.h"
 #include "ph/level.h"
 #include "ph/material.h"
 #include "ph/simulator.h"
+#include "ph/surface.h"
 #include "vector/mathutil.h"
 
 float vehWheel::WeatherFriction = 1.0f;
@@ -13,11 +15,6 @@ float vehWheel::WeatherFriction = 1.0f;
 static float MinNormalY = 0.17f; // on steeper ground the tires have no grip
 static float BumpSpeedPower = 0.25f;
 static float TireRelaxRate = 0.1f;	// 0x00673E58
-extern const lvlMaterial *DefaultMaterial;
-
-// Our names. These two are set elsewhere.
-extern bool SuspensionPush; // 0x006C5210
-extern bool SuspensionStop; // 0x006C5211
 
 // 5 instructions: retail stores distance in its stack slot, ours keeps it in a register until the return. Tried: other names
 // and groupings for the sum, Min() or ?: for the limit, doubles, reuse of the parameters, permute.py.
@@ -86,7 +83,7 @@ void vehWheel::CalcSuspensionForce(float disp, bool hit, float cosAngle, float b
 				stopRate = -(SuspensionDampCoef / VertVelocity * stopForce);
 			}
 		}
-		if (SuspensionPush) {
+		if (vehChassis::UpdatePushes) {
 			Vector3 push;
 			push.Scale(ContactMatrix.b, (SuspensionDisp - SuspensionLimit) * cosAngle);
 			InertialCS->Push(push, Vector3(0.0f, 0.0f, 0.0f), -1);
@@ -180,7 +177,7 @@ void vehWheel::ComputeDwtdw(float torque, float *slope, float *limit, float *sli
 
 		const phMaterial *material = PHLEVEL->GetMaterial(&Contact);
 		if (!material || material->Type != lvlMaterial::TYPE)
-			material = DefaultMaterial;
+			material = lvlMaterialMgr::Default;
 		Material = static_cast<const lvlMaterial *>(material);
 
 		float bumpRate = 0.0f;

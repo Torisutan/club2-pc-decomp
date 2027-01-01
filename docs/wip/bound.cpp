@@ -1,5 +1,7 @@
 // Not exact yet, from src/age/ph/bound.cpp.
 #include "ph/bound.h"
+#include "ph/collisionprim.h"
+#include "ph/intersection.h"
 
 // Differs only in the order of the terms of the first of the three sums, twice: retail y, x, z, ours z, y, x (16 lines).
 // 9 variants. Round 10: a reference to the segment of the world took away the other 27 lines; for the sums DotTranspose, and Dot and DotProduct
@@ -10,7 +12,7 @@ bool phBound::TestSegments(phSegmentGroup &group) const
 	group.NumHits = 0;
 	for (int i = 0; i < group.Count; i++) {
 		float radius = Radius;
-		if (TestSphereToSegment(group.BoundCenter, radius, *group.Segments[i])) {
+		if (phCollisionPrim::SegmentSphereTest(group.BoundCenter, radius, *group.Segments[i])) {
 			phSegment segment;
 			const phSegment &world = *group.Segments[i];
 			segment.Flag = world.Flag;

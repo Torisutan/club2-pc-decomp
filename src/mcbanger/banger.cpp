@@ -38,7 +38,7 @@
 // The largest distance at which a banger that is put back would be seen.
 float Unknown00662800 = 150.0f;
 
-HashTable mcBangerBirthRule::Table(64);
+HashTable mcBangerBirthRule::Table(101);
 
 // The angle for a part of a turn, from 0 to 1.
 static inline float GetAngle(float turn)
@@ -672,4 +672,20 @@ mcRaceBanger::mcRaceBanger()
 // 0x00477960
 mcRaceBanger::~mcRaceBanger()
 {
+}
+
+// LINK merged what follows with functions of other files.
+// 0x0055B790
+mcBangerPartType::~mcBangerPartType()
+{
+	delete[] Name;
+}
+
+// 0x00475F80
+void mcBanger::Activated(phLevel *level)
+{
+	phCollider *collider = level->GetCollider(LevelIndex);
+	phSleep *sleep = collider->Sleep;
+	if (sleep && FUN_004752f0(collider->Bound))
+		sleep->SetUnknown10(true);
 }

@@ -10,7 +10,7 @@
 void vehGyro::FUN_00570dd0(const Vector3 &force, const Vector3 &position)
 {
 	phInertialCS *inertialCS = CarSim->GetICS();
-	inertialCS->ApplyForce(force, position);
+	inertialCS->ApplyCenterForce(force, position);
 	Vector3 arm;
 	arm.Dot(CarSim->CenterOfMass, inertialCS->Matrix);
 	Vector3 torque;

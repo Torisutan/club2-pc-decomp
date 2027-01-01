@@ -567,3 +567,16 @@ void mcProgressManager::ReportRaceResult(int result)
 		Quitf("mcProgressManager::ReportRaceResult: the gamestate (%d) is not valid for calling this function", State);
 	}
 }
+
+// LINK merged what follows with functions of other files.
+// 0x005D82A0
+int mcProgressManager::GetCity()
+{
+	return City;
+}
+
+// 0x004B2AD0
+int mcProgressManager::GetRace()
+{
+	return Race;
+}

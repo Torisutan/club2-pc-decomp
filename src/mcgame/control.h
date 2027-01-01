@@ -61,6 +61,8 @@ struct mcBinding {
 struct mcInputDevice {
 	enum { MOUSE, KEYBOARD, JOYSTICK };
 
+	mcInputDevice() : Type(MOUSE), Index(-1), Valid(false), Icon(0), Image(0) { Name[0] = 0; }
+
 	int Type;                       // +0x000
 	int Index;                      // +0x004, of a joystick
 	bool Valid;                     // +0x008

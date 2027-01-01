@@ -1,6 +1,9 @@
 // The base class of mcRaceStateDerived. The file name is ours: the original is not known.
 #include "mcgame/racestate.h"
 
+mcRaceState *RACESTATE;                                  // 0x006C38A4
+mcRaceState *RaceStateOwner;                             // 0x006C38A8
+
 // 0x0053DEC0
 mcRaceState::~mcRaceState()
 {

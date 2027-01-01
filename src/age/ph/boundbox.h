@@ -26,11 +26,8 @@ public:
 	virtual bool TestHotdog(const Vector3 &center, const Vector3 &axis, float radius, float length, Vector3 &position, Vector3 &normal,
 		float &depth, bool isSweep) const;                   // 0x005AC320
 	virtual bool TestImpactSphere(phImpact *impact);	// 0x005A90D0
-	virtual bool TestImpactHotdog(phImpact *impact);	// 0x005BA080
 	virtual bool TestImpactBox(phImpact *impact);	// 0x005ADA70
-	virtual bool TestImpactGeometry(phImpact *impact);	// 0x005BC050
 	virtual float GetExtent(const Vector3 &direction) const;
-	virtual void Copy(const phBound *bound);             // 0x005BC100
 	virtual bool LoadBinary_v110(datBaseTokenizer &tokenizer);
 	virtual bool LoadASCII_v110(datBaseTokenizer &tokenizer);
 	virtual bool SaveBinary_v110(datBaseTokenizer &tokenizer);

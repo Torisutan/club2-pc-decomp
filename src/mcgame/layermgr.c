@@ -14,13 +14,13 @@
 
 mcLayerMgr *mcLayerMgr::Instance;
 
-int LayerDebug;
-int LayerHeapSanity;
+int LayerDebug = 2;                                      // 0x006622B8
+int LayerHeapSanity = 1;                                 // 0x006622BC
 
-// Names from the message in EndLoad. No other code in the exe touches them, so it always prints zeros; which file owns them is
-// unknown. They are not the times of zipFile.
-extern float FileReadTime;
-extern float FileSeekTime;
+// Names from the message in EndLoad. No other code in the exe touches them, so it always prints zeros. They stand
+// behind the variables of zipfile.c; which file owns them is unknown. They are not the times of zipFile.
+float FileSeekTime;                                      // 0x0085D1CC
+float FileReadTime;                                      // 0x0085D1D0
 
 static unsigned int LoadTime;
 

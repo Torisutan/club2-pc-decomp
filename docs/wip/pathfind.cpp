@@ -1,7 +1,7 @@
 // aiPathFind::CalcRoadList, 10 variants. 3 lines of 197 differ: at the return in the error case retail has inc edi, mov eax, edi, ours
 // lea eax, [edi + 1].
-// 0x004BA320
 // Looks from both ends and takes the way with fewer roads.
+// 0x004BA320
 int aiPathFind::CalcRoadList(aiRoad *from, aiRoad *to, float speed, bool unknown00, int first, bool all, bool quitOnError)
 {
 	int i;

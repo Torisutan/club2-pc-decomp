@@ -26,35 +26,52 @@
 #include "swptx/birth.h"
 #include "vector/mathutil.h"
 
-extern float Unknown0069B660;                            // these six are about the speed, for each second: faster
-extern float Unknown00699888;                            // slower
-extern float Unknown0069B69C;                            // the limit
-extern float Unknown0069B664;
-extern float Unknown00699864;                            // how far from the end of the rail it stops
-extern float Unknown00662C58;                            // and where it begins to brake
-extern float Unknown00699868;
-extern float Unknown00699860;
-extern const float Unknown00646D28;                      // 200
-extern asBirthRule SmokeRule;                            // 0x0069B6A0
-extern asBirthRule BlackSmokeRule;                       // 0x00699890
-extern fxParticles *Smoke;                               // 0x00699850
-extern fxParticles *BlackSmoke;                          // 0x00699854
-extern swPtxSystem *TireSmoke;                           // 0x00699858
-extern Vector2 SteerDirections[512];                     // 0x0069B7A8, x and z
+// The defaults of the values below, which are set from them at the start of the program.
+static float Unknown00662C4C = 1.34112f;                 // 3 miles per hour
+static float Unknown00662C50 = -1.78816f;                // -4 miles per hour
+static float Unknown00662C54 = -26.8224f;                // -60 miles per hour
+float Unknown00662C58 = 20.0f;                           // where it begins to brake
+static float Unknown00662C5C = 2.0f;
+static float Unknown00662C60 = 5.0f;
+static float Unknown00662C64 = 0.2f;
+static float Unknown00662C68 = 0.22352f;                 // 0.5 miles per hour
+static float Unknown00662C6C = 44.704f;                  // 100 miles per hour
+float SignalSize = 0.35f;                                // 0x00662C74, our name, as the five of the lights on the road
+bool Unknown00662C78 = true;                             // whether it remembers the polygon under it
+float Unknown00662C7C = 2.0f;                            // how far the rail may be that it returns to
+float Unknown00662C80 = 0.65f;                           // the part of the speed limit to start with
+float Unknown00662C84 = 0.05f;                           // the first part of a rail, where it does not remember the polygon
+Vector4 HeadRoadColor(1.0f, 1.0f, 1.0f, 1.0f);           // 0x00662C88, the light on the road
+Vector4 TailRoadColor(0.8f, 0.15f, 0.15f, 1.0f);         // 0x00662C98
+Vector4 BrakeRoadColor(1.0f, 0.2f, 0.2f, 1.0f);          // 0x00662CA8
+Vector4 SignalColor(0.8f, 0.6f, 0.1f, 1.0f);             // 0x00662CB8
+Vector3 Unknown00662CC8(0.0f, 1.0f, 0.0f);               // from the wheels to the start of GroundSegment
+bool DrawMirrored = true;                                // 0x00662CD4, on a wet road, a guess
 
-extern float Unknown0069B65C;                            // the speed of a vehicle that lets another one go first
-extern float Unknown0069985C;
-extern float Unknown0069B748;                            // how many seconds it looks ahead
-extern float Unknown0069B658;                            // the room that it wants beside it
-extern float Unknown0069988C;                            // and in front of it
-extern bool Unknown00662C78;                             // whether it remembers the polygon under it
-extern float Unknown00662C84;                            // but not on this first part of a rail
-extern Vector3 Unknown00662CC8;                          // from the wheels to the start of GroundSegment
-extern float Unknown00662C7C;                            // how far the rail may be that it returns to
-extern float Unknown00662C80;                            // the part of the speed limit to start with
-extern phSegment GroundSegment;                          // 0x0069986C
-extern phIntersection GroundHit;                         // 0x0069B62C
-extern phImpact VehicleImpact;                           // 0x00699938
+extern const float Unknown00646D28 = 200.0f;
+float Unknown00699860 = Unknown00646D28;
+static float Unknown0069B698 = Unknown00662C6C / Unknown00662C54 * -0.5f;
+asBirthRule SmokeRule;                                   // 0x0069B6A0
+asBirthRule BlackSmokeRule;                              // 0x00699890
+float Unknown0069988C = Unknown00662C60;                 // the room that it wants in front of it
+float Unknown00699864 = Unknown00662C5C;                 // how far from the end of the rail it stops
+float Unknown0069B658 = Unknown00662C64;                 // the room that it wants beside it
+float Unknown00699868 = Unknown00662C68;
+float Unknown0069B69C = Unknown00662C6C;                 // the limit of the speed
+float Unknown0069B660 = Unknown00662C4C;                 // how the speed changes in a second: faster
+float Unknown00699888 = Unknown00662C50;                 // slower
+float Unknown0069B664 = Unknown00662C54;
+float Unknown0069B65C = Unknown00662C50 * 3.0f;          // for a vehicle that lets another one go first
+float Unknown0069985C = Unknown00662C54;
+float Unknown0069B748 = Unknown0069B698;                 // how many seconds it looks ahead
+
+fxParticles *Smoke;                                      // 0x00699850
+fxParticles *BlackSmoke;                                 // 0x00699854
+swPtxSystem *TireSmoke;                                  // 0x00699858
+phSegment GroundSegment;                                 // 0x0069986C
+phImpact VehicleImpact;                                  // 0x00699938
+phIntersection GroundHit;                                // 0x0069B62C
+extern Vector2 SteerDirections[512];                     // 0x0069B7A8, x and z
 extern phCollider *BreakColliders[];                     // 0x006C9060, those that an instance breaks into, for the level
 
 // How a constant acceleration, distance and time go together.

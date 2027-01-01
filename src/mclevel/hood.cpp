@@ -174,3 +174,14 @@ void mcHood::Load(const char *path)
 	}
 	file->Close();
 }
+
+// LINK merged what follows with functions of other files.
+// 0x00599B80
+mcHood::mcHood()
+{
+	Name = 0;
+	NumUnique = 0;
+	Unique = 0;
+	NumInstances = 0;
+	Instances = 0;
+}

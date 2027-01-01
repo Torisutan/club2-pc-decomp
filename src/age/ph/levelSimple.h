@@ -159,11 +159,11 @@ public:
 	virtual bool DeactivateActive(int index);
 	virtual void Virtual04();
 	virtual void Reset();
-	virtual void Virtual54();
-	virtual void Virtual58();
+	virtual void Virtual54(int, int);
+	virtual void Virtual58(int, int);
 	virtual bool CullSphere(const Vector3 &center, float radius, int types);	// 0x00589730
 	virtual bool CullCircle(const Vector3 &center, float radius, int types);	// 0x00589AF0
-	virtual void VirtualA4();
+	virtual bool VirtualA4();
 	virtual bool TestPoint(const Vector3 &point, phIntersection *intersection, const phInst *ignore, int includeFlags);
 	virtual bool TestSegment(const phSegment *segment, phIntersection *intersection, const phInst *ignore, int includeFlags);
 	virtual bool TestSegments(int count, const phSegment *const *segments, const Vector3 *center, float radius, const Matrix34 *matrix,

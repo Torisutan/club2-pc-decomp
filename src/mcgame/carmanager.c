@@ -6,21 +6,19 @@
 #include "vehicle/damage.h"
 #include "vehicle/model.h"
 
-mcCarManager *CARMANAGER;
-
 // 0x004CEB30
 void mcCarManager::Create(int size)
 {
 #line 15
-	CARMANAGER = NEW mcCarManager(size);
+	Instance = NEW mcCarManager(size);
 }
 
 // 0x004CE880
 void mcCarManager::Destroy()
 {
-	if (CARMANAGER) {
-		delete CARMANAGER;
-		CARMANAGER = 0;
+	if (Instance) {
+		delete Instance;
+		Instance = 0;
 	}
 }
 

@@ -91,3 +91,9 @@ void aiMergeMgr::Init()
 	CreateNodes(merges, count);
 	CreateMap();
 }
+
+// LINK merged what follows with functions of other files.
+// 0x005C3560
+void aiMergeMgr::Reset()
+{
+}

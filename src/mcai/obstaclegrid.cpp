@@ -344,3 +344,9 @@ void aiObstacleGrid::FUN_004fba90()
 			;
 	}
 }
+
+// LINK merged what follows with functions of other files.
+// 0x005C3560
+void aiObstacleGrid::Draw()
+{
+}

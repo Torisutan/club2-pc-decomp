@@ -6,12 +6,10 @@
 #include "gfx/mipchain.h"
 #include "gfx/rstate.h"
 #include "gfx/texture.h"
+#include "agesnd/system_miles.h"
 #include "core/output.h"
 #include "data/asset.h"
 #include <string.h>
-
-// The Miles driver of the sound library.
-extern struct _DIG_DRIVER *SoundDriver;                  // 0x006D0A10
 
 // Play has already shown the first frame.
 static bool SkipFrame;                                   // 0x0085832C
@@ -84,8 +82,8 @@ bool binkPlayer::Play(const char *name, bool loop)
 			*p = '\\';
 	}
 
-	if (SoundDriver)
-		BinkSoundUseMiles(SoundDriver);
+	if (milesSystem::Driver)
+		BinkSoundUseMiles(milesSystem::Driver);
 	HBINK bink = BinkOpen(path, 0);
 	if (!bink) {
 		Errorf("Couldn't load '%s'", path);
@@ -136,4 +134,32 @@ void binkPlayer::Stop()
 binkPlayer::~binkPlayer()
 {
 	Stop();
+}
+
+// LINK merged what follows with functions of other files.
+// 0x005ECFF0
+void binkPlayer::Close()
+{
+	Stop();
+}
+
+// 0x005C3560
+void binkPlayer::EndFrame()
+{
+}
+
+// 0x005D6A80
+void binkPlayer::SetBuffers(int, int, int, int, int)
+{
+}
+
+// 0x005D3E30
+gfxTexture *binkPlayer::GetTexture()
+{
+	return Texture;
+}
+
+// 0x004069C0
+void binkPlayer::SetTexture(gfxTexture *)
+{
 }

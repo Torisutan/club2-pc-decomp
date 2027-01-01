@@ -20,9 +20,12 @@ extern const float Unknown0064E94C;                      // 90
 extern float Unknown006C39A0;
 extern float Unknown006C39A4;
 
+mcPedMgr *PEDMGR;                                        // 0x006C38B8
+bool Unknown006C38D4;
+
 // The variants of a man and of a woman. The city goes in front.
-extern const char *MaleNames[3];                         // 0x006736B8
-extern const char *FemaleNames[4];                       // 0x006736C4
+const char *MaleNames[3] = { "bizman01", "yngman01", "yngman02" };	// 0x006736B8
+const char *FemaleNames[4] = { "bizwmn01", "yngwmn1", "yngwmn2", "yngwmn2_pants" };	// 0x006736C4
 
 // 0x005407E0
 void mcPedMgr::SetDensity(int count)

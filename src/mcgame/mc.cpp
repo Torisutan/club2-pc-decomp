@@ -30,7 +30,7 @@
 int ExceptMain();
 extern bool HashAutoRecompute;
 extern HWND hwndMain;
-extern bool Unknown006CE211;                             // next to the one of phConfig; nothing reads it
+bool Unknown006CE211;                                    // next to the one of phConfig; nothing reads it
 int FUN_004af3a0();                                      // always 0; probably the language of a console
 void FUN_005c3560();                                     // empty
 

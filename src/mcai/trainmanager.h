@@ -30,6 +30,4 @@ private:
 
 extern mcTrainManager *TRAINMGR;
 
-void FUN_004e98e0();
-
 #endif

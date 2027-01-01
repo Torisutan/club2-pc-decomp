@@ -9,8 +9,6 @@
 
 mcTrainManager *TRAINMGR;                                // 0x00699498
 
-int mcCullableManagerOf<mcTrainTypeManager>::NumUsers;   // 0x0069949C
-mcTrainTypeManager *mcCullableManagerOf<mcTrainTypeManager>::Instance;	// 0x006994A0
 
 // 0x004E9240
 void mcTrainManager::Destroy()

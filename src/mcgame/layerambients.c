@@ -8,6 +8,7 @@
 #include "gfx/model.h"
 #include "gfx/texture.h"
 #include "mcai/ambienttraffic.h"
+#include "mcai/ambientvehicle.h"
 #include "mcai/trainmanager.h"
 #include "mcaudio/mcaudiomgr.h"
 #include "mcbanger/bangermgr.h"
@@ -106,7 +107,7 @@ void mcLayerAmbients::Unload()
 	GLASSMGR->Destroy();
 	aiAmbientTraffic::Destroy();
 	mcTrainManager::Destroy();
-	FUN_004e98e0();
+	aiAmbientCollider::ClearFree();
 	phArchetypeMgr::GetInstance()->RemoveUnused(false);
 	if (ResourceNames) {
 		ResourceNames->FUN_00614d90();

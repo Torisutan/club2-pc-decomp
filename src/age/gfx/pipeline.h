@@ -45,6 +45,7 @@ public:
 	static gfxImage *CreateReadbackImage(int height);
 	static void Readback(gfxImage *image, int x, int y, int width, int height);
 
+	static int GetFrameInterval() { return FrameInterval; }	// our name
 	static void SetFrameInterval(int interval)		// our name
 	{
 		if (FrameInterval != interval)

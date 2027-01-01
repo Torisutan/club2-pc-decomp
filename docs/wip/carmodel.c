@@ -1,4 +1,5 @@
 #include "mcgame/carmodel.h"
+#include "mcgame/racestate.h"
 #include "core/new.h"
 #include "core/output.h"
 #include "data/callback.h"
@@ -571,13 +572,6 @@ void mcCarModel::UpdateEngineFire()
 // a register, and it computes closed + 1 twice; the 0.0f of the red light is shared with the comparison; the frame is 8 bytes
 // smaller. The two dead copies to pivot are in the exe.
 
-// A guess: how many shadows of the lights a car has.
-struct mcUnknown6C38A4 {
-	int Unknown00[3];
-	float Unknown0C;
-};
-extern mcUnknown6C38A4 *Unknown006C38A4;             // 0x006C38A4
-
 unsigned int DrawStart;                              // 0x006993A4
 
 inline float GetRandomFactor(float amount)
@@ -649,7 +643,7 @@ void mcCarModel::Draw(int pass)
 			numLights = 0;
 		}
 		int count = maxLights;
-		if (!(Unknown006C38A4->Unknown0C < 3.0f))
+		if (!(RACESTATE->GetTime() < 3.0f))
 			count = numLights;
 		bool stencil = isOwn && CarSim->IsBike();
 		if (count <= 0)
@@ -663,7 +657,7 @@ void mcCarModel::Draw(int pass)
 				Matrix34 unused;
 				float alpha = 1.0f;
 				if (i >= numLights)
-					alpha = Clamp(1.0f - Unknown006C38A4->Unknown0C * (1.0f / 3.0f), 0.0f, 1.0f);
+					alpha = Clamp(1.0f - RACESTATE->GetTime() * (1.0f / 3.0f), 0.0f, 1.0f);
 				if (!UnknownA161) {
 					Shadow->Draw((int)GetBody(GetType(), 1), (int)Matrix, 1, matrix, unused, lights[i]->Position, alpha * 0.5f, 6.0f, stencil);
 				}

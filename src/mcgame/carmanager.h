@@ -31,6 +31,4 @@ private:
 	vehModel **Models;
 };
 
-extern mcCarManager *CARMANAGER;                         // 0x006C523C
-
 #endif

@@ -42,7 +42,7 @@ struct mcRaceInfo {
 struct mcRaceList {
 	enum { MaxRaces = 15 };
 
-	int Unknown00;
+	const char *Description;                             // +0x00, "no_description" or 0
 	int NumRaces;                                        // +0x04
 	int CruiseRace;                                      // +0x08, the one of TYPE_CRUISE, or -1
 	int Races[MaxRaces];                                 // +0x0C

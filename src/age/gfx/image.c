@@ -6,9 +6,13 @@
 
 extern int CurrentHeap;
 
+unsigned char gfxImage::sm_bppByType[] = { 0, 32, 24, 16, 16, 8, 4, 32, 24, 16, 4, 8, 8, 16, 8, 8, 8 };	// 0x00675038
+gfxImage *gfxImage::sm_Font;                             // 0x0085AE78
+int gfxImageHeap = 1;                                    // 0x00675530
+
 // Our names.
-extern bool NarrowFont;
-extern bool LowFont;
+bool LowFont = true;                                     // 0x00675448
+bool NarrowFont = true;
 extern const unsigned char FontBits[127][8];
 
 // 0x005F3E70

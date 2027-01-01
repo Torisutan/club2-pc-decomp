@@ -357,3 +357,23 @@ phBoundSphere::phBoundSphere(float radius)
 	Offset.Zero();
 	CalculateExtents();
 }
+
+// The same function as phBoundForceField::TestPoint.
+// 0x005A2400
+bool phBoundSphere::TestPoint(const Vector3 &point, phIntersection *intersection) const
+{
+	Vector3 v(point);
+	if (IsOffset)
+		v.Subtract(Offset);
+	float distance2 = v.Length2();
+	if (distance2 > Radius * Radius)
+		return false;
+	if (intersection) {
+		float distance = sqrtf(distance2);
+		Vector3 normal;
+		normal.Scale(v, 1.0f / distance);
+		float depth = Radius - distance;
+		intersection->Set(point, normal, 0.0f, depth, 0, false, 0);
+	}
+	return true;
+}

@@ -240,3 +240,9 @@ int mcCarFeedback::Play(int effect)
 	}
 	return 0;
 }
+
+// LINK merged what follows with functions of other files.
+// 0x004069C0
+void mcCarFeedback::Unknown004069C0(bool)
+{
+}

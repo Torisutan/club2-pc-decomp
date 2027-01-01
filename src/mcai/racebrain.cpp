@@ -247,7 +247,7 @@ bool aiRaceBrain::TryUseSST()
 	carSSTurbo *turbo = GetCar()->GetSim()->SSTurbo;
 	float strength;
 	mcCar *car;
-	turbo->FindSlipstream(strength, car);
+	turbo->FindLeader(strength, car);
 	if (turbo->CanActivate() && !WantsSST && IsWayStraight()) {
 		EnterPersonality(mcRaceOpponent::USE_SST, 0.0f, 0);
 		return true;

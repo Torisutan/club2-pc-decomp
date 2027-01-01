@@ -1,5 +1,7 @@
 // Functions of src/age/net/peermanager.c that are not EXACT yet; they need its includes and definitions.
 
+#include "../../../docs/wip/binheap.h"
+
 // netPeerManager::UpdateTraffic: two x87 instructions of the first loop come later than in retail (the order of fsub, add and fld).
 // Round 7 (10 variants): weights[rate] stored after the SendRates line: 3 lines in place of 4.
 // 0x005E3C10

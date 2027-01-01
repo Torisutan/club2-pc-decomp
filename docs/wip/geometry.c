@@ -20,7 +20,7 @@
 extern int Ps2TexCoordBits;
 extern int gfxGeometryHeap;
 extern int Ps2NormalBits;
-extern int DAT_0085b1cc;
+extern int Ps2BoneCount;
 extern int Ps2PositionBits;
 extern int Ps2PositionFraction;
 
@@ -89,7 +89,7 @@ void gfxGeometry::AddPs2Packet(int packet, unsigned int fvf, const void *vertice
 		addresses[2] = 0x2f3;
 	}
 	else {
-		int first = DAT_0085b1cc * 4 + 0xd2;
+		int first = Ps2BoneCount * 4 + 0xd2;
 		int size = (0x400 - first) / 3;
 		addresses[0] = first;
 		addresses[1] = first + size;

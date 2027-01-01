@@ -61,6 +61,22 @@ void gfxShaderLoader::SetAttribute(gfxShader *shader, const char *name, const ch
 	}
 }
 
+// 0x00563260
+void gfxShaderLoader::SetVariable(const char *name, const char *value)
+{
+}
+
+// 0x004069C0
+void gfxShaderLoader::ClearVariable(const char *name)
+{
+}
+
+// 0x005A3E30
+int gfxShaderLoader::GetDrawOrder(gfxShader *shader)
+{
+	return 0;
+}
+
 // 0x005FC5B0
 void gfxShaderLoader::LoadTextures(gfxShader *shader)
 {

@@ -25,10 +25,31 @@ void InitVideoMode();                                    // 0x0053B9E0
 extern const char *TextureFolder;                        // 0x006754AC, in loadimg.c
 extern const char *ModelFolder;                          // 0x00675518, our name
 
-mcRaceConfig NextRace;                                   // 0x006C2E88
 mcRaceConfig CurrentRace;                                // 0x006C32C8
+mcRaceConfig NextRace;                                   // 0x006C2E88
 
+float AIDifficulty = -1.0f;                              // 0x006630C8
+bool DevProps = true;                                    // 0x00663154
+bool DevTraffic = true;                                  // 0x00663155
+bool DevAI = true;                                       // 0x00663156
+bool DevPeds = true;                                     // 0x00663157
+bool DevCpvs = true;                                     // 0x00663158
+
+int Sku;                                                 // 0x006C2C58
+int LanguageID;                                          // 0x006C2C5C
+int GameMode;                                            // 0x006C2C60
+bool FromConfigurator;                                   // 0x006C2C64
 static bool HasRenderTargets;
+bool AllRacesOpen;                                       // 0x006C2C66
+bool AllCitiesOpen;                                      // 0x006C2C67
+bool AllVehiclesOpen;                                    // 0x006C2C68
+bool AllCustomizationOpen;                               // 0x006C2C69
+bool AllAbilitiesOpen;                                   // 0x006C2C6A
+bool DifficultyOpen;                                     // 0x006C2C6B
+bool AutoProgress;                                       // 0x006C3248
+bool CycleGameFrontEnd;                                  // 0x006C3249
+mcGameStateBase *GAMESTATE;                              // 0x006C3890
+mcGameStateBase *GameStateOwner;                         // 0x006C3894
 static char Args[512];
 
 // 0x00539D70

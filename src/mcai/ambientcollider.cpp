@@ -9,7 +9,7 @@
 #include "ph/intersection.h"
 #include "ph/level.h"
 
-extern unsigned char Unknown00662C48;                    // the positions are sent once in this many frames
+unsigned char Unknown00662C48 = 3;                       // the positions are sent once in this many frames
 
 // The segments that the wheels of a vehicle test the ground with.
 static phSegment Segments[aiAmbientCollider::MaxWheels];

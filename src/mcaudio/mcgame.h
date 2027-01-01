@@ -135,7 +135,7 @@ extern aiOpponentManager *OPPONENTMGR;
 // What the options file of the PC version holds.
 class mcPCOptions {
 public:
-	const char *GetAudioDriver();
+	const char *GetAudioDriver() const;
 
 	char Unknown00[0x71];
 	bool AudioDriverChanged;             // +0x71

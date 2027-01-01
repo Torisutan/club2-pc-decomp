@@ -86,6 +86,7 @@ public:
 
 	static milesBank Banks[MAX_BANKS];
 	static float MasterVolume;
+	static HDIGDRIVER Driver;            // binkPlayer uses it too
 
 private:
 	enum { MaxZipFiles = 32 };
@@ -107,7 +108,6 @@ private:
 	static int __stdcall SeekFile(unsigned int handle, int offset, unsigned int type);
 	static unsigned int __stdcall ReadFile(unsigned int handle, void *buffer, unsigned int size);
 
-	static HDIGDRIVER Driver;
 	static int DebugLevel;
 	static sAgeSndStatus *Status;
 	static bool Started;

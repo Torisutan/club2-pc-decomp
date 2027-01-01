@@ -2,6 +2,7 @@
 // Not exact: the behaviour is the same, but the loop over the active objects gets other registers (retail keeps zero in ebp and
 // walks two pointers, to the object and to its own collider), and that moves the registers of the three loops before it.
 #include "ph/levelSimple.h"
+#include "ph/collisionprim.h"
 #include "ph/phmath.h"
 #include "core/new.h"
 #include "core/output.h"
@@ -62,8 +63,12 @@ void phLevelSimple::Init()
 	IsInitialized = true;
 }
 
-// 0x00479C40
+void GetEllipsoidPoint(Vector3 &point, const Vector3 &radii, const Vector3 &direction);
+
+void GetEllipsoidPoint(Vector3 &point, const Vector3 &radii, const Vector3 &direction);	// further down in the source
+
 // Only two needless fxch before the sum of the two radii differ.
+// 0x00479C40
 void mcSimulator::FUN_00479c40()
 {
 	phCollider *colliders[mcRacerList::MaxRacers];
@@ -136,8 +141,8 @@ void mcSimulator::FUN_00479c40()
 }
 
 // 72 lines. 5 variants: the player's index as a local of its own (unsigned char) and the flags as a local: no better than 70.
-// 0x0047A110
 // Another load of the player's index (retail reads the byte once and extends it twice) and another place of push edi; the rest follows from these.
+// 0x0047A110
 void mcSimulator::Virtual04(phImpact *impact)
 {
 	if (IsDeepWater(impact)) {
@@ -230,7 +235,7 @@ bool phLevelSimple::TestSegment(const phSegment *segment, phIntersection *inters
 					const phBound *bound = archetype->Bound;
 					bound->GetWorldOffset(inst->Matrix, center);
 					float radius = bound->GetRadius();
-					if (TestSphereToSegment(center, radius, world)) {
+					if (phCollisionPrim::SegmentSphereTest(center, radius, world)) {
 						const Matrix34 &matrix = inst->Matrix;
 						matrix.UnTransform(world.StartPos, local.StartPos);
 						matrix.UnTransform(world.EndPos, local.EndPos);
@@ -250,7 +255,7 @@ bool phLevelSimple::TestSegment(const phSegment *segment, phIntersection *inters
 					const phBound *bound = archetype->Bound;
 					bound->GetWorldOffset(*collider->Matrix, center);
 					float radius = bound->GetRadius();
-					if (TestSphereToSegment(center, radius, world)) {
+					if (phCollisionPrim::SegmentSphereTest(center, radius, world)) {
 						const Matrix34 &matrix = *collider->Matrix;
 						local.Flag = world.Flag;
 						matrix.UnTransform(world.StartPos, local.StartPos);
@@ -271,7 +276,7 @@ bool phLevelSimple::TestSegment(const phSegment *segment, phIntersection *inters
 					const phBound *bound = archetype->Bound;
 					bound->GetWorldOffset(inst->Matrix, center);
 					float radius = bound->GetRadius();
-					if (TestSphereToSegment(center, radius, world)) {
+					if (phCollisionPrim::SegmentSphereTest(center, radius, world)) {
 						const Matrix34 &matrix = inst->Matrix;
 						matrix.UnTransform(world.StartPos, local.StartPos);
 						matrix.UnTransform(world.EndPos, local.EndPos);
@@ -291,7 +296,7 @@ bool phLevelSimple::TestSegment(const phSegment *segment, phIntersection *inters
 					const phBound *bound = archetype->Bound;
 					bound->GetWorldOffset(inst->Matrix, center);
 					float radius = bound->GetRadius();
-					if (TestSphereToSegment(center, radius, world)) {
+					if (phCollisionPrim::SegmentSphereTest(center, radius, world)) {
 						const Matrix34 &matrix = inst->Matrix;
 						matrix.UnTransform(world.StartPos, local.StartPos);
 						matrix.UnTransform(world.EndPos, local.EndPos);

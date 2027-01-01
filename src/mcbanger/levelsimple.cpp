@@ -24,6 +24,7 @@
 lvlMaterial *SavedMaterials[500];
 // 0x00697B80
 int NumSavedMaterials;
+swPtxPool *BANGERPTX;                                    // 0x00697B84
 
 // 0x004791A0
 mcLevelSimple::mcLevelSimple()

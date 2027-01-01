@@ -2,6 +2,8 @@
 #include "vector/vector4.h"
 #include "vector/vector3.h"
 
+const Vector4 ORIGIN4(0.0f, 0.0f, 0.0f, 0.0f);           // 0x008600BC
+
 // 0x00611B60
 void Vector4::ComputePlane(const Vector3 &a, const Vector3 &b, const Vector3 &c)
 {

@@ -9,6 +9,10 @@
 #include <windows.h>
 
 const char *TextureFolder = "texture";                   // our name; loadbink.c uses it too
+gfxImage *(*gfxLoadImage)(const char *name, bool mipmaps, bool quiet) = gfxLoadImageAll;	// 0x006754C4
+bool g_Allow8BitImages;                                  // 0x0085B1A8
+bool gfxAllow4BitImages;
+bool gfxAllowGrayImages;
 
 // 0x005F5710
 const char *gfxSetTextureFolder(const char *folder)

@@ -11,18 +11,12 @@ extern float Unknown00662C14;                            // how far a change of 
 extern bool Unknown00662C34;                             // true: takes the roads in their order, not by chance
 extern int Unknown00662C3C;
 // Our names.
-extern float MaxWayDistance;                             // 0x00662C00, behind the player, negative
+extern float MaxWayDistance;                             // 0x00662C00, from the player
 extern float MinWayDistance;                             // 0x00662C04
 extern float MaxWayDot;                                  // 0x00662C08
 extern float MaxWaySkill;                                // 0x00662C0C
 extern float MaxHeightDifference;                        // 0x00662C10
 extern float MinGap;                                     // 0x00662C2C
-
-// For Update.
-inline aiAmbientVehicle *aiRaceVehiclePool::GetVehicles()
-{
-	return GetCount() ? &(*Vehicles)[0] : 0;
-}
 
 // 10 variants. Retail keeps the x difference in memory and only z on the x87 stack.
 // Another 6: no change.

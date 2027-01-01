@@ -2,7 +2,10 @@
 #include "ph/boundoctree.h"
 #include "vector/vector4.h"
 #include "ph/impact.h"
+#include "ph/intersection.h"
+#include "ph/polygon.h"
 #include "ph/polytree.h"
+#include "../../../docs/wip/polytree.h"
 
 // 0x005C2FE0: 10 variants. Order of the operands of center and of the loads for box.d, which has no use.
 bool phBoundOctree::TestImpactHotdog(phImpact *impact)

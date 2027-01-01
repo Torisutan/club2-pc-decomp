@@ -22,6 +22,14 @@ struct PacketData {
 	PacketData *Next;
 };
 
+// How AddPs2Packet stores the vertices. Our names.
+int Ps2TexCoordBits = 16;                                // 0x006754C8
+int gfxGeometryHeap = 8;                                 // 0x006754CC
+int Ps2NormalBits = 8;
+int Ps2PositionBits = 32;                                // 0x006754D4
+int Ps2PositionFraction = 10;
+int Ps2BoneCount;                                        // 0x0085B1CC
+
 IDirect3DVertexBuffer9 *gfxModelVertexBuffer;
 int Ps2Size;                                             // not static: AddPs2Packet does not move its loads over calls
 static int *Ps2Write;
@@ -358,4 +366,10 @@ void gfxCPVChannel::Release()
 gfxGeometry::~gfxGeometry()
 {
 	delete[] Packets;
+}
+
+// 0x005D82A0
+const gfxPacket *gfxGeometry::GetFirstPacket() const
+{
+	return Packets;
 }

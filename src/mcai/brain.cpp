@@ -30,7 +30,7 @@ float aiBrain::DefaultMinThrottle = 0.7f;
 float aiBrain::DefaultBehindMinDist = 10000.0f;
 float aiBrain::DefaultBehindMaxDist = 11000.0f;
 float aiBrain::DefaultBehindMaxThrottle = 1.0f;
-float aiBrain::DefaultMinSpeed = 500.0f * MPH;
+float aiBrain::DefaultMinSpeed = 223.69f;                // 0x00662968, 500 miles per hour would be 223.52
 
 bool aiBrain::DrawSpheres;
 

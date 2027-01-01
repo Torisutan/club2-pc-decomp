@@ -16,6 +16,7 @@
 
 int txtStringTable::MissingMode = MISSING_WARN;
 const char *DefaultFontName;
+txtStringTable STRINGTABLE;                              // 0x008582C8
 
 // 0x005E1370
 txtStringData::txtStringData()

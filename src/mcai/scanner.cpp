@@ -34,3 +34,9 @@ void aiScanner::Update(const Matrix34 &matrix)
 {
 	Update(matrix, matrix.d);
 }
+
+// LINK merged what follows with functions of other files.
+// 0x005C3560
+aiScanner::~aiScanner()
+{
+}

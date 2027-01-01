@@ -782,3 +782,9 @@ void mcGameState::Create()
 #line 120
 	GAMESTATE = GameStateOwner = NEW mcGameState;
 }
+
+// LINK merged what follows with functions of other files.
+// 0x005C3560
+void DisplayHeap()
+{
+}

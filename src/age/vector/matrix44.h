@@ -11,6 +11,9 @@ public:
 	Vector4 a, b, c, d;
 
 	Matrix44() {}
+	Matrix44(float ax, float ay, float az, float aw, float bx, float by, float bz, float bw, float cx, float cy, float cz, float cw,
+		float dx, float dy, float dz, float dw)
+		: a(ax, ay, az, aw), b(bx, by, bz, bw), c(cx, cy, cz, cw), d(dx, dy, dz, dw) {}	// for M44_IDENTITY
 	// The exe has a copy that is not inlined at 0x00457670.
 	Matrix44 &operator=(const Matrix44 &m) { a.Set(m.a); b.Set(m.b); c.Set(m.c); d.Set(m.d); return *this; }
 

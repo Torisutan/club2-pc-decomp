@@ -108,3 +108,10 @@ void mcUiIconBase::SetFlowControl(const datRef<mcUiFlowControl> &flowControl)
 {
 	FlowControl = flowControl;
 }
+
+// LINK merged what follows with functions of other files.
+// 0x0055E970
+int mcUiIconBase::GetCurrent()
+{
+	return Current;
+}

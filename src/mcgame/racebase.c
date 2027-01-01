@@ -34,6 +34,7 @@
 #include "mcgame/carpickups.h"
 #include "mcgame/const.h"
 #include "mcgame/mcdata.h"
+#include "mcgame/options.h"
 #include "mcgame/netmgr.h"
 #include "mcgame/opponenticon.h"
 #include "mcgame/pausemenu.h"
@@ -103,7 +104,7 @@ void mcPlayerProgress::SetName(int player)
 	if (NETMGR->IsActive())
 		swprintf(Name, UNICODE_COPY("%s"), NETMGR->GetPeerName(player));
 	else
-		swprintf(Name, UNICODE_COPY("%s"), PlayerName);
+		swprintf(Name, UNICODE_COPY("%s"), Options.UserName);
 }
 
 // 0x00482E70
@@ -1322,8 +1323,8 @@ void mcRaceBase::ShowName(int racer, int item)
 			color.y += 10.0f;
 			color.z += 10.0f;
 			Popup->ItemTeams[item] = PackColor255(color);
-			if (ProfileName[0] && CurrentRace.NumViews == 1)
-				Popup->SetItem(UNICODE_COPY(ProfileName), item, 0, NullCallback, NullCallback, true, 0);
+			if (Options.PlayerName[0] && CurrentRace.NumViews == 1)
+				Popup->SetItem(UNICODE_COPY(Options.PlayerName), item, 0, NullCallback, NullCallback, true, 0);
 			else {
 				formatf(name, sizeof(name), "Player %d:", racer + 1);
 				Popup->SetItem(name, item, 0, NullCallback, 0, NullCallback);
@@ -2130,4 +2131,59 @@ bool mcRaceBase::Load(datBaseTokenizer &tokenizer, mcRaceBase *parent)
 		ResetPositions[0].Set(startPosition.x, startPosition.y, startPosition.z, heading);
 	Triggers.FUN_00515430();
 	return true;
+}
+
+// LINK merged what follows with functions of other files.
+// 0x005C3560
+void mcRaceBase::Unknown1C()
+{
+}
+
+// 0x004069C0
+void mcRaceBase::PlayerFinished(int)
+{
+}
+
+// 0x004069C0
+void mcRaceBase::OpponentFinished(int)
+{
+}
+
+// 0x004069C0
+void mcRaceBase::Unknown88(int)
+{
+}
+
+// 0x004069C0
+void mcRaceBase::Unknown8C(mcPopup *)
+{
+}
+
+// 0x00563260
+void mcRaceBase::SwapFlag(int, int)
+{
+}
+
+// 0x004BB0E0
+bool mcRaceBase::GetArrowTarget(int, Vector3 &)
+{
+	return false;
+}
+
+// 0x004AF3A0
+int mcRaceBase::GetFinishedPlayers()
+{
+	return 0;
+}
+
+// 0x004AF3A0
+int mcRaceBase::GetNumDrops()
+{
+	return 0;
+}
+
+// 0x004AF3A0
+int mcRaceBase::GetNumFinishedPlayers()
+{
+	return 0;
 }

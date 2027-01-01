@@ -28,6 +28,7 @@
 #include "mcai/steersource.h"
 #include "mcfe/vehicle3d.h"
 #include "mcgame/mcdata.h"
+#include "mcgame/options.h"
 #include "mcgame/memcard.h"
 #include "mcgame/progressmanager.h"
 #include "mcgame/racebase.h"
@@ -779,11 +780,11 @@ void LoadEditorRaces()
 			mcEditorRace &race = EditorRaces.Races[index];
 			char name[256];
 			if (i == mcRaceConfig::CITY_LA)
-				formatf(name, sizeof(name), "%s/%sLA%d", path, ProfileName, index);
+				formatf(name, sizeof(name), "%s/%sLA%d", path, Options.PlayerName, index);
 			else if (i == mcRaceConfig::CITY_PARIS)
-				formatf(name, sizeof(name), "%s/%sParis%d", path, ProfileName, index);
+				formatf(name, sizeof(name), "%s/%sParis%d", path, Options.PlayerName, index);
 			else if (i == mcRaceConfig::CITY_TOKYO)
-				formatf(name, sizeof(name), "%s/%sTokyo%d", path, ProfileName, index);
+				formatf(name, sizeof(name), "%s/%sTokyo%d", path, Options.PlayerName, index);
 			Stream *stream = ASSETP->Open(name, "red", false, true);
 			if (!stream) {
 				race.NumCheckpoints = mcEditorRaces::NOT_SET;

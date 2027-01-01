@@ -1,6 +1,14 @@
-// These also need cranimation/frame.h, gfx/shader.h, mcgame/mcdata.h, mclevel/level.h, vector/matrix34.h, math.h, stdlib.h and string.h.
-// 0x0047A4D0
+#include "cranimation/frame.h"
+#include "gfx/shader.h"
+#include "mcgame/mcdata.h"
+#include "mclevel/level.h"
+#include "vector/matrix34.h"
+#include <math.h>
+#include <stdlib.h>
+#include <string.h>
+
 // Only the index i: retail keeps it in one register and scales it in each address, ours makes a second one that counts bytes.
+// 0x0047A4D0
 void mcBangerType::FixAngles(crAnimation *animation)
 {
 	for (int i = 3; i < animation->ValueCount; i += 3) {
@@ -30,8 +38,8 @@ void mcBangerType::FixAngles(crAnimation *animation)
 	}
 }
 
-// 0x0047AB60
 // Only the order of the products in two inline functions: Transform on the corner of the glass, and Cross for UnknownAxis114.
+// 0x0047AB60
 void mcBangerType::Load(datBaseTokenizer &tokenizer)
 {
 	if (!BANGERPTX) {

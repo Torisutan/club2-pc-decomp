@@ -11,3 +11,9 @@ mcTurboBlur::mcTurboBlur()
 	Amounts[0] = 0.0f;
 	Unknown24 = 0;
 }
+
+// LINK merged what follows with functions of other files.
+// 0x005C3560
+mcTurboBlur::~mcTurboBlur()
+{
+}

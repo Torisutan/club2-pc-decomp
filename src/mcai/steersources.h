@@ -38,7 +38,6 @@ public:
 class aiSteerSourceGraph : public aiSteerSource {
 public:
 	aiSteerSourceGraph(aiPathGraph *pathGraph);          // 0x004C4040
-	virtual ~aiSteerSourceGraph();
 	virtual void Reset();                                // 0x004C3FD0
 	virtual bool AdvanceSS();                            // 0x004C3FF0
 

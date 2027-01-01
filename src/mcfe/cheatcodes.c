@@ -15,6 +15,8 @@
 
 // #line gives an allocation its original line number, which the exe holds.
 
+int Cheats;                                              // 0x006957C0
+
 class mcFeCheatCodesWidgets : public datRefCount {
 public:
 	uiRef<mcFeHeading> Heading;          // +0x08

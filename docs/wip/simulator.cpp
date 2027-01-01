@@ -490,12 +490,6 @@ bool phSimulator::FUN_00583ab0(phImpact *impact, const Vector3 &impulse, const V
 bool FUN_005cf8c0(const float *xs, float totalX, const float *ys, float totalY, int count, float *forces, float tolerance,
 	const float *limits);
 
-// Only until matrix44.h declares SolveSVD (0x0060AC80, docs/wip/matrix44.cpp): the variable gradient is a Matrix44 then.
-class SolvableMatrix44 : public Matrix44 {
-public:
-	Vector4 SolveSVD(const Vector4 &v) const;
-};
-
 // 0x005818A0
 bool phSimulator::FUN_005818a0(phImpact *impact)
 {
@@ -770,7 +764,7 @@ bool phSimulator::FUN_005818a0(phImpact *impact)
 	}
 
 	// Four contacts.
-	SolvableMatrix44 gradient;
+	Matrix44 gradient;
 	Vector4 speeds, result;
 	speeds.Zero();
 	for (i = 0; i < 4; i++) {

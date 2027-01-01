@@ -38,6 +38,8 @@
 #include "ui/base.h"
 #include "ui/variable.h"
 
+bool AttractMode;                                        // 0x00692EC0
+
 // 0x00406980
 mcNetManagerDerived::mcNetManagerDerived(unsigned short port, int maxSendBuffers) : mcNetManager(port, maxSendBuffers)
 {
@@ -922,4 +924,10 @@ void mcNetManagerDerived::HandlePlayerConfig(mcPlayerConfigPacket *packet, int p
 			HUB->GetWaitForPlayers()->ReceivedNewRaceConfig();
 		SendRaceConfig(CONFIG_CHANGED, ~(1 << peer) & -2);
 	}
+}
+
+// Of the base class, but in manager.cpp the code of its caller would be different.
+// 0x005C3560
+void mcNetManager::KillAll()
+{
 }

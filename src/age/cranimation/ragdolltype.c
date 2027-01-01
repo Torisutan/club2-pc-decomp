@@ -1,6 +1,7 @@
 #include <string.h>
 #include "core/new.h"
 #include "core/output.h"
+#include "data/parser.h"
 #include "cranimation/ragdolltype.h"
 #include "cranimation/skeldata.h"
 #include "data/asset.h"

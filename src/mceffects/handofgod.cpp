@@ -15,7 +15,7 @@
 #include "snd_control/control.h"
 #include "vector/mathutil.h"
 
-extern bool Unknown00662DB8;
+bool Unknown00662DB8 = true;
 
 static gfxTexture *FlashTexture;                         // 0x0069C864
 
@@ -100,4 +100,10 @@ mcHandOfGod::mcHandOfGod()
 #line 22
 	Sound = NEW sndControl("HUD:hand_of_god");
 	Sound->SetGroup(AUDIOMGR->HudGroup);
+}
+
+// LINK merged what follows with functions of other files.
+// 0x005C3560
+void mcHandOfGod::Unknown5C3560()
+{
 }

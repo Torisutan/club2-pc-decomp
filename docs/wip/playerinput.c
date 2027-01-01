@@ -12,16 +12,6 @@
 #include "vector/mathutil.h"
 #include <math.h>
 
-float vehPlayerInput::SteeringRate = 24.0f;
-
-// Moves the steering a part of the way to where the player has it. Our name.
-inline float vehPlayerInput::SmoothSteering(float steering, float goal)
-{
-	float part = Min(datTimeManager::GetSeconds() * SteeringRate, 1.0f);
-	steering += (goal - steering) * part;
-	return steering;
-}
-
 // 0x00568020: 12 lines, only registers around the calls of Upshift and Downshift and the last CurrentGear.
 // Round 7 (5 variants): An inline GetCurrentGear() and an inline SetGear() change nothing.
 // Round 10: Upshift, Downshift and SetCurrentGear with the type short, a local for the transmission or the gear: no change; without the two

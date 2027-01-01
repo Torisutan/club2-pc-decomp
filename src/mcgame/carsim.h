@@ -17,7 +17,6 @@ public:
 	mcCarAero();
 	~mcCarAero();
 
-	virtual void Reset();
 	virtual void Update();
 	virtual void FileIO(datParser &parser);
 	virtual void SetInput(vehSim *carSim, vehInput *input);	// 0x004E5480
@@ -98,7 +97,7 @@ public:
 	void Update();
 	bool CanActivate();
 	void Activate();                                     // if it is charged
-	bool FindSlipstream(float &strength, mcCar *&car);   // 0x004D4560, the strongest one of another car. Our name.
+	bool FindLeader(float &draft, mcCar *&leader);       // 0x004D4560, the strongest one of another car. Our name.
 	void Stop();
 	void FileIO(datParser &parser);
 
@@ -144,7 +143,6 @@ public:
 
 private:
 	float GetDraft(mcCar *leader);
-	bool FindLeader(float &draft, mcCar *&leader);
 	void Start();
 };
 

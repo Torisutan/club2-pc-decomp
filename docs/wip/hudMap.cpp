@@ -9,9 +9,11 @@
 #include "gfx/viewport.h"
 #include "mcai/manager.h"
 #include "mcai/brain.h"
+#include "mcai/hookman.h"
 #include "mcgame/carmodel.h"
 #include "mcgame/carpickups.h"
 #include "mcgame/carsim.h"
+#include "mcgame/const.h"
 #include "mcgame/mcdata.h"
 #include "mcgame/playermgr.h"
 #include "mcgame/racectf.h"
@@ -188,7 +190,7 @@ void hudMap::DrawFlags(const Matrix44 &view, const Vector2 &direction, const Mat
 }
 
 // The cop branch: ebp and edi are swapped, and the exe loads SharedAllTypes once, before the test of the lights (18 lines).
-// Round 7: 10 more variants without effect; 20 lines differ. Needs a getter for mcRaceHookmen::FollowShown, which is private: IsFollowShown() is not in the header yet.
+// Round 7: 10 more variants without effect; 20 lines differ.
 // 0x004A90B0
 void hudMap::DrawOpponents(const Matrix44 &view, const Vector2 &direction)
 {

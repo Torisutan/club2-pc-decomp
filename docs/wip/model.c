@@ -23,7 +23,7 @@
 // If it is set, a part whose material has a name with this end is drawn last.
 const char *DAT_0085ae58;
 extern int CurrentHeap;
-extern int DAT_0085b1cc;
+extern int Ps2BoneCount;
 
 // Quantize and ComputeSphere are exact in the whole file, before GetVertexCount. They are static, so they can only go there with Read, which calls them.
 // The late fstp st(0) of ComputeSphere is a vector on the x87 stack that is copied (center(sum)) and then scaled.
@@ -113,7 +113,7 @@ bool gfxModel::Read(datBaseTokenizer &t, unsigned int flags, unsigned int fvf, b
 		if (t.MatchInt("reskins:") <= 1)
 			flags |= Unlit;
 	}
-	DAT_0085b1cc = BoneCount;
+	Ps2BoneCount = BoneCount;
 
 	EnterStringHeap();
 #line 746

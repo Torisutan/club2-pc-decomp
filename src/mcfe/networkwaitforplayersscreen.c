@@ -20,6 +20,7 @@
 #include "mcgame/cardamage.h"
 #include "mcgame/const.h"
 #include "mcgame/netmgr.h"
+#include "mcgame/options.h"
 #include "mcgame/netpacket.h"
 #include "mcgame/progressmanager.h"
 #include "mcgame/racemgr.h"
@@ -90,10 +91,10 @@ void mcFeNetworkWaitForPlayersScreen::HandleHostInfo(netPacket *packet, const ne
 		Warningf("Got HOST_INFO but we're not searching for a host");
 		return;
 	}
-	const wchar_t *name = PlayerName;
+	const wchar_t *name = Options.UserName;
 	if (!wcslen(name)) {
-		if (strlen(ProfileName))
-			name = UNICODE_COPY(ProfileName);
+		if (strlen(Options.PlayerName))
+			name = UNICODE_COPY(Options.PlayerName);
 		else
 			name = UNICODE_COPY("Player");
 	}

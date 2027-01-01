@@ -7,6 +7,8 @@
 #include "mcgame/racepeds.h"
 #include "ph/level.h"
 
+Vector3 mcPed::Velocity;                                 // 0x006C38D8
+
 // 0x00541350
 mcPed::mcPed()
 {

@@ -6,6 +6,13 @@
 #include "vector/geometry.h"
 #include <new.h>
 
+float phTerrainCell::MinSize = 0.01f;                    // 0x00674384
+
+const Vector3 phTerrainCell::SideNormals[6] = {          // 0x00674390
+	Vector3(1.0f, 0.0f, 0.0f), Vector3(-1.0f, 0.0f, 0.0f), Vector3(0.0f, 1.0f, 0.0f),
+	Vector3(0.0f, -1.0f, 0.0f), Vector3(0.0f, 0.0f, 1.0f), Vector3(0.0f, 0.0f, -1.0f)
+};
+
 // 0x005CD240
 bool phTerrainCell::IsInside(const Vector3 &point) const
 {

@@ -70,7 +70,7 @@ public:
 	void Destroy();                                      // 0x004E7CD0
 	int Add(aiRaceVehicle *raceVehicle, const mcControlledAmbient *ambient);	// 0x004E8FB0, returns the index
 	int GetCount() const { return Vehicles ? Vehicles->GetCount() : 0; }
-	aiAmbientVehicle *GetVehicles();                     // inline, in docs/wip/ambienttraffic.cpp
+	aiAmbientVehicle *GetVehicles();                     // inline, in ambienttraffic.cpp
 	aiAmbientVehicleType *GetType(int index);            // 0x004E6510
 
 	int Next;                                            // +0x00

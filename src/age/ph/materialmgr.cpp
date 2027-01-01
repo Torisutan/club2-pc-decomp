@@ -8,6 +8,7 @@
 phMaterial *phMaterialMgr::Default;
 int phMaterialMgr::NumInstances;
 phMaterialMgr *phMaterialMgr::Instance;
+HashTable phMaterialMgr::Table(101);                     // 0x006CE228
 
 // 0x005D2880
 static void PlaceMaterial(datResource &resource)

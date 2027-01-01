@@ -353,7 +353,7 @@ void aiCopHelicopter::Reset()
 	Position.y += FlightHeight;
 	SetPosition(Position);
 	LastHeight = Height = Position.y;
-	LightRadius = (MinLightRadius + MaxLightRadius) * 0.5f;
+	LightRadius = (MaxLightRadius + MinLightRadius) * 0.5f;
 	CalledCops = false;
 	Pursuit.Clear();
 	Enabled = true;
@@ -453,4 +453,10 @@ mcAutoCopNode::mcAutoCopNode()
 {
 	Radius2 = 1.0f;
 	Position.Zero();
+}
+
+// LINK merged what follows with functions of other files.
+// 0x005C3560
+mcAutoCopNode::~mcAutoCopNode()
+{
 }

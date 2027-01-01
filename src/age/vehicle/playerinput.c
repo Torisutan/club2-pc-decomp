@@ -11,6 +11,16 @@
 #include "vector/mathutil.h"
 #include <math.h>
 
+float vehPlayerInput::SteeringRate = 24.0f;              // 0x00673E38
+
+// Moves the steering a part of the way to where the player has it. Our name.
+inline float vehPlayerInput::SmoothSteering(float steering, float goal)
+{
+	float part = Min(datTimeManager::GetSeconds() * SteeringRate, 1.0f);
+	steering += (goal - steering) * part;
+	return steering;
+}
+
 
 // 0x00567FA0
 vehPlayerInput::vehPlayerInput(short player)

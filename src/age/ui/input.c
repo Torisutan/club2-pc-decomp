@@ -16,12 +16,12 @@ int uiInput::DefaultScanCodes[KeyCount];
 bool uiInput::DefaultRepeats[KeyCount];
 uiInput::Pressure uiInput::Pressures[KeyCount];
 bool uiInput::Initialized;
-int uiInput::DefaultDevices = 0;
-int uiInput::DefaultBlocks;
-float uiInput::RepeatInterval;
-float uiInput::RepeatDelay;
-float uiInput::DefaultStickThreshold;
-float uiInput::DefaultKeyStrength;
+int uiInput::DefaultDevices = 0x33331;
+int uiInput::DefaultBlocks = 7;
+float uiInput::RepeatInterval = 0.2f;
+float uiInput::RepeatDelay = 0.7f;
+float uiInput::DefaultStickThreshold = 0.7f;
+float uiInput::DefaultKeyStrength = 0.7f;
 
 // 0x00561090
 uiInput::uiInput(const char *name, const uiRef<uiMaster> &master)

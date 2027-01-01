@@ -105,7 +105,7 @@ public:
 
 	static int DefaultMaxHeight;         // 8, 0x00674110
 	static int DefaultMaxPerCell;        // 15
-	static float DefaultMaxDuplication;  // 3 for a quadtree, 0.1 for an octree
+	static float DefaultMaxDuplication;  // 3
 
 	friend class phPolytree<phOctreeCell>;
 
@@ -146,6 +146,8 @@ private:
 	static float CurrentTime;            // where the ray is, from 0 to 1
 	static Vector3 BoxMin[2];
 	static Vector3 BoxMax[2];
+	static Vector3 SegmentStart;         // of phPolytree::TestSegment, never read
+	static Vector3 SegmentEnd;
 
 	static int Level;                    // of the cell that is searched, -1 before the search
 	static Vector3 LevelMax[MaxLevels];
@@ -192,7 +194,7 @@ public:
 
 	static int DefaultMaxHeight;         // 8, 0x006740A0
 	static int DefaultMaxPerCell;        // 15
-	static float DefaultMaxDuplication;  // 3 for a quadtree, 0.1 for an octree
+	static float DefaultMaxDuplication;  // 3
 
 private:
 	enum { LeafBit = 0x8000, MaxLevels = 20 };
@@ -231,6 +233,8 @@ private:
 	static float CurrentTime;            // where the ray is, from 0 to 1
 	static Vector3 BoxMin[2];
 	static Vector3 BoxMax[2];
+	static Vector3 SegmentStart;         // of phPolytree::TestSegment, never read
+	static Vector3 SegmentEnd;
 
 	static int Level;                    // of the cell that is searched, -1 before the search
 	static Vector3 LevelMax[MaxLevels];

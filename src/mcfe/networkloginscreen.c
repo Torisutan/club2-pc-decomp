@@ -7,6 +7,7 @@
 #include "mcfe/names.h"
 #include "mcfe/usernames.h"
 #include "mcgame/mcdata.h"
+#include "mcgame/options.h"
 #include "core/new.h"
 #include "core/output.h"
 #include "data/parser.h"
@@ -234,7 +235,7 @@ void mcFeNetworkLoginScreen::Update()
 						if (index < mcFeInternet::GetNumNames())
 							mcFeInternet::InitGuest(index);
 						else
-							mcFeInternet::Init(PlayerName);
+							mcFeInternet::Init(Options.UserName);
 					}
 					State = StateLoggingIn;
 				}

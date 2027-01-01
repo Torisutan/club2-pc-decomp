@@ -16,6 +16,15 @@
 #include "mcgame/netpacket.h"
 #include "mcgame/racemgr.h"
 
+mcNetManager *NETMGR;                                    // 0x006C38B4
+mcNetManager *NetManagerOwner;                           // 0x006C2BB4
+int mcNetManager::TeamRequest;                           // 0x006C2C4C
+
+int SendInterval = 66;                                   // 0x00663044
+int HeartbeatTimeout = 7000;                             // 0x0066307C
+int HeartbeatInterval = 400;                             // 0x00663080
+int HeartbeatGrace = 6000;                               // 0x00663084
+
 // 0x00534A70
 mcNetManager::~mcNetManager()
 {
@@ -1168,4 +1177,15 @@ void mcNetManager::SendAmbientDeactivate(int index)
 	event.Type = mcAmbientEvent::DEACTIVATE;
 	event.Deactivate.Index = index;
 	NumAmbientEvents++;
+}
+
+// LINK merged what follows with functions of other files.
+// 0x004069C0
+void mcNetManager::AddHookmanPoints(int)
+{
+}
+
+// 0x004069C0
+void mcNetManager::AddRacePoints(int)
+{
 }

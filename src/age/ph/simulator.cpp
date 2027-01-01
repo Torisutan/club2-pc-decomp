@@ -12,6 +12,8 @@
 enum { MaxBrokenColliders = 10 };
 static const float MaxBreakTurn = 5.0f;                  // 0x0065209C, our name
 
+phSimulator *PHSIM;                                      // 0x006C8EEC
+
 static int NumBrokenColliders;                           // 0x006C8EC0, what the last instance broke into
 static phCollider *BrokenColliders[MaxBrokenColliders];  // 0x006C8EC4
 extern phInst *BreakInsts[];                             // 0x006C9038, what an instance breaks into, for the level

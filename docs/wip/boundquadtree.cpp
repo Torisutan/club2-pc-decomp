@@ -5,6 +5,7 @@
 #include "ph/intersection.h"
 #include "ph/polygon.h"
 #include "ph/polytree.h"
+#include "../../../docs/wip/polytree.h"
 
 // 0x005BFCD0, 12 variants. 184 instructions in both, 10 lines differ (12 before, and without the unused radius): the order of the products
 // of the x of EndPos.

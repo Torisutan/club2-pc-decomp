@@ -2,6 +2,12 @@
 #include "matrix44.h"
 #include "matrix34.h"
 
+const Matrix44 M44_IDENTITY(	// 0x006796F0
+	1.0f, 0.0f, 0.0f, 0.0f,
+	0.0f, 1.0f, 0.0f, 0.0f,
+	0.0f, 0.0f, 1.0f, 0.0f,
+	0.0f, 0.0f, 0.0f, 1.0f);
+
 inline void Swap(float &a, float &b)
 {
 	float t = b;

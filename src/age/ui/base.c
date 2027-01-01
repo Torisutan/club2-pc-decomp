@@ -10,6 +10,9 @@
 
 // #line gives an allocation its original line number, which the exe holds.
 
+int uiBase::NextNumber = 1;                              // 0x00673DF8
+uiBase *uiBase::Instance;                                // 0x006C5108
+
 // 0x0055B860
 void uiBase::SetDirectory(const char *directory)
 {

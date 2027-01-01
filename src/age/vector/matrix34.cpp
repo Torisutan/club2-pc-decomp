@@ -6,6 +6,12 @@
 #include "vector4.h"
 #include "core/output.h"
 
+const Matrix34 M34_IDENTITY(	// 0x00679684
+	1.0f, 0.0f, 0.0f,
+	0.0f, 1.0f, 0.0f,
+	0.0f, 0.0f, 1.0f,
+	0.0f, 0.0f, 0.0f);
+
 inline void SinCos(float angle, float &sine, float &cosine)
 {
 	cosine = cosf(angle);

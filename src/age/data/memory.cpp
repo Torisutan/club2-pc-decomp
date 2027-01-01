@@ -2,6 +2,25 @@
 #include "core/new.h"
 
 unsigned int FillPattern = 0xCDCDCDCD;
+
+// What the hooks are without a heap that has such things.
+static void DoNothing() {}
+static void DisplayNothing(const char *) {}
+
+static int ReturnNothing(int)
+{
+	return 0;
+}
+
+void (*datDisplayUsed)(const char *title) = DisplayNothing;	// 0x00679784
+int (*datGetUsed)(int bucket) = ReturnNothing;
+void (*datMarkAllocations)() = DoNothing;
+void (*datReportLeaks)() = DoNothing;
+void (*EnterStringHeap)() = DoNothing;
+void (*LeaveStringHeap)() = DoNothing;
+
+int CurrentHeap;                                         // 0x008602C8
+bool FillAllocations;                                    // 0x008602D4
 void (*FreeHook)(void *block);
 void *(*AllocateHook)(int size, int alignment);
 bool FillWithAddress;

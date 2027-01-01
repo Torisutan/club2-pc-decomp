@@ -196,3 +196,8 @@ void ioPad::UpdateAll()
 	for (int i = 0; i < MaxPads; i++)
 		PADS[i].Update();
 }
+
+// 0x005C3560
+void ioPad::EndAll()
+{
+}

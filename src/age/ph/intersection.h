@@ -87,7 +87,4 @@ public:
 	unsigned short *Hits;                // +0x60, the indices of the segments that hit this bound
 };
 
-// Whether a segment touches a sphere. Our name, 0x005BC630.
-bool TestSphereToSegment(const Vector3 &center, float radius, const phSegment &segment);
-
 #endif

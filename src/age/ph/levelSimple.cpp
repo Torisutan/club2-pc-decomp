@@ -1988,3 +1988,29 @@ void phLevelSimple::DeleteObject(int levelIndex)
 	}
 	ReleaseIndex(levelIndex);
 }
+
+// 0x005C3560
+void phLevelSimple::Virtual04()
+{
+}
+
+// 0x00563260
+void phLevelSimple::Virtual54(int, int)
+{
+}
+
+// 0x00563260
+void phLevelSimple::Virtual58(int, int)
+{
+}
+
+// 0x004BD000
+bool phLevelSimple::VirtualA4()
+{
+	return false;
+}
+
+// 0x005C3560
+void phLevelSimple::VirtualC4()
+{
+}

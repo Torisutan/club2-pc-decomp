@@ -20,7 +20,8 @@ static void PlaceTexture(datResource &resource);
 static datResourceType TextureType(MAKE_MAGIC('T', 'E', 'X', '0'), PlaceTexture);
 
 // Textures with mipmaps are drawn with them. Our name.
-extern bool gfxUseMipmaps;								// 0x006754FC
+bool gfxUseMipmaps = true;								// 0x006754FC
+int gfxLastMipmap = 8;									// 0x00675504
 
 gfxTexture *gfxTexture::sm_First;
 

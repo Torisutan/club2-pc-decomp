@@ -1,6 +1,7 @@
 #include "mcaudio/mcmusic.h"
 #include "mcaudio/mcaudiomgr.h"
 #include "mcaudio/mcgame.h"
+#include "mcgame/const.h"
 #include "mcaudio/mcvolumegroup.h"
 #include "agesnd/stream.h"
 #include "core/file.h"
@@ -26,14 +27,6 @@
 
 // In memory/allocator.c. core/new.h only has the one for single objects.
 void operator delete[](void *block);
-
-// The people of each city who can be raced against. The name is ours.
-struct mcCityRacers {
-	int Count;
-	const char *Names[1181];
-};
-
-extern const mcCityRacers CityRacers[];
 
 // 0x0052DC70
 void mcMusic::SetGroup(sndVolumeGroup *group)
@@ -956,9 +949,9 @@ void mcMusic::LoadRace()
 				FollowPlaylists[i]->AddStreams(bank, true);
 			}
 		}
-		for (i = 0; i < CityRacers[city].Count; i++) {
+		for (i = 0; i < CityData[city].NumHookmen; i++) {
 			if (PROGRESSMGR->IsHookmanBeaten(city, i, true)) {
-				formatf(name, sizeof(name), "%s/music", CityRacers[city].Names[i]);
+				formatf(name, sizeof(name), "%s/music", CityData[city].HookmanNames[i]);
 				CruisePlaylist->Load(name);
 			}
 		}
@@ -1022,9 +1015,9 @@ void mcMusic::LoadRace()
 			formatf(name, sizeof(name), "%s_music", CityNames[i]);
 			CityPlaylists[i]->Load(name);
 		} else {
-			for (int j = 0; j < CityRacers[i].Count; j++) {
+			for (int j = 0; j < CityData[i].NumHookmen; j++) {
 				if (PROGRESSMGR->IsHookmanBeaten(i, j, false)) {
-					formatf(name, sizeof(name), "%s/music", CityRacers[i].Names[j]);
+					formatf(name, sizeof(name), "%s/music", CityData[i].HookmanNames[j]);
 					CityPlaylists[i]->Load(name);
 				}
 			}

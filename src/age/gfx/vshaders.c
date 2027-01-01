@@ -10,11 +10,27 @@ extern const DWORD LitSkinnedCode[];					// 0x00675950
 extern const DWORD LitSkinned3Code[];					// 0x00675B30
 extern const DWORD CubeMapFresnelCode[];				// 0x00675DF0
 extern const DWORD FresnelCode[];						// 0x00676088
-extern const D3DVERTEXELEMENT9 CpvInstanceElements[];	// 0x006760D0
-extern const D3DVERTEXELEMENT9 CpvInstanceElements2[];	// 0x006760F0
-extern const D3DVERTEXELEMENT9 UnlitSkinnedElements[];	// 0x00676118
-extern const D3DVERTEXELEMENT9 LitSkinned3Elements[];	// 0x00676140
-extern const D3DVERTEXELEMENT9 CubeMapFresnelElements[];	// 0x00676170
+
+// The end of a list of elements.
+#define D3DDECL_END() { 0xff, 0, 17, 0, 0, 0 }
+
+// Stream, offset, type, method, usage and its index. Types: 0 to 2 are as many floats less one, 4 a colour. Usages: 0 is the position,
+// 1 the weights, 3 the normal, 5 the texture coordinates, 10 the colour.
+static const D3DVERTEXELEMENT9 CpvInstanceElements[] = {	// 0x006760D0
+	{ 0, 0, 2, 0, 0, 0 }, { 0, 12, 1, 0, 5, 0 }, { 1, 0, 4, 0, 10, 0 }, D3DDECL_END()
+};
+static const D3DVERTEXELEMENT9 CpvInstanceElements2[] = {	// 0x006760F0
+	{ 0, 0, 2, 0, 0, 0 }, { 0, 12, 1, 0, 5, 0 }, { 0, 20, 1, 0, 5, 1 }, { 1, 0, 4, 0, 10, 0 }, D3DDECL_END()
+};
+static const D3DVERTEXELEMENT9 UnlitSkinnedElements[] = {	// 0x00676118
+	{ 0, 0, 2, 0, 0, 0 }, { 0, 12, 4, 0, 10, 0 }, { 0, 16, 2, 0, 3, 0 }, { 0, 28, 1, 0, 5, 0 }, D3DDECL_END()
+};
+static const D3DVERTEXELEMENT9 LitSkinned3Elements[] = {	// 0x00676140
+	{ 0, 0, 2, 0, 0, 0 }, { 0, 12, 4, 0, 10, 0 }, { 0, 16, 1, 0, 1, 0 }, { 0, 24, 2, 0, 3, 0 }, { 0, 36, 1, 0, 5, 0 }, D3DDECL_END()
+};
+static const D3DVERTEXELEMENT9 CubeMapFresnelElements[] = {	// 0x00676170
+	{ 0, 0, 2, 0, 0, 0 }, { 0, 12, 2, 0, 3, 0 }, { 0, 24, 1, 0, 5, 0 }, D3DDECL_END()
+};
 
 static Vector4 Ones(1.0f, 1.0f, 1.0f, 1.0f);
 static Vector4 BoneScale(256.0f, 256.0f, 256.0f, 256.0f);

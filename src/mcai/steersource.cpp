@@ -9,8 +9,8 @@
 #include <string.h>
 
 bool DebugSteerSource;	// 0x00698710, steersourcegraph.cpp uses it too
-static aiSteerSegment FoundSegments[aiSteerSource::MaxSegments];	// 0x00698718
-static aiSteerSegment OtherSegments[aiSteerSource::MaxSegments];	// 0x00698BC0
+aiSteerSegment FoundSegments[aiSteerSource::MaxSegments];	// 0x00698718
+aiSteerSegment OtherSegments[aiSteerSource::MaxSegments];	// 0x00698BC0
 
 // 0x004AAAB0
 void aiSteerSegment::Clear()
@@ -554,4 +554,15 @@ void aiSteerSource::AddSegment(const aiSteerSegment &segment)
 	}
 	if (road->IsIntersection())
 		AddSpheresForSegment(LastSegment, last && last->IsIntersection(), 250.0f * MPH);
+}
+
+// LINK merged what follows with functions of other files.
+// 0x005C3560
+void aiSteerSegment::FUN_005c3560()
+{
+}
+
+// 0x005C3560
+void aiSteerSource::FUN_005c3560()
+{
 }

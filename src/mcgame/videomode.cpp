@@ -8,7 +8,6 @@
 enum {
 	MODE_640x480, MODE_640x448, MODE_512x448, MODE_640x576, MODE_720x576, MODE_720x480, MODE_640x480P, MODE_720x480P, MODE_1280x720P
 };
-extern const char *ResolutionNames[];                    // 0x00663370
 static int VideoMode = MODE_640x448;                     // 0x0066315C
 
 // 0x0053B9E0
@@ -59,4 +58,26 @@ int GetMenuResolution()
 const char *GetResolutionName()
 {
 	return ResolutionNames[GetMenuResolution()];
+}
+
+// These do something on a console only. That they belong here is a guess; LINK merged them with functions of other files.
+// 0x005C3560
+void FUN_005c3560()
+{
+}
+
+// 0x005C3560
+void FUN_005c3560(int)
+{
+}
+
+// 0x005C3560
+void FUN_005c3560(int, float)
+{
+}
+
+// 0x004AF3A0
+int FUN_004af3a0()
+{
+	return 0;
 }

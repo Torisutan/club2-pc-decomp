@@ -17,6 +17,7 @@
 #include "mcfe/msgbox.h"
 #include "mcfe/names.h"
 #include "mcgame/mcdata.h"
+#include "mcgame/options.h"
 #include "mcgame/netmgr.h"
 #include "mcgame/progressmanager.h"
 #include "net/netaddress.h"
@@ -206,7 +207,7 @@ void mcFeHostSelectScreen::JoinMatch(int match, const char *password)
 			Displayf("Attempting to join host at %s", address.GetString(text));
 			NETMGR->SetPublicIP(mcFeInternet::GetPublicIP());
 			NETMGR->SetRanked(true);
-			NETMGR->Join(address, PlayerName, 0, 0, password);
+			NETMGR->Join(address, Options.UserName, 0, 0, password);
 			State = StateJoining;
 			Items->List->SetInput(0);
 			JoinTime = datTimeManager::GetElapsedTime();
@@ -726,7 +727,7 @@ void mcFeHostSelectScreen::Update()
 						if (connected) {
 							NETMGR->SetPublicIP(mcFeInternet::GetPublicIP());
 							NETMGR->SetRanked(true);
-							NETMGR->Join(address, PlayerName, 0, 0, 0);
+							NETMGR->Join(address, Options.UserName, 0, 0, 0);
 							State = StateJoining;
 							Items->List->SetInput(0);
 							JoinTime = datTimeManager::GetElapsedTime();

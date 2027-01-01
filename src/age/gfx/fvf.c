@@ -3,7 +3,7 @@
 #include "gfx/d3d9.h"
 
 // Indexed by the bits of D3DFVF_POSITION_MASK. Our name.
-extern const unsigned char PositionSizes[];
+static const unsigned char PositionSizes[] = { 0, 0, 12, 0, 16, 0, 16, 0, 20, 0, 24, 0, 28, 0, 32, 0 };	// 0x0067551C
 
 // 0x005FB350
 int gfxGetVertexSize(unsigned int fvf)

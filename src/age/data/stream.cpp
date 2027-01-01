@@ -15,6 +15,11 @@ int memSizeFile(int handle);
 // For a stream over a block of memory. All of it is in the buffer from the start, so there is never more to read.
 coreFileMethods memFile = { 0, 0, memReadFile, 0, 0, memCloseFile, 0, memSizeFile, 0, 0 };
 
+// What Open and Create use without a table of functions.
+coreFileMethods *CurrentFileMethods = &coreFileStandard;	// 0x00679810
+coreFileMethods *CreateFileMethods = &coreFileStandard;
+
+bool (*Stream::OpenCallback)(const char *name, bool readOnly);	// 0x00860AD8
 int Stream::HighestStream = -1;
 Stream Stream::Streams[MaxStreams];
 char Stream::Buffers[MaxStreams][StreamBufferSize];

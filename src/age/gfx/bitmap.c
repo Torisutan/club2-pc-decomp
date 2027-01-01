@@ -9,6 +9,8 @@
 
 extern datCallbackArray ResetCallbacks;                  // our name
 
+gfxBitmap *gfxBitmap::sm_First;                          // 0x0085AE80
+
 // 0x005F4E80
 gfxBitmap::~gfxBitmap()
 {
